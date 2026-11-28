@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gzipSync, brotliCompressSync } from 'node:zlib';
+import { gzipSync, brotliCompressSync, deflateRawSync, deflateSync } from 'node:zlib';
 import { decodeWebsiteResponse } from '../website-response.mjs';
 
 test('compressed HTTP response and gzip sitemap',async()=>{
@@ -22,4 +22,23 @@ test('compressed and expanded size caps',async()=>{
 });
 test('unrecognized transfer encoding rejected',async()=>{
   await assert.rejects(decodeWebsiteResponse(Buffer.from('text'),{contentEncoding:'constructor'}));
+});
+
+test('stacked content encodings are decoded in reverse order',async()=>{
+  const text='<p>Hinta 49 € – öppettider</p>';
+  const bytes=brotliCompressSync(gzipSync(text));
+  assert.equal(await decodeWebsiteResponse(bytes,{contentEncoding:'GZip, br'}),text);
+  assert.equal(await decodeWebsiteResponse(bytes,{contentEncoding:'gzip, identity, br'}),text);
+});
+test('both standard and legacy raw deflate are supported',async()=>{
+  const text='<p>Palvelut ja hinnat</p>';
+  assert.equal(await decodeWebsiteResponse(deflateSync(text),{contentEncoding:'deflate'}),text);
+  assert.equal(await decodeWebsiteResponse(deflateRawSync(text),{contentEncoding:'deflate'}),text);
+});
+test('stacked and raw content encodings preserve safety limits',async()=>{
+  const large='x'.repeat(10000);
+  await assert.rejects(decodeWebsiteResponse(brotliCompressSync(gzipSync(large)),{contentEncoding:'gzip, br',maxBytes:100}));
+  await assert.rejects(decodeWebsiteResponse(deflateRawSync(large),{contentEncoding:'deflate',maxBytes:100}));
+  await assert.rejects(decodeWebsiteResponse(Buffer.from('text'),{contentEncoding:'gzip, constructor'}));
+  await assert.rejects(decodeWebsiteResponse(Buffer.from('text'),{contentEncoding:'gzip, gzip, gzip, gzip'}));
 });

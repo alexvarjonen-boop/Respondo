@@ -1,6 +1,7 @@
-import { gunzip, inflate, brotliDecompress } from 'node:zlib';
+import { gunzip, inflate, inflateRaw, brotliDecompress } from 'node:zlib';
 import { promisify } from 'node:util';
 
+const inflateRawAsync=promisify(inflateRaw);
 const decoders={gzip:promisify(gunzip), 'x-gzip':promisify(gunzip), deflate:promisify(inflate), br:promisify(brotliDecompress)};
 
 // Both compressed and expanded byte counts are bounded. Never execute remote
@@ -8,11 +9,19 @@ const decoders={gzip:promisify(gunzip), 'x-gzip':promisify(gunzip), deflate:prom
 export async function decodeWebsiteResponse(input,{contentType='',contentEncoding='',gzipFile=false,maxBytes=2_000_000}={}){
   let body=Buffer.isBuffer(input)?input:Buffer.from(input);
   if(body.length>maxBytes) throw new Error('Verkkosivu on liian suuri automaattiseen tuontiin.');
-  const enc=String(contentEncoding).trim().toLowerCase();
-  if(enc&&enc!=='identity'){
-    const decode=decoders[enc];
-    if(!Object.hasOwn(decoders,enc)||!decode) throw new Error('Verkkosivun sisältöä ei voitu lukea.');
-    body=await decode(body,{maxOutputLength:maxBytes});
+  const encodings=String(contentEncoding).toLowerCase().split(',').map(value=>value.trim()).filter(value=>value&&value!=='identity');
+  // HTTP content codings are listed in application order, so undo them in
+  // reverse. Bound the number of layers and every intermediate output.
+  if(encodings.length>3||encodings.some(enc=>!Object.hasOwn(decoders,enc))) throw new Error('Verkkosivun sisältöä ei voitu lukea.');
+  for(const enc of encodings.reverse()){
+    try{
+      body=await decoders[enc](body,{maxOutputLength:maxBytes});
+    }catch(error){
+      // Some legacy servers send raw DEFLATE instead of a zlib wrapper.
+      // Retry only invalid-format failures, never size-limit failures.
+      if(enc!=='deflate'||error?.code!=='Z_DATA_ERROR')throw error;
+      body=await inflateRawAsync(body,{maxOutputLength:maxBytes});
+    }
   }
   if(gzipFile&&body[0]===0x1f&&body[1]===0x8b) body=await decoders.gzip(body,{maxOutputLength:maxBytes});
   if(body.length>maxBytes) throw new Error('Verkkosivu on liian suuri automaattiseen tuontiin.');
