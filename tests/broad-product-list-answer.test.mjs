@@ -13,9 +13,8 @@ const rows=[
 test('broad what-do-you-sell question answers with categories, grounded product cards and catalog link', async()=>{
   const result=await generateGroundedAnswer({rows,message:'What do you sell?',lang:'en'});
   assert.equal(result.handoff,false,JSON.stringify(result));
-  assert.match(result.answer,/^We sell golf equipment, including:/);
-  assert.match(result.answer,/• (?:Putters|Headcovers|Towels|Grips)/);
-  assert.match(result.answer,/Among other products\.$/);
+  assert.match(result.answer,/^We sell golf equipment, including /);
+  for(const category of ['Putters','Headcovers','Towels','Grips']) assert.match(result.answer,new RegExp(category,'i'));
   assert.doesNotMatch(result.answer,/Tuote:|Tuoteryhmä:|Brändi:|Our selection includes/i);
   // Broad requests with many unrelated products show the store categories and catalog link.
   assert.equal(result.selected.length,0);
@@ -50,9 +49,9 @@ test('broad catalog-only fallback never dumps raw URLs or the demo website addre
 
 test('generic what-do-you-do question uses product catalog for a product-only store', async()=>{
   for (const [message,lang,pattern] of [
-    ['Mitä teette?','fi',/^Myymme golfvarusteita, esimerkiksi:/],
-    ['What do you do?','en',/^We sell golf equipment, including:/],
-    ['Vad gör ni?','sv',/^Vi säljer golfutrustning, bland annat:/],
+    ['Mitä teette?','fi',/^Myymme golfvarusteita, esimerkiksi /],
+    ['What do you do?','en',/^We sell golf equipment, including /],
+    ['Vad gör ni?','sv',/^Vi säljer golfutrustning, bland annat /],
   ]) {
     const result=await generateGroundedAnswer({rows,message,lang,companyName:'JAG Putters'});
     assert.equal(result.handoff,false,message+' '+JSON.stringify(result));

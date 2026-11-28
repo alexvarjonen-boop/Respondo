@@ -1922,7 +1922,7 @@ function directEcommerceOrderingAnswer(rows,message,lang='fi',history=[]) {
   if(!catalogUrl&&!products.length) return null;
   const q=normalizeSearchText(orderQuery);
   const words=value=>normalizeSearchText(value).split(/[\s-]+/).filter(Boolean);
-  const stop=/^(?:miten|kuinka|mista|voin|voi|voiko|voinko|pystyn|saan|haluan|haluaisin|tilata|tilaan|ostaa|ostan|hankkia|tuotteen|tuotteita|tuote|tuotteet|teilta|teidan|verkkokaupasta|sen|se|sita|taman|tama|tuon|tuota|niita|how|where|can|could|do|i|to|would|like|want|order|buy|purchase|the|a|an|product|products|item|items|it|this|that|one|your|from|online|store|hur|var|kan|ska|jag|vill|bestalla|kopa|produkt|produkter|produkten|vara|varor|den|det|denna|er|ni|webbutiken)$/;
+  const stop=/^(?:miten|kuinka|mista|voin|voi|voiko|voinko|pystyn|saan|haluan|haluaisin|tilata|tilaan|tilaus|tilauksen|tilaaminen|tilattua|tapahtuu|tehdaan|toimii|ostaa|ostan|hankkia|tuotteen|tuotteita|tuote|tuotteet|teilta|teidan|verkkokaupasta|sen|se|sita|taman|tama|tuon|tuota|niita|how|where|can|could|do|i|to|would|like|want|order|buy|purchase|the|a|an|product|products|item|items|it|this|that|one|your|from|online|store|does|ordering|work|process|hur|var|kan|ska|jag|vill|bestalla|bestallning|bestallningen|fungerar|kopa|produkt|produkter|produkten|vara|varor|den|det|denna|har|er|ni|webbutiken)$/;
   const targets=words(q).filter(word=>word.length>=2&&!stop.test(word));
   // Match only the product name (not descriptions, brands or arbitrary
   // catalog order). Finnish object endings e.g. headcoverin are allowed.
@@ -1956,7 +1956,7 @@ function directEcommerceOrderingAnswer(rows,message,lang='fi',history=[]) {
     const answer=lang==='en'?'Which of these did you have in mind?':lang==='sv'?'Vilken av de här tänkte du på?':'Mitä näistä tuotteista olit ajatellut?';
     return {answer,handoff:false,confidence:0.8,intent:'Tuotteet',sourceIds:choices.map(p=>p.row?.id).filter(Boolean),selected:choices.map(p=>p.row).filter(Boolean)};
   }
-  if(targets.length||/\b(?:se|sen|sita|tama|taman|tuon|tuota|it|this|that|den|det|denna)\b/.test(q)){
+  if(targets.length){
     const answer=lang==='en'?'Which product would you like to order?':lang==='sv'?'Vilken produkt vill du beställa?':'Minkä tuotteen haluaisit tilata?';
     return {answer,handoff:false,confidence:0.75,intent:'Tarkennus',sourceIds:[],selected:[]};
   }
@@ -1968,10 +1968,10 @@ function directEcommerceOrderingAnswer(rows,message,lang='fi',history=[]) {
   const sourceIds=[catalogRow?.id,...evidenceRows.map((row)=>row?.id)].filter(Boolean);
   const selected=catalogUrl ? [] : evidenceRows;
   const answer=lang==='en'
-    ? 'You can order directly from our online store. What are you looking for?'
+    ? 'You can order directly from the online store. What are you looking for?'
     : lang==='sv'
-      ? 'Du kan beställa direkt från vår webbutik. Vad letar du efter?'
-      : 'Voit tilata suoraan verkkokaupastamme. Mitä tuotetta etsit?';
+      ? 'Du kan beställa direkt från webbutiken. Vad letar du efter?'
+      : 'Voit tilata tuotteet suoraan verkkokaupasta. Mitä tuotetta etsit?';
 
   return {
     answer,
@@ -2160,7 +2160,7 @@ function directProductAnswer(rows,message,lang='fi') {
         const label=broadProductCategory(product,lang);
         if(!label) continue;
         if(!categories.some((item)=>normalizeSearchText(item)===normalizeSearchText(label))) categories.push(label);
-        if(categories.length>=3) break;
+        if(categories.length>=6) break;
       }
 
       const storeType=broadProductStoreType(products,lang);
@@ -2168,10 +2168,10 @@ function directProductAnswer(rows,message,lang='fi') {
       if(categories.length){
         const joined=categories.join(', ');
         answer=lang==='en'
-          ? 'We sell '+storeType+'. You’ll find products in categories such as '+joined+'.'
+          ? 'We sell '+storeType+', including '+joined+'.'
           : lang==='sv'
-            ? 'Vi säljer '+storeType+'. I sortimentet finns bland annat '+joined+'.'
-            : 'Valikoimaamme kuuluu '+storeType+'. Tuoteryhmiämme ovat esimerkiksi '+joined+'.';
+            ? 'Vi säljer '+storeType+', bland annat '+joined+'.'
+            : 'Myymme '+storeType+', esimerkiksi '+joined+'.';
       } else {
         const names=[];
         for(const product of list){
@@ -2913,10 +2913,10 @@ function stripConversationalQueryNoise(value) {
   // remains after them. This makes "moi, paljonko maksaa?" behave like
   // "paljonko maksaa?" without treating plain "moi" as a business query.
   q=q.replace(/^(?:(?:hei|moi|moikka|moro|morjens|terve|hello|hi|hey|hej|halla|ok|okei|okay|joo|juu|jep|jes|selva|aivan)\s+){1,3}(?=\S)/,'');
-  q=q.replace(/^(?:voisitko|voisitko ystavallisesti|kertoisitko|kerrotko|osaatko sanoa|haluaisin tietaa|haluan tietaa|saisinko tietaa|tiedatko)\s+(?:kertoa\s+|sanoa\s+|selvittaa\s+)?/,'');
-  q=q.replace(/^(?:could you|can you|would you|please|i would like to know|i want to know|do you know)\s+(?:tell me\s+|explain\s+)?/,'');
-  q=q.replace(/^(?:kan du|skulle du kunna|jag skulle vilja veta|jag vill veta|vet du)\s+(?:beratta\s+|saga\s+|forklara\s+)?/,'');
-  q=q.replace(/\s+(?:kiitos|kiitti|thanks|thank you|please|tack)$/,'').trim();
+  q=q.replace(/^(?:voisitko|voisitko ystavallisesti|kertoisitko|kerrotko|osaatko sanoa|haluaisin tietaa|haluan tietaa|haluaisin viela kysya|haluaisin kysya|saisinko tietaa|tiedatko)\s+(?:kertoa\s+|sanoa\s+|selvittaa\s+)?/,'');
+  q=q.replace(/^(?:could you|can you|would you|please|i would like to know|i want to know|i would like to ask|i want to ask|do you know)\s+(?:tell me\s+|explain\s+)?/,'');
+  q=q.replace(/^(?:kan du|skulle du kunna|jag skulle vilja veta|jag vill veta|jag skulle vilja fraga|jag vill fraga|vet du)\s+(?:beratta\s+|saga\s+|forklara\s+)?/,'');
+  q=q.replace(/\s+(?:kiitos(?: paljon)?|kiitti|thanks(?: a lot)?|thank you(?: very much)?|please|tack(?: sa mycket)?)$/,'').trim();
   return q;
 }
 
@@ -4971,7 +4971,7 @@ async function generateGroundedAnswer({ companyName, rows, message, history = []
         ? (page.form?'You can contact the company using the contact form on its website. Open it below.':'You can contact the company through its website contact page. Open it below.')
         : responseLang==='sv'
           ? (page.form?'Du kan kontakta företaget via kontaktformuläret på webbplatsen. Öppna det nedan.':'Du kan kontakta företaget via kontaktsidan på webbplatsen. Öppna den nedan.')
-          : (page.form?'Saat meihin yhteyden tällä lomakkeella.':'Tästä löydät yhteystietomme.');
+          : (page.form?'Saat meihin yhteyden verkkosivujen yhteydenottolomakkeella.':'Tästä löydät yhteystietomme.');
       return {answer,handoff:false,confidence:0.98,intent:'Yhteystiedot',
         sourceIds:[page.row.id].filter(Boolean),selected:[page.row]};
     }

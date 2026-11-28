@@ -11,7 +11,7 @@ test('unanswered preview chats offer and save customer contact details',()=>{
   const end=server.indexOf("app.post('/api/public/demo-lead'",start);
   const demoBlock=server.slice(start,end);
   assert.ok(start>=0&&end>start);
-  assert.match(demoBlock,/Jätä alle nimesi ja puhelinnumerosi tai sähköpostisi/);
+  assert.match(demoBlock,/Jätä yhteystietosi, niin asiakaspalvelumme voi auttaa/);
   assert.match(demoBlock,/canLeaveContact:\s*Boolean\(handoff\)/);
   assert.doesNotMatch(demoBlock,/Lisää oikea vastaus kerran/);
 

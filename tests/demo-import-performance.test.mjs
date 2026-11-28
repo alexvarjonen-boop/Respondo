@@ -24,5 +24,6 @@ test('storefront catalog still keeps a bounded sample of product pages for polic
 
 test('crawler allows About pages even when a CMS stores them under blog paths', () => {
   assert.match(server,/const companyInfo=\/about\|about-us\|meista\|meistä\|yritys\|company\|who-we-are\|our-story\//);
-  assert.match(server,/if \(companyInfo\) return !\/privacy\|terms/);
+  assert.match(server,/if \(\/privacy\|tietosuoja\|cookie/);
+  assert.match(server,/return companyInfo \|\| !\/\(\?:\^\|\\\/\)\(\?:blog\|news\|uutiset\)/);
 });

@@ -53,3 +53,17 @@ test('ordering intent works for pronoun follow-ups and all supported languages',
     assert.match(result.answer,expected);
   }
 });
+
+test('unknown requested product never gets an unrelated product link',async()=>{
+  const result=await generateGroundedAnswer({rows,message:'Miten voin tilata tuntemattoman sohvan?',lang:'fi'});
+  assert.equal(result.handoff,false);
+  assert.equal(result.intent,'Tarkennus');
+  assert.equal(result.selected.length,0);
+  assert.ok(!chatActions(rows,'Miten voin tilata tuntemattoman sohvan?',false,'fi',result.selected).some(action=>action.type==='product'));
+});
+test('unresolved pronoun gives store instructions but does not guess the product',async()=>{
+  const result=await generateGroundedAnswer({rows,message:'How can I order it?',lang:'en'});
+  assert.equal(result.intent,'Tuotteet');
+  assert.match(result.answer,/online store/i);
+  assert.equal(result.selected.length,0);
+});
