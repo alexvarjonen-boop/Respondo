@@ -87,6 +87,34 @@ export function decodeHtml(s) {
     return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : ' ';
   });
 }
+// Read only direct sitemap loc elements. CDATA and attributes are allowed,
+// but nested image/video/news locations are never page destinations.
+export function sitemapPageLocations(xml) {
+  const source=String(xml||'').replace(/<!--[\s\S]*?-->/g,'');
+  const index=/<(?:[\w.-]+:)?sitemapindex\b/i.test(source);
+  const records=index?/<(?:[\w.-]+:)?sitemap\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?sitemap\s*>/gi:/<(?:[\w.-]+:)?url\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?url\s*>/gi;
+  const locations=[];
+  for(const record of source.matchAll(records)){
+    let depth=0, loc=false, value='';
+    for(const token of record[1].match(/<!\[CDATA\[[\s\S]*?\]\]>|<[^>]+>|[^<]+/g)||[]){
+      if(token.startsWith('<![CDATA[')){if(loc&&depth===1)value+=token.slice(9,-3);continue;}
+      if(token[0]!=='<'){if(loc&&depth===1)value+=decodeHtml(token);continue;}
+      const tag=token.match(/^<\s*(\/?)\s*([\w.-]+(?::[\w.-]+)?)(?:\s|\/?>)/);
+      if(!tag)continue;
+      const name=tag[2].split(':').pop().toLowerCase();
+      if(tag[1]){
+        if(loc&&depth===1&&name==='loc'){if(value.trim())locations.push(value.trim());break;}
+        depth=Math.max(0,depth-1);
+      }else if(!/\/\s*>$/.test(token)){
+        if(depth===0&&name==='loc'){loc=true;value='';}
+        depth++;
+      }
+    }
+    if(locations.length>=50000)break;
+  }
+  return {index,locations};
+}
+
 function attrs(tag) {
   const a = {};
   for (const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) a[m[1].toLowerCase()] = decodeHtml(m[2] ?? m[3] ?? m[4]);
@@ -228,10 +256,13 @@ function productFromStructuredNode(node, pageUrl) {
   if (!name) return null;
   const variants=Array.isArray(node.hasVariant)?node.hasVariant.filter((item)=>item&&typeof item==='object'):[];
   const offers=productOffers([node.offers,...variants.map((variant)=>variant.offers)]);
-  const prices=offers.flatMap((offer)=>[offer.price,offer.maxPrice]).filter((value)=>Number.isFinite(value));
+  // Never combine amounts in different currencies into one price range.
+  const priced=offers.filter(offer=>Number.isFinite(offer.price)||Number.isFinite(offer.maxPrice));
+  const currencies=new Set(priced.map(offer=>clean(offer.currency||node.priceCurrency||'').toUpperCase()).filter(Boolean));
+  const prices=currencies.size>1?[]:priced.flatMap(offer=>[offer.price,offer.maxPrice]).filter(Number.isFinite);
   const price=prices.length?Math.min(...prices):null;
   const maxPrice=prices.length?Math.max(...prices):price;
-  const currency=offers.find((offer)=>offer.currency)?.currency || clean(node.priceCurrency || '');
+  const currency=currencies.size>1?'':([...currencies][0]||clean(node.priceCurrency||''));
   const states=[...new Set(offers.map(offer=>offer.availability).filter(Boolean))];
   const availability=states.length===1 ? states[0] : states.length>1 ? '' : productAvailability(node.availability);
   const url=httpUrl(node.url || offers.find((offer)=>offer.url)?.url || pageUrl,pageUrl) || pageUrl;
@@ -250,25 +281,62 @@ function productFromStructuredNode(node, pageUrl) {
   const specs=structuredProductSpecs(node);
   return {name,url,imageUrl,price,maxPrice,currency,availability,description,category,brand,sku,colors,sizes,materials:materialsList,options:options.slice(0,12),specs};
 }
-function structuredProductNodes(html) {
-  const nodes=[];
-  for (const match of String(html || '').matchAll(/<script\b[^>]*type\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json)[^>]*>([\s\S]*?)<\/script\s*>/gi)) {
-    const raw=String(match[1] || '').trim();
-    if (!raw) continue;
-    let data=null;
-    try { data=JSON.parse(raw); } catch {
-      try { data=JSON.parse(decodeHtml(raw)); } catch { data=null; }
+function structuredProductNodes(html,{includeCatalog=false}={}) {
+  const roots=[];
+  for(const match of String(html||'').matchAll(/<script\b[^>]*type\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json)[^>]*>([\s\S]*?)<\/script\s*>/gi)){
+    const raw=String(match[1]||'').trim();
+    if(!raw||raw.length>2_000_000||roots.length>=200) continue;
+    try{roots.push(JSON.parse(raw));}
+    catch{try{roots.push(JSON.parse(decodeHtml(raw)));}catch{}}
+  }
+  // Resolve only published, in-document references. Never fetch remote @ids.
+  const index=new Map(), seen=new Set(), pending=[...roots];
+  const fields=['@graph','mainEntity','hasVariant','itemListElement','item','offers','priceSpecification','image','brand','acceptedAnswer','additionalProperty','address','openingHoursSpecification','areaServed'];
+  for(let i=0;i<pending.length&&i<12000;i++){
+    const value=pending[i];
+    if(!value||typeof value!=='object'||seen.has(value))continue;
+    seen.add(value);
+    if(Array.isArray(value)){for(const item of value.slice(0,2000))if(pending.length<12000)pending.push(item);continue;}
+    const id=value['@id'];
+    if(typeof id==='string'&&id.length<=2048&&Object.keys(value).length>1){
+      const existing=index.get(id);
+      // Do not merge competing entity definitions or mix their facts.
+      if(!existing||Object.keys(value).length>Object.keys(existing).length)index.set(id,value);
     }
-    const walk=(value)=>{
-      if (!value) return;
-      if (Array.isArray(value)) { value.forEach(walk); return; }
-      if (typeof value !== 'object') return;
-      nodes.push(value);
-      if (Array.isArray(value['@graph'])) value['@graph'].forEach(walk);
-      if (Array.isArray(value.hasVariant)) value.hasVariant.forEach(walk);
-      if (value.mainEntity && typeof value.mainEntity === 'object') walk(value.mainEntity);
-    };
-    walk(data);
+    for(const field of fields)if(value[field]&&pending.length<12000)pending.push(value[field]);
+  }
+  const resolve=(value,depth=0,ancestors=new Set(),budget={left:3000})=>{
+    if(!value||typeof value!=='object')return value;
+    if(depth>12||budget.left--<=0)return null;
+    if(Array.isArray(value))return value.slice(0,1000).map(x=>resolve(x,depth+1,ancestors,budget)).filter(x=>x!=null);
+    const id=value['@id'];
+    const target=typeof id==='string'&&Object.keys(value).length===1?(index.get(id)||value):value;
+    if(ancestors.has(target))return null;
+    const next=new Set(ancestors);next.add(target);
+    const copy={...target};
+    for(const field of fields)if(copy[field]&&typeof copy[field]==='object')copy[field]=resolve(copy[field],depth+1,next,budget);
+    return copy;
+  };
+  const nodes=[], visited=new Set(), walkQueue=roots.map(value=>({value,catalog:false}));
+  for(let i=0;i<walkQueue.length&&i<12000;i++){
+    const {value,catalog}=walkQueue[i];
+    if(!value||typeof value!=='object')continue;
+    if(Array.isArray(value)){for(const item of value.slice(0,2000))if(walkQueue.length<12000)walkQueue.push({value:item,catalog});continue;}
+    const target=typeof value['@id']==='string'&&Object.keys(value).length===1?(index.get(value['@id'])||value):value;
+    if(visited.has(target))continue;
+    visited.add(target);
+    const product=productTypeIs(target,'Product')||productTypeIs(target,'ProductGroup');
+    const resolved=resolve(target);
+    if(!resolved)continue;
+    // Listing entries without an explicit product destination are not cards
+    // linking to the category page. Require a real URL or offer URL.
+    if(!catalog||!product||resolved.url||productOffers(resolved.offers).some(o=>o.url))nodes.push(resolved);
+    const enqueue=(child,isCatalog=catalog)=>{if(child&&walkQueue.length<12000)walkQueue.push({value:child,catalog:isCatalog});};
+    enqueue(target['@graph']);
+    enqueue(target.mainEntity);
+    enqueue(target.hasVariant);
+    if(includeCatalog&&productTypeIs(target,'ItemList'))enqueue(target.itemListElement,true);
+    if(includeCatalog&&catalog&&productTypeIs(target,'ListItem'))enqueue(target.item,true);
   }
   return nodes;
 }
@@ -291,7 +359,7 @@ function productMeta(html, key) {
 }
 export function extractProducts(html, pageUrl) {
   const products=[];
-  for (const node of structuredProductNodes(html)) {
+  for (const node of structuredProductNodes(html,{includeCatalog:true})) {
     const product=productFromStructuredNode(node,pageUrl);
     if (product) products.push(product);
   }
@@ -301,7 +369,7 @@ export function extractProducts(html, pageUrl) {
     const amount=productNumber(productMeta(html,'product:price:amount') || productMeta(html,'og:price:amount'));
     const currency=productMeta(html,'product:price:currency') || productMeta(html,'og:price:currency');
     const productish=/product/i.test(type) || /\/(?:products?|tuotteet?|shop)\//i.test(new URL(pageUrl).pathname);
-    if (productish && title && amount !== null) {
+    if (productish && title && (amount !== null || /^(?:og:)?product(?:\.item)?$/i.test(type))) {
       products.push({
         name:title,
         url:httpUrl(productMeta(html,'og:url') || pageUrl,pageUrl) || pageUrl,

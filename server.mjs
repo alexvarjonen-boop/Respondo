@@ -1,4 +1,4 @@
-import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, usableWebsiteRow, parseProductKnowledgeRow, decodeHtml, isConcreteServiceLabel } from './website-knowledge.mjs';
+import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, usableWebsiteRow, parseProductKnowledgeRow, decodeHtml, isConcreteServiceLabel, sitemapPageLocations } from './website-knowledge.mjs';
 import { buildRespondoFaqRows } from './respondo-faq.mjs';
 import { decodeWebsiteResponse } from './website-response.mjs';
 import { matchVerifiedSpecialistService } from './service-semantics.mjs';
@@ -3570,15 +3570,11 @@ async function discoverSitemapUrls(baseUrl, limit = 120, deadline = Date.now()+1
       return read(url,['xml','text/plain'],8_000_000);
     }));
     for(const xml of results){
-      const index=/<(?:[\w-]+:)?sitemapindex\b/i.test(xml);
-      // Read loc only from direct sitemap/url records, not image/video/news extensions.
-      const records=index?/<(?:[\w-]+:)?sitemap\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?sitemap\s*>/gi:/<(?:[\w-]+:)?url\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?url\s*>/gi;
-      for(const record of xml.matchAll(records)){
-        const m=record[1].match(/^\s*<(?:[\w-]+:)?loc>\s*([^<]+?)\s*<\/(?:[\w-]+:)?loc>/i);
-        if(!m) continue;
+      const {index,locations}=sitemapPageLocations(xml);
+      for(const location of locations){
         if(found.size>=limit) break;
         try{
-          const u=new URL(decodeHtml(m[1].trim()),base);
+          const u=new URL(location,base);
           if(!/^https?:$/.test(u.protocol)||u.hostname.toLowerCase()!==base.hostname.toLowerCase()||u.username||u.password) continue;
           if(index||/\.xml(?:\.gz)?$/i.test(u.pathname)){addMap(u.href);continue;}
           if(!/\.(?:pdf|jpg|jpeg|png|gif|svg|webp|zip|docx?|xlsx?)$/i.test(u.pathname)) found.set(crawlUrlKey(u.href),u.href);

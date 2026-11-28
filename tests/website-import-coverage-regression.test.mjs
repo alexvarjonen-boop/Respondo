@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, extractProducts, usableWebsiteRow } from '../website-knowledge.mjs';
+import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, extractProducts, usableWebsiteRow, sitemapPageLocations } from '../website-knowledge.mjs';
 
 const url='https://example.com/services';
 const bundle=(html,source=url)=>({finalUrl:source,pageDocuments:[extractBusinessDocument(html,source)]});
@@ -40,4 +40,47 @@ test('customer policies are available from terms pages',()=>{
   const rows=essentialWebsiteCandidates(bundle('<h1>Terms and Conditions</h1><p>Returns are accepted within 30 days.</p><p>Shipping is free for orders over 100 EUR.</p>','https://example.com/terms'));
   assert.ok(rows.some(x=>x.category==='Palautukset ja vaihdot'));
   assert.ok(rows.some(x=>x.category==='Toimitus ja seuranta'));
+});
+
+const ld=value=>'<script type="application/ld+json">'+JSON.stringify(value)+'</script>';
+test('product references in a JSON-LD graph resolve without fetching external resources',()=>{
+  const html=ld({'@graph':[
+    {'@type':'Product',name:'Tour Putter',url:'/products/tour',offers:{'@id':'#offer'},image:{'@id':'#image'}},
+    {'@id':'#offer','@type':'Offer',price:'129.90',priceCurrency:'EUR',availability:'https://schema.org/InStock'},
+    {'@id':'#image','@type':'ImageObject',contentUrl:'/images/tour.jpg'}
+  ]});
+  const [p]=extractProducts(html,'https://shop.example/products/tour');
+  assert.equal(p.price,129.90);
+  assert.equal(p.currency,'EUR');
+  assert.equal(p.availability,'varastossa');
+  assert.equal(p.imageUrl,'https://shop.example/images/tour.jpg');
+});
+test('category item lists discover products with actual destinations, not category links',()=>{
+  const html=ld({'@type':'ItemList',itemListElement:[
+    {'@type':'ListItem',item:{'@type':'Product',name:'Black Putter',url:'/products/black',offers:{price:150,priceCurrency:'EUR'}}},
+    {'@type':'ListItem',item:{'@type':'Product',name:'Unknown destination',offers:{price:1,priceCurrency:'EUR'}}}
+  ]});
+  const products=extractProducts(html,'https://shop.example/collection');
+  assert.deepEqual(products.map(p=>[p.name,p.url,p.price]),[['Black Putter','https://shop.example/products/black',150]]);
+});
+test('mixed currencies never produce a misleading product price',()=>{
+  const [p]=extractProducts(ld({'@type':'Product',name:'Example',offers:[{price:100,priceCurrency:'EUR'},{price:20,priceCurrency:'USD'}]}),'https://shop.example/products/example');
+  assert.equal(p.price,null);
+  assert.equal(p.maxPrice,null);
+  assert.equal(p.currency,'');
+});
+test('explicit product metadata preserves products with unlisted prices',()=>{
+  const [p]=extractProducts('<meta property="og:type" content="product"><meta property="og:title" content="Custom table"><meta property="og:url" content="/products/table">','https://shop.example/products/table');
+  assert.equal(p.name,'Custom table');
+  assert.equal(p.price,null);
+  assert.equal(p.url,'https://shop.example/products/table');
+});
+test('sitemaps read direct loc after other elements and CDATA but exclude image loc',()=>{
+  const xml='<urlset><url><lastmod>2026-01-01</lastmod><image:image><image:loc>https://shop.example/image.jpg</image:loc></image:image><loc><![CDATA[https://shop.example/products/a?x=1&y=2]]></loc></url><url><loc>https://shop.example/products/b?x=1&amp;y=2</loc></url></urlset>';
+  assert.deepEqual(sitemapPageLocations(xml),{index:false,locations:['https://shop.example/products/a?x=1&y=2','https://shop.example/products/b?x=1&y=2']});
+  assert.deepEqual(sitemapPageLocations('<sitemapindex><sitemap><lastmod>2026-01-01</lastmod><loc>https://shop.example/products.xml.gz</loc></sitemap></sitemapindex>'),{index:true,locations:['https://shop.example/products.xml.gz']});
+});
+test('cyclic JSON-LD references terminate and do not invent prices',()=>{
+  const html=ld({'@graph':[{'@type':'Product',name:'Custom item',offers:{'@id':'#offer'}},{'@id':'#offer','@type':'AggregateOffer',offers:[{'@id':'#offer'}]}]});
+  assert.equal(extractProducts(html,'https://shop.example/products/custom')[0].price,null);
 });
