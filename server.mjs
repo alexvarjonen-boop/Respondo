@@ -1,4 +1,4 @@
-import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, usableWebsiteRow, parseProductKnowledgeRow, decodeHtml, isConcreteServiceLabel, sitemapPageLocations } from './website-knowledge.mjs';
+import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, usableWebsiteRow, parseProductKnowledgeRow, decodeHtml, isConcreteServiceLabel, sitemapPageLocations, isCrawlContentUrl } from './website-knowledge.mjs';
 import { buildRespondoFaqRows } from './respondo-faq.mjs';
 import { decodeWebsiteResponse } from './website-response.mjs';
 import { matchVerifiedSpecialistService } from './service-semantics.mjs';
@@ -3503,7 +3503,7 @@ function extractSameSiteLinks(html, baseUrl) {
     try {
       const u = new URL(raw, base);
       if (!/^https?:$/.test(u.protocol) || u.username || u.password) continue;
-      if (u.hostname.toLowerCase() !== base.hostname.toLowerCase()) continue;
+      if (u.hostname.toLowerCase() !== base.hostname.toLowerCase() || !isCrawlContentUrl(u.href)) continue;
       u.hash = '';
       if (/\.(pdf|jpg|jpeg|png|gif|svg|webp|zip|docx?|xlsx?)$/i.test(u.pathname)) continue;
       const key = crawlUrlKey(u.href);
@@ -3854,6 +3854,7 @@ async function fetchWebsiteBundle(value, maxPages = 10000, timeBudgetMs = 65000,
   const queue = [];
   let attempted=1, failed=0;
   const usefulPath = url => {
+    if(!isCrawlContentUrl(url)) return false;
     const pathname=new URL(url).pathname;
     const normalized=normalizeSearchText(pathname);
     const companyInfo=/about|about-us|meista|meistä|yritys|company|who-we-are|our-story/.test(normalized);

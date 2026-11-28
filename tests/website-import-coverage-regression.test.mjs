@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, extractProducts, usableWebsiteRow, sitemapPageLocations } from '../website-knowledge.mjs';
+import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, extractProducts, usableWebsiteRow, sitemapPageLocations, isCrawlContentUrl } from '../website-knowledge.mjs';
 
 const url='https://example.com/services';
 const bundle=(html,source=url)=>({finalUrl:source,pageDocuments:[extractBusinessDocument(html,source)]});
@@ -84,4 +84,14 @@ test('sitemaps read direct loc after other elements and CDATA but exclude image 
 test('cyclic JSON-LD references terminate and do not invent prices',()=>{
   const html=ld({'@graph':[{'@type':'Product',name:'Custom item',offers:{'@id':'#offer'}},{'@id':'#offer','@type':'AggregateOffer',offers:[{'@id':'#offer'}]}]});
   assert.equal(extractProducts(html,'https://shop.example/products/custom')[0].price,null);
+});
+
+test('crawler ignores cart mutations and listing filter permutations without losing product variants',()=>{
+  const base='https://shop.example';
+  for(const path of ['/shop?add-to-cart=123','/?wc-ajax=add_to_cart','/cart?remove_item=abc','/collections/all?sort_by=price-ascending','/shop?filter_color=black','/collections/all?filter.v.option.color=Blue','/product-category/shoes?min_price=20']){
+    assert.equal(isCrawlContentUrl(base+path),false,path);
+  }
+  for(const path of ['/collections/all?page=2','/shop?product_id=123','/collections/shoes/products/loafer?variant=42','/products/loafer?locale=sv','/shop?lang=fi','/products/example?filter_color=black']){
+    assert.equal(isCrawlContentUrl(base+path),true,path);
+  }
 });

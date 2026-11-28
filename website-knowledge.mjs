@@ -87,6 +87,20 @@ export function decodeHtml(s) {
     return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : ' ';
   });
 }
+// Public crawl navigation must not visit cart mutations or spend its budget
+// on permutations of category filters. Keep product IDs, locale and pagination.
+export function isCrawlContentUrl(value) {
+  let u;
+  try{u=new URL(value);}catch{return false;}
+  if(!/^https?:$/.test(u.protocol)||u.username||u.password)return false;
+  const keys=[...u.searchParams.keys()].map(key=>key.toLowerCase());
+  if(keys.some(key=>/^(?:add-to-cart|add_to_cart|remove_item|undo_item|wc-ajax|checkout|logout|customer_logout)$/.test(key)))return false;
+  const listing=/(?:^|\/)(?:collections?|categories|category|product-category|shop|kauppa|tuoteryhma|tuoteryhmät)(?:\/|$)/i.test(u.pathname);
+  const individual=/(?:^|\/)(?:products?|tuotteet?)(?:\/[^/]+)(?:\/|$)/i.test(u.pathname);
+  if(listing&&!individual&&keys.some(key=>/^(?:sort_by|orderby|filter(?:[._\[]|$)|min_price|max_price)$/.test(key)||key.startsWith('filter.')||key.startsWith('filter_')||key.startsWith('filter[')))return false;
+  return true;
+}
+
 // Read only direct sitemap loc elements. CDATA and attributes are allowed,
 // but nested image/video/news locations are never page destinations.
 export function sitemapPageLocations(xml) {
