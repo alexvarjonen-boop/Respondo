@@ -265,7 +265,7 @@ function productFromStructuredNode(node, pageUrl) {
   const currency=currencies.size>1?'':([...currencies][0]||clean(node.priceCurrency||''));
   const states=[...new Set(offers.map(offer=>offer.availability).filter(Boolean))];
   const availability=states.length===1 ? states[0] : states.length>1 ? '' : productAvailability(node.availability);
-  const url=httpUrl(node.url || offers.find((offer)=>offer.url)?.url || pageUrl,pageUrl) || pageUrl;
+  const url=httpUrl(node.url,pageUrl) || offers.map(offer=>httpUrl(offer.url,pageUrl)).find(Boolean) || pageUrl;
   const description=stripProductHtml(node.description || '').slice(0,700);
   const imageUrl=productImageUrl(node.image || variants.find((variant)=>variant.image)?.image, pageUrl);
   const category=clean(node.category || node.productCategory || node.additionalType || '').slice(0,120);
@@ -281,7 +281,7 @@ function productFromStructuredNode(node, pageUrl) {
   const specs=structuredProductSpecs(node);
   return {name,url,imageUrl,price,maxPrice,currency,availability,description,category,brand,sku,colors,sizes,materials:materialsList,options:options.slice(0,12),specs};
 }
-function structuredProductNodes(html,{includeCatalog=false}={}) {
+function structuredProductNodes(html,{includeCatalog=false,pageUrl=''}={}) {
   const roots=[];
   for(const match of String(html||'').matchAll(/<script\b[^>]*type\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json)[^>]*>([\s\S]*?)<\/script\s*>/gi)){
     const raw=String(match[1]||'').trim();
@@ -305,6 +305,7 @@ function structuredProductNodes(html,{includeCatalog=false}={}) {
     }
     for(const field of fields)if(value[field]&&pending.length<12000)pending.push(value[field]);
   }
+  const referenceFields=fields.filter(field=>!['@graph','itemListElement','item'].includes(field));
   const resolve=(value,depth=0,ancestors=new Set(),budget={left:3000})=>{
     if(!value||typeof value!=='object')return value;
     if(depth>12||budget.left--<=0)return null;
@@ -314,7 +315,7 @@ function structuredProductNodes(html,{includeCatalog=false}={}) {
     if(ancestors.has(target))return null;
     const next=new Set(ancestors);next.add(target);
     const copy={...target};
-    for(const field of fields)if(copy[field]&&typeof copy[field]==='object')copy[field]=resolve(copy[field],depth+1,next,budget);
+    for(const field of referenceFields)if(copy[field]&&typeof copy[field]==='object')copy[field]=resolve(copy[field],depth+1,next,budget);
     return copy;
   };
   const nodes=[], visited=new Set(), walkQueue=roots.map(value=>({value,catalog:false}));
@@ -330,7 +331,7 @@ function structuredProductNodes(html,{includeCatalog=false}={}) {
     if(!resolved)continue;
     // Listing entries without an explicit product destination are not cards
     // linking to the category page. Require a real URL or offer URL.
-    if(!catalog||!product||resolved.url||productOffers(resolved.offers).some(o=>o.url))nodes.push(resolved);
+    if(!catalog||!product||[resolved.url,...productOffers(resolved.offers).map(o=>o.url)].some(raw=>{const url=httpUrl(raw,pageUrl);return url&&url!==pageUrl;}))nodes.push(resolved);
     const enqueue=(child,isCatalog=catalog)=>{if(child&&walkQueue.length<12000)walkQueue.push({value:child,catalog:isCatalog});};
     enqueue(target['@graph']);
     enqueue(target.mainEntity);
@@ -359,7 +360,7 @@ function productMeta(html, key) {
 }
 export function extractProducts(html, pageUrl) {
   const products=[];
-  for (const node of structuredProductNodes(html,{includeCatalog:true})) {
+  for (const node of structuredProductNodes(html,{includeCatalog:true,pageUrl})) {
     const product=productFromStructuredNode(node,pageUrl);
     if (product) products.push(product);
   }

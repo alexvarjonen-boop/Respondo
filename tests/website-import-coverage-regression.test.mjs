@@ -58,7 +58,8 @@ test('product references in a JSON-LD graph resolve without fetching external re
 test('category item lists discover products with actual destinations, not category links',()=>{
   const html=ld({'@type':'ItemList',itemListElement:[
     {'@type':'ListItem',item:{'@type':'Product',name:'Black Putter',url:'/products/black',offers:{price:150,priceCurrency:'EUR'}}},
-    {'@type':'ListItem',item:{'@type':'Product',name:'Unknown destination',offers:{price:1,priceCurrency:'EUR'}}}
+    {'@type':'ListItem',item:{'@type':'Product',name:'Unknown destination',offers:{price:1,priceCurrency:'EUR'}}},
+    {'@type':'ListItem',item:{'@type':'Product',name:'Unsafe destination',url:'javascript:alert(1)',offers:{price:2,priceCurrency:'EUR'}}}
   ]});
   const products=extractProducts(html,'https://shop.example/collection');
   assert.deepEqual(products.map(p=>[p.name,p.url,p.price]),[['Black Putter','https://shop.example/products/black',150]]);
