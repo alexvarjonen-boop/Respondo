@@ -69,7 +69,7 @@ test('general pricing replies show one localized monthly subscription and setup 
     const result=respondoProductFaqMatch(question,lang,[]);
     assert.ok(result,'missing direct pricing FAQ for '+question);
     assert.equal(result.id,'respondo-faq-pricing','wrong intent for '+question);
-    assert.match(result.answer,/350/);
+    assert.match(result.answer,/250/);
     assert.match(result.answer,/200/);
     assert.doesNotMatch(result.answer,/Advanced|Premium|Enterprise/);
   }
@@ -79,10 +79,10 @@ test('explicit annual pricing keeps annual billing details; general monthly pric
   const {respondoProductFaqMatch}=await import('../server.mjs');
   const monthly=respondoProductFaqMatch('Kuukausihinnat?', 'fi');
   assert.equal(monthly?.id,'respondo-faq-monthly-pricing');
-  assert.match(monthly?.answer||'',/350 €\/kk/);
+  assert.match(monthly?.answer||'',/250 €\/kk/);
   const annual=respondoProductFaqMatch('Paljonko vuositilaus maksaa?', 'fi');
   assert.equal(annual?.id,'respondo-faq-annual-pricing');
-  assert.match(annual?.answer||'',/350 €\/kk/);
+  assert.match(annual?.answer||'',/250 €\/kk/);
   assert.match(annual?.answer||'',/Vuositilausta ei/);
   const css=read('effects.css');
   assert.match(css,/#respondo-site-chat \.fx-chat-bubble\.bot \{ white-space: pre-line!important; \}/);
