@@ -104,21 +104,21 @@ const FAQ = [
         "Mitä Respondo maksaa kuukaudessa?",
         "Paljonko kuukausitilaus maksaa?"
       ],
-      "a": "Uusia vuositilauksia ei tarjota. Nykyinen tilaus maksaa 350 €/kk. Aiemmat sopimukset jatkuvat sovituin ehdoin."
+      "a": "Uusia vuositilauksia ei tarjota. Nykyinen tilaus maksaa 250 €/kk. Aiemmat sopimukset jatkuvat sovituin ehdoin."
     },
     "sv": {
       "q": [
         "Vad kostar Respondo per månad?",
         "Vad kostar månadsabonnemanget?"
       ],
-      "a": "Respondo AI kostar 350 €/mån. Valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland."
+      "a": "Respondo AI kostar 250 €/mån. Valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland."
     },
     "en": {
       "q": [
         "How much does Respondo cost per month?",
         "What is the monthly plan price?"
       ],
-      "a": "Respondo AI costs €350/month. Optional assisted setup costs €200 once. Prices include VAT in Finland."
+      "a": "Respondo AI costs €250/month. Optional assisted setup costs €200 once. Prices include VAT in Finland."
     }
   },
   {
@@ -128,21 +128,21 @@ const FAQ = [
         "Mitä vuositilaus maksaa?",
         "Paljonko vuosipaketti maksaa?"
       ],
-      "a": "Uusia vuositilauksia ei tarjota. Nykyinen tilaus maksaa 350 €/kk. Aiemmat sopimukset jatkuvat sovituin ehdoin."
+      "a": "Uusia vuositilauksia ei tarjota. Nykyinen tilaus maksaa 250 €/kk. Aiemmat sopimukset jatkuvat sovituin ehdoin."
     },
     "sv": {
       "q": [
         "Vad kostar årsabonnemanget?",
         "Hur mycket kostar årsplanen?"
       ],
-      "a": "Nya årsabonnemang erbjuds inte. Det nuvarande abonnemanget kostar 350 €/mån. Befintliga avtal gäller enligt avtalade villkor."
+      "a": "Nya årsabonnemang erbjuds inte. Det nuvarande abonnemanget kostar 250 €/mån. Befintliga avtal gäller enligt avtalade villkor."
     },
     "en": {
       "q": [
         "How much is the annual plan?",
         "What does the yearly subscription cost?"
       ],
-      "a": "New annual subscriptions are not offered. The current subscription costs €350/month. Existing agreements retain their agreed terms."
+      "a": "New annual subscriptions are not offered. The current subscription costs €250/month. Existing agreements retain their agreed terms."
     }
   },
   {
@@ -1352,21 +1352,21 @@ const FAQ = [
         "Mitä ominaisuuksia Respondossa on?",
         "Mitä kaikkea Respondo osaa?"
       ],
-      "a": "Respondo AI:n nykyinen tilaus maksaa 350 €/kk. Siihen sisältyvät AI-chat, verkkosivutietojen tuonti, oma tietopohja, muokattava ulkoasu, ajanvaraus, liidit, keskusteluhistoria, analytiikka ja 20 asiakaspalvelijapaikkaa. Osa toiminnoista edellyttää käyttöönottoa ja määrityksiä."
+      "a": "Respondo AI:n nykyinen tilaus maksaa 250 €/kk. Siihen sisältyvät AI-chat, verkkosivutietojen tuonti, oma tietopohja, muokattava ulkoasu, ajanvaraus, liidit, keskusteluhistoria, analytiikka ja 20 asiakaspalvelijapaikkaa. Osa toiminnoista edellyttää käyttöönottoa ja määrityksiä."
     },
     "sv": {
       "q": [
         "Vilka funktioner har Respondo?",
         "Vad kan Respondo göra?"
       ],
-      "a": "Det nuvarande Respondo AI-abonnemanget kostar 350 €/mån. AI-chatt, webbplatsimport, egen kunskapsbas, anpassningsbart utseende, bokningar, leads, konversationshistorik, analys och 20 kundserviceplatser ingår. Vissa funktioner kräver aktivering och konfiguration."
+      "a": "Det nuvarande Respondo AI-abonnemanget kostar 250 €/mån. AI-chatt, webbplatsimport, egen kunskapsbas, anpassningsbart utseende, bokningar, leads, konversationshistorik, analys och 20 kundserviceplatser ingår. Vissa funktioner kräver aktivering och konfiguration."
     },
     "en": {
       "q": [
         "What features does Respondo have?",
         "What can Respondo do?"
       ],
-      "a": "The current Respondo AI subscription costs €350/month. It includes AI chat, website knowledge import, a business knowledge base, customizable appearance, bookings, leads, conversation history, analytics and 20 support-agent seats. Some capabilities require activation and configuration."
+      "a": "The current Respondo AI subscription costs €250/month. It includes AI chat, website knowledge import, a business knowledge base, customizable appearance, bookings, leads, conversation history, analytics and 20 support-agent seats. Some capabilities require activation and configuration."
     }
   },
   {
@@ -1376,21 +1376,21 @@ const FAQ = [
         "Onko kuukausi- ja vuositilauksessa samat ominaisuudet?",
         "Saanko vuositilauksella enemmän ominaisuuksia?"
       ],
-      "a": "Uusia vuositilauksia ei tarjota. Nykyinen tilaus maksaa 350 €/kk. Aiemmat sopimukset jatkuvat sovituin ehdoin."
+      "a": "Uusia vuositilauksia ei tarjota. Nykyinen tilaus maksaa 250 €/kk. Aiemmat sopimukset jatkuvat sovituin ehdoin."
     },
     "sv": {
       "q": [
         "Har månads- och årsabonnemanget samma funktioner?",
         "Får jag fler funktioner med årsplanen?"
       ],
-      "a": "Nya årsabonnemang erbjuds inte. Det nuvarande abonnemanget kostar 350 €/mån. Befintliga avtal gäller enligt avtalade villkor."
+      "a": "Nya årsabonnemang erbjuds inte. Det nuvarande abonnemanget kostar 250 €/mån. Befintliga avtal gäller enligt avtalade villkor."
     },
     "en": {
       "q": [
         "Do the monthly and annual plans have the same features?",
         "Do I get more features on the annual plan?"
       ],
-      "a": "New annual subscriptions are not offered. The current subscription costs €350/month. Existing agreements retain their agreed terms."
+      "a": "New annual subscriptions are not offered. The current subscription costs €250/month. Existing agreements retain their agreed terms."
     }
   },
   {
