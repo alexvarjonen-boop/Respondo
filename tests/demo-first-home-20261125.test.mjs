@@ -7,7 +7,7 @@ import { seoPricingMarkup } from '../public/seo-pricing-ssr.mjs';
 for (const [lang,label] of [['fi','Varaa demo'],['sv','Boka demo'],['en','Book a demo']]) {
   test('restored orbit and localized demo CTA: '+lang,()=>{
     const t=(fi,sv,en)=>({fi,sv,en})[lang];
-    const html=appleHomeMarkup(t,lang,0,'<section id="pricing">350 / 200</section>');
+    const html=appleHomeMarkup(t,lang,0,'<section id="pricing">250 / 200</section>');
     assert.equal((html.match(/<h1\b/g)||[]).length,1);
     assert.ok(html.includes(label));
     assert.match(html,/class="df-landing"/);
@@ -24,7 +24,7 @@ for (const [lang,label] of [['fi','Varaa demo'],['sv','Boka demo'],['en','Book a
     assert.match(html,/rs-studio-orbit-art/);assert.match(html,/class="rs-book-demo df-primary"/);assert.match(html,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(html,/rs-product-journeys/);
     assert.ok(html.startsWith(demoFirstHero(t,lang)));
     const pricing=seoPricingMarkup(lang);
-    assert.match(pricing,/350/);assert.match(pricing,/200/);
+    assert.match(pricing,/250/);assert.match(pricing,/200/);
     assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/Advanced|Premium|Enterprise/);
   });
 }
