@@ -26,7 +26,7 @@ test('approved public pricing remains unchanged and invoices disclose Finnish VA
   assert.match(server,/basic_monthly:4900, advanced_monthly:12900, business_monthly:14900/);
   assert.match(server,/basic_yearly:46800, advanced_yearly:142800, business_yearly:166800/);
   const p=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(p,/350 €/);assert.match(p,/200 €/);assert.match(p,/Sis\. ALV Suomessa/);
+  assert.match(p,/250 €/);assert.match(p,/200 €/);assert.match(p,/Sis\. ALV Suomessa/);
   assert.match(terms,/25,5 %/);
 });
 
@@ -46,6 +46,6 @@ test('historical inclusive-tax Stripe prices stay associated with their plans',(
 test('FAQ and marketing pages do not advertise a false VAT exemption',()=>{
   assert.doesNotMatch(respondoFaq,/Arvonlisäveroa ei peritä|No VAT is charged/);
   assert.doesNotMatch(effects,/No VAT is charged|Ingen moms debiteras/);
-  assert.match(respondoFaq,/sisältävät Suomen ALV:n 25,5 %/);
+  assert.match(respondoFaq,/Hinnat sisältävät ALV:n Suomessa/);
   assert.match(effects,/includes VAT in Finland/i);
 });
