@@ -69,7 +69,7 @@ test('regular referral codes survive social sign-up without being added to Googl
 test('localized crawlable pricing points to demo during billing migration',()=>{
   for(const lang of ['fi','sv','en']){
     const html=seoPricingMarkup(lang);
-    assert.match(html,/350/);assert.match(html,/200/);
+    assert.match(html,/250/);assert.match(html,/200/);
     assert.ok(html.includes('/yhteystiedot?intent=demo&amp;lang='+lang));
     assert.match(html,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(html,/Advanced|Premium|Enterprise/);
   }
