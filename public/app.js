@@ -13,7 +13,7 @@ import { ecommerceCustomerServiceMarkup } from './ecommerce-customer-service.mjs
 import { FEATURE_GROUPS, FEATURE_COUNT, FEATURE_HIGHLIGHTS, featureAvailableForPublicPlan, publicPlanFeatureCount } from './features-data.js?v=20261031-plan-scoped-v1-verified-only-v1-booking-request-v2';
 import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-restore-orbit-v1-self-service-v1-approved-design-v5-clean-links-v6';
 // Public site navigation is handled by the Respondo assistant; keep legal footer links.
-import { LEGAL_20261008, LEGAL_UPDATE_DATE } from './legal-content.js?v=20261130-review-v1';
+import { LEGAL_20261008, LEGAL_UPDATE_DATE, DPA_VERSION } from './legal-content.js?v=20261130-dpa-v1';
 import { chooseImportedContactEmail } from './import-email.mjs?v=20261001-v1';
 import { marketingAttributionQuery, marketingLeadVisitorRef, normalizeDemoWebsite, buildDemoRequestMessage } from './marketing-lead.mjs?v=20261027-qualified-demo-v1';
 import { parseBookingDurationMinutes } from './booking-duration.mjs?v=20261009-v1';
@@ -3357,7 +3357,7 @@ function checkoutBusinessTerms(name='terms', classes='') {
     <input type="checkbox" name="${name}" required>
     <span>
       ${appText('Hyväksyn','Jag godkänner','I accept')}
-      <a href="/kayttoehdot?lang=${lang}" target="_blank" rel="noopener noreferrer">${appText('käyttöehdot','användarvillkoren','the terms of service')}</a>
+      <a href="/kayttoehdot?lang=${lang}" target="_blank" rel="noopener noreferrer">${appText('käyttöehdot','användarvillkoren','the terms of service')}</a> ${appText('sekä','och','and')} <a href="/dpa?lang=${lang}" target="_blank" rel="noopener noreferrer">${appText('henkilötietojen käsittelysopimuksen','personuppgiftsbiträdesavtalet','the data processing agreement')} (${DPA_VERSION})</a>
       ${appText('ja vahvistan, että tilaus tehdään yrityskäyttöön. Olen tutustunut','och bekräftar att beställningen gäller företagsverksamhet. Jag har läst','and confirm that this purchase is for business use. I have read')}
       <a href="/tietosuoja?lang=${lang}" target="_blank" rel="noopener noreferrer">${appText('tietosuojaselosteeseen','integritetspolicyn','the privacy policy')}</a>.
     </span>
@@ -6752,6 +6752,7 @@ async function route() {
             setupGreeting:String(form.get('setupGreeting')||'').trim(),
             referralCode:form.get('referralCode'),
             acceptedTerms:!!form.get('terms'),
+            dpaVersion:form.get('terms') ? DPA_VERSION : null,
             businessPurchase:!!form.get('terms'),
             ownerTestAccessToken:String(form.get('ownerTestAccessToken') || ''),
             language:signupLanguage,
@@ -7113,6 +7114,7 @@ async function route() {
             setupGreeting:String(fd.get('setupGreeting')||'').trim(),
             referralCode:String(fd.get('referralCode')||'').trim(),
             acceptedTerms:fd.get('acceptedTerms')==='on',
+            dpaVersion:fd.get('acceptedTerms')==='on' ? DPA_VERSION : null,
             businessPurchase:fd.get('acceptedTerms')==='on',
           }),
         });
@@ -7154,6 +7156,7 @@ async function route() {
             setupGreeting:String(fd.get('setupGreeting')||'').trim(),
             referralCode:String(fd.get('referralCode')||'').trim(),
             acceptedTerms:fd.get('acceptedTerms')==='on',
+            dpaVersion:fd.get('acceptedTerms')==='on' ? DPA_VERSION : null,
             businessPurchase:fd.get('acceptedTerms')==='on'
           })
         });
