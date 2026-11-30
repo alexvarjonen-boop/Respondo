@@ -10,7 +10,7 @@ const guides = readFileSync(new URL('../public/global-resources.mjs', import.met
 
 test('legacy checkout price validation is retained separately from new public offer',()=>{
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(pricing,/350/);assert.match(pricing,/200/);
+  assert.match(pricing,/250/);assert.match(pricing,/200/);
   assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/Advanced|Premium|Enterprise/);
   for(const [tier,amount,internal] of [['Advanced','49','basic'],['Premium','129','advanced'],['Enterprise','149','business']]){
     assert.match(app,/value="respondo_monthly"/);
@@ -35,7 +35,7 @@ test('new annual subscriptions are available for each tier and save 120 euros pe
 
 test('homepage structured data advertises one monthly price',()=>{
   assert.equal((html.match(/"@type":"Offer"/g)||[]).length,1);
-  assert.ok(html.includes('"price":"350.00"'));
+  assert.ok(html.includes('"price":"250.00"'));
   assert.match(html,/"category":"monthly subscription"/);
 });
 
