@@ -22,7 +22,7 @@ test('Respondo homepage purchase question answers with current demo request and 
   assert.match(fi.answer,/respondoai\.fi\/tilaus/i);
   assert.doesNotMatch(fi.answer,/Kokeile ilmaiseksi|3 päivän|vähäisen liiketoiminnan|arvonlisävero/i);
   assert.ok(fi.answer.length<210,fi.answer);
-  assert.match(fi.answer,/350 €\/kk/);
+  assert.match(fi.answer,/250 €\/kk/);
   assert.match(fi.answer,/200 €/);
   assert.doesNotMatch(fi.answer,/jätä.*yhteystiet|puhelinnumeron tai sähköpostin/i);
 
@@ -71,9 +71,9 @@ test('Respondo homepage B2B questions answer the business model directly',()=>{
 
 test('Respondo purchase instructions are short, accurate and localized in all languages',()=>{
   const examples=[
-    ['Miten voin tilata Respondon?','fi','350 €/kk'],
-    ['Hur beställer jag Respondo?','sv','350 €/mån'],
-    ['How can I subscribe to Respondo?','en','€350/month']
+    ['Miten voin tilata Respondon?','fi','250 €/kk'],
+    ['Hur beställer jag Respondo?','sv','250 €/mån'],
+    ['How can I subscribe to Respondo?','en','€250/month']
   ];
   for(const [q,lang,price] of examples){
     const r=respondoProductFaqMatch(q,lang,[]);
