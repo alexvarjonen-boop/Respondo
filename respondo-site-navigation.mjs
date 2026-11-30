@@ -1,3 +1,4 @@
+import { subscriptionContentsAnswer } from './respondo-faq.mjs';
 import { isRespondoCapabilityQuestion } from './respondo-capability-intent.mjs';
 // Public Respondo website navigation: explicit, same-site destinations only.
 // The marketing assistant uses this directory to guide visitors without a
@@ -119,6 +120,13 @@ export function respondoSiteNavigationActions(message,lang='fi',faqId='',origin=
 export function respondoSiteNavigationAnswer(message,lang='fi',origin='https://www.respondoai.fi'){
   const language=['fi','sv','en'].includes(lang)?lang:'fi';
   const q=normalize(message);
+  const asksContents = /\bmita\b.{0,65}\b(?:sisalt\w*|kuuluu)\b/.test(q) && /\b(?:tilau\w*|paket\w*|hintaan|respondo\w*)\b/.test(q)
+    || /\bwhat(?: s| is| comes)? included\b|\bwhat does .{0,55}\b(?:plan|subscription|respondo(?: ai)?) include\b/.test(q)
+    || /\bvad (?:ingar|innehaller (?:abonnemanget|paketet|respondo))\b/.test(q);
+  if (asksContents) {
+    const actions = respondoSiteNavigationActions('', language, 'respondo-faq-features-overview', origin);
+    return {answer:subscriptionContentsAnswer(language), actions};
+  }
   let answer='';
   if(/\b(kirjau[dt]\w*|logga in|inloggn\w*|login|log in|sign in|my account|mitt konto)\b/.test(q)){
     answer=tr(language,'Voit kirjautua sisään alla olevasta painikkeesta. Jos sinulla ei vielä ole tiliä, voit luoda sen siirtymällä tilaussivulle.','Du kan logga in med knappen nedan. Om du saknar konto kan du skapa ett genom att välja ett abonnemang.','Use the button below to sign in. If you do not have an account yet, choose a plan to create one.');

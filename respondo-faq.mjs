@@ -1346,6 +1346,7 @@ const FAQ = [
     }
   },
   {
+    "id": "subscription-contents",
     "category": "Ominaisuudet",
     "fi": {
       "q": [
@@ -1874,6 +1875,11 @@ function expandQuestions(questions, lang){
   // Expand verified questions with natural formal and colloquial introductions.
   // The same curated factual answer is reused; no business facts are invented.
   return [...new Set(variants)].slice(0,48);
+}
+
+const subscriptionContents = FAQ.find(entry => entry.id === 'subscription-contents');
+export function subscriptionContentsAnswer(language) {
+  return subscriptionContents[language].a;
 }
 
 export function buildRespondoFaqRows({supportEmail='',siteUrl=''}={}){

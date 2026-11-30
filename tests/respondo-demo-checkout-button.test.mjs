@@ -110,3 +110,18 @@ test('authenticated workspace preview of Respondo website exposes ordering butto
   // domain is exactly Respondo's or it really is the first-party tenant.
   assert.doesNotMatch(demo,/isRespondoDemoWebsite=.*message/);
 });
+
+test('plan contents suggestions give the verified plan details in each language',()=>{
+  for(const [lang,question,feature] of [
+    ['fi','Mitä Respondo AI:n tilaukseen sisältyy?', 'ajanvaraus'],
+    ['fi','Mitä pakettiin kuuluu?', 'ajanvaraus'],
+    ['en','What is included in Respondo AI?', 'bookings'],
+    ['en','What does the subscription include?', 'bookings'],
+    ['sv','Vad ingår i Respondo AI?', 'bokningar'],
+  ]){
+    const reply=respondoSiteNavigationAnswer(question,lang);
+    assert.ok(reply?.answer.includes(feature),question);
+    assert.match(reply.answer,/250/);
+    assert.deepEqual(reply.actions.map(action=>action.type),['site_features']);
+  }
+});

@@ -533,6 +533,7 @@ body:not(.assistant-standalone) #respondo-site-chat.rx-conversation-mode .fx-cha
   border:1px solid rgba(170,183,226,.30)!important;
   background:rgba(124,140,255,.09)!important;
   border-radius:11px!important;
+  -webkit-text-fill-color:currentColor!important;
   color:#dfe4ff!important;
   font-size:12px!important;font-weight:650!important;
   line-height:1.4!important;text-decoration:none!important;
@@ -591,6 +592,7 @@ body:not(.assistant-standalone) #respondo-site-chat.rx-conversation-mode
   box-sizing:border-box!important;
   margin:10px 0 0!important;
   padding:10px 15px!important;
+  -webkit-text-fill-color:currentColor!important;
   color:#e6eaff!important;
   background:rgba(124,140,255,.10)!important;
   border:1px solid rgba(148,165,236,.32)!important;
