@@ -46,6 +46,6 @@ test('historical inclusive-tax Stripe prices stay associated with their plans',(
 test('FAQ and marketing pages do not advertise a false VAT exemption',()=>{
   assert.doesNotMatch(respondoFaq,/Arvonlisäveroa ei peritä|No VAT is charged/);
   assert.doesNotMatch(effects,/No VAT is charged|Ingen moms debiteras/);
-  assert.match(respondoFaq,/Hinnat sisältävät ALV:n Suomessa/);
+  assert.match(respondoFaq,/Hinta sisältää Suomen ALV:n 25,5 %/);
   assert.match(effects,/includes VAT in Finland/i);
 });
