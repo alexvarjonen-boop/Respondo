@@ -9,8 +9,8 @@ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
 const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 
 test('all five public policy pages have complete human-written FI SV EN headings and bodies',()=>{
-  assert.equal(LEGAL_UPDATE_DATE,'2026-11-07');
-  const expected={kayttoehdot:16,tietosuoja:17,evasteet:7,dpa:11,tietoturva:8};
+  assert.equal(LEGAL_UPDATE_DATE,'2026-11-30');
+  const expected={kayttoehdot:17,tietosuoja:19,evasteet:8,dpa:17,tietoturva:8};
   for(const [page,count] of Object.entries(expected)){
     const document=LEGAL_20261008[page];
     assert.ok(document,'missing '+page);
@@ -57,7 +57,7 @@ test('plans and features are synchronized to the server access gates',()=>{
   assert.ok(allFeatures.some(x=>/WC-asennus/.test(x[0])));
   assert.doesNotMatch(FEATURE_GROUPS.find(group=>group.key==='live').intro[2],/multiple channels|across multiple channels/);
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(pricing,/350 €/);assert.match(pricing,/200 €/);assert.match(pricing,/Tiimikäyttö/);
+  assert.match(pricing,/250 €/);assert.match(pricing,/200 €/);assert.match(pricing,/Tiimikäyttö/);
   assert.match(server,/basic_monthly:\{[^}]*agentSeats:2,websiteImport:true,googleCalendar:false/);
   assert.match(server,/advanced_monthly:\{[^}]*agentSeats:10,websiteImport:true,googleCalendar:true/);
   assert.match(server,/business_monthly:\{[^}]*agentSeats:20,websiteImport:true,googleCalendar:true/);
@@ -65,7 +65,7 @@ test('plans and features are synchronized to the server access gates',()=>{
 
 test('terms specify billing and avoid unsupported guarantees',()=>{
   const terms=LEGAL_20261008.kayttoehdot.sections.map(x=>x.body[0]).join(' ');
-  for(const token of ['350 €/kk','200 €','hinta sisältää ALV:n 25,5 %','Kolmen päivän','Stripe','Google Calendar']){
+  for(const token of ['250 €/kk','200 €','hinta sisältää ALV:n 25,5 %','Kolmen päivän','Stripe','Google Calendar']){
     assert.ok(terms.includes(token),'missing '+token);
   }
   assert.match(terms,/kaikkien tuotteiden|kaikkien.*tietojen/);
@@ -101,9 +101,9 @@ test('current legal update retains paid setup and deferred recurring billing in 
     assert.match(security,/aloitussalasan|startlösenord|initial password/,'password delivery language '+index);
   }
   const fi=policy.kayttoehdot.sections.map(x=>x.heading[0]);
-  assert.deepEqual(fi.map(x=>Number(x.match(/^\d+/)?.[0])).filter(Boolean),Array.from({length:16},(_,i)=>i+1));
+  assert.deepEqual(fi.map(x=>Number(x.match(/^\d+/)?.[0])).filter(Boolean),Array.from({length:17},(_,i)=>i+1));
   const privacy=policy.tietosuoja.sections.map(x=>x.heading[0]);
-  assert.deepEqual(privacy.map(x=>Number(x.match(/^\d+/)?.[0])).filter(Boolean),Array.from({length:17},(_,i)=>i+1));
+  assert.deepEqual(privacy.map(x=>Number(x.match(/^\d+/)?.[0])).filter(Boolean),Array.from({length:18},(_,i)=>i+1));
 });
 
 test('public feature directory and pricing do not advertise unverified third-party connections',()=>{
