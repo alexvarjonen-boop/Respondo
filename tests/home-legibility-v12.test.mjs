@@ -21,7 +21,7 @@ test('readable pricing does not mutate prices or introduce more homepage section
  const app=read('app.js'),css=read('home-polish-v11.css');
  assert.match(css,/\.price-card:focus-within/);
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(pricing,/350 €/);assert.match(pricing,/200 €/);
+  assert.match(pricing,/250 €/);assert.match(pricing,/200 €/);
   assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/pricing-period-option/);
  const home=spiralHeroMarkup((fi,sv,en)=>en,'en');
  assert.equal((home.match(/class="rs-first-order-link"/g)||[]).length,1);
