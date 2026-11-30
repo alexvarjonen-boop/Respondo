@@ -55,6 +55,7 @@ function harness({country='US',state='CA',taxStatus='active',subscriptionStatus=
       assert.equal(params[4],stored.tenantId);
       return {rowCount:1,rows:[]};
     }
+    if(sql.includes('UPDATE tenants SET dpa_version=')){assert.equal(params[0],'2026-11-30-v1');assert.equal(params[1],stored.tenantId);return {rowCount:1,rows:[]};}
     if(sql.includes('UPDATE users SET active_tenant_id='))return {rowCount:1,rows:[]};
     if(['BEGIN','COMMIT','ROLLBACK'].includes(sql))return {rowCount:0,rows:[]};
     throw new Error('Unexpected SQL in US subscription simulation: '+sql.slice(0,110));
@@ -115,7 +116,7 @@ function harness({country='US',state='CA',taxStatus='active',subscriptionStatus=
   const buyer={
     email:'us-b2b-simulated@example.invalid',fullName:'Simulation',
     companyName:'Simulation LLC',businessId:'12-3456789',
-    password:'StrongPass1!',plan:'respondo_monthly',acceptedTerms:true,
+    password:'StrongPass1!',plan:'respondo_monthly',acceptedTerms:true,dpaVersion:'2026-11-30-v1',
     billingCountry:country,billingState:state,businessPurchase:true,
     setupService:false,language:'en'
   };
@@ -269,3 +270,5 @@ test('no campaign never opens Checkout generic promotion-code field',async()=>{
   assert.equal(h.activity.createArgs.allow_promotion_codes,false);
   assert.equal(h.activity.createArgs.discounts,undefined);
 });
+
+ test('checkout rejects absent or obsolete DPA version before creating an account',async()=>{for(const dpaVersion of [null,'old']){const h=harness();const response=await h.begin({dpaVersion});assert.equal(response.statusCode,400);assert.equal(h.activity.createArgs,null);assert.equal(h.activity.sql.some(x=>x.sql.includes('INSERT INTO users(')),false);}});
