@@ -14,7 +14,7 @@ test('new subscription checkout uses exact EUR monthly amount and one-time setup
   const ctx={stripePriceForPlan:()=> 'price_old',assertCurrentCheckoutPrice:async()=>{throw Error('stale price');},console:{warn(){}}};
   const {stripeCheckoutLineItem,setupServiceCheckoutLineItem}=vm.runInNewContext(priceSource+setupSource+server.slice(start,end)+'\n({stripeCheckoutLineItem,setupServiceCheckoutLineItem})',ctx);
   const line=JSON.parse(JSON.stringify(await stripeCheckoutLineItem('respondo_monthly')));
-  assert.deepEqual(line,{price_data:{currency:'eur',unit_amount:35000,recurring:{interval:'month',interval_count:1},product_data:{name:'Respondo AI'}},quantity:1});
+  assert.deepEqual(line,{price_data:{currency:'eur',unit_amount:25000,recurring:{interval:'month',interval_count:1},product_data:{name:'Respondo AI'}},quantity:1});
   const setup=setupServiceCheckoutLineItem();
   assert.equal(setup.price_data.unit_amount,20000);
   assert.equal(setup.price_data.recurring,undefined);
@@ -23,7 +23,7 @@ test('new subscription checkout uses exact EUR monthly amount and one-time setup
 test('legacy purchase requests fail closed while legacy subscription definitions remain',()=>{
   assert.match(server,/if \(!\['respondo_monthly','owner_test'\]\.includes\(normalizedPlan\)\) return res\.status\(409\)/);
   assert.match(server,/if \(plan !== 'respondo_monthly'\) return res\.status\(409\)/);
-  assert.match(server,/respondo_monthly:\{tier:'business',billing:'monthly',monthlyPrice:350/);
+  assert.match(server,/respondo_monthly:\{tier:'business',billing:'monthly',monthlyPrice:250/);
   assert.match(server,/inclusive:true,/);
   assert.match(server,/checkoutItemsWithDomesticVat\(/);
   assert.match(client,/else if \(path === '\/tilaus'\) html = signup\(\)/);
