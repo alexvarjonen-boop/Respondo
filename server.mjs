@@ -13662,6 +13662,17 @@ app.post('/api/app/agent/claim/:id', auth, async (req,res) => {
   }catch(e){return res.status(500).json({error:'Keskustelua ei voitu ottaa haltuun.'});}
 });
 
+app.post('/api/app/agent/quotes/:id/advance',auth,async(req,res)=>{
+  if(req.user.role!=='agent')return res.sendStatus(403);
+  const current=req.body?.status;
+  if(!['new','in_progress'].includes(current))return res.sendStatus(400);
+  const next=current==='new'?'in_progress':'done';
+  const r=await q(`UPDATE action_requests SET status=$1,updated_at=NOW()
+    WHERE id=$2 AND tenant_id=$3 AND request_type='quote' AND payload->>'quoteAssignee'=$4 AND status=$5
+    AND NOT(payload ? 'mainioMove' AND $1='done') RETURNING status`,[next,req.params.id,req.user.tenantId,req.user.agentId,current]);
+  return r.rowCount?res.json(r.rows[0]):res.sendStatus(409);
+});
+
 app.get('/api/app/agent-dashboard', auth, agentOrOwner, async (req,res) => {
   try {
     if (req.user.role !== 'agent') return res.status(403).json({ error:'Tämä näkymä on asiakaspalvelijoille.' });
@@ -13677,7 +13688,8 @@ app.get('/api/app/agent-dashboard', auth, agentOrOwner, async (req,res) => {
       FROM chat_threads ct
       WHERE ct.tenant_id=$1 AND (ct.assigned_agent_id=$2 OR (ct.assigned_agent_id IS NULL AND ct.language = ANY(COALESCE($3::text[],ARRAY['fi']::text[]))))
       ORDER BY (ct.assigned_agent_id=$2) DESC,ct.last_activity_at DESC LIMIT 80`,[tenantId,agentId,agent.languages||['fi']]);
-    return res.json({agent,liveThreads:threads.rows.map(t=>({...t,brief:handoffBrief(t.messages)})),stats:{
+    const quotes=await q("SELECT id,status,payload->'fields' AS fields,payload ? 'mainioMove' AS owner_review FROM action_requests WHERE tenant_id=$1 AND request_type='quote' AND payload->>'quoteAssignee'=$2 AND status IN ('new','in_progress') ORDER BY created_at LIMIT 80",[tenantId,agentId]);
+    return res.json({agent,quotes:quotes.rows,liveThreads:threads.rows.map(t=>({...t,brief:handoffBrief(t.messages)})),stats:{
       conversations:threads.rowCount,
       open:threads.rows.filter(x=>x.status==='open').length,
       human:threads.rows.filter(x=>x.mode==='human').length
@@ -13934,6 +13946,7 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       commerce: planAccess.allCurrentFeatures ? {
         provider:tenant.ecommerce_provider || '',
         shopifyShopDomain:tenant.shopify_shop_domain || '',
+        shopifyPublicCodes:tenant.shopify_public_codes || [],
         shopifyConnected:Boolean(tenant.shopify_access_token),
         wooBaseUrl:tenant.woo_base_url || '',
         wooConnected:Boolean(tenant.woo_consumer_key && tenant.woo_consumer_secret),
@@ -14892,6 +14905,7 @@ function normalizePhone(value) {
   return String(value || '').trim().replace(/[^+\d]/g,'').slice(0,32);
 }
 
+import {approvedCodes,asksForCode,verifiedOffer,offerReply} from './merchant-offers.mjs';
 async function shopifyGraphql(tenant, query, variables = {}) {
   const shop = String(tenant.shopify_shop_domain || '').trim().toLowerCase()
     .replace(/^https?:\/\//,'')
@@ -16644,6 +16658,17 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       }
     }
 
+
+    if(t.ecommerce_provider==='shopify' && asksForCode(message)){
+      let offer=null;
+      if(planEntitlements(t.subscription_plan).allCurrentFeatures){
+        try{offer=await verifiedOffer(t,body.pageContext?.url,shopifyGraphql);}catch{}
+      }
+      const answer=offerReply(offer,detectedLang);
+      if(thread) await appendChatMessage({tenantId:t.id,threadId:thread.id,sourceChannel:'website',externalContactId:visitorRef,visitorRef,role:'assistant',text:answer,metadata:{merchantOffer:Boolean(offer)}});
+      await q("INSERT INTO conversations(id,tenant_id,question,answer,intent,confidence,source_ids,handoff,visitor_ref,source_channel) VALUES($1,$2,$3,$4,'Merchant discount',1,'{}',false,$5,'website')",[uid(),t.id,message,answer,visitorRef||null]);
+      return res.json({answer,actions:[],canLeaveContact:true,handoff:false,verified:Boolean(offer)});
+    }
     // A postcode answer is only allowed from the owner's explicit five-digit list.
     // An unlisted postcode is unknown, not a claim that service is unavailable.
     if(isPostcodeQuestion(message)){
@@ -17413,6 +17438,12 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
     }
 
     if (!actionInserted) {
+      if(type==='quote'){
+        const assignee=await q(`SELECT sa.id FROM support_agents sa WHERE sa.tenant_id=$1
+          AND $2=ANY(sa.languages) AND sa.status='online'
+          ORDER BY (SELECT count(*) FROM action_requests ar WHERE ar.tenant_id=sa.tenant_id AND ar.status IN ('new','in_progress') AND ar.payload->>'quoteAssignee'=sa.id::text),sa.id LIMIT 1`,[tenant.id,actionLang]);
+        if(assignee.rows[0])payload.quoteAssignee=assignee.rows[0].id;
+      }
       await q(
         `INSERT INTO action_requests(id,tenant_id,visitor_ref,request_type,status,payload,result,source_channel,external_contact_id)
          VALUES($1,$2,$3,$4,'new',$5::jsonb,$6::jsonb,$7,$8)`,
@@ -17966,6 +17997,10 @@ app.post('/api/app/commerce', auth, ownerOnly, subscribed, async (req,res) => {
     }
 
     const shopToken = String(req.body.shopifyAccessToken || '').trim();
+    const sameShop=shop===tenant.shopify_shop_domain;
+    if(provider==='shopify' && !sameShop && !shopToken) return res.status(400).json({error:'A new shop requires its own token.'});
+    const codes=provider!=='shopify'?[]:req.body.shopifyPublicCodes===undefined?(sameShop?tenant.shopify_public_codes||[]:[]):approvedCodes(req.body.shopifyPublicCodes);
+    if(!sameShop && tenant.shopify_shop_domain && codes.length) return res.status(400).json({error:'Clear approved codes before switching stores.'});
     const wooKey = String(req.body.wooConsumerKey || '').trim();
     const wooSecret = String(req.body.wooConsumerSecret || '').trim();
 
@@ -17974,6 +18009,7 @@ app.post('/api/app/commerce', auth, ownerOnly, subscribed, async (req,res) => {
          ecommerce_provider=$1,
          shopify_shop_domain=$2,
          shopify_access_token=$3,
+         shopify_public_codes=$8,
          woo_base_url=$4,
          woo_consumer_key=$5,
          woo_consumer_secret=$6,
@@ -17982,11 +18018,11 @@ app.post('/api/app/commerce', auth, ownerOnly, subscribed, async (req,res) => {
       [
         provider || null,
         shop || null,
-        shopToken ? encryptSecret(shopToken) : tenant.shopify_access_token,
+        shopToken ? encryptSecret(shopToken) : sameShop ? tenant.shopify_access_token : null,
         wooBase || null,
         wooKey ? encryptSecret(wooKey) : tenant.woo_consumer_key,
         wooSecret ? encryptSecret(wooSecret) : tenant.woo_consumer_secret,
-        tenant.id,
+        tenant.id,codes,
       ],
     );
     return res.json({ ok:true });
@@ -18763,6 +18799,7 @@ async function ensureRuntimeSchema() {
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS ecommerce_provider TEXT");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS shopify_shop_domain TEXT");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS shopify_access_token TEXT");
+  await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS shopify_public_codes TEXT[] NOT NULL DEFAULT '{}'");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS woo_base_url TEXT");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS woo_consumer_key TEXT");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS woo_consumer_secret TEXT");
