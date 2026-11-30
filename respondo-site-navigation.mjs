@@ -1,3 +1,4 @@
+import { serviceQuestionAnswer } from './respondo-service-questions.mjs';
 import { subscriptionContentsAnswer } from './respondo-faq.mjs';
 import { isRespondoCapabilityQuestion } from './respondo-capability-intent.mjs';
 // Public Respondo website navigation: explicit, same-site destinations only.
@@ -117,8 +118,10 @@ export function respondoSiteNavigationActions(message,lang='fi',faqId='',origin=
   }
   return actions;
 }
-export function respondoSiteNavigationAnswer(message,lang='fi',origin='https://www.respondoai.fi'){
+export function respondoSiteNavigationAnswer(message,lang='fi',origin='https://www.respondoai.fi',history=[]){
   const language=['fi','sv','en'].includes(lang)?lang:'fi';
+  const serviceAnswer = serviceQuestionAnswer(message, language, history);
+  if (serviceAnswer) return {answer:serviceAnswer, actions:[]};
   const q=normalize(message);
   const asksContents = /\bmita\b.{0,65}\b(?:sisalt\w*|kuuluu)\b/.test(q) && /\b(?:tilau\w*|paket\w*|hintaan|respondo\w*)\b/.test(q)
     || /\bwhat(?: s| is| comes)? included\b|\bwhat does .{0,55}\b(?:plan|subscription|respondo(?: ai)?) include\b/.test(q)
@@ -144,7 +147,9 @@ export function respondoSiteNavigationAnswer(message,lang='fi',origin='https://w
   }
   // A price question must reach the verified price FAQ. The page/action
   // directory still offers pricing and signup links with that answer.
-  if(!answer && !respondoPricingQuestion(message) &&
+  const requestsPurchase = /\b(?:tilaa\w*|tilat\w*|osta\w*|hanki|hankkia|subscribe|buy|purchase|sign up|register|bestall\w*|kopa|kop|skaffa|abonnera|start (?:a |the )?(?:free )?trial|aloita kokeilu|prova gratis)\b/.test(q)
+    || /(?:otan|ottaa|saan|paasen).*kayttoon/.test(q);
+  if(!answer && requestsPurchase && !respondoPricingQuestion(message) &&
      respondoCheckoutAction(message,language,'',origin)){
     answer=tr(language,
       'Voit tilata Respondon siirtymällä tilaussivulle alla olevasta painikkeesta.',

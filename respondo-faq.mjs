@@ -2,6 +2,7 @@
 // Generated rows are seeded only to the Respondo owner tenant.
 const FAQ = [
   {
+    "id": "overview",
     "category": "Yleinen",
     "fi": {
       "q": [
@@ -98,13 +99,14 @@ const FAQ = [
     }
   },
   {
+    "id": "monthly-price",
     "category": "Hinnoittelu",
     "fi": {
       "q": [
         "Mitä Respondo maksaa kuukaudessa?",
         "Paljonko kuukausitilaus maksaa?"
       ],
-      "a": "Uusia vuositilauksia ei tarjota. Nykyinen tilaus maksaa 250 €/kk. Aiemmat sopimukset jatkuvat sovituin ehdoin."
+      "a": "Respondo AI maksaa 250 €/kk. Valinnainen käyttöönottopalvelu maksaa 200 € kertamaksuna. Hinnat sisältävät Suomen ALV:n."
     },
     "sv": {
       "q": [
@@ -122,6 +124,7 @@ const FAQ = [
     }
   },
   {
+    "id": "yearly-price",
     "category": "Hinnoittelu",
     "fi": {
       "q": [
@@ -146,6 +149,7 @@ const FAQ = [
     }
   },
   {
+    "id": "tax",
     "category": "Hinnoittelu",
     "fi": {
       "q": [
@@ -194,6 +198,7 @@ const FAQ = [
     }
   },
   {
+    "id": "trial-billing",
     "category": "Kokeilu",
     "fi": {
       "q": [
@@ -290,6 +295,7 @@ const FAQ = [
     }
   },
   {
+    "id": "invoices",
     "category": "Laskutus",
     "fi": {
       "q": [
@@ -314,6 +320,7 @@ const FAQ = [
     }
   },
   {
+    "id": "card-change",
     "category": "Laskutus",
     "fi": {
       "q": [
@@ -338,6 +345,7 @@ const FAQ = [
     }
   },
   {
+    "id": "cancel",
     "category": "Tilaus",
     "fi": {
       "q": [
@@ -362,6 +370,7 @@ const FAQ = [
     }
   },
   {
+    "id": "after-cancel",
     "category": "Tilaus",
     "fi": {
       "q": [
@@ -386,6 +395,7 @@ const FAQ = [
     }
   },
   {
+    "id": "renewal",
     "category": "Tilaus",
     "fi": {
       "q": [
@@ -482,6 +492,7 @@ const FAQ = [
     }
   },
   {
+    "id": "password",
     "category": "Kirjautuminen",
     "fi": {
       "q": [
@@ -530,6 +541,7 @@ const FAQ = [
     }
   },
   {
+    "id": "reply-language",
     "category": "Kielet",
     "fi": {
       "q": [
@@ -554,6 +566,7 @@ const FAQ = [
     }
   },
   {
+    "id": "knowledge",
     "category": "Tietopohja",
     "fi": {
       "q": [
@@ -722,6 +735,7 @@ const FAQ = [
     }
   },
   {
+    "id": "uncertainty",
     "category": "Vastauslogiikka",
     "fi": {
       "q": [
@@ -842,6 +856,7 @@ const FAQ = [
     }
   },
   {
+    "id": "install",
     "category": "Asennus",
     "fi": {
       "q": [
@@ -986,6 +1001,7 @@ const FAQ = [
     }
   },
   {
+    "id": "privacy",
     "category": "Tietosuoja",
     "fi": {
       "q": [
@@ -1635,6 +1651,7 @@ const FAQ = [
     }
   },
   {
+    "id": "cancel-trial",
     "category": "Kokeilu",
     "fi": {
       "q": [
@@ -1755,6 +1772,7 @@ const FAQ = [
     }
   },
   {
+    "id": "preview",
     "category": "Demo",
     "fi": {
       "q": [
@@ -1779,6 +1797,7 @@ const FAQ = [
     }
   },
   {
+    "id": "setup",
     "category": "Käyttöönotto",
     "fi": {
       "q": [
@@ -1877,9 +1896,16 @@ function expandQuestions(questions, lang){
   return [...new Set(variants)].slice(0,48);
 }
 
-const subscriptionContents = FAQ.find(entry => entry.id === 'subscription-contents');
+const namedAnswers = new Map(FAQ.filter(entry => entry.id).map(entry => [entry.id, entry]));
+export function namedFaqQuestions() {
+  return [...namedAnswers].filter(([id]) => !['subscription-contents','overview','monthly-price'].includes(id))
+    .flatMap(([id, entry]) => ['fi','sv','en'].flatMap(lang => entry[lang].q.map(question => [question, id])));
+}
+export function publicFaqAnswer(id, language) {
+  return namedAnswers.get(id)[language].a;
+}
 export function subscriptionContentsAnswer(language) {
-  return subscriptionContents[language].a;
+  return publicFaqAnswer('subscription-contents', language);
 }
 
 export function buildRespondoFaqRows({supportEmail='',siteUrl=''}={}){

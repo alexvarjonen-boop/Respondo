@@ -2353,11 +2353,6 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
     )};
   }
 
-  const previousQuestion = normalizeSearchText(
-    Array.isArray(history) && history.length ? history[history.length - 1]?.question : ''
-  );
-  const previousWasPricing = /(?:hinta|maksaa|hinnoittelu|price|pricing|cost|pris|kostar|kuukaudessa|monthly|per month|manad|månad)/.test(previousQuestion);
-
   // A visitor should get a first-party company overview for "mitä teette"
   // before generic services retrieval. This is Respondo's own approved FAQ,
   // never used for an unrelated tenant or external demo import.
@@ -2441,13 +2436,7 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
     };
   }
 
-  if (
-    /(?:enta|ent|entäs|vuodessa|vuosi(?:hinta|tilaus)?|yearly|annual|per year|a year|arspris|årspris|per ar|per år|arsabonnemang|årsabonnemang)/.test(q) &&
-    (
-      /(?:vuodessa|vuosi|yearly|annual|per year|a year|arspris|årspris|per ar|per år|arsabonnemang|årsabonnemang)/.test(q) ||
-      previousWasPricing
-    )
-  ) {
+  if (/(?:vuodessa|vuosihinta|vuositilaus|vuodeksi|ent[aä] vuodessa|yearly|annual|per year|a year|arspris|årspris|per ar|per år|arsabonnemang|årsabonnemang)/.test(q)) {
     return {
       id:'respondo-faq-annual-pricing',
       answer:answer("Uusi tilaus laskutetaan kuukausittain 250 €/kk. Vuositilausta ei tällä hetkellä tarjota.", "Det nya abonnemanget faktureras månadsvis, 250 €/mån. Årsabonnemang erbjuds inte för närvarande.", "The new subscription is billed monthly at €250/month. Annual billing is not currently offered.")
@@ -16474,7 +16463,7 @@ app.post('/api/public/respondo-assistant/chat', demoChatLimiter, async (req,res)
     const detectedFaqLang=detectCustomerQuestionLanguage(message,lang,faqHistory);
     // Explicit "where is login / create an account / try the demo" requests
     // should always work without a tenant DB, including if the FAQ is absent.
-    const navigation=respondoSiteNavigationAnswer(message,detectedFaqLang,SEO_CANONICAL_ORIGIN);
+    const navigation=respondoSiteNavigationAnswer(message,detectedFaqLang,SEO_CANONICAL_ORIGIN,faqHistory);
     if(navigation) {
       return res.json({answer:navigation.answer,handoff:false,confidence:1,
         intent:'Respondo site navigation',verified:true,actions:navigation.actions,
