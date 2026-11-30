@@ -11072,7 +11072,7 @@ app.get('/api/health', async (req, res) => {
 
 app.post('/api/public/site-visit', siteVisitLimiter, async (req, res) => {
   try {
-    if (!pool) return res.status(204).end();
+    if (!pool || cookies(req).respondo_analytics_consent !== 'all') return res.status(204).end();
 
     const ua = String(req.headers['user-agent'] || '');
     if (!ua || isLikelyBotUserAgent(ua)) return res.status(204).end();
@@ -11094,7 +11094,7 @@ app.post('/api/public/site-visit', siteVisitLimiter, async (req, res) => {
       return res.status(204).end();
     }
 
-    const referrer = String(body.referrer || '').trim().slice(0, 1000);
+    const referrer = trafficReferrerHost(String(body.referrer || '').trim().slice(0, 1000));
     const visitorHash = trafficVisitorHash(req);
     if (!visitorHash) return res.status(204).end();
 
@@ -11993,7 +11993,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
     ['google','apple'].includes(oauthProfile.provider)
   );
 
-  if (!acceptedTerms || !email || !companyName) {
+  if (acceptedTerms !== true || req.body?.dpaVersion !== '2026-11-30-v1' || !email || !companyName) {
     return res.status(400).json({error:'Täytä kaikki pakolliset tiedot.'});
   }
   if (!socialSignup && !setupService && !customerPasswordValid(password)) {
@@ -12127,6 +12127,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
           normalizedPlan,
         ],
       );
+      await client.query("UPDATE tenants SET dpa_version=$1,dpa_accepted_at=NOW() WHERE id=$2",[req.body.dpaVersion,tenantId]);
       await client.query('UPDATE users SET active_tenant_id=$1 WHERE id=$2',[tenantId,id]);
 
       if (referrer) {
@@ -12974,7 +12975,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
   if(req.body?.businessPurchase!==true) return res.status(422).json({error:'Vahvista, että tilaat palvelun yrityskäyttöön.'});
 
   if(!companyName) return res.status(400).json({ error:'Anna yrityksen nimi.' });
-  if(req.body?.acceptedTerms!==true) return res.status(400).json({ error:'Hyväksy käyttöehdot ja tietosuojaseloste.' });
+  if(req.body?.acceptedTerms!==true || req.body?.dpaVersion!=='2026-11-30-v1') return res.status(400).json({ error:'Hyväksy ajantasaiset käyttöehdot ja henkilötietojen käsittelysopimus.' });
   if(referralCode && !freeReferral && !usFirstYearCampaign && !planAllowsReferral(plan)) return res.status(400).json({ error:'Suosittelukoodi toimii vain kuukausitilauksessa.' });
   if((!freeReferral || setupService) && !stripe) return res.status(503).json({ error:'Stripe ei ole käytettävissä.' });
 
@@ -13010,6 +13011,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
          ) VALUES($1,$2,$3,$4,$5,$6,TRUE,'active',$7)`,
         [tenantId,req.user.sub,tenantSlug,companyName,businessId||null,user.email,plan],
       );
+      await client.query("UPDATE tenants SET dpa_version=$1,dpa_accepted_at=NOW() WHERE id=$2",[req.body.dpaVersion,tenantId]);
       await client.query(
         `UPDATE users
             SET active_tenant_id=$1,
@@ -13080,9 +13082,9 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
   await q(
     `INSERT INTO tenants(
        id,owner_user_id,slug,name,business_id,contact_email,active,
-       subscription_status,subscription_plan
-     ) VALUES($1,$2,$3,$4,$5,$6,FALSE,'pending',$7)`,
-    [tenantId,req.user.sub,tenantSlug,companyName,businessId||null,user.email,plan],
+       subscription_status,subscription_plan,dpa_version,dpa_accepted_at
+     ) VALUES($1,$2,$3,$4,$5,$6,FALSE,'pending',$7,$8,NOW())`,
+    [tenantId,req.user.sub,tenantSlug,companyName,businessId||null,user.email,plan,req.body.dpaVersion],
   );
 
   try {
@@ -18567,6 +18569,8 @@ async function ensureRuntimeSchema() {
   await q("CREATE INDEX IF NOT EXISTS idx_tenants_owner_user_id ON tenants(owner_user_id)");
   await q("CREATE UNIQUE INDEX IF NOT EXISTS idx_tenants_stripe_subscription ON tenants(stripe_subscription_id) WHERE stripe_subscription_id IS NOT NULL");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS business_id TEXT");
+  await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS dpa_version TEXT");
+  await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS dpa_accepted_at TIMESTAMPTZ");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS stripe_subscription_id TEXT");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS subscription_status TEXT");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS subscription_plan TEXT");
@@ -19062,6 +19066,11 @@ async function start() {
   }
   app.listen(PORT, () => console.log(`RESPONDO AI listening on ${PORT}`));
   if(process.env.NODE_ENV==='production'){
+    const cleanupVisitorAnalytics=()=>{if(pool)void q("DELETE FROM site_visits WHERE created_at < NOW() - INTERVAL '90 days'").catch(e=>console.error('Analytics retention cleanup failed',e?.name||'error'));};
+    const analyticsRetentionTimer=setInterval(cleanupVisitorAnalytics,24*60*60*1000);
+    analyticsRetentionTimer.unref();
+    const analyticsRetentionStartup=setTimeout(cleanupVisitorAnalytics,60000);
+    analyticsRetentionStartup.unref();
     const timer=setInterval(()=>{void runScheduledWebsiteRefresh();},30*60*1000);
     timer.unref();
     // One claimed company per cycle. A unique daily key prevents duplicates
