@@ -1301,7 +1301,7 @@ async function notifySetupServiceAfterCheckout(session) {
   }
 }
 
-async function sendHomepageContactEmail({ name, email, message }) {
+async function sendHomepageContactEmail({ name, email, message, attachment }) {
   const apiKey = String(process.env.RESEND_API_KEY || '').trim();
   if (!apiKey) return { sent:false, reason:'resend_not_configured' };
 
@@ -1343,6 +1343,7 @@ async function sendHomepageContactEmail({ name, email, message }) {
       reply_to:email,
       subject,
       html,
+      ...(attachment?{attachments:[attachment]}:{}),
     }),
   });
 
@@ -16165,7 +16166,23 @@ app.post('/api/public/respondo-contact', publicContactLimiter, async (req,res)=>
 
     const name=String(body.name||'').trim().slice(0,120);
     const email=cleanEmail(body.email).slice(0,220);
-    const message=String(body.message||'').trim().slice(0,2000);
+    let message=String(body.message||'').trim().slice(0,2000);
+    let attachment=null;
+    const prefs=body.demoPreferences;
+    if(prefs&&typeof prefs==='object'){
+      const tone={friendly:'Luonteva ja ystävällinen',direct:'Selkeä ja suora',professional:'Asiallinen ja ammattimainen',sales:'Palveluhenkinen ja myynnillinen'}[String(prefs.tone||'')];
+      const goal={support:'Asiakaskysymykset',leads:'Liidit',booking:'Ajanvaraukset',all:'Kaikki'}[String(prefs.goal||'')];
+      const clean=(v,n)=>String(v||'').replace(/[\x00-\x1f]/g,' ').trim().slice(0,n);
+      message+='\n\nDemoasetukset:\nVerkkosivu: '+clean(prefs.website,255)+'\nBotin nimi: '+clean(prefs.botName,60)+'\nTervehdys: '+clean(prefs.greeting,220)+'\nVastaustyyli: '+(typeof tone==='string'?tone:'Ei toivetta')+'\nPäätehtävä: '+(typeof goal==='string'?goal:'Ei toivetta');
+      if(body.demoLogo){
+        const encoded=String(body.demoLogo.base64||'');
+        if(encoded.length>666668||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))return res.status(422).json({error:'Invalid logo file (max 500 KB).'});
+        const bytes=Buffer.from(encoded,'base64'),mime=setupIntakeImageMime(bytes);
+        if(!mime||bytes.length>500000||mime!==body.demoLogo.mime)return res.status(422).json({error:'Invalid logo file (PNG, JPEG or WebP).'});
+        attachment={filename:'demo-logo.'+({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[mime]),content:bytes.toString('base64')};
+        message+='\nLogo: sähköpostiliite.';
+      }
+    }
 
     const errorText=(fi,sv,en)=>lang==='sv'?sv:lang==='en'?en:fi;
     if (!name) return res.status(400).json({error:errorText('Kirjoita nimesi.','Skriv ditt namn.','Enter your name.')});
@@ -16205,12 +16222,13 @@ app.post('/api/public/respondo-contact', publicContactLimiter, async (req,res)=>
 
     let emailDelivery={sent:false,reason:'not_attempted'};
     try {
-      emailDelivery=await sendHomepageContactEmail({name,email,message});
+      emailDelivery=await sendHomepageContactEmail({name,email,message,attachment});
     } catch(mailError) {
       console.error('Homepage contact email delivery failed',mailError);
       emailDelivery={sent:false,reason:'delivery_failed'};
     }
 
+    if(attachment&&!emailDelivery.sent)return res.json({ok:true,emailSent:false,message:errorText('Demopyyntö tallennettiin, mutta logon toimitus epäonnistui. Voit lähettää logon sähköpostitse osoitteeseen info@respondoai.fi.','Demoförfrågan sparades, men logotypen kunde inte skickas. Skicka den till info@respondoai.fi.','Your demo request was saved, but the logo could not be delivered. Please email it to info@respondoai.fi.')});
     return res.json({
       ok:true,
       emailSent:Boolean(emailDelivery.sent),
