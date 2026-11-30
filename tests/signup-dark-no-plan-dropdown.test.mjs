@@ -33,7 +33,7 @@ function renderSignup(plan,locale='fi',extra='') {
   return signup();
 }
 
-// New public signup has one 350 EUR monthly subscription. Old links must never
+// New public signup has one 250 EUR monthly subscription. Old links must never
 // silently revive legacy prices, annual billing or old tier selectors.
 for(const requested of [
   'respondo_monthly','basic_monthly','basic_yearly',
@@ -49,7 +49,7 @@ for(const requested of [
     assert.ok(!html.includes('<select name="plan"'));
     assert.ok(!html.includes('<optgroup'));
     assert.ok(html.includes('<strong>Respondo AI</strong>'));
-    assert.ok(html.includes('350 €/kk'));
+    assert.ok(html.includes('250 €/kk'));
     assert.ok(html.includes('Laskutus kuukausittain'));
     assert.ok(html.includes('href="/hinnat?lang=fi"'));
     assert.match(html,/name="setupService" value="1"/);
@@ -62,7 +62,7 @@ test('single plan is identical on Swedish and English checkout',()=>{
     const html=renderSignup('business_yearly',locale);
     assert.ok(html.includes('type="hidden" name="plan" value="respondo_monthly"'));
     assert.ok(html.includes('href="/hinnat?lang='+locale+'"'));
-    assert.ok(html.includes('350 €'));
+    assert.ok(html.includes('250 €'));
     assert.ok(!html.includes('<select name="plan"'));
     assert.ok(html.includes('200 €'));
   }
