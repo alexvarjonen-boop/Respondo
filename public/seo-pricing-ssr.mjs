@@ -1,9 +1,9 @@
 // Localized public pricing; direct self-service ordering and optional demo.
 export const SEO_PRICING_TIERS=Object.freeze([{name:'Respondo AI',code:'respondo_monthly',monthly:350}]);
 const data={
-fi:['AI-asiakaspalvelu yrityksille','Yksi tilaus. Kaikki ominaisuudet.','350 €/kk (sis. ALV Suomessa)','Valinnainen käyttöönottopalvelu: 200 € kertamaksu (sis. ALV Suomessa).','Varaa maksuton demo'],
-sv:['AI-kundservice för företag','Ett abonnemang. Alla funktioner.','350 €/mån (inkl. moms i Finland)','Valfri installationstjänst: 200 € engångsavgift (inkl. moms i Finland).','Boka en kostnadsfri demo'],
-en:['AI customer service for businesses','One subscription. All features.','€350/month (includes VAT in Finland)','Optional assisted setup: €200 one-time fee (includes VAT in Finland).','Book a free demo']
+fi:['AI-asiakaspalvelu yrityksille','Yksi tilaus. Kaikki ominaisuudet.','250 €/kk (sis. ALV Suomessa)','Valinnainen käyttöönottopalvelu: 200 € kertamaksu (sis. ALV Suomessa).','Varaa maksuton demo'],
+sv:['AI-kundservice för företag','Ett abonnemang. Alla funktioner.','250 €/mån (inkl. moms i Finland)','Valfri installationstjänst: 200 € engångsavgift (inkl. moms i Finland).','Boka en kostnadsfri demo'],
+en:['AI customer service for businesses','One subscription. All features.','€250/month (includes VAT in Finland)','Optional assisted setup: €200 one-time fee (includes VAT in Finland).','Book a free demo']
 };
 export function seoPricingMarkup(lang='fi'){
  const L=Object.hasOwn(data,lang)?lang:'fi',d=data[L],order={fi:'Tilaa nyt',sv:'Beställ nu',en:'Subscribe now'}[L];
