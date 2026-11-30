@@ -59,10 +59,10 @@ test('Stripe checkout validates the year-long billing interval, exact price and 
 
 test('new public offer has one monthly price and optional assisted setup',()=>{
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(pricing,/350/);assert.match(pricing,/200/);
+  assert.match(pricing,/250/);assert.match(pricing,/200/);
   assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/Vuosittain|Advanced|Premium|Enterprise/);
   assert.equal((html.match(/"@type":"Offer"/g)||[]).length,1);
-  assert.ok(html.includes('"price":"350.00"'));
+  assert.ok(html.includes('"price":"250.00"'));
 });
 
 test('configured current Checkout prices are used, but stale IDs cannot charge old amounts', async () => {
