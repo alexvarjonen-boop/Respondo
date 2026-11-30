@@ -1,5 +1,5 @@
 // Localized public pricing; direct self-service ordering and optional demo.
-export const SEO_PRICING_TIERS=Object.freeze([{name:'Respondo AI',code:'respondo_monthly',monthly:350}]);
+export const SEO_PRICING_TIERS=Object.freeze([{name:'Respondo AI',code:'respondo_monthly',monthly:250}]);
 const data={
 fi:['AI-asiakaspalvelu yrityksille','Yksi tilaus. Kaikki ominaisuudet.','250 €/kk (sis. ALV Suomessa)','Valinnainen käyttöönottopalvelu: 200 € kertamaksu (sis. ALV Suomessa).','Varaa maksuton demo'],
 sv:['AI-kundservice för företag','Ett abonnemang. Alla funktioner.','250 €/mån (inkl. moms i Finland)','Valfri installationstjänst: 200 € engångsavgift (inkl. moms i Finland).','Boka en kostnadsfri demo'],
