@@ -46,7 +46,7 @@ test('v17 product demo remains reachable in both legacy and simplified pricing l
   assert.match(app,/class="price-actions"/);
   assert.match(app,/\/yhteystiedot\?lang=\$\{currentLang\(\)\}&amp;intent=demo/);
   const price=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(price,/350 €/);assert.match(price,/200 €/);
+  assert.match(price,/250 €/);assert.match(price,/200 €/);
 });
 test('v17 asset cache keys reach Safari through both ES-module imports and stylesheet',()=>{
   assert.match(index,/home-finish-v13\.css\?v=[^"]*-hero-clarity-v17/);
