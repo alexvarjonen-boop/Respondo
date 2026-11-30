@@ -7,12 +7,12 @@ import { seoPricingMarkup, SEO_PRICING_TIERS } from '../public/seo-pricing-ssr.m
 test('pricing SSR accurately represents the single monthly offer',()=>{
   const client=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
   assert.equal(SEO_PRICING_TIERS.length,1);
-  assert.equal(SEO_PRICING_TIERS[0].monthly,350);
+  assert.equal(SEO_PRICING_TIERS[0].monthly,250);
   assert.ok(client.includes('pricingSection()'));
   for(const lang of ['fi','sv','en']){
     const html=seoPricingMarkup(lang);
     assert.equal((html.match(/<h1>/g)||[]).length,1);
-    assert.match(html,/350/);assert.match(html,/200/);
+    assert.match(html,/250/);assert.match(html,/200/);
     assert.ok(html.includes('/yhteystiedot?intent=demo&amp;lang='+lang));
     assert.match(html,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(html,/Advanced|Premium|Enterprise/);
   }
@@ -33,7 +33,7 @@ test('public pricing is rendered on server without JS; sitemap URLs are unique a
     assert.ok(first.startsWith('<main '),lang+' SEO markup present on initial load');
     assert.match(html,/<h1>[^<]+<\/h1>/,lang+' heading');
     assert.ok(html.includes('<h2>Respondo AI</h2>'),lang+' single subscription');
-    assert.match(html,/350/);assert.match(html,/200/);
+    assert.match(html,/250/);assert.match(html,/200/);
     assert.ok(html.includes('hreflang="en"'),lang+' cross language URL');
     assert.ok(html.includes('rel="canonical"'),lang+' canonical');
     assert.ok(html.includes('<html lang="'+lang+'">'),lang+' document language');
