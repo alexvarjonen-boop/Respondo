@@ -389,5 +389,40 @@ setTimeout(()=>document.documentElement.classList.remove('respondo-awaiting-clie
 <script defer src="/owner-growth-center.js?v=20261110-v1"></script>
 <link rel="stylesheet" href="/reliability-console.css?v=20261111-v1">
 <script defer src="/reliability-console.js?v=20261111-v1"></script>
+<style id="public-form-contrast-20261130">
+/* Explicit paired foreground and background colors, isolated from the dark site shell. */
+#app .contact-page #homeContactForm{
+  background:#fff!important;color:#172033!important;color-scheme:light;
+}
+#app .contact-page #homeContactForm :is(label,label>span,label>small,label small,.demo-website-hint,.demo-request-privacy,.home-contact-status){
+  color:#344054!important;-webkit-text-fill-color:#344054!important;opacity:1!important;text-shadow:none!important;
+}
+#app .contact-page #homeContactForm :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=submit]):not([type=button]),textarea,select),
+#app :is(.formpage.login-page,.formpage.signup-page,.pricing-page,.features-page,.seo-landing-page,.legalpage,.contact-page) form :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=submit]):not([type=button]):not([type=file]),textarea,select){
+  background:#f6f7f9!important;color:#172033!important;-webkit-text-fill-color:#172033!important;
+  border:1px solid #929aa8!important;color-scheme:light;opacity:1!important;caret-color:#172033!important;
+}
+#app .contact-page #homeContactForm :is(input,textarea)::placeholder,
+#app :is(.formpage.login-page,.formpage.signup-page,.pricing-page,.features-page,.seo-landing-page,.legalpage,.contact-page) form :is(input,textarea)::placeholder{
+  color:#515d70!important;-webkit-text-fill-color:#515d70!important;opacity:1!important;
+}
+#app .contact-page #homeContactForm select option,
+#app :is(.formpage.login-page,.formpage.signup-page,.pricing-page,.features-page,.seo-landing-page,.legalpage,.contact-page) form select option{
+  background:#fff!important;color:#172033!important;-webkit-text-fill-color:#172033!important;
+}
+#app .contact-page #homeContactForm input:-webkit-autofill,
+#app :is(.formpage.login-page,.formpage.signup-page,.pricing-page,.features-page,.seo-landing-page,.legalpage,.contact-page) form input:-webkit-autofill{
+  -webkit-text-fill-color:#172033!important;box-shadow:0 0 0 1000px #f6f7f9 inset!important;caret-color:#172033!important;
+}
+#app .contact-page #homeContactForm :is(input,textarea,select):focus-visible{
+  outline:2px solid #2459a8!important;outline-offset:2px;
+}
+#app .contact-page #homeContactForm input[type=file]::file-selector-button{
+  background:#172033!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0;border-radius:8px;padding:8px 12px;
+}
+#app .contact-page #homeContactForm .home-contact-status.success{color:#17643a!important;-webkit-text-fill-color:#17643a!important}
+#app .contact-page #homeContactForm .home-contact-status.error{color:#a32121!important;-webkit-text-fill-color:#a32121!important}
+#app .contact-page #homeContactForm .home-contact-submit{background:#172033!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+</style>
 </body>
 </html>
