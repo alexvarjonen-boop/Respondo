@@ -25,7 +25,7 @@ test('public pricing renders one VAT-inclusive monthly offer for FI/SV/EN',()=>{
   for(const lang of ['fi','sv','en']){
     const html=renderPricing(lang);
     assert.equal((html.match(/<article class="price-card/g)||[]).length,1);
-    assert.match(html,/350 €/); assert.match(html,/200 €/);
+    assert.match(html,/250 €/); assert.match(html,/200 €/);
     assert.ok(html.includes('lang='+lang+'&amp;intent=demo'));
     assert.match(html,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(html,/pricing-period-option|Advanced|Premium|Enterprise/);
   }
