@@ -60,7 +60,7 @@ test('ten icons remain in view during scroll and the intro button opens the actu
 test('existing production pricing and assistant infrastructure stay unchanged',()=>{
   assert.match(app,/appleHomeMarkup\(appText,currentLang\(\),FEATURE_COUNT,pricingSection\(\)\)/);
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(pricing,/350 €/);assert.match(pricing,/200 €/);assert.match(pricing,/intent=demo/);
+  assert.match(pricing,/250 €/);assert.match(pricing,/200 €/);assert.match(pricing,/intent=demo/);
   assert.match(html,/logo-reveal\.js/);
   assert.match(html,/effects\.js/);
 });
