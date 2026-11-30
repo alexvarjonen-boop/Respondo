@@ -3956,6 +3956,7 @@ async function agentDashboard(me) {
     <section class="support-agent-self-card"><div class="support-agent-profile-head"><span class="support-agent-avatar">${agent.avatar?`<img src="${esc(agent.avatar)}" alt="">`:esc(String(agent.display_name||'?')[0].toUpperCase())}</span><span class="support-agent-identity"><b>${esc(agent.display_name||'')}</b><small>@${esc(agent.username||'')}</small></span></div>
       <div class="support-agent-self-controls"><label class="agent-presence-toggle"><input id="agentPresence" type="checkbox" ${agent.status==='online'?'checked':''}><span>${agent.status==='online'?appText('Olen paikalla','Jag är online','I am online'):appText('Olen poissa','Jag är offline','I am offline')}</span></label><label class="btn">${appText('Vaihda profiilikuva','Byt profilbild','Change profile picture')}<input id="agentAvatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></label></div><div id="agentProfileMsg"></div>
     </section>
+    ${(data.quotes||[]).length?`<section class="panel"><h2>${appText('Omat tarjouspyynnöt','Mina offertförfrågningar','My quote requests')}</h2>${data.quotes.map(q=>`<article><b>${esc(q.fields?.name||'')} · ${esc(q.fields?.contact||'')}</b><p>${esc(q.fields?.details||'')}</p><small>${q.status==='new'?appText('Uusi','Ny','New'):appText('Käsittelyssä','Pågår','In progress')}</small> ${q.owner_review&&q.status==='in_progress'?appText('Odottaa omistajan päätöstä','Väntar på ägarens beslut','Awaiting owner review'):`<button class="btn" data-advance-quote="${esc(q.id)}" data-status="${esc(q.status)}">${q.status==='new'?appText('Aloita käsittely','Påbörja','Start review'):appText('Merkitse valmiiksi','Markera som klar','Mark complete')}</button>`}<span role="status"></span></article>`).join('')}</section>`:''}
     <div class="support-agent-metrics"><div><small>${appText('Keskustelut','Konversationer','Conversations')}</small><b>${Number(data.stats?.conversations||0)}</b></div><div><small>${appText('Avoinna','Öppna','Open')}</small><b>${Number(data.stats?.open||0)}</b></div><div><small>${appText('Ihmisen hallussa','Mänsklig hantering','Human takeover')}</small><b>${Number(data.stats?.human||0)}</b></div></div>
     <details class="support-agent-dropdown" open><summary>${appText('Analytiikka','Analys','Analytics')}</summary><div class="support-agent-analysis"><p><b>${Number(data.stats?.conversations||0)}</b> ${appText('sinulle osoitettua keskustelua','konversationer tilldelade dig','conversations assigned to you')}</p><p><b>${Number(data.stats?.open||0)}</b> ${appText('avointa juuri nyt','öppna just nu','open right now')}</p></div></details>
     <div class="live-thread-list">${threads.length?threads.map(thread=>`<article class="live-thread ${thread.mode==='human'?'human-mode':''}" data-thread-id="${esc(thread.id)}"><div class="live-thread-head"><div><span class="live-channel">${esc(thread.source_channel||'website')}</span><b>${esc(thread.external_contact_id||thread.visitor_ref||appText('Asiakas','Kund','Customer'))}</b></div><span class="live-mode">${thread.assigned_agent_id===agent.id?appText('● Sinulla','● Hos dig','● Assigned to you'):appText('○ Vapaa keskustelu','○ Ledig konversation','○ Available chat')}</span></div>${handoffBriefMarkup(thread)}<div class="live-messages">${(thread.messages||[]).map(m=>`<div class="live-message ${esc(m.role||'user')}"><small>${m.role==='user'?appText('Asiakas','Kund','Customer'):m.role==='human'?esc(agent.display_name||appText('Sinä','Du','You')):'RESPONDO'}</small><p>${esc(m.message||'')}</p></div>`).join('')}</div><div class="live-thread-actions">${thread.assigned_agent_id===agent.id?`<button type="button" class="btn live-mode-toggle" data-mode="${thread.mode==='human'?'ai':'human'}">${thread.mode==='human'?appText('Palauta automaattiselle','Återgå till automatiskt','Return to automatic'):appText('Ota haltuun','Ta över','Take over')}</button><form class="live-reply-form"><input name="message" placeholder="${appText('Kirjoita vastaus…','Skriv ett svar…','Write a reply…')}" ${thread.mode==='human'?'':'disabled'}><button type="submit" ${thread.mode==='human'?'':'disabled'}>${appText('Lähetä','Skicka','Send')} →</button></form>`:`<button type="button" class="btn agent-claim-chat">${appText('Ota keskustelu haltuun','Ta över konversationen','Take over chat')}</button>`}</div><div class="live-msg"></div></article>`).join(''):`<div class="empty-state"><b>${appText('Sinulle ei ole vielä osoitettu keskusteluja.','Inga konversationer har tilldelats dig ännu.','No conversations have been assigned to you yet.')}</b></div>`}</div></section>
@@ -5280,6 +5281,8 @@ async function dashboard(options = {}) {
             <div class="field">
               <label>Shopify .myshopify.com</label>
               <input name="shopifyShopDomain" value="${esc(commerce.shopifyShopDomain || '')}" placeholder="kauppa.myshopify.com">
+              <label>${appText('Hyväksytyt julkiset prosenttialennuskoodit (enintään 10, pilkulla erotettuina; vaatii read_discounts-oikeuden)','Godkända offentliga procentkoder (högst 10, kommaseparerade; kräver read_discounts)','Approved public percentage codes (up to 10, comma-separated; requires read_discounts)')}
+                <input name="shopifyPublicCodes" maxlength="800" value="${esc((commerce.shopifyPublicCodes||[]).join(', '))}"></label>
             </div>
             <div class="field">
               <label>${appText('Shopify Admin API -token','Shopify Admin API-token','Shopify Admin API token')}</label>
@@ -8753,6 +8756,11 @@ async function route() {
       catch(err){ select.disabled=false; }
     }));
 
+    document.querySelectorAll('[data-advance-quote]').forEach(button=>button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try{await api('/api/app/agent/quotes/'+encodeURIComponent(button.dataset.advanceQuote)+'/advance',{method:'POST',body:JSON.stringify({status:button.dataset.status})});location.reload();}
+      catch{button.parentElement.querySelector('[role=status]').textContent=appText('Päivitä näkymä ja tarkista pyynnön tila.','Ladda om och kontrollera status.','Reload and check request status.');button.disabled=false;}
+    }));
     document.querySelectorAll('.agent-claim-chat').forEach((button)=>button.addEventListener('click',async()=>{
       const item=button.closest('.live-thread'); button.disabled=true;
       try { await api('/api/app/agent/claim/'+encodeURIComponent(item.dataset.threadId),{method:'POST',body:'{}'}); location.reload(); }
@@ -8828,6 +8836,7 @@ async function route() {
           body:JSON.stringify({
             provider:String(data.get('provider') || ''),
             shopifyShopDomain:String(data.get('shopifyShopDomain') || ''),
+            shopifyPublicCodes:String(data.get('shopifyPublicCodes')||''),
             shopifyAccessToken:String(data.get('shopifyAccessToken') || ''),
             wooBaseUrl:String(data.get('wooBaseUrl') || ''),
             wooConsumerKey:String(data.get('wooConsumerKey') || ''),
