@@ -288,6 +288,8 @@ export function mountRespondoExperience(documentRef){
   const lang=experienceLocale(query.get('lang')||saved);
   const c=minimalExperienceCopy(lang);
   const ui=liveFirstExperienceCopy(lang);
+  const ivory=documentRef.location?.pathname==='/';
+  const ivoryCopy={fi:{hello:'Hei!',intro:'Kysy vapaasti Respondosta, hinnoittelusta, käyttöönotosta tai ominaisuuksista.',placeholder:'Kirjoita viesti…',online:'Paikalla',menu:'Lisää vaihtoehtoja',demo:'Pyydä ilmainen demo',questions:['Mitä Respondo tekee?','Paljonko Respondo maksaa?','Miten käyttöönotto toimii?'],labels:['Mitä Respondo tekee?','Hinnoittelu','Miten käyttöönotto toimii?']},sv:{hello:'Hej!',intro:'Fråga om Respondo, priser, installation eller funktioner.',placeholder:'Skriv ett meddelande…',online:'Online',menu:'Fler alternativ',demo:'Begär en gratis demo',questions:['Vad gör Respondo?','Vad kostar Respondo?','Hur fungerar installationen?'],labels:['Vad gör Respondo?','Priser','Hur fungerar installationen?']},en:{hello:'Hi!',intro:'Ask about Respondo, pricing, onboarding or features.',placeholder:'Type a message…',online:'Online',menu:'More options',demo:'Request a free demo',questions:['What does Respondo do?','How much does Respondo cost?','How does onboarding work?'],labels:['What does Respondo do?','Pricing','How does onboarding work?']}}[lang];
   const launch=documentRef.querySelector('.fx-firstparty-launch');
   const close=box.querySelector('.fx-assistant-close');
   const form=box.querySelector('.fx-assistant-form');
@@ -330,6 +332,24 @@ export function mountRespondoExperience(documentRef){
   box.querySelector('.fx-smart-panel-tools')?.prepend(returnBtn);
 
   const state={view:'home',business:'',goal:'',step:0};
+  let ivoryMenu=null;
+  if(ivory){
+    box.classList.add('rx-ivory');
+    const status=box.querySelector('.fx-assistant-id small');
+    if(status)status.textContent=ivoryCopy.online;
+    realInput.placeholder=ivoryCopy.placeholder;
+    const send=form.querySelector('button[type="submit"]');
+    if(send)send.textContent='↑';
+    ivoryMenu=make(documentRef,'details','rx-ivory-menu');
+    const summary=make(documentRef,'summary','rx-ivory-menu-trigger','···');
+    summary.setAttribute('aria-label',ivoryCopy.menu);
+    const items=make(documentRef,'div','rx-ivory-menu-items');
+    action(items,ui.fit,()=>{ivoryMenu.open=false;state.view='fit';state.step=0;showStage();});
+    linkAction(items,ivoryCopy.demo,linkTo('/yhteystiedot',lang)+'&intent=demo');
+    ivoryMenu.append(summary,items);
+    box.querySelector('.fx-smart-panel-tools')?.insertBefore(ivoryMenu,close);
+    close.addEventListener('click',()=>{ivoryMenu.open=false;});
+  }
   function action(parent,label,handler,primary=false){
     const button=make(documentRef,'button',primary?'rx-action rx-primary':'rx-action rx-secondary',label);
     button.type='button';
@@ -350,7 +370,7 @@ export function mountRespondoExperience(documentRef){
     box.classList.add('rx-stage-mode');
     box.classList.remove('rx-conversation-mode');
     render();
-    if(box.classList.contains('open'))content.querySelector('input,button,a')?.focus();
+    if(box.classList.contains('open'))(content.querySelector('input')||content.querySelector('button,a'))?.focus();
   }
   function showHome(){state.view='home';state.step=0;state.business='';state.goal='';render();}
   function submitQuestion(text){
@@ -365,22 +385,36 @@ export function mountRespondoExperience(documentRef){
     return true;
   }
   function renderHome(){
-    heading.textContent=ui.heading;intro.textContent=ui.description;
+    heading.textContent=ivory?ivoryCopy.hello:ui.heading;intro.textContent=ivory?ivoryCopy.intro:ui.description;
     mark.hidden=false;
+    if(ivory)main.classList.add('rx-ivory-home');
     resetBody();
     const askForm=make(documentRef,'form','rx-ask-form');
     askForm.setAttribute('aria-label',ui.progress);
     const askInput=make(documentRef,'input','rx-ask-input');
-    askInput.type='text';askInput.name='question';askInput.placeholder=ui.placeholder;
+    askInput.type='text';askInput.name='question';askInput.placeholder=ivory?ivoryCopy.placeholder:ui.placeholder;
     askInput.autocomplete='off';askInput.maxLength=1200;
-    askInput.setAttribute('aria-label',ui.placeholder);
-    const askButton=make(documentRef,'button','rx-ask-submit','↗');
+    askInput.setAttribute('aria-label',ivory?ivoryCopy.placeholder:ui.placeholder);
+    const askButton=make(documentRef,'button','rx-ask-submit',ivory?'↑':'↗');
     askButton.type='submit';askButton.setAttribute('aria-label',ui.send);
     askForm.append(askInput,askButton);
     askForm.addEventListener('submit',event=>{
       event.preventDefault();
       if(submitQuestion(askInput.value))askInput.value='';
     });
+    if(ivory){
+      const suggestions=make(documentRef,'div','rx-suggested-questions');
+      suggestions.setAttribute('role','group');
+      suggestions.setAttribute('aria-label',lang==='fi'?'Esimerkkikysymykset':lang==='sv'?'Exempelfrågor':'Suggested questions');
+      ivoryCopy.questions.forEach((question,i)=>{
+        const suggestion=make(documentRef,'button','rx-suggestion',ivoryCopy.labels[i]);
+        suggestion.type='button';
+        suggestion.addEventListener('click',()=>submitQuestion(question));
+        suggestions.appendChild(suggestion);
+      });
+      content.append(suggestions,askForm);
+      return;
+    }
     const utilities=make(documentRef,'div','rx-utility-links');
     action(utilities,ui.fit,()=>{state.view='fit';state.step=0;render();});
     const separator=make(documentRef,'span','rx-utility-separator');
@@ -424,6 +458,7 @@ export function mountRespondoExperience(documentRef){
     return btn;
   }
   function renderFit(){
+    if(ivory)main.classList.remove('rx-ivory-home');
     resetBody();
     mark.hidden=true;
     if(state.step<2){
@@ -477,7 +512,7 @@ export function mountRespondoExperience(documentRef){
   form.addEventListener('submit',focusChat,true);
   box.addEventListener('keydown',event=>{
     if(event.key!=='Tab'||!box.classList.contains('open'))return;
-    const focusables=[...box.querySelectorAll('a[href],button:not([disabled]),input:not([disabled])')]
+    const focusables=[...box.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),summary')]
       .filter(el=>el.getClientRects().length && el.getAttribute('aria-hidden')!=='true');
     if(!focusables.length)return;
     const first=focusables[0],last=focusables[focusables.length-1];
@@ -491,7 +526,7 @@ export function mountRespondoExperience(documentRef){
     if(opened)box.setAttribute('aria-modal','true');
     else box.removeAttribute('aria-modal');
     if(opened&&box.classList.contains('rx-stage-mode')){
-      setTimeout(()=>content.querySelector('input,button,a')?.focus(),110);
+      setTimeout(()=>(content.querySelector('input')||content.querySelector('button,a'))?.focus(),110);
     }
   };
   new MutationObserver(sync).observe(box,{attributes:true,attributeFilter:['class']});
