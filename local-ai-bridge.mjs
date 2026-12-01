@@ -14,6 +14,17 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
     job.resolve(value);
   };
   function register(app) {
+    // Fixed synthetic test: no actual visitor data or private knowledge.
+    app.post('/api/internal/local-ai/test', async (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      if (!enabled) return res.sendStatus(404);
+      if (!authorized(req.headers.authorization)) return res.sendStatus(401);
+      const index = await choose('Which item describes an automated customer service bot?', [
+        'A chatbot answers customer questions automatically.',
+        'A wool coat is an outer garment.'
+      ]);
+      return res.json({ connected: now() - lastPoll <= 4500, modelTestPassed: index === 0 });
+    });
     app.post('/api/internal/local-ai/poll', (req, res) => {
       res.set('Cache-Control', 'no-store');
       if (!enabled) return res.sendStatus(404);
