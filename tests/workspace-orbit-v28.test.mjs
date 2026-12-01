@@ -59,3 +59,15 @@ test('iPhone visual sizing and reduced motion still preserve accessibility',()=>
   assert.match(app,/workspace-continuation-v24\.js\?v=20261028-owner-subscribe-v38/);
   assert.match(workspace,/workspace-orbit-v28\.js\?v=20261028-mobile-pinned-v37/);
 });
+
+test('owner main menu uses the five-section sphere and all destinations have a return arrow',()=>{
+  assert.doesNotMatch(workspace,/<nav class="rs-workspace-nav"/);
+  assert.match(workspace,/<button type="button" class="rs-workspace-back-orbit"/);
+  assert.match(workspace,/returning\.hidden=selected==='overview'&&group==='all'/);
+  assert.match(workspace,/directory\.hidden=selected==='metrics'\|\|activeGroup==='all'/);
+  assert.match(workspace,/if\(activeGroup==='all'\)return/);
+  assert.match(workspace,/if\(id==='overview'\)\{\s*navigateOwner\('section\/overview'\)/);
+  assert.match(workspace,/\.rs-workspace-back-orbit'\)\?\.addEventListener\('click',\(\)=>\{\s*closeSearch\(\);\s*navigateOwner\('overview'\);\s*window\.scrollTo\(\{top:0,behavior:'instant'\}\)/);
+  assert.match(workspace,/const items=\['metrics','tools\/insights'\]/);
+  assert.match(workspace,/key==='section\/overview'\?'?\[/);
+});
