@@ -19,12 +19,17 @@ const part=(source,start,end)=>{
 const pages=part(workspace,'const pages={','const tabs={');
 const tabs=part(workspace,'const tabs={','const primary={');
 const pageIds=new Set([...pages.matchAll(/^\s*([a-z]+):translate\(/gm)].map(m=>m[1]));
-const orbitIds=[...orbit.matchAll(/\{id:'([a-z-]+)',label:translate\(/g)].map(m=>m[1]);
+const orbitLists=part(orbit,'const sections=owner?[','const orb=document.createElement').split(']:[');
+const [ownerOrbitIds,orbitIds]=orbitLists.map(list=>[...list.matchAll(/\{id:'([a-z-]+)',label:translate\(/g)].map(m=>m[1]));
 const tabTargets=[...tabs.matchAll(/\['([a-z0-9-]+)',translate\(/g)].map(m=>m[1]);
 
-test('all 12 orbit buttons are mapped to real workspace destinations',()=>{
+test('all five owner and twelve demo orbit buttons are mapped to real workspace destinations',()=>{
   assert.equal(orbitIds.length,12);
-  for(const destination of orbitIds){
+  assert.deepEqual(ownerOrbitIds,['overview','bot','customers','automation','settings']);
+  assert.match(workspace,/owner:true,navigate\(id\)/);
+  assert.match(workspace,/const group=id==='automation'\?'sales':id/);
+  assert.match(workspace,/navigateOwner\('section\/'\+group\)/);
+  for(const destination of [...orbitIds,...ownerOrbitIds]){
     assert.ok(pageIds.has(destination),'Orbit destination missing: '+destination);
   }
   assert.match(orbit,/icons\.forEach\(\(item,index\)=>item\.addEventListener\('click'/);

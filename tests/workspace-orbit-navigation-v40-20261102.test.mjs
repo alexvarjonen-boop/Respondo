@@ -12,8 +12,11 @@ const app=read('app.js');
 
 const names=['overview','customers','conversations','team','setup','answers','automation','install','integrations','billing','settings','profile'];
 
-test('the sphere exposes twelve ordered, distinct and accessible sections',()=>{
-  const entries=[...sphere.matchAll(/\{id:'(overview|customers|conversations|team|setup|answers|automation|install|integrations|billing|settings|profile)',label:translate\(/g)]
+test('the owner sphere has five sections and the demo retains twelve distinct accessible sections',()=>{
+  const [ownerList,demoList]=sphere.split('const sections=owner?[')[1].split('const orb=document.createElement')[0].split(']:[');
+  const ownerEntries=[...ownerList.matchAll(/\{id:'([^']+)',label:translate\(/g)].map(m=>m[1]);
+  assert.deepEqual(ownerEntries,['overview','bot','customers','automation','settings']);
+  const entries=[...demoList.matchAll(/\{id:'(overview|customers|conversations|team|setup|answers|automation|install|integrations|billing|settings|profile)',label:translate\(/g)]
     .map(match=>match[1]);
   assert.deepEqual(entries,names);
   assert.equal(new Set(entries).size,12);
