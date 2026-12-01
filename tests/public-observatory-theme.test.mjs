@@ -15,7 +15,7 @@ test('new public Observatory theme loads last and leaves homepage-specific style
   assert.ok(old>=0 && modern>old, 'new CSS must follow legacy public and home styles');
   assert.match(index,/respondo-unified-brand\.css/);
   assert.ok(index.includes('/brand-inner-pages.js?v=20261027-minimal-public-v2'));
-  assert.doesNotMatch(index,/logo-reveal\.js/);
+  assert.match(index,/logo-reveal\.js/);
   assert.match(index,/spiral-hero-motion\.js/);
   assert.match(home,/Observatory v2/);
   assert.doesNotMatch(css,/\.apple-home-page|\.rs-studio-orbit|\.rs-hero-talk/);

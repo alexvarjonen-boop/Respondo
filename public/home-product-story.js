@@ -72,7 +72,7 @@ export function productStoryMarkup(t, lang) {
         <p class="rs-product-label">${t('Esimerkkikeskustelu','Exempelkonversation','Example conversation')}</p>
         <h2 id="rs-product-title">${t('Kysymyksestä varaukseen.','Från fråga till bokning.','From question to booking.')}</h2>
         <p>${t('Botti näkyy asiakkaalle yrityksesi nimellä. Se käyttää yrityksesi tietoja ja voi näyttää vapaat ajat, kun kalenteri on yhdistetty.','Botten visas med ditt företags namn. Den använder företagets information och kan visa lediga tider med en ansluten kalender.','The bot carries your company name. It answers using your business information and can show available times with a connected calendar.')}</p>
-        <a href="/yhteystiedot?intent=demo&amp;lang=${lang}">${t('Varaa ilmainen demo','Boka en gratis demo','Book a free demo')} <span aria-hidden="true">↗</span></a>
+        <a href="/assistant?lang=${lang}">${t('Kokeile bottia','Testa botten','Try the bot')} <span aria-hidden="true">↗</span></a>
       </div>
       <div class="rs-product-board">
         <p class="rs-product-board-label">${t('Asiakkaan näkymä','Kundens vy','Customer view')}</p>
@@ -114,7 +114,7 @@ export function bindProductStory(root) {
 
   const motion = matchMedia('(min-width: 1024px) and (min-height: 760px) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
   const stage = story.querySelector('.rs-product-frame');
-  const hero = root.querySelector('.rd-intro-art');
+  const hero = root.querySelector('.rs-spiral-heading');
   const revealObserver = new IntersectionObserver(entries => {
     for (const {isIntersecting, target} of entries) {
       if (!isIntersecting) continue;
@@ -122,7 +122,7 @@ export function bindProductStory(root) {
       revealObserver.unobserve(target);
     }
   }, {threshold:.12});
-  for (const node of [hero, story.querySelector('.rs-product-copy'), ...root.querySelectorAll('[data-rs-journey], .pricing-section .price-card')]) {
+  for (const node of [hero, story.querySelector('.rs-product-copy'), ...root.querySelectorAll('[data-rs-journey], .pricing-choice-card')]) {
     if (node) revealObserver.observe(node);
   }
 

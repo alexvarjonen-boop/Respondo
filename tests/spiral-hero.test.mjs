@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 const publicDir = path.resolve(import.meta.dirname, '..', 'public');
 const read = file => fs.readFileSync(path.join(publicDir, file), 'utf8');
 
-test('spiral page renders 10 real feature cards in all languages', async () => {
+test('spiral page renders 10 real feature cards after logo reveal in all languages', async () => {
   const { appleHomeMarkup } = await import(pathToFileURL(path.join(publicDir, 'apple-home.js')).href);
   const { spiralHeroMarkup } = await import(pathToFileURL(path.join(publicDir, 'spiral-hero.js')).href);
   for (const lang of ['fi', 'sv', 'en']) {
@@ -26,7 +26,7 @@ test('spiral page renders 10 real feature cards in all languages', async () => {
     assert.doesNotMatch(markup, /apple-highlights|apple-lead-calculator|rg-growth-section/);
     assert.ok(markup.indexOf('rs-spiral-section') < markup.indexOf('PLANS'));
     assert.equal((markup.match(/data-rs-card\b/g)||[]).length, 10);
-    assert.match(markup,/data-respondo-hero-cta="demo"/);
+    assert.match(markup,/class="rs-book-demo"/);
     assert.ok(!markup.includes('apple-bottom-cta'));
     assert.ok(hero.includes(t('Seuraa keskusteluja ja tunnista','Följ konversationerna och se','Review conversations to see')));
   }
@@ -90,6 +90,6 @@ test('spiral styles keep a static accessible fallback and preserve navigation', 
   assert.ok(index.includes('spiral-hero.css'));
   assert.ok(index.includes('spiral-hero-motion.js'));
   assert.ok(index.indexOf('spiral-hero.css') > index.indexOf('minimal-cinematic.css'));
-  assert.ok(!index.includes('/logo-reveal.js'));
+  assert.ok(index.indexOf('spiral-hero-motion.js') > index.indexOf('logo-reveal.js'));
   assert.ok(index.includes('-spiral-tree-hero-v1'));
 });

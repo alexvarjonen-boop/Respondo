@@ -9,7 +9,7 @@ const css=read('mobile-public-polish.css');
 const index=read('index.html');
 
 for(const [lang,indexLang] of [['fi',0],['sv',1],['en',2]]){
-  test('homepage ends with a localized trial CTA after pricing for '+lang,()=>{
+  test('homepage ends at pricing without extra trial CTA for '+lang,()=>{
     const tx=(...args)=>args[indexLang];
     const marker='<section id="pricing" class="pricing-section">Plan</section>';
     const markup=appleHomeMarkup(tx,lang,7,marker);
@@ -17,10 +17,9 @@ for(const [lang,indexLang] of [['fi',0],['sv',1],['en',2]]){
     assert.ok(markup.includes(marker));
     assert.equal((markup.match(/data-rs-card\b/g)||[]).length,10);
     const afterPricing=markup.slice(markup.indexOf(marker)+marker.length).trim();
-    assert.match(afterPricing,/^<section class="rd-closing"/);
-    assert.ok(afterPricing.includes('/tilaus?plan=respondo_monthly&amp;lang='+lang));
+    assert.equal(afterPricing,'', 'the homepage should end with pricing');
     assert.doesNotMatch(markup,/respondo-search-overview|respondo-search-links/);
-    assert.equal((markup.match(/class="rd-closing"/g)||[]).length,1);
+    assert.doesNotMatch(markup,/apple-bottom-cta|Valmis vastaamaan|Aloita ilmainen kokeilu|Ready for your first conversation/);
   });
 }
 test('public header offers sign-in directly and keeps the language selector',()=>{

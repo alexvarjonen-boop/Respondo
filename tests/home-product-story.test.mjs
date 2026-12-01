@@ -17,7 +17,7 @@ for (const [index, language, title] of [
     assert.match(appleHomeMarkup(render,language,0),/rs-studio-orbit-art/);
     assert.ok(story.includes('<strong>'+title+'</strong>'));
     assert.doesNotMatch(story,/Respondo AI|<iframe\b|<form\b|<button\b/i);
-    assert.ok(story.includes('/yhteystiedot?intent=demo&amp;lang='+language));
+    assert.ok(story.includes('/assistant?lang='+language));
     assert.match(story,/rs-product-source[\s\S]*rs-product-calendar/);
   });
 

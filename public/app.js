@@ -1,6 +1,6 @@
 import { parseQuoteRuleDraft } from './quote-rule-draft.mjs?v=2';
 import { bindQuoteRuleHistory } from './quote-rule-history.mjs?v=2';
-import { bindProductStory } from './home-product-story.js?v=20261201-product-story';
+import { bindProductStory } from './home-product-story.js?v=2';
 import { avatarContainRect } from './avatar-contain.js?v=20261101-avatar-fit-v1';
 import { customerPasswordValid, customerPasswordChecks, customerPasswordStrength } from './customer-password-policy.mjs?v=20261029-strength-v1';
 import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1';
@@ -11,7 +11,7 @@ import { AI_TOPIC_PATHS, aiTopicMeta, aiTopicMarkup } from './ai-topic-pages.mjs
 import { SEO_INTENT_PATHS, seoIntentMeta, seoIntentMarkup } from './seo-intent-pages.mjs?v=20261016-intents-v1';
 import { ecommerceCustomerServiceMarkup } from './ecommerce-customer-service.mjs?v=20261016-gsc-en-fi-ecommerce-v1';
 import { FEATURE_GROUPS, FEATURE_COUNT, FEATURE_HIGHLIGHTS, featureAvailableForPublicPlan, publicPlanFeatureCount } from './features-data.js?v=20261031-plan-scoped-v1-verified-only-v1-booking-request-v2';
-import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-20261201-product-story-week-trial-v1';
+import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-restored-20261201-week-trial-v1';
 // Public site navigation is handled by the Respondo assistant; keep legal footer links.
 import { LEGAL_20261008, LEGAL_UPDATE_DATE, DPA_VERSION } from './legal-content.js?v=20261130-dpa-v1-week-trial-v1';
 import { chooseImportedContactEmail } from './import-email.mjs?v=20261001-v1';
@@ -2201,17 +2201,12 @@ function bindLanguageSwitch() {
 
 
 function nav() {
-  const homepage = location.pathname === '/';
+  // Public header: official arrow, FI/SV/EN selector, and a direct sign-in link.
   return `<header class="nav">
     <div class="container navin public-simple-navin">
       ${logo()}
-      ${homepage ? `<nav class="rd-header-links" aria-label="${appText('Päänavigaatio','Huvudnavigation','Main navigation')}">
-        <a href="#product-story">${appText('Tuote','Produkt','Product')}</a>
-        <a href="#pricing">${appText('Hinta','Pris','Pricing')}</a>
-      </nav>` : ''}
       <div class="navactions">${languageSwitch()}</div>
       <a class="public-header-login" href="/kirjaudu?lang=${currentLang()}">${appText('Kirjaudu','Logga in','Log in')}</a>
-      ${homepage ? `<a class="rd-header-trial" href="/tilaus?plan=respondo_monthly&amp;lang=${currentLang()}">${appText('Kokeile ilmaiseksi','Prova gratis','Try for free')}</a>` : ''}
     </div>
   </header>`;
 }
@@ -2222,7 +2217,7 @@ function nav() {
 // First-party hero actions must remain navigable even if another effects layer
 // installs delegated navigation handlers. Modifier clicks preserve native behavior.
 function bindHomeHeroActions() {
-  document.querySelectorAll('.apple-home-page a[data-respondo-hero-cta]').forEach((link) => {
+  document.querySelectorAll('.apple-home-page .apple-hero-actions a[data-respondo-hero-cta]').forEach((link) => {
     if (link.dataset.respondoHeroBound === '1') return;
     link.dataset.respondoHeroBound = '1';
     link.addEventListener('click', (event) => {
@@ -2790,7 +2785,7 @@ function pricingSection() {
         <h3>${appText('Valinnainen käyttöönottopalvelu','Valfri installationstjänst','Optional assisted setup')}</h3>
         <p><strong>200 €</strong> · ${appText('kertamaksu (sis. ALV Suomessa)','engångsavgift (inkl. moms i Finland)','one-time fee (includes VAT in Finland)')}</p>
         <p>${appText('Asennus, yrityskohtainen konfigurointi ja testaus puolestasi.','Installation, företagsanpassning och testning åt dig.','Installation, business-specific configuration and testing for you.')}</p>
-        <div class="price-actions"><a class="btn price-btn" href="/tilaus?plan=respondo_monthly&amp;lang=${currentLang()}">${appText('Aloita ilmainen kokeilu','Börja din gratisperiod','Start your free trial')} →</a><a class="pricing-feature-link" href="/yhteystiedot?lang=${currentLang()}&amp;intent=demo">${appText('Varaa demo','Boka demo','Book a demo')} →</a><a class="pricing-feature-link" href="/ominaisuudet?lang=${currentLang()}">${appText('Katso ominaisuudet','Se funktioner','See features')} →</a></div>
+        <div class="price-actions"><a class="btn price-btn" href="/tilaus?plan=respondo_monthly&amp;lang=${currentLang()}">${appText('Kokeile ilmaiseksi','Prova gratis','Try free')} →</a><a class="pricing-feature-link" href="/yhteystiedot?lang=${currentLang()}&amp;intent=demo">${appText('Varaa demo','Boka demo','Book a demo')} →</a><a class="pricing-feature-link" href="/ominaisuudet?lang=${currentLang()}">${appText('Katso ominaisuudet','Se funktioner','See features')} →</a></div>
       </article></div></div></section>`;
 }
 function bindPricingPeriodSwitch() {
@@ -5816,6 +5811,7 @@ async function route() {
   if (path === '/') {
     bindHomeHeroActions();
     unbindProductStory = bindProductStory(document.querySelector('.apple-home'));
+    // No sticky free-trial CTA; hero only links to the working demo.
   }
 
   if (path === '/') {
