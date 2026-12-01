@@ -887,3 +887,61 @@ body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conve
   body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-chat-bubble.bot .fx-verified-pricing{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))!important;}
   body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-assistant-form{padding-bottom:max(14px,env(safe-area-inset-bottom))!important;}
 }
+
+/* Visible assistant landing and workspace test conversation, independent of chat mode. */
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart{background:#121212!important;border-color:#383838!important;border-radius:20px!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .fx-assistant-head{background:#121212!important;border-bottom:1px solid #2b2b2b!important;box-shadow:none!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-experience-stage{background:#121212!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-experience-main{padding:24px clamp(18px,5vw,48px) 20px!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-hero-mark{background:#1b1b1b!important;border:1px solid #343434!important;box-shadow:none!important;width:54px!important;height:54px!important;border-radius:14px!important;margin-bottom:18px!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-hero-logo{width:44px!important;height:44px!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-kicker{display:none!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-hero-heading{font-size:clamp(27px,4vw,36px)!important;letter-spacing:-.04em!important;line-height:1.16!important;font-weight:650!important;color:#f5f5f5!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-hero-copy{font-size:14px!important;color:#b8b8b8!important;margin-top:10px!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-content{margin-top:24px!important;gap:12px!important;max-width:510px!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-ask-form{box-sizing:border-box!important;background:#222!important;border:1px solid #444!important;border-radius:18px!important;box-shadow:none!important;min-height:56px!important;padding:6px 6px 6px 15px!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-ask-form:focus-within{border-color:#aaa!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-ask-input{font-size:16px!important;color:#f5f5f5!important;-webkit-text-fill-color:#f5f5f5!important;min-width:0!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-ask-input::placeholder{color:#aaa!important;-webkit-text-fill-color:#aaa!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-ask-submit{background:#f2f2f2!important;color:#161616!important;border:0!important;border-radius:12px!important;box-shadow:none!important;min-width:44px!important;min-height:44px!important;transform:none!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-suggested-questions{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;gap:6px!important;margin:3px 0 0!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-suggestion{flex:0 1 auto!important;min-height:34px!important;max-width:100%!important;padding:7px 12px!important;border-radius:20px!important;background:transparent!important;border:1px solid #414141!important;color:#d4d4d4!important;font-size:12px!important;font-weight:500!important;box-shadow:none!important;transform:none!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-suggestion::after{content:none!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-suggestion:hover{background:#2b2b2b!important;border-color:#777!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-utility-links{margin-top:4px!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-footer{color:#aaa!important}
+#respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart :is(button,a):focus-visible{outline:2px solid #ededed!important;outline-offset:3px!important}
+
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device,#app .respondo-workspace-chat-card #live-preview .preview-device{background:#151515!important;border:1px solid #353535!important;border-radius:18px!important;overflow:hidden!important;box-shadow:none!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-device-top,
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-device-top{background:#151515!important;border-bottom:1px solid #303030!important;padding:14px 18px!important;box-shadow:none!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-device-top b,
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-device-top b{color:#f5f5f5!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-device-top small,
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-device-top small{color:#b6b6b6!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-chat,
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-chat{background:#151515!important;padding:20px!important;display:flex!important;flex-direction:column!important;gap:18px!important;overflow-y:auto!important;min-width:0!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-bubble.bot,
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-bubble.bot{align-self:flex-start!important;box-sizing:border-box!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:4px 2px!important;color:#f0f0f0!important;font-size:15px!important;line-height:1.7!important;max-width:100%!important;overflow-wrap:anywhere!important;white-space:pre-wrap!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-bubble.user,
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-bubble.user{align-self:flex-end!important;background:#303030!important;border:0!important;box-shadow:none!important;border-radius:16px 16px 5px 16px!important;padding:10px 14px!important;color:#fafafa!important;font-size:14px!important;line-height:1.5!important;max-width:82%!important;overflow-wrap:anywhere!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-thinking,
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-thinking{color:#b1b1b1!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-form,
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-form{background:#151515!important;border-top:1px solid #303030!important;padding:12px!important;gap:8px!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-form input,
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-form input{background:#222!important;border:1px solid #414141!important;color:#f5f5f5!important;-webkit-text-fill-color:#f5f5f5!important;border-radius:13px!important;font-size:16px!important;min-height:46px!important;min-width:0!important;box-shadow:none!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-form input::placeholder,
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-form input::placeholder{color:#aaa!important;-webkit-text-fill-color:#aaa!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-form button[type="submit"],
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-form button[type="submit"]{background:#f2f2f2!important;color:#151515!important;border:0!important;border-radius:12px!important;box-shadow:none!important;min-height:44px!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .respondo-voice-preview-note,
+#app .respondo-workspace-chat-card #live-preview .preview-device .respondo-voice-preview-note{background:#151515!important;color:#bdbdbd!important}
+#app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-form input:focus-visible,
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-form input:focus-visible{outline:2px solid #ddd!important;outline-offset:1px!important}
+@media(max-width:610px){
+  #respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart{border-radius:0!important;border:0!important}
+  #respondo-site-chat.rx-experience-ready.rx-stage-mode.fx-firstparty-smart .rx-suggestion{min-height:44px!important}
+  #app .dashboard-premium-shell.demo-dashboard-shell #live-preview .preview-device .preview-chat,
+#app .respondo-workspace-chat-card #live-preview .preview-device .preview-chat{padding:14px!important}
+}
