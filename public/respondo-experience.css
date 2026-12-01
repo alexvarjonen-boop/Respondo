@@ -862,3 +862,28 @@ body:not(.assistant-standalone) #respondo-site-chat.rx-conversation-mode .fx-ass
   body:not(.assistant-standalone) #respondo-site-chat.rx-conversation-mode .fx-assistant-messages{padding:20px 16px!important;gap:18px!important}
   body:not(.assistant-standalone) #respondo-site-chat.rx-conversation-mode .fx-assistant-form{padding:10px 12px max(14px,env(safe-area-inset-bottom))!important}
 }
+
+/* Public assistant polish: neutral palette, compact actions, accessible controls. */
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-assistant-messages{min-height:0!important;min-width:0!important;overflow-y:auto!important;overscroll-behavior:contain;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-chat-bubble.bot:not(.typing){min-width:0!important;box-sizing:border-box!important;overflow-wrap:anywhere!important;animation:none!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-chat-bubble.bot .fx-answer-text{max-width:100%;overflow-wrap:anywhere;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-chat-bubble.user{align-self:flex-end!important;overflow-wrap:anywhere;box-sizing:border-box;line-height:1.55!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-chat-bubble.bot .fx-answer-actions{border:0!important;padding:0!important;margin:10px 0 0!important;gap:6px!important;flex-direction:row!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-chat-bubble.bot .fx-site-action{display:inline-flex!important;width:fit-content!important;max-width:100%!important;min-height:36px!important;justify-content:flex-start!important;padding:7px 12px!important;margin:6px 0 0!important;color:#ededee!important;background:#222327!important;border:1px solid #3b3d42!important;border-radius:10px!important;font-weight:550!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-chat-bubble.bot .fx-site-action:hover{background:#303136!important;border-color:#777980!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-chat-bubble.bot .fx-verified-plan{background:#1b1c20!important;border-color:#36373d!important;border-radius:10px!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart :is(.fx-verified-plan-title,.fx-verified-plan-amount){color:#f3f3f4!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart :is(.fx-verified-plan-period,.fx-verified-pricing-note){color:#b4b5bc!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-chat-bubble.bot.typing{background:transparent!important;border:0!important;box-shadow:none!important;color:#b4b5bc!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-assistant-form{box-sizing:border-box!important;align-items:center!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-assistant-form input{flex:1 1 auto!important;min-width:0!important;box-sizing:border-box!important;font-size:16px!important;-webkit-text-fill-color:#f5f5f7!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-assistant-form input::placeholder{-webkit-text-fill-color:#9699a1!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-assistant-form button{flex:0 0 auto!important;min-height:44px!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-assistant-form button:disabled{opacity:.45!important;cursor:not-allowed!important;}
+body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart :is(button,a):focus-visible{outline:2px solid #e6e6e8!important;outline-offset:3px!important;}
+@media(max-width:610px){
+  body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-chat-bubble.bot .fx-contextual-question{min-height:44px!important;}
+  body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-chat-bubble.bot .fx-site-action{min-height:44px!important;}
+  body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-chat-bubble.bot .fx-verified-pricing{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))!important;}
+  body:not(.assistant-standalone) #respondo-site-chat.rx-experience-ready.rx-conversation-mode.fx-firstparty-smart .fx-assistant-form{padding-bottom:max(14px,env(safe-area-inset-bottom))!important;}
+}
