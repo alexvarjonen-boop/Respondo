@@ -15,7 +15,7 @@ test('Try Bot website imports survive deploys through database persistence',()=>
 test('public imported demo never mixes in authenticated owner knowledge',()=>{
   assert.match(
     server,
-    /if \(!isPublicDemo && !demoImportId\) \{[\s\S]*?SELECT id,category,title,answer,keywords,source_type,source_url FROM knowledge/
+    /if \(!isPublicDemo && !demoImportId\) \{[\s\S]*?SELECT id,tenant_id,approved,category,title,answer,keywords,source_type,source_url FROM knowledge WHERE tenant_id=\$1 AND approved=true/
   );
   assert.match(server,/Public Try Bot imports must stay isolated from the logged-in owner's own/);
 });
