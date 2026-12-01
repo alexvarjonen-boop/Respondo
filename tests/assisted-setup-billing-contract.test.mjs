@@ -41,8 +41,8 @@ test('owner-only personal handover persists a stable approval timestamp and only
 
 test('billing-hold is described consistently in purchase and owner handover UI',()=>{
   assert.match(app,/Tilauspaketin laskutus alkaa vasta/);
-  assert.match(app,/3 päivän maksuton kokeilu/);
+  assert.match(app,/7 päivän maksuton kokeilu/);
   assert.match(app,/Subscription billing is held until we deliver/);
-  assert.match(traffic,/3 päivän kokeilu ja sitä seuraava laskutus alkavat vasta tämän vahvistuksen jälkeen/);
+  assert.match(traffic,/7 päivän kokeilu ja sitä seuraava laskutus alkavat vasta tämän vahvistuksen jälkeen/);
   assert.match(traffic,/result\.billingDeferredUntilHandover/);
 });
