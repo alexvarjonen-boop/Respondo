@@ -1,5 +1,14 @@
 // Tenant-specific opt-in, public-source boundaries and bounded fair-use admission.
 export const LOCAL_AI_CONSENT_VERSION='owner-mac-public-v1';
+export const LOCAL_AI_DISABLED_VERSION='owner-mac-disabled-v1';
+// Default mode uses approved public company facts and a fixed synthetic prompt.
+// This does not grant consent to send a visitor's message or conversation history.
+export function tenantPublicHybridEnabled(tenant){
+  return Boolean(tenant?.id && tenant.local_ai_consent_version!==LOCAL_AI_DISABLED_VERSION);
+}
+export function publicServiceCompositionQuestion(lang){
+  return lang==='en'?'What services do you offer?':lang==='sv'?'Vilka tjänster erbjuder ni?':'Mitä palveluita tarjoatte?';
+}
 export function tenantLocalAiEnabled(tenant) {
   return Boolean(tenant?.id && tenant.local_ai_consent_version===LOCAL_AI_CONSENT_VERSION && tenant.local_ai_accepted_at);
 }
