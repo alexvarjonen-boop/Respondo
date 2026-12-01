@@ -300,12 +300,12 @@ export function verticalLandingMarkup(path, lang='fi') {
   const card=p.features.map(([title,body]) => '<article><h3>'+h(title)+'</h3><p>'+h(body)+'</p></article>').join('');
   const faq=p.faq.map(([question,answer]) => '<details class="vertical-faq-item"><summary>'+h(question)+'</summary><p>'+h(answer)+'</p></details>').join('');
   const t={
-    fi:{demo:'Kokeile bottia',prices:'Tutustu hintoihin',faq:'Usein kysyttyä',more:'Muut toimialat',note:'Botti käyttää yrityksen hyväksymiä tietoja. Se ei saa luvata vahvistamattomia hintoja tai aikoja.'},
-    sv:{demo:'Testa botten',prices:'Se priser',faq:'Vanliga frågor',more:'Andra branscher',note:'Botten använder företagets godkända information och ska inte lova obekräftade priser eller tider.'},
-    en:{demo:'Try the bot',prices:'View pricing',faq:'Frequently asked questions',more:'Other industries',note:'The chatbot uses company-approved information and should not promise unverified prices or appointment times.'}
+    fi:{demo:'Pyydä maksuton demo',prices:'Tutustu hintoihin',faq:'Usein kysyttyä',more:'Muut toimialat',note:'Botti käyttää yrityksen hyväksymiä tietoja. Se ei saa luvata vahvistamattomia hintoja tai aikoja.'},
+    sv:{demo:'Boka en kostnadsfri demo',prices:'Se priser',faq:'Vanliga frågor',more:'Andra branscher',note:'Botten använder företagets godkända information och ska inte lova obekräftade priser eller tider.'},
+    en:{demo:'Request a free demo',prices:'View pricing',faq:'Frequently asked questions',more:'Other industries',note:'The chatbot uses company-approved information and should not promise unverified prices or appointment times.'}
   }[L];
   return '<main class="vertical-landing">'+
-    '<section class="seo-landing-hero"><div class="container seo-landing-hero-inner"><div class="section-kicker">'+h(p.tag)+'</div><h1>'+h(p.h1)+'</h1><p>'+h(p.lead)+'</p><div class="seo-landing-actions"><a class="btn ink" href="'+url('/assistant',L)+'">'+h(t.demo)+'</a><a class="btn ghost" href="'+url('/hinnat',L)+'">'+h(t.prices)+'</a></div></div></section>'+
+    '<section class="seo-landing-hero"><div class="container seo-landing-hero-inner"><div class="section-kicker">'+h(p.tag)+'</div><h1>'+h(p.h1)+'</h1><p>'+h(p.lead)+'</p><div class="seo-landing-actions"><a class="btn ink" href="'+('/yhteystiedot?intent=demo&lang='+L)+'">'+h(t.demo)+'</a><a class="btn ghost" href="'+url('/hinnat',L)+'">'+h(t.prices)+'</a></div></div></section>'+
     '<section class="section seo-landing-copy"><div class="container"><div class="seo-landing-intro"><h2>'+h(p.introTitle)+'</h2><p>'+h(p.intro)+'</p></div><div class="seo-landing-grid">'+card+'</div></div></section>'+
     '<section class="section"><div class="container vertical-faq-wrap"><h2>'+h(t.faq)+'</h2><div class="vertical-faq-list">'+faq+'</div></div></section>'+
     '<section class="section seo-landing-closing"><div class="container"><div class="seo-landing-closing-card"><h2>'+h(p.h1)+'</h2><p>'+h(p.closing)+'</p><p class="vertical-landing-note">'+h(t.note)+'</p><a class="vertical-back-link" href="'+url('/kenelle-sopii',L)+'">'+h(t.more)+' →</a></div></div></section></main>';

@@ -10,6 +10,7 @@ for (const [lang,label] of [['fi','Varaa demo'],['sv','Boka demo'],['en','Book a
     const html=appleHomeMarkup(t,lang,0,'<section id="pricing">250 / 200</section>');
     assert.equal((html.match(/<h1\b/g)||[]).length,1);
     assert.ok(html.includes(label));
+    assert.doesNotMatch(html,/Try the bot|Testa botten|Kokeile bottia/);
     assert.ok(html.includes({fi:'7 PÄIVÄÄ ILMAISEKSI',sv:'7 DAGAR GRATIS',en:'7 DAYS FREE'}[lang]));
     assert.ok(html.includes({fi:'Kokeile ilmaiseksi',sv:'Prova gratis',en:'Try free'}[lang]));
     assert.doesNotMatch(html,/Subscribe now|Tilaa nyt|Beställ nu/);
@@ -21,7 +22,7 @@ for (const [lang,label] of [['fi','Varaa demo'],['sv','Boka demo'],['en','Book a
     assert.doesNotMatch(html,/class="rs-first-order-link"/);
     assert.match(html,/class="rs-book-demo" href="\/tilaus\?plan=respondo_monthly/);
     assert.ok(html.includes('/yhteystiedot?intent=demo&amp;lang='+lang));
-    assert.ok(html.includes('/assistant?lang='+lang));
+    assert.doesNotMatch(html,/\/assistant\?/);
     assert.equal((html.match(/data-rs-card\b/g)||[]).length,10);
     assert.ok(html.includes('id="pricing"'));
     assert.match(html,/rs-studio-orbit-art/);assert.match(html,/class="rs-book-demo df-primary"/);assert.match(html,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(html,/rs-product-journeys/);

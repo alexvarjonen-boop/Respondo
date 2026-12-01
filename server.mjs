@@ -196,7 +196,6 @@ const SEO_INDEXABLE_PATHS = new Set([
 ]);
 
 const SEO_APP_PATHS = new Set([
-  '/assistant',
   '/tilaus',
   '/kirjaudu',
   '/kayttoonotto-vahvistettu',
@@ -9715,6 +9714,10 @@ app.get(/^\/opas(?:\/|$)/, (req,res) => {
   return res.status(410).type('text/plain').send('Tämä sivu on poistettu.');
 });
 
+app.get(['/assistant','/demo','/try-bot','/testaa-bottia'], (req,res) => {
+  const lang = ['fi','sv','en'].includes(req.query.lang) ? req.query.lang : 'en';
+  res.redirect(302, '/yhteystiedot?intent=demo&lang='+lang);
+});
 app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'));
 
 // Alternate search wording gets a permanent redirect to the single canonical article.
@@ -15484,7 +15487,7 @@ app.get('/api/public/:slug', publicReadLimiter, async (req, res) => {
   }
 });
 
-app.post('/api/public/demo-import-website', demoImportLimiter, async (req,res)=>{
+app.post('/api/public/demo-import-website', auth, demoImportLimiter, async (req,res)=>{
   const lang=['fi','sv','en'].includes(String(req.body?.lang||'').toLowerCase()) ? String(req.body.lang).toLowerCase() : 'fi';
   const t=(fi,sv,en)=>lang==='sv'?sv:lang==='en'?en:fi;
   try {
@@ -15546,7 +15549,7 @@ app.post('/api/public/demo-import-website', demoImportLimiter, async (req,res)=>
 });
 
 
-app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
+app.post('/api/public/demo-chat', auth, demoChatLimiter, async (req, res) => {
   let requestLang = 'fi';
   try {
     let body = req.body;

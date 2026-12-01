@@ -1779,21 +1779,21 @@ const FAQ = [
         "Voinko kokeilla bottia ilman asennusta?",
         "Onko Respondosta julkista kokeiluversiota?"
       ],
-      "a": "Kyllä. Respondon sivustolla on kokeiltava botinäkymä, ja kirjautuneena voit lisäksi testata oman yrityksesi tietoja hallintapaneelin esikatselussa."
+      "a": "Voit pyytää maksuttoman yrityskohtaisen demon yhteydenottosivulta. Kirjautuneena voit testata oman yrityksesi bottia hallintapaneelin esikatselussa."
     },
     "sv": {
       "q": [
         "Kan jag prova botten utan installation?",
         "Finns det en offentlig demo av Respondo?"
       ],
-      "a": "Ja. På Respondos webbplats finns en botvy som kan provas, och som inloggad kan du dessutom testa företagets egna uppgifter i kontrollpanelens förhandsvisning."
+      "a": "Du kan begära en kostnadsfri företagsanpassad demo via kontaktsidan. Som inloggad kan du testa din egen bot i kontrollpanelens förhandsvisning."
     },
     "en": {
       "q": [
         "Can I try the bot without installing it?",
         "Is there a public Respondo demo?"
       ],
-      "a": "Yes. The Respondo website has a bot view you can try, and after logging in you can also test your own company information in the dashboard preview."
+      "a": "Request a free tailored demo via the contact page. Signed-in customers can test their own bot in the dashboard preview."
     }
   },
   {
