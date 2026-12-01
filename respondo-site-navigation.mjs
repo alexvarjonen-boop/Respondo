@@ -15,9 +15,9 @@ const pages=[
   {type:'site_signup',path:'/tilaus',ids:['respondo-faq-buy','respondo-faq-trial'],
    match:/\b(luo tili|luoda tili|luoda tilin|luo tilin|uusi tili|rekistero\w*|tilaa\b|ostaa\b|osta\b|aloita kokeilu|aloittaa kokeilu|kokeile ilmaiseksi|free trial|start trial|start free|sign up|create (?:an? )?account|register|registrera|prova gratis|borja prova|starta prov|get started|getting started|start using|how (?:do|can) i start|kom igang|hur kommer jag igang|miten aloitan|aloittaminen)\b/,
    labels:['Luo tili ja aloita','Skapa konto och börja','Create account and start']},
-  {type:'site_demo',path:'/assistant',ids:['respondo-faq-customer-value'],
-   match:/\b(kokeile bottia|kokeilla bottia|testaa bottia|testa bottia|testibotti|kokeile demo|kokeilla demoa|kokeile demoa|testa botten|prova botten|try the bot|test the bot|try a demo|demo|demobotti)\b/,
-   labels:['Kokeile bottia','Testa botten','Try the bot']},
+  {type:'site_demo',path:'/yhteystiedot?intent=demo',ids:['respondo-faq-preview'],
+   match:/\b(kokeile bottia|kokeilla bottia|testaa bottia|testa bottia|testibotti|kokeile demo|kokeilla demoa|kokeile demoa|testa botten|prova botten|try the bot|test the bot|try a demo|try respondo|demo\w*|demobotti|testata bottia|testa den|prova respondo)\b/,
+   labels:['Pyydä ilmainen demo','Begär en gratis demo','Request a free demo']},
   {type:'site_features',path:'/ominaisuudet',ids:['respondo-faq-features-overview','respondo-faq-customer-value','respondo-faq-benefits','respondo-faq-knowledge-base','respondo-faq-appearance'],
    match:/\b(ominaisu\w*|toiminnall\w*|mit[a]? kaikkea|mita osaa|tietopohj\w*|features?|capabilit\w*|functions?|funktioner|egenskaper|kunskapsbas\w*)\b/,
    labels:['Tutustu ominaisuuksiin','Se funktionerna','Explore features']},
@@ -140,8 +140,8 @@ export function respondoSiteNavigationAnswer(message,lang='fi',origin='https://w
       'Aloita siirtymällä tilaussivulle. Voit luoda tilin ja kokeilla Respondoa seitsemän päivää maksutta.',
       'Börja med att välja ett abonnemang. Skapa ett konto och prova Respondo gratis i sju dagar.',
       'Get started by opening the subscription page, creating your account and starting the seven-day free trial.');
-  }else if(/\b(kokeile bottia|testaa bottia|kokeilla bottia|testa botten|try the bot|test the bot|try a demo|demobotti)\b/.test(q)){
-    answer=tr(language,'Voit kokeilla Respondo-bottia demossa. Lisää esimerkkiyrityksen tiedot ja kysy botilta kuten oikea asiakas.','Du kan testa Respondo i demon. Lägg till ett exempelföretags uppgifter och ställ frågor som en riktig kund.','You can try Respondo in the demo. Enter example company details and ask questions as a customer would.');
+  }else if(/\b(kokeile bottia|testaa bottia|kokeilla bottia|testa botten|try the bot|test the bot|try a demo|demo\w*|demobotti|testata bottia|testa den|prova botten|try respondo)\b/.test(q)){
+    answer=tr(language,'Voit pyytää ilmaisen, yrityksellesi räätälöidyn demon alla olevasta painikkeesta.','Du kan begära en gratis demo anpassad för ditt företag via knappen nedan.','You can request a free demo tailored to your business using the button below.');
   }else if(genericPages.test(q)&&/\b(mita|mitka|miss[a]?|nayta|lista\w*|haluan|kaikki|where|show|list|which|what|vilka|visa|alla|var)\b/.test(q)){
     answer=tr(language,'Tällä sivulla voit kysyä suoraan chatbotilta hinnoista, ominaisuuksista, kirjautumisesta, kokeilusta ja yhteystiedoista. Vastaan kysymykseen ja näytän tarvittaessa painikkeen oikealle sivulle.','Här kan du fråga chatten om priser, funktioner, inloggning, demo och kontaktuppgifter. Jag svarar och visar en knapp till rätt sida när det behövs.','Ask this chatbot about pricing, features, sign-in, the demo or contact details. I will answer and show a button to the right page when useful.');
   }
