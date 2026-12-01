@@ -112,7 +112,7 @@ test('local conversational context excludes private, unapproved and non-first-pa
 test('hybrid protocol v3 provides bounded fast and deep job budgets',async()=>{
  const {bridge,poll}=harness();poll({protocol:3});assert.equal(bridge.modelReady(),true);
  const messages=[{role:'system',content:'Test'},{role:'user',content:'Test'}];const schema={type:'object'};
- for(const [tier,budgetMs] of [['fast',4500],['deep',8500]]){
+ for(const [tier,budgetMs] of [['fast',12000],['deep',16000]]){
  const pending=bridge.generate(messages,schema,undefined,tier);const {job}=poll({protocol:3});assert.equal(job.tier,tier);assert.equal(job.budgetMs,budgetMs);poll({protocol:3,id:job.id,output:'{}'});assert.equal(await pending,'{}');}
 });
 test('colloquial business benefit questions match first-party customer value',()=>{
