@@ -41,3 +41,12 @@ test('public-only mode is automatic, consent stays distinct and explicit off rem
   assert.match(preview,/localPublicComposition:previewPublicHybrid/);
   assert.match(source,/localPublicComposition:tenantPublicHybridEnabled\(t\)/);
 });
+
+test('only authenticated preview exposes actual engine, worker connection and fallback reason',()=>{
+  assert.match(source,/app\.get\('\/api\/app\/local-ai\/status',auth,ownerOnly,subscribed/);
+  assert.match(source,/body\.dashboardPreview===true&&previewModelTenantId\?\{hybridStatus:/);
+  assert.match(source,/engine:result\.intent==='Keskusteleva AI \(Ollama\)'\?'ollama'/);
+  assert.match(engine,/noteHybrid\('model_requested'\)/);
+  assert.match(engine,/noteHybrid\('model_unavailable_or_rejected'\)/);
+  assert.match(engine,/noteHybrid\('ollama_answer'\)/);
+});

@@ -558,3 +558,6 @@
 #app .rs-hybrid-controls .website-refresh-control{display:flex!important;align-items:center;gap:10px;color:#f1f3f6!important;min-height:38px}
 #app .rs-hybrid-controls input[type=checkbox]{width:18px;height:18px;accent-color:#779bd4;flex:none}
 #app .rs-hybrid-controls .field-hint{display:block;color:#b8c2d0!important;line-height:1.55;font-size:12px}
+
+#app #rsHybridRuntime{font-size:12px;line-height:1.55;color:#b8c2d0!important;-webkit-text-fill-color:#b8c2d0!important;margin:0 0 12px}
+#app #rsHybridRuntime:empty{display:none}

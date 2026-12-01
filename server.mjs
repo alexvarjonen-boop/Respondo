@@ -8651,6 +8651,9 @@ async function generateGroundedAnswer(args={}) {
   args={...args,rows:(Array.isArray(args.rows)?args.rows:[]).filter(row=>row&&row.approved!==false),
     ...(Array.isArray(args.modelRows)?{modelRows:args.modelRows.filter(row=>row&&row.approved!==false)}:{})};
   const originalQuestion=String(args.message||'');
+  // Preview-only diagnostics: no prompts, credentials, source contents or IDs.
+  const trace=args.previewHybridTrace;
+  const noteHybrid=reason=>{if(trace)trace.reason=reason;};
   const protectedTopics=new Set(['pricing','delivery','returns','stores','hours',
     'contact','booking','payment','warranty','products','quote','sizing']);
   const lexicalProtected=protectedTopics.has(queryTopic(originalQuestion));
@@ -8667,6 +8670,13 @@ async function generateGroundedAnswer(args={}) {
   const mayUseLocal=args.disableAIFallback!==true && !args.multiPart && localScope &&
     process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT==='true' && localAiBridge.modelReady() &&
     !lexicalProtected && conversationalQuestionSafe(originalQuestion);
+  if(trace){
+    trace.online=localAiBridge.modelReady();
+    trace.pilotEnabled=process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT==='true';
+    trace.reason=args.disableAIFallback===true||args.multiPart?'disabled_for_request':
+      !localScope?'not_eligible':!trace.pilotEnabled?'pilot_disabled':
+      !trace.online?'worker_offline':lexicalProtected?'protected_topic':'rules_first';
+  }
   const mayUseModel=args.disableAIFallback!==true && !args.multiPart &&
     conversationalAIEnabled() && !lexicalProtected && conversationalQuestionSafe(originalQuestion);
   // The local engine runs first. No external calls for ordinary verified replies.
@@ -8708,6 +8718,7 @@ async function generateGroundedAnswer(args={}) {
   const retailChecked=verifyRetailAnswer(rawResult,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily);
   const result=guardCitedNumericFacts(retailChecked,args.rows);
   // A detected factual conflict must not be overridden by AI fallback.
+  if(result!==rawResult)noteHybrid('fact_guard');
   if(result!==rawResult)return result;
   const sensitiveIntent=/hinta|maksu|varaus|tilau|tarjous|toimitus|palaut|takuu|aukiolo|yhteys|saatavuus|stock|refund|order|booking|price/i;
   // On the explicitly approved Cloudflare route, use grounded composition
@@ -8737,16 +8748,24 @@ async function generateGroundedAnswer(args={}) {
     // In default public-only mode do not send a customer's actual words or
     // prior turns; pass only approved public service evidence and a fixed prompt.
     const compositionRows=publicCompositionOnly?serviceRows:(serviceRows.length?serviceRows:publicRows);
-    if(!compositionRows.length || (args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId)))return result;
+    if(!compositionRows.length){noteHybrid('no_public_evidence');return result;}
+    if(args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId)){noteHybrid('tenant_rate_limit');return result;}
+    noteHybrid('model_requested');
     const semantic=await tryConversationalAIResponse({
       question:publicCompositionOnly?publicServiceCompositionQuestion(args.lang):message,rows:compositionRows,
       history:publicCompositionOnly?[]:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
       plan:serviceOverviewRewrite?{kind:'business',searchQueries:['palvelut palvelumme services tjänster']}:null,
-      env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex?'deep':'fast'}
+      diagnostics:trace,
+      env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex||serviceOverviewRewrite?'deep':'fast'}
     });
     if(semantic && semantic.sourceIds?.length) {
       const checked=guardCitedNumericFacts(verifyRetailAnswer(semantic,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily),args.rows);
+      if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length)noteHybrid('ollama_answer');
       if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length)return checked;
+      noteHybrid('model_fact_guard');
+    }else {
+      noteHybrid('model_unavailable_or_rejected');
+      if(trace&&(trace.model||trace.bridge))noteHybrid(trace.model||trace.bridge);
     }
     return result;
   }
@@ -14256,6 +14275,11 @@ app.post('/api/app/import-website/auto-refresh',auth,ownerOnly,subscribed,async(
     return res.json({ok:true,enabled:r.rows[0].auto_refresh_enabled});
   }catch(e){console.error('Refresh settings write failed',e);return res.status(500).json({error:'Päivitysasetuksia ei voitu tallentaa.'});}
 });
+// Read-only owner-visible worker status, independent of the consent setting.
+app.get('/api/app/local-ai/status',auth,ownerOnly,subscribed,(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  res.json({online:localAiBridge.modelReady(),pilotEnabled:process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT==='true'});
+});
 // Explicit, versioned workspace-owner authorization for Mac-hosted AI.
 app.post('/api/app/local-ai/settings',auth,ownerOnly,subscribed,async(req,res)=>{
   res.set('Cache-Control','private, no-store');
@@ -15783,6 +15807,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     let previewLocalTenantConsent=false;
     let previewPublicHybrid=false;
     let previewModelRows=[];
+    const previewHybridTrace={reason:'verified_direct_route'};
     if (body.dashboardPreview === true && (isPublicDemo || demoImportId)) {
       return res.status(400).json({error:'Virheellinen esikatselupyyntö.'});
     }
@@ -15919,6 +15944,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
           allowLocalAi:Boolean(previewModelTenantId)&&previewIsFirstPartyRespondo,
           localTenantConsent:previewLocalTenantConsent,
           localPublicComposition:previewPublicHybrid,
+          previewHybridTrace:previewModelTenantId?previewHybridTrace:undefined,
           modelRows:previewModelRows,
           rows,
           message,
@@ -16116,6 +16142,10 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       products:await hydratedProductCards(result),
       branchChoices:result.branchChoices||[],
       canLeaveContact: Boolean(handoff),
+      ...(body.dashboardPreview===true&&previewModelTenantId?{hybridStatus:{
+        engine:result.intent==='Keskusteleva AI (Ollama)'?'ollama':result.intent==='Keskusteleva AI'?'other_model':'rules',
+        online:localAiBridge.modelReady(),pilotEnabled:process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT==='true',reason:previewHybridTrace.reason
+      }}:{}),
       language:detectedLang,
     });
   } catch (e) {
