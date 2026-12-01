@@ -6,7 +6,8 @@ const token = 'a'.repeat(48);
 function harness(options = {}) {
   const bridge = createLocalAiBridge({ token, timeoutMs: 25, ...options });
   let handler;
-  bridge.register({ post(path, fn) { assert.equal(path, '/api/internal/local-ai/poll'); handler = fn; } });
+  bridge.register({ post(path, fn) { if (path === '/api/internal/local-ai/poll') handler = fn; } });
+  assert.equal(typeof handler, 'function');
   function poll(body = {}, authorization = 'Bearer ' + token) {
     let output;
     handler({ body, headers: { authorization } }, {
