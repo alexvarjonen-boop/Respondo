@@ -3,7 +3,7 @@ import { bindQuoteRuleHistory } from './quote-rule-history.mjs?v=2';
 import { bindProductStory } from './home-product-story.js?v=2';
 import { avatarContainRect } from './avatar-contain.js?v=20261101-avatar-fit-v1';
 import { customerPasswordValid, customerPasswordChecks, customerPasswordStrength } from './customer-password-policy.mjs?v=20261029-strength-v1';
-import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1-readable-nav-20261201-v1-compact-directory-v2-owner-five-orbit-v1-orbit-only-nav-v1-hybrid-control-v1';
+import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1-readable-nav-20261201-v1-compact-directory-v2-owner-five-orbit-v1-orbit-only-nav-v1-hybrid-control-v1-public-hybrid-default-v1';
 import { globalResourcesMarkup, GLOBAL_GUIDE_PATHS, globalGuideData } from './global-resources.mjs?v=20261012-world-guides-multi-v2-scorecard-v1-interactive-v1-comparison-v1-pricing-v1-pricing-20261014-ape-v1-annual-120-v1-guides-three-20261014-v1-refresh-20261103-v51-navigation-v52-dashboard-groups-v1-verified-only-v1-20261130-price250-week-trial-v1';
 import { VERTICAL_LANDING_PATHS, verticalMetaForPath, verticalLandingMarkup } from './vertical-landing.mjs?v=20261013-salon-cleaning-v1';
 import { customerServiceLandingMarkup } from './customer-service-landing.mjs?v=20261013-buyers-intent-v1-ai-links-v1-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250';
@@ -4694,7 +4694,7 @@ async function dashboard(options = {}) {
                 ? `<button type="button" class="inline-import-btn" id="importWebsite">${appText('Hae tiedot sivultani','Hämta uppgifter från min webbplats','Import details from my website')}</button>`
                 : `<div class="notice compact-plan-notice">${appText('Automaattinen verkkosivuhaku ei ole käytössä tässä tilauksessa.','Automatisk webbplatsimport är inte tillgänglig i detta abonnemang.','Automatic website import is not available on this plan.')}</div>`}
               ${planAccess.websiteImport ? `<label class="website-refresh-control"><input id="websiteAutoRefresh" type="checkbox"><span>${appText('Päivitä verkkosivujen tiedot automaattisesti päivittäin','Uppdatera webbplatsens uppgifter automatiskt varje dag','Automatically refresh website information daily')}</span></label><small class="field-hint" id="websiteAutoRefreshStatus" aria-live="polite">${appText('Muutokset tallennetaan vain sivustolta vahvistettuihin tietoihin.','Endast verifierade webbplatsuppgifter uppdateras.','Only verified website information is refreshed.')}</small>` : '' }
-              ${!isDemo ? `<label class="website-refresh-control"><input id="tenantLocalAi" type="checkbox" data-tenant-id="${esc(t.id||'')}" ${t.local_ai_consent_version==='owner-mac-public-v1'&&t.local_ai_accepted_at?'checked':''}><span>${appText('Käytä hybriditekoälyä','Använd hybrid-AI','Use hybrid AI')}</span></label><small class="field-hint">${appText('Valinnainen hybriditekoäly. Osa kysymyksistä, suodatetuista jatkokysymyksistä ja hyväksytyistä julkisista verkkosivutiedoista käsitellään palveluntarjoajan hallinnoimalla Macilla. Ota käyttöön vasta, kun tietosuojajärjestelyt ja kävijöiden informointi ovat kunnossa. Voit poistaa asetuksen milloin tahansa.','Valfri hybrid-AI. Vissa frågor, filtrerade följdfrågor och godkända offentliga webbplatsuppgifter behandlas på leverantörens Mac. Aktivera först när dataskydd och information till besökare är ordnade. Kan stängas av när som helst.','Optional hybrid AI. Some questions, screened follow-up questions and approved public website facts are processed on the provider-operated Mac. Enable only after privacy arrangements and visitor notices are in place. You can disable this at any time.')}</small><small class="field-hint" id="tenantLocalAiStatus" aria-live="polite"></small>` : ''}
+              ${!isDemo ? `<label class="website-refresh-control"><input id="tenantLocalAi" type="checkbox" hidden data-tenant-id="${esc(t.id||'')}" data-hybrid-mode="${t.local_ai_consent_version==='owner-mac-disabled-v1'?'off':t.local_ai_consent_version==='owner-mac-public-v1'&&t.local_ai_accepted_at?'context':'public'}" ${t.local_ai_consent_version==='owner-mac-public-v1'&&t.local_ai_accepted_at?'checked':''}><span>${appText('Hybridin tila','Hybridläge','Hybrid mode')}</span><select id="tenantLocalAiMode"><option value="public" ${!t.local_ai_accepted_at&&t.local_ai_consent_version!=='owner-mac-disabled-v1'?'selected':''}>${appText('Automaattinen – julkiset palvelutiedot','Automatisk – offentliga tjänsteuppgifter','Automatic – public service facts')}</option><option value="context" ${t.local_ai_consent_version==='owner-mac-public-v1'&&t.local_ai_accepted_at?'selected':''}>${appText('Laajennettu – hyväksy kysymysten käsittely','Utökad – godkänn behandling av frågor','Extended – authorize question processing')}</option><option value="off" ${t.local_ai_consent_version==='owner-mac-disabled-v1'?'selected':''}>${appText('Pois käytöstä','Avstängd','Off')}</option></select></label><small class="field-hint">${appText('Valinnainen hybriditekoäly. Osa kysymyksistä, suodatetuista jatkokysymyksistä ja hyväksytyistä julkisista verkkosivutiedoista käsitellään palveluntarjoajan hallinnoimalla Macilla. Ota käyttöön vasta, kun tietosuojajärjestelyt ja kävijöiden informointi ovat kunnossa. Voit poistaa asetuksen milloin tahansa.','Valfri hybrid-AI. Vissa frågor, filtrerade följdfrågor och godkända offentliga webbplatsuppgifter behandlas på leverantörens Mac. Aktivera först när dataskydd och information till besökare är ordnade. Kan stängas av när som helst.','Optional hybrid AI. Some questions, screened follow-up questions and approved public website facts are processed on the provider-operated Mac. Enable only after privacy arrangements and visitor notices are in place. You can disable this at any time.')}</small><small class="field-hint" id="tenantLocalAiStatus" aria-live="polite"></small>` : ''}
               <div id="websiteImportProgressError" class="notice error" role="alert" style="display:none;margin-top:10px"></div>
               <div id="websiteImportProgress" style="display:none;margin-top:10px">
                 <div style="display:flex;justify-content:space-between;gap:12px;font-size:12px;margin-bottom:6px"><span id="websiteImportProgressLabel">${appText('Valmistellaan hakua…','Förbereder sökning…','Preparing scan…')}</span><b id="websiteImportProgressPercent">0%</b></div>
@@ -7397,7 +7397,7 @@ async function route() {
             savedProfilePayload = profilePayload;
           }
           const localAiChoice=guidedForm.elements.localAiOptIn;
-          if(localAiChoice){
+          if(localAiChoice?.checked){
             const saved=await api('/api/app/local-ai/settings',{method:'POST',body:JSON.stringify({tenantId:localAiChoice.dataset.tenantId,enabled:localAiChoice.checked,version:'owner-mac-public-v1'})});
             const control=$('#tenantLocalAi');if(control)control.checked=Boolean(saved.enabled);
           }
@@ -7655,17 +7655,24 @@ async function route() {
     const localAiControl=$('#tenantLocalAi');
     const localAiStatus=$('#tenantLocalAiStatus');
     if(localAiControl){
-      localAiControl.addEventListener('change',async()=>{
-        const enabled=localAiControl.checked;localAiControl.disabled=true;
+      const modeControl=$('#tenantLocalAiMode');
+      const saveHybridMode=async()=>{
+        const previous=localAiControl.dataset.hybridMode||'public';
+        const mode=modeControl?.value||(localAiControl.checked?'context':'off');
+        const enabled=mode==='context';localAiControl.disabled=true;if(modeControl)modeControl.disabled=true;
         try{
-          const saved=await api('/api/app/local-ai/settings',{method:'POST',body:JSON.stringify({tenantId:localAiControl.dataset.tenantId,enabled,version:'owner-mac-public-v1'})});
+          const saved=await api('/api/app/local-ai/settings',{method:'POST',body:JSON.stringify({tenantId:localAiControl.dataset.tenantId,enabled,mode,version:'owner-mac-public-v1'})});
           localAiControl.checked=Boolean(saved.enabled);
+          localAiControl.dataset.hybridMode=saved.enabled?'context':saved.publicEnabled?'public':'off';
+          if(modeControl)modeControl.value=localAiControl.dataset.hybridMode;
           if(localAiStatus)localAiStatus.textContent=saved.enabled
             ? (saved.online?appText('Hybriditekoäly käytössä.','Hybrid-AI aktiverad.','Hybrid AI enabled.'):appText('Hybriditekoäly hyväksytty. Varajärjestelmä käytössä, kun Mac ei ole yhteydessä.','Hybrid-AI godkänd. Reservsystem används när Mac inte är ansluten.','Hybrid AI approved. Fallback is used while the Mac is offline.'))
-            : appText('Hybriditekoäly pois käytöstä.','Hybrid-AI avstängd.','Hybrid AI disabled.');
-        }catch(error){localAiControl.checked=!enabled;if(localAiStatus)localAiStatus.textContent=error.message;}
-        finally{localAiControl.disabled=false;}
-      });
+            : saved.publicEnabled?appText('Automaattinen julkisten palvelutietojen tila.','Automatiskt läge för offentliga tjänsteuppgifter.','Automatic public service facts mode.'):appText('Hybriditekoäly pois käytöstä.','Hybrid-AI avstängd.','Hybrid AI disabled.');
+        }catch(error){localAiControl.checked=previous==='context';if(modeControl)modeControl.value=previous;if(localAiStatus)localAiStatus.textContent=error.message;}
+        finally{localAiControl.disabled=false;if(modeControl)modeControl.disabled=false;}
+      };
+      localAiControl.addEventListener('change',saveHybridMode);
+      modeControl?.addEventListener('change',saveHybridMode);
     }
     // Owner-controlled auto-update, never enabled silently.
     const refreshControl=$('#websiteAutoRefresh');
