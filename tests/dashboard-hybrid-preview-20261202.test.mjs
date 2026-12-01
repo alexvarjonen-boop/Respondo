@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {tenantLocalAiEnabled,publicTenantLocalAiRows,tenantPublicHybridEnabled,publicServiceCompositionQuestion} from '../tenant-local-ai-policy.mjs';
+import {tenantLocalAiEnabled,publicTenantLocalAiRows,tenantPublicHybridEnabled,publicServiceCompositionQuestion,publicServiceBenefitQuestion} from '../tenant-local-ai-policy.mjs';
 const source=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
 const preview=source.slice(source.indexOf("app.post('/api/public/demo-chat'"),source.indexOf('const orderRecovery=',source.indexOf("app.post('/api/public/demo-chat'")));
 const engine=source.slice(source.indexOf('async function generateGroundedAnswer(args='),source.indexOf('function cookies(req)'));
@@ -55,4 +55,12 @@ test('hybrid status bootstrap in route uses an owner-only DOM control, not dashb
   const appSource=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
   assert.match(appSource,/if\(\$\('#tenantLocalAi'\)\)api\('\/api\/app\/local-ai\/status'\)/);
   assert.doesNotMatch(appSource,/if\(!isDemo\)api\('\/api\/app\/local-ai\/status'\)/);
+});
+
+test('general service benefit questions bypass moving quote classification in preview and widget',()=>{
+  for(const question of ['Miten teidän muuttopalvelunne helpottaa muuttoa käytännössä?','How does your moving service help me?','Hur underlättar er flyttjänst flytten?','Mitä palveluita tarjoatte?'])assert.equal(publicServiceBenefitQuestion(question),true,question);
+  for(const question of ['Miten voin tilata muuton?','Miten teidän muuttopalvelunne auttaa ja paljonko se maksaa?','Can I book your moving service?','Muutto Turusta Helsinkiin','Miten teidän palvelunne auttaa huomenna?'])assert.equal(publicServiceBenefitQuestion(question),false,question);
+  assert.match(preview,/!mainioBenefitPreview && !mainioIsSmallTalk/);
+  assert.match(source,/!mainioBenefitWidget && !mainioIsSmallTalk/);
+  assert.match(engine,/benefitOverview\?\{message:publicServiceCompositionQuestion\(args.lang\)\}/);
 });

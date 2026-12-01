@@ -6,6 +6,14 @@ export const LOCAL_AI_DISABLED_VERSION='owner-mac-disabled-v1';
 export function tenantPublicHybridEnabled(tenant){
   return Boolean(tenant?.id && tenant.local_ai_consent_version!==LOCAL_AI_DISABLED_VERSION);
 }
+// Broad informational benefit questions are not requests to transact.
+// Default automatic processing may use a fixed service prompt only.
+export function publicServiceBenefitQuestion(message){
+  const q=String(message||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  if(!q||q.length>240||/[@\d]|https?:|www\.|[\r\n]/.test(q))return false;
+  if(/(?:hinta|maksa|kustan|tarjou|tilaa|tila[un]|varaa|vara[un]|saatavu|huomen|tanaan|takuu|palaut|toimitus|osoite|yhteys|price|cost|quote|book|order|available|refund|warranty|delivery|contact|address|pris|kost|offert|boka|bestall|ledig|garanti|leverans|kontakt)/.test(q))return false;
+  return /^(?:(?:miten|kuinka)\s+(?:teidan|teijan|teijan|te[ij]an|teidan)\s+.{0,60}(?:palvel|botti|yritys).{0,80}(?:helpot|autta|hyodyt)|(?:miten|kuinka)\s+(?:teidan|teijan)\s+(?:muuttopalvel|palvel)\w*\s+(?:toimi|helpot|autta)|(?:how)\s+(?:does|do|would|can)\s+your\s+.{0,60}(?:service|company|bot).{0,80}(?:help|benefit|make|work)|hur\s+(?:kan|hjalper|underlattar|fungerar)\s+.{0,70}(?:tjanst|flytt|foretag|bot).{0,80}|(?:mita|millaisia)\s+(?:te\s+)?palvelu\w*\s+tarjoa\w*|what services do you offer|vilka tjanster erbjuder ni)/.test(q);
+}
 export function publicServiceCompositionQuestion(lang){
   return lang==='en'?'What services do you offer?':lang==='sv'?'Vilka tjänster erbjuder ni?':'Mitä palveluita tarjoatte?';
 }
