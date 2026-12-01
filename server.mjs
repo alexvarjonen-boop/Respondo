@@ -8714,7 +8714,14 @@ async function generateGroundedAnswer(args={}) {
   // Never rewrite transactional/protected facts or override quality guards.
   const localContextual=/\b(?:enta|mites|mitenkas|tarkoitin|eikun|what about|how about|i mean|och da|jag menar)\b/.test(normalized);
   const localComplex=localContextual || originalQuestion.trim().split(/\s+/).length>=12;
-  const localNeedsReasoning=needsHybridReasoning(result) || (localContextual && Number(result?.confidence||0)<0.9);
+  // A verified, non-transactional service overview can still sound robotic.
+  // Use the local model for its composition as well as for unresolved intents.
+  // Only consented, tenant-scoped public facts may reach that model.
+  const serviceOverviewRewrite=genericCompanyQuestion(originalQuestion) &&
+    !result?.handoff && !result?.qualityFlag && Boolean(result?.sourceIds?.length) &&
+    Boolean(String(result?.answer||'').trim()) && !lexicalProtected;
+  const localNeedsReasoning=needsHybridReasoning(result) || serviceOverviewRewrite ||
+    (localContextual && Number(result?.confidence||0)<0.9);
   if(mayUseLocal && localNeedsReasoning && !result?.qualityFlag && !sensitiveIntent.test(String(result?.intent||'')) &&
       !conversationPhraseType(originalQuestion) &&
       !/tarkennus|clarification|keskustelu|conversation|samtal/i.test(String(result?.intent||''))) {
@@ -8725,9 +8732,13 @@ async function generateGroundedAnswer(args={}) {
       ? (available||[]).filter(row=>row.approved!==false&&(row.source_type==='website'||row.source_type==='respondo_seed'))
       : publicTenantLocalAiRows(available,args.tenantId);
     // Recheck immediately before dispatch; no wait or queue for a busy Mac.
-    if(!publicRows.length || (args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId)))return result;
+    const serviceRows=serviceOverviewRewrite?publicRows.filter(row=>knowledgeRowTopic(row)==='services'):publicRows;
+    const compositionRows=serviceRows.length?serviceRows:publicRows;
+    if(!compositionRows.length || (args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId)))return result;
     const semantic=await tryConversationalAIResponse({
-      question:message,rows:publicRows,history:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex?'deep':'fast'}
+      question:message,rows:compositionRows,history:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
+      plan:serviceOverviewRewrite?{kind:'business',searchQueries:['palvelut palvelumme services tjänster']}:null,
+      env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex?'deep':'fast'}
     });
     if(semantic && semantic.sourceIds?.length) {
       const checked=guardCitedNumericFacts(verifyRetailAnswer(semantic,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily),args.rows);
@@ -8740,7 +8751,7 @@ async function generateGroundedAnswer(args={}) {
   const contextualQuestion=/\b(?:enta|mites|mitenkas|tarkoitin|eikun|what about|how about|i mean|och da|jag menar)\b/.test(normalized);
   const flexibleReply=cloudflare && !conversationKind && !result?.qualityFlag &&
     !/tarkennus|clarification|keskustelu|conversation|samtal/i.test(String(result?.intent||'')) &&
-    (contextualQuestion||originalQuestion.trim().split(/\s+/).length>=6) &&
+    (serviceOverviewRewrite||contextualQuestion||originalQuestion.trim().split(/\s+/).length>=6) &&
     Array.isArray(result?.sourceIds) && result.sourceIds.length>0;
   if(mayUseModel && (needsHybridReasoning(result)||flexibleReply) &&
       !sensitiveIntent.test(String(result?.intent||''))) {
@@ -15764,6 +15775,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     let previewIsFirstPartyRespondo = false;
     let previewMainioTenant = false;
     let previewModelTenantId='';
+    let previewLocalTenantConsent=false;
     let previewModelRows=[];
     if (body.dashboardPreview === true && (isPublicDemo || demoImportId)) {
       return res.status(400).json({error:'Virheellinen esikatselupyyntö.'});
@@ -15777,7 +15789,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
         if (token) {
           const session = jwt.verify(token, JWT, {algorithms:['HS256']});
           const tr = await q(
-            'SELECT id,name,slug,website FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',
+            'SELECT id,name,slug,website,local_ai_consent_version,local_ai_accepted_at FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',
             [session.sub],
           );
           if (!tr.rowCount && body.dashboardPreview === true) {
@@ -15787,13 +15799,17 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
             previewIsFirstPartyRespondo=isFirstPartyRespondoTenant(tr.rows[0]);
             previewMainioTenant=isMainioMovingTenant(tr.rows[0]);
             const kr = await q(
-              'SELECT id,category,title,answer,keywords,source_type,source_url FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC,created_at DESC LIMIT 1000',
+              'SELECT id,tenant_id,approved,category,title,answer,keywords,source_type,source_url FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC,created_at DESC LIMIT 1000',
               [tr.rows[0].id],
             );
             rows = [...kr.rows, ...rows].slice(0, 1100);
             // Only a server-resolved owner's workspace may spend model quota.
             // Browser-submitted preview/profile facts are never sent externally.
-            if(body.dashboardPreview===true){previewModelTenantId=String(tr.rows[0].id);previewModelRows=kr.rows.map(row=>({...row,approved:true}));}
+            if(body.dashboardPreview===true){
+              previewModelTenantId=String(tr.rows[0].id);
+              previewLocalTenantConsent=tenantLocalAiEnabled(tr.rows[0]);
+              previewModelRows=kr.rows.map(row=>({...row,approved:true}));
+            }
           }
         }
       } catch (error) {
@@ -15893,6 +15909,8 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       : await generateGroundedAnswer({
           companyName: String(profile.companyName || 'yrityksen').slice(0, 120),
           tenantId:previewModelTenantId,
+          allowLocalAi:Boolean(previewModelTenantId)&&previewIsFirstPartyRespondo,
+          localTenantConsent:previewLocalTenantConsent,
           modelRows:previewModelRows,
           rows,
           message,
