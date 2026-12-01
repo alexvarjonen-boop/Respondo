@@ -57,6 +57,7 @@ import {faqParaphraseEvidence} from './faq-paraphrase-evidence.mjs';
 import {faqTopicEvidence,faqAnswersMateriallyConflict} from './faq-topic-evidence.mjs';
 import {tryGroundedAIResponse} from './grounded-ai-fallback.mjs';
 import {tryConversationalAIResponse,interpretConversationalQuestion,conversationalAIEnabled,conversationalQuestionSafe} from './conversational-ai.mjs';
+import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenantLocalAiQuestionSafe,tenantLocalAiHistory,reserveTenantLocalAi} from './tenant-local-ai-policy.mjs';
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
@@ -8655,7 +8656,9 @@ async function generateGroundedAnswer(args={}) {
   const lexicalProtected=protectedTopics.has(queryTopic(originalQuestion));
   // Owner-operated Mac: first-party public knowledge, or explicitly approved
   // tenant IDs with public website knowledge only. Never pass private manual facts.
-  const localTenantApproved=String(process.env.RESPONDO_LOCAL_AI_APPROVED_TENANTS||'').split(',').map(x=>x.trim()).filter(Boolean).includes(String(args.tenantId||''));
+  // The installed widget supplies this consent from its server-resolved tenant.
+  // Environment allowlists cannot override a workspace owner's opt-out.
+  const localTenantApproved=args.localTenantConsent===true && Boolean(args.tenantId) && tenantLocalAiQuestionSafe(originalQuestion);
   const localScope=args.allowLocalAi===true || localTenantApproved;
   const localEnv={...process.env,RESPONDO_LOCAL_AI_PROVIDER:'1',
     RESPONDO_LOCAL_AI_FIRST_PARTY:args.allowLocalAi===true?'1':'0',
@@ -8718,10 +8721,13 @@ async function generateGroundedAnswer(args={}) {
     // Limit generation to safe public facts from this workspace; preserve every
     // existing rule, numeric, retail and handoff safeguard when the Mac is busy.
     const available=Array.isArray(args.modelRows)?args.modelRows:args.rows;
-    const publicRows=(available||[]).filter(row=>row.approved!==false &&
-      (row.source_type==='website' || (args.allowLocalAi===true&&row.source_type==='respondo_seed')));
+    const publicRows=args.allowLocalAi===true
+      ? (available||[]).filter(row=>row.approved!==false&&(row.source_type==='website'||row.source_type==='respondo_seed'))
+      : publicTenantLocalAiRows(available,args.tenantId);
+    // Recheck immediately before dispatch; no wait or queue for a busy Mac.
+    if(!publicRows.length || (args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId)))return result;
     const semantic=await tryConversationalAIResponse({
-      question:message,rows:publicRows,history:args.history,lang:args.lang,env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex?'deep':'fast'}
+      question:message,rows:publicRows,history:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex?'deep':'fast'}
     });
     if(semantic && semantic.sourceIds?.length) {
       const checked=guardCitedNumericFacts(verifyRetailAnswer(semantic,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily),args.rows);
@@ -14235,6 +14241,23 @@ app.post('/api/app/import-website/auto-refresh',auth,ownerOnly,subscribed,async(
     return res.json({ok:true,enabled:r.rows[0].auto_refresh_enabled});
   }catch(e){console.error('Refresh settings write failed',e);return res.status(500).json({error:'Päivitysasetuksia ei voitu tallentaa.'});}
 });
+// Explicit, versioned workspace-owner authorization for Mac-hosted AI.
+app.post('/api/app/local-ai/settings',auth,ownerOnly,subscribed,async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  const input=localAiConsentRequest(req.body);
+  if(!input)return res.status(400).json({error:'Invalid AI setting or consent version'});
+  try{
+    const r=await q(
+      `UPDATE tenants SET local_ai_consent_version=$1,
+          local_ai_accepted_at=CASE WHEN $1::text IS NULL THEN NULL ELSE NOW() END
+        WHERE owner_user_id=$2 AND id=active_tenant_for_user($2) AND id::text=$3
+        RETURNING id,local_ai_consent_version,local_ai_accepted_at`,
+      [input.version,req.user.sub,input.tenantId]);
+    if(!r.rowCount)return res.status(404).json({error:'Workspace not found'});
+    return res.json({ok:true,enabled:tenantLocalAiEnabled(r.rows[0]),online:localAiBridge.modelReady()});
+  }catch(error){console.error('Local AI settings failed',error?.name||'error');return res.status(503).json({error:'Unable to save AI setting'});}
+});
+
 // Owner-reviewed website changes. Scheduled imports never overwrite approved facts.
 app.get('/api/app/import-website/refresh-reviews',auth,ownerOnly,subscribed,async(req,res)=>{
   res.set('Cache-Control','private, no-store');
@@ -16870,6 +16893,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       : await generateGroundedAnswer({
           tenantId:String(t.id),companyName: t.name,
           allowLocalAi:isFirstPartyRespondoTenant(t),
+          localTenantConsent:tenantLocalAiEnabled(t),
           rows: safeKnowledgeRows,
           message,
           history,
@@ -18794,6 +18818,8 @@ async function ensureRuntimeSchema() {
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_leads_tenant_created ON leads(tenant_id, created_at DESC)');
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS average_lead_value NUMERIC(12,2) NOT NULL DEFAULT 0");
+  await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS local_ai_consent_version TEXT");
+  await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS local_ai_accepted_at TIMESTAMPTZ");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS auto_refresh_enabled BOOLEAN NOT NULL DEFAULT FALSE");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS last_refresh_attempt_at TIMESTAMPTZ");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS last_refreshed_at TIMESTAMPTZ");

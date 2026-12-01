@@ -1,0 +1,46 @@
+// Tenant-specific opt-in, public-source boundaries and bounded fair-use admission.
+export const LOCAL_AI_CONSENT_VERSION='owner-mac-public-v1';
+export function tenantLocalAiEnabled(tenant) {
+  return Boolean(tenant?.id && tenant.local_ai_consent_version===LOCAL_AI_CONSENT_VERSION && tenant.local_ai_accepted_at);
+}
+export function localAiConsentRequest(body) {
+  if(typeof body?.enabled!=='boolean'||typeof body?.tenantId!=='string'||!body.tenantId.trim()||body.tenantId.length>128)return null;
+  if(body.enabled && body.version!==LOCAL_AI_CONSENT_VERSION)return null;
+  return {tenantId:body.tenantId,enabled:body.enabled,version:body.enabled?LOCAL_AI_CONSENT_VERSION:null};
+}
+export function publicTenantLocalAiRows(rows,tenantId) {
+  const id=String(tenantId||'');
+  if(!id)return [];
+  return (Array.isArray(rows)?rows:[]).filter(row=>row && String(row.tenant_id||'')===id &&
+    row.approved===true && row.source_type==='website' && /^https:\/\/[^/\s]+/i.test(String(row.source_url||'')));
+}
+// Conservative screen, not an anonymization guarantee. No customer files,
+// contact forms, order references or unfiltered history belong on the Mac.
+export function tenantLocalAiQuestionSafe(value) {
+  const q=typeof value==='string'?value.trim():'';
+  if(!q||q.length>280||/[@\d]|https?:|www\.|[\r\n]/iu.test(q))return false;
+  return !/(?:nimeni|olen nimelt|my name|i am called|mitt namn|jag heter|osoitteeni|address|adress|henkilötunn|henkilotunn|salasana|password|lösenord|tilausnumero|order number|ordernummer|sairau|diagno|lääkity|medical|patient|sjukdom|personnummer|pankki|bankkonto|bank account|credit card|korttinumero|henkilötieto|personal data)/iu.test(q);
+}
+export function tenantLocalAiHistory(history) {
+  return (Array.isArray(history)?history:[]).slice(-2).flatMap(turn=>{
+    const question=String(turn?.question||turn?.user||turn?.message||'').trim();
+    return tenantLocalAiQuestionSafe(question)?[{question}]:[];
+  });
+}
+// One global job is already enforced by the bridge. This extra per-tenant
+// budget prevents a single busy workspace from monopolizing the shared slot.
+// Nothing queues: on rejection use the existing response engine immediately.
+export function makeTenantLocalAiGate({now=Date.now,windowMs=20000,maxCalls=3,maxTenants=1000}={}) {
+  const windows=new Map();
+  return function reserve(tenantId) {
+    const id=String(tenantId||'');if(!id)return false;
+    const time=now();
+    for(const [key,item] of windows)if(time-item.start>=windowMs)windows.delete(key);
+    let item=windows.get(id);
+    if(!item){if(windows.size>=maxTenants)return false;item={start:time,used:0};windows.set(id,item);}
+    if(item.used>=maxCalls)return false;
+    item.used++;
+    return true;
+  };
+}
+export const reserveTenantLocalAi=makeTenantLocalAiGate();
