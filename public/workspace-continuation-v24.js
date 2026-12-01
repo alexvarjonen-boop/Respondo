@@ -646,7 +646,7 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
     if(locationBar.hidden)return;
     const parent=locationBar.querySelector('.rs-workspace-parent');
     const select=locationBar.querySelector('select');
-    parent.textContent='← '+translate(...section[1]);
+    parent.textContent=translate(...section[1]);
     parent.dataset.workspaceParent=section[0];
     const currentKey=entry?keyFor(entry):'';
     const selectedKey=currentKey||keyFor(catalog.find(item=>item[1]===selected&&(!currentTab||item[2]===currentTab))||['',selected,currentTab]);
@@ -810,7 +810,7 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
         const names=workspaceGroups.find(([id])=>id===activeGroup)?.[1];
         const title=workspace.querySelector('[data-workspace-page="overview"] h1');
         const directory=workspace.querySelector('.rs-workspace-directory');
-        title.textContent=selected==='metrics'?pages.metrics:names?translate(...names):pages.overview;
+        title.textContent=selected==='metrics'?pages.metrics:activeGroup==='all'?translate('Työtila','Arbetsyta','Workspace'):names?translate(...names):pages.overview;
         directory.hidden=selected==='metrics'||activeGroup==='all';
         metricsHost.hidden=selected!=='metrics';
         const outcomes=workspace.querySelector('.rs-metrics-link');
