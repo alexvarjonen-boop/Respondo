@@ -50,3 +50,9 @@ test('only authenticated preview exposes actual engine, worker connection and fa
   assert.match(engine,/noteHybrid\('model_unavailable_or_rejected'\)/);
   assert.match(engine,/noteHybrid\('ollama_answer'\)/);
 });
+
+test('hybrid status bootstrap in route uses an owner-only DOM control, not dashboard local scope',()=>{
+  const appSource=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+  assert.match(appSource,/if\(\$\('#tenantLocalAi'\)\)api\('\/api\/app\/local-ai\/status'\)/);
+  assert.doesNotMatch(appSource,/if\(!isDemo\)api\('\/api\/app\/local-ai\/status'\)/);
+});

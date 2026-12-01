@@ -7685,7 +7685,9 @@ async function route() {
       el.textContent=[engine,link,status.engine==='rules'?reasons[status.reason]:''].filter(Boolean).join(' · ');
     };
     document.addEventListener('respondo:hybrid-runtime',event=>updateHybridRuntime(event.detail));
-    if(!isDemo)api('/api/app/local-ai/status').then(updateHybridRuntime).catch(()=>{});
+    // route() does not share dashboard()'s local isDemo variable. The native
+    // owner-only consent control is present only in an authenticated workspace.
+    if($('#tenantLocalAi'))api('/api/app/local-ai/status').then(updateHybridRuntime).catch(()=>{});
     // Each workspace owner can authorize or withdraw Mac-hosted processing.
     const localAiControl=$('#tenantLocalAi');
     const localAiStatus=$('#tenantLocalAiStatus');
