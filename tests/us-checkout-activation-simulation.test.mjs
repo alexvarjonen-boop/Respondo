@@ -85,7 +85,8 @@ function harness({country='US',state='CA',taxStatus='active',subscriptionStatus=
     crypto:{randomBytes:()=>({toString:()=> '001122'})},
     ownerTestPlanEnabled:async()=>false,validOwnerTestAccessToken:()=>false,
     stripeCheckoutLineItem:async(plan)=>({price:'price_test_'+plan,quantity:1}),
-    assistedSetupCheckoutTrial:(setup)=>setup?{trial_period_days:365}:{trial_period_days:3},
+    ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS:7,
+    assistedSetupCheckoutTrial:(setup)=>setup?{trial_period_days:365}:{trial_period_days:7},
     ownerFreeSetupCheckoutLineItem:()=>null,setupServiceCheckoutLineItem:()=>({price_data:{currency:'eur',unit_amount:20000},quantity:1}),
     checkoutTaxExemptionMessage:()=> 'Seller is not VAT-registered',
     assistedSetupCheckoutNotice:()=> 'Setup charge',
@@ -146,7 +147,7 @@ function harness({country='US',state='CA',taxStatus='active',subscriptionStatus=
   return {activity,stored,begin,complete,activate};
 }
 
-test('US first signup constructs a 3-day trial with Stripe Tax and both jurisdiction metadata copies',async()=>{
+test('US first signup constructs a 7-day trial with Stripe Tax and both jurisdiction metadata copies',async()=>{
   const h=harness();
   const response=await h.begin();
   assert.equal(response.statusCode,200);
@@ -154,7 +155,7 @@ test('US first signup constructs a 3-day trial with Stripe Tax and both jurisdic
   const p=h.activity.createArgs;
   assert.equal(p.mode,'subscription');
   assert.equal(p.automatic_tax.enabled,true);
-  assert.equal(p.subscription_data.trial_period_days,3);
+  assert.equal(p.subscription_data.trial_period_days,7);
   assert.equal(p.tax_id_collection.enabled,true);
   assert.equal(p.billing_address_collection,'required');
   assert.equal(p.line_items.length,1);
@@ -217,7 +218,7 @@ test('Finnish signup retains disabled automatic tax and does not require US stat
   assert.equal(result.statusCode,200);
   assert.equal(h.activity.createArgs.automatic_tax.enabled,false);
   assert.deepEqual(Array.from(h.activity.createArgs.line_items[0].tax_rates),['txr_test_fi']);
-  assert.equal(h.activity.createArgs.subscription_data.trial_period_days,3);
+  assert.equal(h.activity.createArgs.subscription_data.trial_period_days,7);
   assert.equal(h.activity.taxChecks,0);
 });
 

@@ -19,7 +19,7 @@ test('first-party demo answers the screenshot buy question without a full catalo
   assert.equal(sample?.id,'respondo-faq-buy');
   assert.ok(sample.answer.length<210);
   assert.match(sample.answer,/respondoai.fi\/tilaus/);
-  assert.doesNotMatch(sample.answer,/3 päivän|vuositilaukset:|arvonlisäveroa ei peritä/i);
+  assert.doesNotMatch(sample.answer,/[37] päivän|vuositilaukset:|arvonlisäveroa ei peritä/i);
 });
 
 test('trial and annual details remain available when explicitly requested',()=>{

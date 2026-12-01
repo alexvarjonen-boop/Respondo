@@ -41,7 +41,7 @@ test('both new signups and added workspaces accept annual billing, preserving or
   assert.match(server, /await stripeCheckoutLineItem\(normalizedPlan\)/);
   assert.match(server, /await stripeCheckoutLineItem\(plan\)/);
   assert.match(server, /assistedSetupCheckoutTrial\(setupService\)/);
-  assert.match(read('assisted-setup-billing.mjs'), /ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS = 3/);
+  assert.match(read('assisted-setup-billing.mjs'), /ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS = 7/);
   assert.match(server, /basic_yearly/);
   assert.match(server, /advanced_yearly/);
   assert.match(server, /business_yearly/);
