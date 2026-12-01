@@ -545,3 +545,16 @@
   #app #respondoWorkspace.respondo-workspace[data-demo="false"] .respondo-workspace-content #rsWorkspaceOrbit.rs-owner-five-orbit{--rs-owner-stage-height:max(350px,calc(100svh - 140px))}
   #app #respondoWorkspace.respondo-workspace[data-demo="false"] .respondo-workspace-content #rsWorkspaceOrbit.rs-owner-five-orbit .rs-workspace-helix-stage{top:8px!important}
 }
+
+/* Accessible owner-only hybrid consent, reusing the original authenticated control. */
+#app .rs-hybrid-preview[hidden]{display:none!important}
+#app .rs-hybrid-preview{margin:0 0 14px;padding:0 16px;border:1px solid #343943;border-radius:12px;background:#1a1d23;color:#f1f3f6}
+#app .rs-hybrid-preview summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer;font-size:13px;font-weight:600;list-style:none}
+#app .rs-hybrid-preview summary::-webkit-details-marker{display:none}
+#app .rs-hybrid-state{color:#c3ccd9;font-size:12px;font-weight:500}
+#app .rs-hybrid-state::after{content:"  ▾"}
+#app .rs-hybrid-preview[open] .rs-hybrid-state::after{content:"  ▴"}
+#app .rs-hybrid-controls{display:grid;gap:8px;padding:4px 0 16px}
+#app .rs-hybrid-controls .website-refresh-control{display:flex!important;align-items:center;gap:10px;color:#f1f3f6!important;min-height:38px}
+#app .rs-hybrid-controls input[type=checkbox]{width:18px;height:18px;accent-color:#779bd4;flex:none}
+#app .rs-hybrid-controls .field-hint{display:block;color:#b8c2d0!important;line-height:1.55;font-size:12px}
