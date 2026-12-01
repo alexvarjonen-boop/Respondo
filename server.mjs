@@ -57,7 +57,7 @@ import {faqParaphraseEvidence} from './faq-paraphrase-evidence.mjs';
 import {faqTopicEvidence,faqAnswersMateriallyConflict} from './faq-topic-evidence.mjs';
 import {tryGroundedAIResponse} from './grounded-ai-fallback.mjs';
 import {tryConversationalAIResponse,interpretConversationalQuestion,conversationalAIEnabled,conversationalQuestionSafe} from './conversational-ai.mjs';
-import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenantLocalAiQuestionSafe,tenantLocalAiHistory,reserveTenantLocalAi,tenantPublicHybridEnabled,publicServiceCompositionQuestion,LOCAL_AI_DISABLED_VERSION} from './tenant-local-ai-policy.mjs';
+import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenantLocalAiQuestionSafe,tenantLocalAiHistory,reserveTenantLocalAi,tenantPublicHybridEnabled,publicServiceCompositionQuestion,publicServiceBenefitQuestion,LOCAL_AI_DISABLED_VERSION} from './tenant-local-ai-policy.mjs';
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
@@ -3616,7 +3616,7 @@ function expandSearchConcepts(value) {
 
 function genericCompanyQuestion(value) {
   const q=normalizeSearchText(value);
-  return /kerro.*(?:yrityks|teist)|mita teette|mita tarjoatte|mita myytte|mita teilta saa|millainen yritys|what do you do|what do you offer|what do you sell|tell me about|what kind of (?:company|business)|vad gor ni|vad erbjuder ni|vad saljer ni|beratta om/.test(q);
+  return publicServiceBenefitQuestion(value) || /kerro.*(?:yrityks|teist)|mita teette|mita tarjoatte|mita myytte|mita teilta saa|millainen yritys|what do you do|what do you offer|what do you sell|tell me about|what kind of (?:company|business)|vad gor ni|vad erbjuder ni|vad saljer ni|beratta om/.test(q);
 }
 
 // Respond with one grounded service description instead of stitching together
@@ -8680,7 +8680,9 @@ async function generateGroundedAnswer(args={}) {
   const mayUseModel=args.disableAIFallback!==true && !args.multiPart &&
     conversationalAIEnabled() && !lexicalProtected && conversationalQuestionSafe(originalQuestion);
   // The local engine runs first. No external calls for ordinary verified replies.
-  let rawResult=await generateRuleGroundedAnswer({...args,allowLocalAi:false});
+  const benefitOverview=publicServiceBenefitQuestion(originalQuestion) && !lexicalProtected;
+  let rawResult=await generateRuleGroundedAnswer({...args,allowLocalAi:false,
+    ...(benefitOverview?{message:publicServiceCompositionQuestion(args.lang)}:{})});
 
   // Final answer boundary: older, higher-priority service-price handlers may
   // still return an entire multi-service pricing paragraph. Re-scope once
@@ -15916,7 +15918,8 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     // in the installed widget, while this preview links to Mainio's verified form.
     const mainioGuardPreview=(previewMainioTenant||publicMainioDemo)
       ? mainioVerifiedHandoverAnswer(mainioPreviewRows,message,detectedLang,mainioPreviousContextQuestion) : null;
-    const mainioInterpretation=(previewMainioTenant||publicMainioDemo) && !mainioIsSmallTalk(message)
+    const mainioBenefitPreview=(previewMainioTenant||publicMainioDemo) && publicServiceBenefitQuestion(message);
+    const mainioInterpretation=(previewMainioTenant||publicMainioDemo) && !mainioBenefitPreview && !mainioIsSmallTalk(message)
       ? (interpretMainioLocalIntent(message,mainioPreviousContextQuestion) ||
          (previewMainioTenant ? await classifyMainioSemanticIntent({
            message,lang:detectedLang,previousCustomerQuestion:mainioPreviousContextQuestion
@@ -15946,7 +15949,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
           localPublicComposition:previewPublicHybrid,
           previewHybridTrace:previewModelTenantId?previewHybridTrace:undefined,
           modelRows:previewModelRows,
-          rows,
+          rows:mainioBenefitPreview?mainioPreviewRows:rows,
           message,
           history,
           lang:detectedLang,
@@ -16904,7 +16907,8 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       ? mainioBookingStatusReply(detectedLang):null;
     const mainioGuardWidget=mainioTenant
       ? mainioVerifiedHandoverAnswer(mainioWidgetRows,message,detectedLang,mainioPreviousContextQuestion) : null;
-    const mainioInterpretation=mainioTenant && !mainioIsSmallTalk(message)
+    const mainioBenefitWidget=mainioTenant && publicServiceBenefitQuestion(message);
+    const mainioInterpretation=mainioTenant && !mainioBenefitWidget && !mainioIsSmallTalk(message)
       ? (interpretMainioLocalIntent(message,mainioPreviousContextQuestion) ||
          await classifyMainioSemanticIntent({
            message,lang:detectedLang,previousCustomerQuestion:mainioPreviousContextQuestion
@@ -16951,7 +16955,8 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
           allowLocalAi:isFirstPartyRespondoTenant(t),
           localTenantConsent:tenantLocalAiEnabled(t),
           localPublicComposition:tenantPublicHybridEnabled(t),
-          rows: safeKnowledgeRows,
+          modelRows:safeKnowledgeRows,
+          rows: mainioBenefitWidget?mainioWidgetRows:safeKnowledgeRows,
           message,
           history,
           lang: detectedLang,
