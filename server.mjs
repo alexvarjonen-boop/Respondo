@@ -8755,14 +8755,18 @@ async function generateGroundedAnswer(args={}) {
       question:publicCompositionOnly?publicServiceCompositionQuestion(args.lang):message,rows:compositionRows,
       history:publicCompositionOnly?[]:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
       plan:serviceOverviewRewrite?{kind:'business',searchQueries:['palvelut palvelumme services tjänster']}:null,
-      env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex?'deep':'fast'}
+      diagnostics:trace,
+      env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex||serviceOverviewRewrite?'deep':'fast'}
     });
     if(semantic && semantic.sourceIds?.length) {
       const checked=guardCitedNumericFacts(verifyRetailAnswer(semantic,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily),args.rows);
       if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length)noteHybrid('ollama_answer');
       if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length)return checked;
       noteHybrid('model_fact_guard');
-    }else noteHybrid('model_unavailable_or_rejected');
+    }else {
+      noteHybrid('model_unavailable_or_rejected');
+      if(trace&&(trace.model||trace.bridge))noteHybrid(trace.model||trace.bridge);
+    }
     return result;
   }
   const cloudflare=process.env.RESPONDO_CLOUDFLARE_AI_ENABLED==='1';
