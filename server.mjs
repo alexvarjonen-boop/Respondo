@@ -7,7 +7,7 @@ import {mainioCustomerVoice,mainioServiceAreaVoice} from './mainio-customer-voic
 import {mainioPublicFactAnswer,mainioPublicWebsiteEvidence} from './mainio-public-fact-answer.mjs';
 import {mainioVerifiedHandoverAnswer} from './mainio-handover-guards.mjs';
 import {isMainioPublicDemoWebsite} from './mainio-public-demo-identity.mjs';
-import {mainioPublicKnowledgeWithOfficialFacts} from './mainio-official-public-facts.mjs';
+import {mainioPublicKnowledgeWithOfficialFacts,mainioServiceBenefitAnswer} from './mainio-official-public-facts.mjs';
 import { MAINIO_TENANT_ID, MAINIO_QUOTE_URL, isMainioMovingTenant, mainioBookingStatusQuestion, mainioBookingStatusReply, mainioInquiryActions, mainioMovingOrderIntent, mainioMovingIntakeQuestion, mainioMovingConsentQuestion, mainioMovingConsentReply, mainioMovingRouteIntent, mainioRecognizedDomesticRoute, mainioIsSmallTalk, mainioConversationContextQuestion, validateMainioMove, mainioMoveDetails } from './mainio-moving-intake.mjs';
 import { COMPLIMENTARY_ENTERPRISE_PLAN, validateManagedAccountInput, createManagedCredentials, managedPlaceholderEmail } from './managed-accounts.mjs';
 import { brandedEmailHtml } from './email-branding.mjs';
@@ -8683,6 +8683,7 @@ async function generateGroundedAnswer(args={}) {
   const benefitOverview=publicServiceBenefitQuestion(originalQuestion) && !lexicalProtected;
   let rawResult=await generateRuleGroundedAnswer({...args,allowLocalAi:false,
     ...(benefitOverview?{message:publicServiceCompositionQuestion(args.lang)}:{})});
+  if(benefitOverview && !rawResult?.qualityFlag && args.verifiedServiceFallback?.sourceIds?.length)rawResult=args.verifiedServiceFallback;
 
   // Final answer boundary: older, higher-priority service-price handlers may
   // still return an entire multi-service pricing paragraph. Re-scope once
@@ -8754,7 +8755,8 @@ async function generateGroundedAnswer(args={}) {
     if(args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId)){noteHybrid('tenant_rate_limit');return result;}
     noteHybrid('model_requested');
     const semantic=await tryConversationalAIResponse({
-      question:publicCompositionOnly?publicServiceCompositionQuestion(args.lang):message,rows:compositionRows,
+      question:publicCompositionOnly?publicServiceCompositionQuestion(args.lang,benefitOverview):message,rows:compositionRows,
+      rankingQuestion:message,serviceOverview:serviceOverviewRewrite,
       history:publicCompositionOnly?[]:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
       plan:serviceOverviewRewrite?{kind:'business',searchQueries:['palvelut palvelumme services tjänster']}:null,
       diagnostics:trace,
@@ -15950,6 +15952,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
           previewHybridTrace:previewModelTenantId?previewHybridTrace:undefined,
           modelRows:previewModelRows,
           rows:mainioBenefitPreview?mainioPreviewRows:rows,
+          verifiedServiceFallback:mainioBenefitPreview?mainioServiceBenefitAnswer(mainioPreviewRows,detectedLang):null,
           message,
           history,
           lang:detectedLang,
@@ -16957,6 +16960,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
           localPublicComposition:tenantPublicHybridEnabled(t),
           modelRows:safeKnowledgeRows,
           rows: mainioBenefitWidget?mainioWidgetRows:safeKnowledgeRows,
+          verifiedServiceFallback:mainioBenefitWidget?mainioServiceBenefitAnswer(mainioWidgetRows,detectedLang):null,
           message,
           history,
           lang: detectedLang,
