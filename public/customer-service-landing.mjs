@@ -76,7 +76,7 @@ const content = {
     "relatedTitle": "Tutustu myös",
     "note": "Maksulliset Respondo AI -tilaukset ovat tällä hetkellä saatavilla vain suomalaisille yrityksille.",
     "links": {
-      "demo": "Kokeile bottia",
+      "demo": "Pyydä maksuton demo",
       "prices": "Katso hinnat",
       "guide": "AI-asiakaspalvelun opas",
       "industries": "Ratkaisut eri toimialoille",
@@ -158,7 +158,7 @@ const content = {
     "relatedTitle": "Läs även",
     "note": "Betalda Respondo AI-abonnemang är för närvarande bara tillgängliga för företag i Finland.",
     "links": {
-      "demo": "Testa botten",
+      "demo": "Boka en kostnadsfri demo",
       "prices": "Se priser",
       "guide": "Guide till AI-kundservice",
       "industries": "Lösningar per bransch",
@@ -240,7 +240,7 @@ const content = {
     "relatedTitle": "Explore more",
     "note": "Respondo AI paid business subscriptions are currently only available in Finland.",
     "links": {
-      "demo": "Try the demo",
+      "demo": "Request a free demo",
       "prices": "See pricing",
       "guide": "AI customer support guide",
       "industries": "Industry solutions",
@@ -261,7 +261,7 @@ export function customerServiceLandingMarkup(lang='fi'){
   const faq=d.faq.map(([question,answer])=>'<details class="customer-bot-faq"><summary>'+html(question)+'</summary><p>'+html(answer)+'</p></details>').join('');
   const related=[['/guides/ai-customer-service-chatbot',d.links.guide],[(L==='en'?'/tools/ai-chatbot-evaluation.html':'/tools/asiakaspalvelubotti-testi.html'),L==='fi'?'Ilmainen asiakaspalvelubotin testi (25 kysymystä)':L==='sv'?'Gratis bot-test: 25 frågor (på finska)':'Free 25-question chatbot test'],['/tekoaly-asiakaspalvelu',L==='fi'?'Tekoäly asiakaspalvelussa':L==='sv'?'AI i kundservice':'AI in customer service'],['/tekoaly-yrityksille',L==='fi'?'Tekoäly yrityksille':L==='sv'?'AI för företag':'AI for businesses'],['/asiakaspalvelun-automatisointi',L==='fi'?'Asiakaspalvelun automatisointi käytännössä':L==='sv'?'Så automatiseras kundservice':'How customer support automation works'],['/liidien-keruu-chatbotilla',L==='fi'?'Liidien kerääminen chatbotilla':L==='sv'?'Kontaktförfrågningar via chatbot':'Lead capture with a chatbot'],['/monikielinen-chatbot',L==='fi'?'Monikielinen chatbot suomeksi, ruotsiksi ja englanniksi':L==='sv'?'Flerspråkig chatbot på tre språk':'Multilingual chatbot in three languages'],['/verkkokauppa-chatbot',L==='fi'?'Chat-palvelu verkkokauppaan – opas':L==='sv'?'Chattjänst för webbutik':'Ecommerce customer service chatbot guide'],['/kenelle-sopii',d.links.industries],['/yhteystiedot',d.links.contact]].map(([path,label])=>'<a href="'+link(path,L)+'">'+html(label)+' →</a>').join('');
   return '<main class="customer-bot-landing">'+
-    '<section class="seo-landing-hero"><div class="container seo-landing-hero-inner"><span class="section-kicker">'+html(d.label)+'</span><h1>'+html(d.h1)+'</h1><p>'+html(d.lead)+'</p><div class="seo-landing-actions"><a class="btn ink" href="'+link('/assistant',L)+'">'+html(d.links.demo)+'</a><a class="btn ghost" href="'+link('/hinnat',L)+'">'+html(d.links.prices)+'</a></div></div></section>'+
+    '<section class="seo-landing-hero"><div class="container seo-landing-hero-inner"><span class="section-kicker">'+html(d.label)+'</span><h1>'+html(d.h1)+'</h1><p>'+html(d.lead)+'</p><div class="seo-landing-actions"><a class="btn ink" href="'+('/yhteystiedot?intent=demo&lang='+L)+'">'+html(d.links.demo)+'</a><a class="btn ghost" href="'+link('/hinnat',L)+'">'+html(d.links.prices)+'</a></div></div></section>'+
     '<section class="section seo-landing-copy"><div class="container"><div class="seo-landing-intro"><h2>'+html(d.whatTitle)+'</h2><p>'+html(d.what)+'</p></div><div class="seo-landing-intro"><h2>'+html(d.useTitle)+'</h2><p>'+html(d.useIntro)+'</p></div><div class="seo-landing-grid">'+cards+'</div></div></section>'+
     '<section class="section customer-bot-steps"><div class="container"><div class="seo-landing-intro"><h2>'+html(d.howTitle)+'</h2></div><div class="customer-bot-steps-grid">'+steps+'</div></div></section>'+
     '<section class="section customer-bot-explain"><div class="container"><div class="customer-bot-explain-grid"><article><h2>'+html(d.comparisonTitle)+'</h2><p>'+html(d.comparison)+'</p></article><article><h2>'+html(d.pricingTitle)+'</h2><p>'+html(d.pricing)+'</p><a href="'+link('/hinnat',L)+'">'+html(d.links.prices)+' →</a></article></div></div></section>'+
