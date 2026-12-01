@@ -10,6 +10,9 @@ for (const [lang,label] of [['fi','Varaa demo'],['sv','Boka demo'],['en','Book a
     const html=appleHomeMarkup(t,lang,0,'<section id="pricing">250 / 200</section>');
     assert.equal((html.match(/<h1\b/g)||[]).length,1);
     assert.ok(html.includes(label));
+    assert.ok(html.includes({fi:'7 PÄIVÄÄ ILMAISEKSI',sv:'7 DAGAR GRATIS',en:'7 DAYS FREE'}[lang]));
+    assert.ok(html.includes({fi:'Kokeile ilmaiseksi',sv:'Prova gratis',en:'Try free'}[lang]));
+    assert.doesNotMatch(html,/Subscribe now|Tilaa nyt|Beställ nu/);
     assert.match(html,/class="df-landing"/);
     assert.match(html,/class="rs-book-demo df-primary"/);
     assert.match(html,/class="df-phone"/);

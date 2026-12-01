@@ -2,9 +2,9 @@
 // The setup fee is collected at Stripe Checkout; recurring charges cannot start
 // until the Respondo owner confirms personal credential handover.
 // Long trial is a safety buffer while checkout webhooks apply an indefinite
-// Stripe payment-collection hold. The 3-day customer trial starts at handover.
+// Stripe payment-collection hold. The 7-day customer trial starts at handover.
 export const ASSISTED_SETUP_HOLD_TRIAL_DAYS = 365;
-export const ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS = 3;
+export const ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS = 7;
 export const ASSISTED_SETUP_BILLING_MODE = 'after_handover';
 
 export function assistedSetupCheckoutTrial(setupService) {

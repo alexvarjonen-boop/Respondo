@@ -30,10 +30,11 @@ export function demoFirstHero(t,lang){
   const hero=`<section class="df-landing" aria-labelledby="df-home-title">
     <div class="df-atmosphere" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="df-inner">
-      <div class="df-eyebrow"><i></i> RESPONDO AI / 24/7</div>
+      <div class="df-eyebrow"><i></i> RESPONDO AI / ${t('7 PÄIVÄÄ ILMAISEKSI','7 DAGAR GRATIS','7 DAYS FREE')}</div>
       <h1 id="df-home-title">${t('Älykkäämpää','Smartare','Smarter')}<br><span>${t('asiakaspalvelua.','kundservice.','customer service.')}</span></h1>
       <p class="df-description">${t('Tekoälyasiakaspalvelu verkkosivuillesi. Vastaa kysymyksiin, auta asiakkaita ja kerää yhteydenottoja – 24/7.','AI-kundservice för din webbplats. Svara på frågor, hjälp kunder och samla förfrågningar – dygnet runt.','AI customer service for your website. Answers questions, helps your customers and captures enquiries — 24/7.')}</p>
-      <a class="rs-book-demo df-primary" href="${demo}">${t('Varaa demo','Boka demo','Book a demo')} ${arrow}</a>
+      <a class="rs-book-demo df-primary" href="${order}">${t('Kokeile ilmaiseksi','Prova gratis','Try free')} ${arrow}</a>
+      <a href="${demo}" style="display:inline-block;margin-inline-start:12px;color:inherit;font-size:.875rem">${t('Varaa demo','Boka demo','Book a demo')}</a>
       <div class="df-stats">${statCards}</div>
       <div class="df-visual">
         <a class="df-phone-link" href="${tryBot}" aria-label="${t('Kokeile bottia','Testa botten','Try the bot')}">
@@ -51,9 +52,11 @@ export function demoFirstHero(t,lang){
   </section>`;
   // Retain the existing interactive feature orbit and its ten chapters below the new hero.
   const orbit=spiralHeroMarkup(t,L)
+    .replace('24/7</div>',t('7 PÄIVÄÄ ILMAISEKSI','7 DAGAR GRATIS','7 DAYS FREE')+'</div>')
     .replace(/<h1 id="apple-home-title">[\s\S]*?<\/h1>/,'<h2 id="apple-home-title">'+t('Tutustu ominaisuuksiin','Utforska funktionerna','Explore the features')+'</h2>')
+    .replace(/<p class="rs-hero-description">[\s\S]*?<\/p>/,'<p class="rs-hero-description">'+t('Tekoälyasiakaspalvelu verkkosivuillesi. Kokeile kaikkia tilausominaisuuksia 7 päivää maksutta.','AI-kundservice för din webbplats. Prova alla abonnemangsfunktioner gratis i 7 dagar.','AI customer service for your website. Try all subscription features free for 7 days.')+'</p>')
     .replace(/<a class="rs-chat-navigation-note"[^>]*>[\s\S]*?<\/a>/,'')
-    .replace(/<a class="rs-product-jump"[^>]*>[\s\S]*?<\/a>/,'<a class="rs-book-demo" href="'+order+'">'+t('Tilaa nyt','Beställ nu','Subscribe now')+'</a>');
+    .replace(/<a class="rs-product-jump"[^>]*>[\s\S]*?<\/a>/,'<a class="rs-book-demo" href="'+order+'">'+t('Kokeile ilmaiseksi','Prova gratis','Try free')+'</a>');
   return hero+orbit;
 }
 export function appleHomeMarkup(t,lang,count,pricingMarkup=''){
