@@ -5,7 +5,7 @@ if (token.length < 32) throw new Error('Set RESPONDO_LOCAL_AI_TOKEN (at least 32
 const base = new URL(process.env.RESPONDO_URL || 'https://www.respondoai.fi');
 if (base.protocol !== 'https:' || base.username || base.password) throw new Error('RESPONDO_URL must use HTTPS.');
 const endpoint = new URL('/api/internal/local-ai/poll', base);
-const model = process.env.OLLAMA_MODEL || 'qwen3:4b';
+const model = process.env.OLLAMA_MODEL || 'qwen3:4b-instruct';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 let reply = {};
 let online = false;
