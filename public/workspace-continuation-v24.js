@@ -64,7 +64,7 @@ function ensureWorkspace(demo) {
         </div>
         <h1>${choose('Kokeile bottiasi.','Testa din bot.','Try your bot.')}</h1>
         ${demo?`<p class="respondo-workspace-subtitle">${choose('Kirjoita kysymys alla olevaan keskusteluun. Voit testata bottia samalla, kun verkkosivun tietoja haetaan.','Skriv en fråga i chatten nedan. Du kan testa botten medan webbplatsen skannas.','Ask a question below. You can test your bot while your website is being scanned.')}</p>`:''}
-        ${demo?'':`<details class="rs-hybrid-preview" hidden><summary><span>${choose('Hybriditekoäly','Hybrid-AI','Hybrid AI')}</span><span class="rs-hybrid-state" aria-live="polite"></span></summary><div class="rs-hybrid-controls"></div></details>`}
+        ${demo?'':`<details class="rs-hybrid-preview" hidden><summary><span>${choose('Hybriditekoäly','Hybrid-AI','Hybrid AI')}</span><span class="rs-hybrid-state" aria-live="polite"></span></summary><div class="rs-hybrid-controls"></div></details><p id="rsHybridRuntime" role="status" aria-live="polite"></p>`}
         <div class="respondo-workspace-chat-card"><div id="respondoWorkspaceChatHost"></div></div>
         <div class="respondo-workspace-scan" role="status" aria-live="polite"><i aria-hidden="true"></i><div><b id="respondoWorkspaceScanStatus">${choose('Botti valmis kokeiltavaksi','Botten är redo att testas','Bot ready to try')}</b><br><span id="respondoWorkspaceScanDetail"></span></div></div>
         ${demo ? `<div class="respondo-workspace-owner-cta" aria-label="${choose('Tilaa Respondo yrityksellesi','Beställ Respondo till ditt företag','Get Respondo for your business')}">
