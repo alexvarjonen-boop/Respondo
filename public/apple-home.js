@@ -55,6 +55,7 @@ export function demoFirstHero(t,lang){
     .replace('24/7</div>',t('7 PÄIVÄÄ ILMAISEKSI','7 DAGAR GRATIS','7 DAYS FREE')+'</div>')
     .replace(/<h1 id="apple-home-title">[\s\S]*?<\/h1>/,'<h2 id="apple-home-title">'+t('Tutustu ominaisuuksiin','Utforska funktionerna','Explore the features')+'</h2>')
     .replace(/<p class="rs-hero-description">[\s\S]*?<\/p>/,'<p class="rs-hero-description">'+t('Tekoälyasiakaspalvelu verkkosivuillesi. Kokeile kaikkia tilausominaisuuksia 7 päivää maksutta.','AI-kundservice för din webbplats. Prova alla abonnemangsfunktioner gratis i 7 dagar.','AI customer service for your website. Try all subscription features free for 7 days.')+'</p>')
+    .replace(/<a class="rs-first-order-link"[^>]*>[\s\S]*?<\/a>/,'')
     .replace(/<a class="rs-chat-navigation-note"[^>]*>[\s\S]*?<\/a>/,'')
     .replace(/<a class="rs-product-jump"[^>]*>[\s\S]*?<\/a>/,'<a class="rs-book-demo" href="'+order+'">'+t('Kokeile ilmaiseksi','Prova gratis','Try free')+'</a>');
   return hero+orbit;
