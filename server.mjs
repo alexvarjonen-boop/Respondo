@@ -8718,7 +8718,8 @@ async function generateGroundedAnswer(args={}) {
   const retailChecked=verifyRetailAnswer(rawResult,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily);
   const result=guardCitedNumericFacts(retailChecked,args.rows);
   // A detected factual conflict must not be overridden by AI fallback.
-  if(result!==rawResult){noteHybrid('fact_guard');return result;}
+  if(result!==rawResult)noteHybrid('fact_guard');
+  if(result!==rawResult)return result;
   const sensitiveIntent=/hinta|maksu|varaus|tilau|tarjous|toimitus|palaut|takuu|aukiolo|yhteys|saatavuus|stock|refund|order|booking|price/i;
   // On the explicitly approved Cloudflare route, use grounded composition
   // for difficult questions and substantial conversational replies.
