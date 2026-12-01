@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLocalAiBridge } from '../local-ai-bridge.mjs';
+import { isRespondoCustomerValueQuestion } from '../respondo-capability-intent.mjs';
 import { conversationalFacts } from '../conversational-ai.mjs';
 
 const token = 'a'.repeat(48);
@@ -106,4 +107,16 @@ test('local conversational context excludes private, unapproved and non-first-pa
   const env={RESPONDO_LOCAL_AI_PROVIDER:'1',RESPONDO_CONVERSATIONAL_AI_INCLUDE_MANUAL:'1'};
   assert.deepEqual(conversationalFacts(rows,'How does window cleaning work?',env).map(f=>f.row.id),['web']);
   assert.deepEqual(new Set(conversationalFacts(rows,'How does the chatbot work?',{...env,RESPONDO_LOCAL_AI_FIRST_PARTY:'1'}).map(f=>f.row.id)),new Set(['web','seed']));
+});
+
+test('hybrid protocol v3 provides bounded fast and deep job budgets',async()=>{
+ const {bridge,poll}=harness();poll({protocol:3});assert.equal(bridge.modelReady(),true);
+ const messages=[{role:'system',content:'Test'},{role:'user',content:'Test'}];const schema={type:'object'};
+ for(const [tier,budgetMs] of [['fast',4500],['deep',8500]]){
+ const pending=bridge.generate(messages,schema,undefined,tier);const {job}=poll({protocol:3});assert.equal(job.tier,tier);assert.equal(job.budgetMs,budgetMs);poll({protocol:3,id:job.id,output:'{}'});assert.equal(await pending,'{}');}
+});
+test('colloquial business benefit questions match first-party customer value',()=>{
+ assert.equal(isRespondoCustomerValueQuestion('Miten teijän botti käytännös auttais mun yritystä?'),true);
+ assert.equal(isRespondoCustomerValueQuestion('How would the bot help my business?'),true);
+ assert.equal(isRespondoCustomerValueQuestion('Paljonko botti maksaa mun yritykselle?'),false);
 });

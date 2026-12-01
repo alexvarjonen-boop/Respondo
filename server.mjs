@@ -8666,7 +8666,7 @@ async function generateGroundedAnswer(args={}) {
   const mayUseModel=args.disableAIFallback!==true && !args.multiPart &&
     conversationalAIEnabled() && !lexicalProtected && conversationalQuestionSafe(originalQuestion);
   // The local engine runs first. No external calls for ordinary verified replies.
-  let rawResult=await generateRuleGroundedAnswer(mayUseLocal?{...args,allowLocalAi:false}:args);
+  let rawResult=await generateRuleGroundedAnswer({...args,allowLocalAi:false});
 
   // Final answer boundary: older, higher-priority service-price handlers may
   // still return an entire multi-service pricing paragraph. Re-scope once
@@ -8709,7 +8709,10 @@ async function generateGroundedAnswer(args={}) {
   // On the explicitly approved Cloudflare route, use grounded composition
   // for difficult questions and substantial conversational replies.
   // Never rewrite transactional/protected facts or override quality guards.
-  if(mayUseLocal && !result?.qualityFlag && !sensitiveIntent.test(String(result?.intent||'')) &&
+  const localContextual=/\b(?:enta|mites|mitenkas|tarkoitin|eikun|what about|how about|i mean|och da|jag menar)\b/.test(normalized);
+  const localComplex=localContextual || originalQuestion.trim().split(/\s+/).length>=12;
+  const localNeedsReasoning=needsHybridReasoning(result) || (localContextual && Number(result?.confidence||0)<0.9);
+  if(mayUseLocal && localNeedsReasoning && !result?.qualityFlag && !sensitiveIntent.test(String(result?.intent||'')) &&
       !conversationPhraseType(originalQuestion) &&
       !/tarkennus|clarification|keskustelu|conversation|samtal/i.test(String(result?.intent||''))) {
     // Limit generation to safe public facts from this workspace; preserve every
@@ -8718,7 +8721,7 @@ async function generateGroundedAnswer(args={}) {
     const publicRows=(available||[]).filter(row=>row.approved!==false &&
       (row.source_type==='website' || (args.allowLocalAi===true&&row.source_type==='respondo_seed')));
     const semantic=await tryConversationalAIResponse({
-      question:message,rows:publicRows,history:args.history,lang:args.lang,env:localEnv
+      question:message,rows:publicRows,history:args.history,lang:args.lang,env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex?'deep':'fast'}
     });
     if(semantic && semantic.sourceIds?.length) {
       const checked=guardCitedNumericFacts(verifyRetailAnswer(semantic,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily),args.rows);

@@ -52,12 +52,12 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
         }
       }
       lastPoll = now();
-      protocol = body.protocol === 2 ? 2 : 1;
+      protocol = body.protocol === 3 ? 3 : body.protocol === 2 ? 2 : 1;
       if (!pending || pending.claimed) return res.json({ job: null });
-      if (pending.kind === 'generate' && protocol !== 2) return res.json({ job: null });
+      if (pending.kind === 'generate' && protocol < 2) return res.json({ job: null });
       pending.claimed = true;
       return res.json({ job: pending.kind === 'generate'
-        ? {id:pending.id,kind:'generate',messages:pending.messages,schema:pending.schema}
+        ? {id:pending.id,kind:'generate',messages:pending.messages,schema:pending.schema,tier:pending.tier,budgetMs:pending.budgetMs}
         : {id:pending.id,question:pending.question,candidates:pending.candidates} });
     });
   }
@@ -75,18 +75,19 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
     });
   }
   function modelReady() {
-    return enabled && protocol === 2 && now() - lastPoll <= 4500;
+    return enabled && protocol >= 2 && now() - lastPoll <= 4500;
   }
-  async function generate(messages, schema, signal) {
+  async function generate(messages, schema, signal, tier = 'fast') {
     if (!modelReady() || pending || signal?.aborted) return null;
     if (!Array.isArray(messages) || messages.length !== 2 ||
       messages[0]?.role !== 'system' || messages[1]?.role !== 'user' ||
       messages.some(x => typeof x.content !== 'string') ||
       JSON.stringify(messages).length > 10000 || !schema || JSON.stringify(schema).length > 1800) return null;
     return new Promise(resolve => {
-      const job = {id:randomUUID(),kind:'generate',messages,schema,claimed:false,resolve,signal};
+      const budgetMs = tier === 'deep' ? 8500 : 4500;
+      const job = {id:randomUUID(),kind:'generate',messages,schema,claimed:false,resolve,signal,tier,budgetMs};
       pending = job;
-      job.timer = setTimeout(() => complete(job,null),9500);
+      job.timer = setTimeout(() => complete(job,null),budgetMs);
       if (signal) {
         job.onAbort = () => complete(job,null);
         signal.addEventListener('abort',job.onAbort,{once:true});
