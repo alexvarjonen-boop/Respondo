@@ -50,7 +50,13 @@ function ensureWorkspace(demo) {
     ${demo?'':`<nav class="rs-workspace-nav" aria-label="${choose('Hallintapaneelin osiot','Kontrollpanelens avsnitt','Dashboard sections')}">
       ${[['all',['Yleisnäkymä','Översikt','Overview']],...workspaceGroups].map(([id,names])=>
         `<button type="button" data-workspace-group="${id}">${choose(...names)}</button>`).join('')}
-    </nav>`}
+    </nav>
+    <div class="rs-workspace-location" hidden>
+      <button type="button" class="rs-workspace-parent"></button>
+      <span class="rs-workspace-location-separator" aria-hidden="true">/</span>
+      <label class="rs-workspace-section-label" for="rsWorkspaceSectionSelect">${choose('Osion toiminto','Funktion i avsnittet','Section feature')}</label>
+      <select id="rsWorkspaceSectionSelect" aria-label="${choose('Siirry osion toimintoon','Gå till funktion','Go to feature')}"></select>
+    </div>`}
     <div class="respondo-workspace-content">
       <div data-workspace-page="bot">
         <div class="respondo-workspace-bot-topline">
@@ -452,7 +458,7 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
     const group=selected==='overview'?activeGroup:selected==='metrics'?'all':workspace.dataset.nativeGroup||groupFor(selected,currentTab);
     const navigation=workspace.querySelector('.rs-workspace-nav');
     if(!navigation)return;
-    navigation.hidden=selected==='overview'&&activeGroup==='all';
+    navigation.hidden=false;
     navigation.querySelectorAll('[data-workspace-group]').forEach(button=>{
       if(button.dataset.workspaceGroup===group)button.setAttribute('aria-current','true');
       else button.removeAttribute('aria-current');
@@ -630,7 +636,35 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
       activeGroup=openGroup(key)?.[0]||'all';
       selectView('overview');
     }
+    updateOwnerLocation();
     if(moveFocus)focusOwnerPage();
+  }
+
+  function updateOwnerLocation(){
+    if(demo)return;
+    const locationBar=workspace.querySelector('.rs-workspace-location');
+    if(!locationBar)return;
+    const entry=entryForHash();
+    const group=entry?(entry[5]||groupFor(entry[1],entry[2])):(workspace.dataset.nativeGroup||groupFor(selected,currentTab));
+    const section=workspaceGroups.find(([id])=>id===group);
+    locationBar.hidden=!section||selected==='overview'||selected==='metrics';
+    if(locationBar.hidden)return;
+    const parent=locationBar.querySelector('.rs-workspace-parent');
+    const select=locationBar.querySelector('select');
+    parent.textContent='← '+translate(...section[1]);
+    parent.dataset.workspaceParent=section[0];
+    const currentKey=entry?keyFor(entry):'';
+    const selectedKey=currentKey||keyFor(catalog.find(item=>item[1]===selected&&(!currentTab||item[2]===currentTab))||['',selected,currentTab]);
+    const options=catalog.filter(item=>(item[5]||groupFor(item[1],item[2]))===group && (isAvailable(item)||keyFor(item)===selectedKey));
+    select.replaceChildren();
+    for(const item of options){
+      const option=document.createElement('option');
+      option.value=keyFor(item);
+      option.textContent=translate(...item[0]);
+      option.disabled=!isAvailable(item);
+      select.appendChild(option);
+    }
+    if(options.some(item=>keyFor(item)===selectedKey))select.value=selectedKey;
   }
 
   function navigateOwner(key){
@@ -860,6 +894,11 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
 
   if(!workspace.dataset.initialized){
     workspace.dataset.initialized='1';
+    if(!demo){
+      workspace.querySelector('.rs-workspace-parent')?.addEventListener('click',event=>navigateOwner('section/'+event.currentTarget.dataset.workspaceParent));
+      workspace.querySelector('#rsWorkspaceSectionSelect')?.addEventListener('change',event=>navigateOwner(event.currentTarget.value));
+      workspace.addEventListener('respondo:provider-availability',updateOwnerLocation);
+    }
     workspace.addEventListener('respondo:provider-availability',refreshProviderTabs);
     workspace.addEventListener('click',(event)=>{
       const groupButton=event.target.closest?.('[data-workspace-group]');
@@ -924,7 +963,7 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
 
   if(demo)orbit=createWorkspaceOrbit({workspace,navigate:selectView,translate});
   if(!demo && hashKey())showOwnerRoute(entryForHash(),false);
-  else selectView(view);
+  else {selectView(view);if(!demo)updateOwnerLocation();}
   // OAuth redirects and deep links must land on the requested module rather
   // than leaving the permanently bot-first workspace at the top of the page.
   const initialSection=new URLSearchParams(location.search).get('section');
