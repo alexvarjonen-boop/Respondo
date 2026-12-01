@@ -14261,15 +14261,16 @@ app.post('/api/app/local-ai/settings',auth,ownerOnly,subscribed,async(req,res)=>
   res.set('Cache-Control','private, no-store');
   const input=localAiConsentRequest(req.body);
   if(!input)return res.status(400).json({error:'Invalid AI setting or consent version'});
+  const publicOnly=req.body?.mode==='public' && input.enabled===false;
   try{
     const r=await q(
       `UPDATE tenants SET local_ai_consent_version=$1,
           local_ai_accepted_at=CASE WHEN $1::text='owner-mac-public-v1' THEN NOW() ELSE NULL END
         WHERE owner_user_id=$2 AND id=active_tenant_for_user($2) AND id::text=$3
         RETURNING id,local_ai_consent_version,local_ai_accepted_at`,
-      [input.enabled?input.version:LOCAL_AI_DISABLED_VERSION,req.user.sub,input.tenantId]);
+      [input.enabled?input.version:publicOnly?null:LOCAL_AI_DISABLED_VERSION,req.user.sub,input.tenantId]);
     if(!r.rowCount)return res.status(404).json({error:'Workspace not found'});
-    return res.json({ok:true,enabled:tenantLocalAiEnabled(r.rows[0]),online:localAiBridge.modelReady()});
+    return res.json({ok:true,enabled:tenantLocalAiEnabled(r.rows[0]),publicEnabled:tenantPublicHybridEnabled(r.rows[0]),online:localAiBridge.modelReady()});
   }catch(error){console.error('Local AI settings failed',error?.name||'error');return res.status(503).json({error:'Unable to save AI setting'});}
 });
 
