@@ -5,12 +5,14 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
   const enabled = typeof token === 'string' && token.length >= 32;
   const digest = value => createHash('sha256').update(value).digest();
   let lastPoll = -Infinity;
+  let protocol = 1;
   let pending = null;
   const authorized = header => enabled && typeof header === 'string' && timingSafeEqual(digest(header), digest('Bearer ' + token));
   const complete = (job, value) => {
     if (pending !== job) return;
     pending = null;
     clearTimeout(job.timer);
+    if (job.signal && job.onAbort) job.signal.removeEventListener('abort',job.onAbort);
     job.resolve(value);
   };
   function register(app) {
@@ -19,6 +21,15 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
       res.set('Cache-Control', 'no-store');
       if (!enabled) return res.sendStatus(404);
       if (!authorized(req.headers.authorization)) return res.sendStatus(401);
+      if (req.body?.mode === 'conversation') {
+        const response = await generate([
+          {role:'system',content:'Return JSON with answer equal to the word OK.'},
+          {role:'user',content:'Synthetic connection test.'}
+        ],{type:'object',properties:{answer:{type:'string'}},required:['answer']});
+        let passed = false;
+        try { passed = JSON.parse(response || '{}').answer === 'OK'; } catch {}
+        return res.json({connected: modelReady(),modelTestPassed:passed});
+      }
       const index = await choose('Which item describes an automated customer service bot?', [
         'A chatbot answers customer questions automatically.',
         'A wool coat is an outer garment.'
@@ -32,13 +43,22 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
       const body = req.body || {};
       const job = pending;
       if (job && job.claimed && body.id === job.id) {
-        const index = body.index;
-        complete(job, Number.isInteger(index) && index >= 0 && index < job.candidates.length ? index : null);
+        if (job.kind === 'generate') {
+          const value = body.output;
+          complete(job, typeof value === 'string' && value.length > 0 && value.length <= 3000 ? value : null);
+        } else {
+          const index = body.index;
+          complete(job, Number.isInteger(index) && index >= 0 && index < job.candidates.length ? index : null);
+        }
       }
       lastPoll = now();
+      protocol = body.protocol === 2 ? 2 : 1;
       if (!pending || pending.claimed) return res.json({ job: null });
+      if (pending.kind === 'generate' && protocol !== 2) return res.json({ job: null });
       pending.claimed = true;
-      return res.json({ job: { id: pending.id, question: pending.question, candidates: pending.candidates } });
+      return res.json({ job: pending.kind === 'generate'
+        ? {id:pending.id,kind:'generate',messages:pending.messages,schema:pending.schema}
+        : {id:pending.id,question:pending.question,candidates:pending.candidates} });
     });
   }
   async function choose(question, candidates) {
@@ -54,6 +74,26 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
       job.timer = setTimeout(() => complete(job, null), timeoutMs);
     });
   }
-  return { register, choose };
+  function modelReady() {
+    return enabled && protocol === 2 && now() - lastPoll <= 4500;
+  }
+  async function generate(messages, schema, signal) {
+    if (!modelReady() || pending || signal?.aborted) return null;
+    if (!Array.isArray(messages) || messages.length !== 2 ||
+      messages[0]?.role !== 'system' || messages[1]?.role !== 'user' ||
+      messages.some(x => typeof x.content !== 'string') ||
+      JSON.stringify(messages).length > 10000 || !schema || JSON.stringify(schema).length > 1800) return null;
+    return new Promise(resolve => {
+      const job = {id:randomUUID(),kind:'generate',messages,schema,claimed:false,resolve,signal};
+      pending = job;
+      job.timer = setTimeout(() => complete(job,null),9500);
+      if (signal) {
+        job.onAbort = () => complete(job,null);
+        signal.addEventListener('abort',job.onAbort,{once:true});
+        if(signal.aborted)job.onAbort();
+      }
+    });
+  }
+  return { register, choose, generate, modelReady };
 }
 export const localAiBridge = createLocalAiBridge();
