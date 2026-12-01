@@ -1,19 +1,19 @@
 import { parseQuoteRuleDraft } from './quote-rule-draft.mjs?v=2';
 import { bindQuoteRuleHistory } from './quote-rule-history.mjs?v=2';
-import { bindProductStory } from './home-product-story.js?v=2';
+import { bindProductStory } from './home-product-story.js?v=2-demo-request-only-20261201';
 import { avatarContainRect } from './avatar-contain.js?v=20261101-avatar-fit-v1';
 import { customerPasswordValid, customerPasswordChecks, customerPasswordStrength } from './customer-password-policy.mjs?v=20261029-strength-v1';
 import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1';
-import { globalResourcesMarkup, GLOBAL_GUIDE_PATHS, globalGuideData } from './global-resources.mjs?v=20261012-world-guides-multi-v2-scorecard-v1-interactive-v1-comparison-v1-pricing-v1-pricing-20261014-ape-v1-annual-120-v1-guides-three-20261014-v1-refresh-20261103-v51-navigation-v52-dashboard-groups-v1-verified-only-v1-20261130-price250';
-import { VERTICAL_LANDING_PATHS, verticalMetaForPath, verticalLandingMarkup } from './vertical-landing.mjs?v=20261013-salon-cleaning-v1';
-import { customerServiceLandingMarkup } from './customer-service-landing.mjs?v=20261013-buyers-intent-v1-ai-links-v1-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250';
-import { AI_TOPIC_PATHS, aiTopicMeta, aiTopicMarkup } from './ai-topic-pages.mjs?v=20261013-topics-v2-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250';
-import { SEO_INTENT_PATHS, seoIntentMeta, seoIntentMarkup } from './seo-intent-pages.mjs?v=20261016-intents-v1';
-import { ecommerceCustomerServiceMarkup } from './ecommerce-customer-service.mjs?v=20261016-gsc-en-fi-ecommerce-v1';
+import { globalResourcesMarkup, GLOBAL_GUIDE_PATHS, globalGuideData } from './global-resources.mjs?v=20261012-world-guides-multi-v2-scorecard-v1-interactive-v1-comparison-v1-pricing-v1-pricing-20261014-ape-v1-annual-120-v1-guides-three-20261014-v1-refresh-20261103-v51-navigation-v52-dashboard-groups-v1-verified-only-v1-20261130-price250-trial7-20261201';
+import { VERTICAL_LANDING_PATHS, verticalMetaForPath, verticalLandingMarkup } from './vertical-landing.mjs?v=20261013-salon-cleaning-v1-demo-request-only-20261201';
+import { customerServiceLandingMarkup } from './customer-service-landing.mjs?v=20261013-buyers-intent-v1-ai-links-v1-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250-demo-request-only-20261201';
+import { AI_TOPIC_PATHS, aiTopicMeta, aiTopicMarkup } from './ai-topic-pages.mjs?v=20261013-topics-v2-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250-demo-request-only-20261201';
+import { SEO_INTENT_PATHS, seoIntentMeta, seoIntentMarkup } from './seo-intent-pages.mjs?v=20261016-intents-v1-demo-request-only-20261201';
+import { ecommerceCustomerServiceMarkup } from './ecommerce-customer-service.mjs?v=20261016-gsc-en-fi-ecommerce-v1-demo-request-only-20261201';
 import { FEATURE_GROUPS, FEATURE_COUNT, FEATURE_HIGHLIGHTS, featureAvailableForPublicPlan, publicPlanFeatureCount } from './features-data.js?v=20261031-plan-scoped-v1-verified-only-v1-booking-request-v2';
-import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-restore-orbit-v1-self-service-v1-approved-design-v5-clean-links-v6';
+import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-restore-orbit-v1-self-service-v1-approved-design-v5-clean-links-v6-trial7-20261201-only-trial-20261201-demo-request-only-20261201';
 // Public site navigation is handled by the Respondo assistant; keep legal footer links.
-import { LEGAL_20261008, LEGAL_UPDATE_DATE, DPA_VERSION } from './legal-content.js?v=20261130-dpa-v1';
+import { LEGAL_20261008, LEGAL_UPDATE_DATE, DPA_VERSION } from './legal-content.js?v=20261130-dpa-v1-trial7-20261201';
 import { chooseImportedContactEmail } from './import-email.mjs?v=20261001-v1';
 import { marketingAttributionQuery, marketingLeadVisitorRef, normalizeDemoWebsite, buildDemoRequestMessage } from './marketing-lead.mjs?v=20261027-qualified-demo-v1';
 import { parseBookingDurationMinutes } from './booking-duration.mjs?v=20261009-v1';
@@ -566,7 +566,7 @@ let cfg = {
   businessId: '3599437-5',
   sellerName: 'Movexa',
   sellerPostalAddress: '',
-  trialDays: 3,
+  trialDays: 7,
   monthlyNet: 49,
   yearlyNet: 39,
   passwordResetAvailable: false,
@@ -862,7 +862,7 @@ const EN_TEXT = new Map(Object.entries({
   "Käyttöoikeudet":"Permissions",
 
   "Testaa oikea maksu.":"Test a real payment.",
-  "3 päivää ilmaiseksi":"3 days free",
+  "7 päivää ilmaiseksi":"7 days free",
   "Vain sinä pääset yrityksesi hallintaan":"Only you can access your company dashboard",
   "Tarjouspyyntö":"Quote request",
   "Ajanvaraus":"Booking",
@@ -993,7 +993,7 @@ const EN_TEXT = new Map(Object.entries({
   "Laskelma on suuntaa-antava. Se näyttää yhteydenottojen arvon tilanteessa, jossa jokainen niistä vastaisi yhtä keskimääräistä kauppaa. Todellinen tulos riippuu siitä, kuinka moni yhteydenotto muuttuu asiakkaaksi.":"This estimate is illustrative. It shows the value of inquiries if each one represented one average deal. Actual results depend on how many inquiries convert into customers.",
   "Yksi selkeä hinta.":"One clear price.",
   "Tiedät mitä maksat.":"You know what you pay.",
-  "Kokeile 3 päivää ilmaiseksi. Peruuta ennen kokeilun päättymistä, jos et halua jatkaa.":"Try it free for 3 days. Cancel before the trial ends if you do not want to continue.",
+  "Kokeile 7 päivää ilmaiseksi. Peruuta ennen kokeilun päättymistä, jos et halua jatkaa.":"Try it free for 7 days. Cancel before the trial ends if you do not want to continue.",
   "KUUKAUSITILAUS":"MONTHLY PLAN",
   "maksa kuukausittain":"pay monthly",
   "Kuukausi":"Month",
@@ -1100,9 +1100,9 @@ const EN_TEXT = new Map(Object.entries({
   'Asiakas kysyy.':'Customer asks.',
   'RESPONDO vastaa.':'RESPONDO answers.',
   'Lisää yrityksesi tiedot kerran. RESPONDO vastaa asiakkaillesi ympäri vuorokauden ja ohjaa kysymyksen sinulle silloin, kun varmaa vastausta ei löydy.':'Add your company information once. RESPONDO answers your customers around the clock and hands the question to you whenever it cannot find a reliable answer.',
-  'Kokeile 3 päivää ilmaiseksi':'Try free for 3 days',
+  'Kokeile 7 päivää ilmaiseksi':'Try free for 7 days',
   'Tutustu tuotteeseen':'Explore the product',
-  '3 päivää ilmaiseksi':'3 days free',
+  '7 päivää ilmaiseksi':'7 days free',
   'Peruuta milloin tahansa':'Cancel anytime',
   '49 €/kk':'€49/month',
   'TIETOPOHJA':'KNOWLEDGE BASE',
@@ -1156,7 +1156,7 @@ const EN_TEXT = new Map(Object.entries({
   '250 € / kk':'€250 / month',
   
   'KOKEILU':'TRIAL',
-  '3 päivää':'3 days',
+  '7 päivää':'7 days',
   'maksutta':'free',
   'Asiakas ei halua odottaa.':'Customers do not want to wait.',
   'Nopea vastaus näkyy kokemuksessa.':'Fast replies improve the experience.',
@@ -1180,7 +1180,7 @@ const EN_TEXT = new Map(Object.entries({
   'Vuodessa':'Per year',
   'Selkeä hinta.':'Simple pricing.',
   'Ei yllätyksiä.':'No surprises.',
-  'Kokeile 3 päivää ilmaiseksi. Peruuta ennen kokeilun päättymistä, jos et halua jatkaa.':'Try free for 3 days. Cancel before the trial ends if you do not want to continue.',
+  'Kokeile 7 päivää ilmaiseksi. Peruuta ennen kokeilun päättymistä, jos et halua jatkaa.':'Try free for 7 days. Cancel before the trial ends if you do not want to continue.',
   'maksa kuukausittain':'flexible',
   'Kuukausi':'Monthly',
   'Chat suoraan omalle verkkosivullesi':'Website chat widget',
@@ -1192,11 +1192,11 @@ const EN_TEXT = new Map(Object.entries({
   'Vuosi':'Yearly',
   'Kaikki samat ominaisuudet kuin kuukausitilauksessa':'Same features as the monthly plan',
   'Maksu kerran vuodessa':'One annual payment',
-  '3 päivää ilmaiseksi':'3-day free trial',
+  '7 päivää ilmaiseksi':'7-day free trial',
   'Voit käyttää palvelua maksetun kauden loppuun':'Access continues until the end of the paid period',
   'Valitse vuosi':'Choose yearly plan',
   'Anna asiakkaillesi vastaus myös silloin, kun et itse ehdi.':'Give customers an answer even when you are busy.',
-  'Kokeile 3 päivää ilmaiseksi. Lisää tiedot, testaa bottia ja asenna se sivullesi.':'Try free for 3 days. Add your information, test the bot and install it on your website.',
+  'Kokeile 7 päivää ilmaiseksi. Lisää tiedot, testaa bottia ja asenna se sivullesi.':'Try free for 7 days. Add your information, test the bot and install it on your website.',
   'KOKEILE':'TRY FREE',
   'Kysy lisää.':'Questions?',
   'Vastaamme.':'We answer.',
@@ -1212,7 +1212,7 @@ const EN_TEXT = new Map(Object.entries({
   'ALOITA KOKEILU':'GET STARTED WITH RESPONDO AI',
   'Kokeile ensin.':'Try it first.',
   'Päätä sitten.':'Decide later.',
-  'Luo tili ja lisää maksutapa Stripessä. Sinulta ei veloiteta mitään 3 päivän kokeilun aikana.':'Create an account and add a payment method securely in Stripe. Billing starts only after the trial.',
+  'Luo tili ja lisää maksutapa Stripessä. Sinulta ei veloiteta mitään 7 päivän kokeilun aikana.':'Create an account and add a payment method securely in Stripe. Billing starts only after the trial.',
   'Luo tili':'Create account',
   'Täytä omat ja yrityksesi perustiedot.':'Company basics and password.',
   'Lisää maksutapa Stripessä':'Add payment method',
@@ -1320,7 +1320,7 @@ const SV_TEXT = new Map(Object.entries({
   "Käyttöoikeudet":"Behörigheter",
 
   "Testaa oikea maksu.":"Testa en riktig betalning.",
-  "3 päivää ilmaiseksi":"3 dagar gratis",
+  "7 päivää ilmaiseksi":"7 dagar gratis",
   "Vain sinä pääset yrityksesi hallintaan":"Endast du har åtkomst till företagets kontrollpanel",
   "Tarjouspyyntö":"Offertförfrågan",
   "Ajanvaraus":"Bokning",
@@ -1454,7 +1454,7 @@ const SV_TEXT = new Map(Object.entries({
   "Laskelma on suuntaa-antava. Se näyttää yhteydenottojen arvon tilanteessa, jossa jokainen niistä vastaisi yhtä keskimääräistä kauppaa. Todellinen tulos riippuu siitä, kuinka moni yhteydenotto muuttuu asiakkaaksi.":"Beräkningen är vägledande. Den visar kontaktförfrågningarnas värde om varje kontakt motsvarade en genomsnittlig affär. Det faktiska resultatet beror på hur många kontakter som blir kunder.",
   "Yksi selkeä hinta.":"Ett tydligt pris.",
   "Tiedät mitä maksat.":"Du vet vad du betalar.",
-  "Kokeile 3 päivää ilmaiseksi. Peruuta ennen kokeilun päättymistä, jos et halua jatkaa.":"Testa gratis i 3 dagar. Avsluta innan provperioden slutar om du inte vill fortsätta.",
+  "Kokeile 7 päivää ilmaiseksi. Peruuta ennen kokeilun päättymistä, jos et halua jatkaa.":"Testa gratis i 7 dagar. Avsluta innan provperioden slutar om du inte vill fortsätta.",
   "KUUKAUSITILAUS":"MÅNADSABONNEMANG",
   "maksa kuukausittain":"betala månadsvis",
   "Kuukausi":"Månad",
@@ -1549,7 +1549,7 @@ const SV_TEXT = new Map(Object.entries({
   'Miksi nopeus ratkaisee':'Varför snabbhet spelar roll','Laske itse':'Kalkylator','Hinnat':'Priser','Ota yhteyttä':'Kontakta oss',
   'ASIAKASPALVELU, JOKA ON AINA PAIKALLA':'KUNDSERVICE SOM ALLTID ÄR PÅ PLATS','Asiakas kysyy.':'Kunden frågar.','RESPONDO vastaa.':'RESPONDO svarar.',
   'Lisää yrityksesi tiedot kerran. RESPONDO vastaa asiakkaillesi ympäri vuorokauden ja ohjaa kysymyksen sinulle silloin, kun varmaa vastausta ei löydy.':'Lägg till företagets information en gång. RESPONDO svarar dina kunder dygnet runt och skickar frågan vidare till dig när ett säkert svar saknas.',
-  'Kokeile 3 päivää ilmaiseksi':'Prova gratis i 3 dagar','Tutustu tuotteeseen':'Utforska produkten','3 päivää ilmaiseksi':'3 dagar gratis','Peruuta milloin tahansa':'Avsluta när som helst',
+  'Kokeile 7 päivää ilmaiseksi':'Prova gratis i 7 dagar','Tutustu tuotteeseen':'Utforska produkten','7 päivää ilmaiseksi':'7 dagar gratis','Peruuta milloin tahansa':'Avsluta när som helst',
   'TIETOPOHJA':'KUNSKAPSBAS','VASTAUKSET':'SVAR','EPÄVARMUUS':'OSÄKERHET','Lisää tiedot kerran.':'Lägg till informationen en gång.',
   'RESPONDO hoitaa toistuvat kysymykset.':'RESPONDO hanterar återkommande frågor.','Lisää yrityksesi tieto':'Lägg till företagets information',
   'Asiakas kysyy':'Kunden frågar','Asiakas saa vastauksen':'Kunden får ett svar','Vähemmän säätöä.':'Mindre krångel.','Enemmän vastauksia.':'Fler svar.',
@@ -1559,7 +1559,7 @@ const SV_TEXT = new Map(Object.entries({
   'Helppo asentaa':'Enkelt att installera','Yksi asennusrivi verkkosivulle.':'En installationsrad på webbplatsen.','Hyväksytty tietopohja':'Godkänd kunskapsbas',
   'Hinnoittelu':'Prissättning','Aukioloajat':'Öppettider','Toimialue':'Serviceområde','Suomi':'Finland','Poikkeustilanteet':'Undantag','Ohjaa yhteydenottoon':'Hänvisa till kontakt',
   'Viimeksi päivitetty':'Senast uppdaterad','juuri nyt':'just nu','VASTAA':'SVARAR','asiakkaillesi':'dina kunder','sinun hallinnassa':'under din kontroll','aina':'alltid',
-  'ALKAEN':'FRÅN','250 € / kk':'250 € / mån','KOKEILU':'PROVPERIOD','3 päivää':'3 dagar','maksutta':'gratis',
+  'ALKAEN':'FRÅN','250 € / kk':'250 € / mån','KOKEILU':'PROVPERIOD','7 päivää':'7 dagar','maksutta':'gratis',
   'Asiakas ei halua odottaa.':'Kunden vill inte vänta.','Nopea vastaus näkyy kokemuksessa.':'Snabba svar förbättrar kundupplevelsen.','HUOM':'OBS',
   'Mitä yksi menetetty yhteydenotto voi maksaa?':'Vad kan en missad kontakt kosta?','Päivässä':'Per dag','Vuodessa':'Per år','Selkeä hinta.':'Tydligt pris.','Ei yllätyksiä.':'Inga överraskningar.',
   'Kuukausi':'Månad','Vuosi':'År','Chat suoraan omalle verkkosivullesi':'Chatt direkt på din webbplats','Vastaukset yrityksesi omista tiedoista':'Svar från företagets egen information',
@@ -1580,7 +1580,7 @@ const EXTRA_UI_TEXT = new Map(Object.entries({
   "Olen asentanut botin": ["Jag har installerat botten", "I have installed the bot"],
   "✓ Asennus valmis": ["✓ Installationen är klar", "✓ Installation complete"],
   "SUOSITTELE RESPONDOA": ["REKOMMENDERA RESPONDO", "REFER RESPONDO"],
-  "Anna tämä henkilökohtainen koodi yhdelle toiselle yritykselle. Koodi toimii kerran, vain kuukausitilauksessa, ja alennus koskee ensimmäistä maksullista kuukautta 3 päivän kokeilun jälkeen.": ["Ge den här personliga koden till ett annat företag. Koden kan användas en gång, endast med månadsabonnemang, och rabatten gäller den första betalda månaden efter den 3 dagar långa provperioden.", "Give this personal code to one other company. The code can be used once, only with the monthly plan, and the discount applies to the first paid month after the 3-day trial."],
+  "Anna tämä henkilökohtainen koodi yhdelle toiselle yritykselle. Koodi toimii kerran, vain kuukausitilauksessa, ja alennus koskee ensimmäistä maksullista kuukautta 7 päivän kokeilun jälkeen.": ["Ge den här personliga koden till ett annat företag. Koden kan användas en gång, endast med månadsabonnemang, och rabatten gäller den första betalda månaden efter den 7 dagar långa provperioden.", "Give this personal code to one other company. The code can be used once, only with the monthly plan, and the discount applies to the first paid month after the 7-day trial."],
   "OMA KERTAKÄYTTÖINEN SUOSITTELUKOODISI": ["DIN PERSONLIGA REKOMMENDATIONSKOD FÖR ENGÅNGSBRUK", "YOUR ONE-TIME REFERRAL CODE"],
   "Yhdistetty ✓": ["Ansluten ✓", "Connected ✓"],
   "Ei yhdistetty": ["Inte ansluten", "Not connected"],
@@ -1897,9 +1897,9 @@ function updateDocumentLanguageMeta(lang) {
 
   const metaByPath = {
     '/': {
-      fi:['Respondo AI | AI-asiakaspalvelubotti yrityksille','Respondo AI vastaa verkkosivusi asiakkaiden kysymyksiin 24/7 yrityksesi tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta. Kokeile 3 päivää maksutta.'],
-      sv:['Respondo AI | AI-kundservicebot för företag','Respondo AI svarar på webbplatsens kundfrågor dygnet runt med företagets egna uppgifter, samlar kontaktförfrågningar och stöder bokningar. Prova gratis i 3 dagar.'],
-      en:['Respondo AI | AI Customer Service Bot for Businesses','Respondo AI answers website customer questions 24/7 using company-approved information, captures contact requests and supports bookings. Try it free for 3 days.'],
+      fi:['Respondo AI | AI-asiakaspalvelubotti yrityksille','Respondo AI vastaa verkkosivusi asiakkaiden kysymyksiin 24/7 yrityksesi tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta. Kokeile 7 päivää maksutta.'],
+      sv:['Respondo AI | AI-kundservicebot för företag','Respondo AI svarar på webbplatsens kundfrågor dygnet runt med företagets egna uppgifter, samlar kontaktförfrågningar och stöder bokningar. Prova gratis i 7 dagar.'],
+      en:['Respondo AI | AI Customer Service Bot for Businesses','Respondo AI answers website customer questions 24/7 using company-approved information, captures contact requests and supports bookings. Try it free for 7 days.'],
     },
     '/ominaisuudet': {
       fi:['AI-asiakaspalvelubotin ominaisuudet | Respondo AI','Tutustu Respondon ominaisuuksiin: verkkosivubotti, yrityksen oma tietopohja, yhteydenotot, ajanvaraus, keskustelut ja asiakaspalvelun hallinta yhdessä paikassa.'],
@@ -1967,9 +1967,9 @@ function updateDocumentLanguageMeta(lang) {
       en:['Chatbot for Plumbing and HVAC Companies | Respondo AI','A plumbing and HVAC chatbot answers service, heating and maintenance questions using company-approved information and captures enquiries.'],
     },
     '/hinnat': {
-      fi:['Hinnat | Respondo AI','Vertaile Advanced-, Premium- ja Enterprise-tilauspaketteja. Kolmen päivän maksuton kokeilu kaikissa paketeissa.'],
-      sv:['Priser | Respondo AI','Jämför abonnemangen Advanced, Premium och Enterprise. Alla paket har tre dagars gratis provperiod.'],
-      en:['Pricing | Respondo AI','Compare Advanced, Premium and Enterprise plans. Every plan includes a three-day free trial.'],
+      fi:['Hinnat | Respondo AI','Vertaile Advanced-, Premium- ja Enterprise-tilauspaketteja. Seitsemän päivän maksuton kokeilu kaikissa paketeissa.'],
+      sv:['Priser | Respondo AI','Jämför abonnemangen Advanced, Premium och Enterprise. Alla paket har sju dagars gratis provperiod.'],
+      en:['Pricing | Respondo AI','Compare Advanced, Premium and Enterprise plans. Every plan includes a seven-day free trial.'],
     },
     '/yhteystiedot': {
       fi:['Yhteystiedot | Respondo AI','Ota yhteyttä Respondo AI:hin. Asiakaspalvelu, verkkosivujen chatbotin käyttöönotto ja yritysten tarjouspyynnöt.'],
@@ -2430,7 +2430,7 @@ function contactSection() {
             <div class="home-contact-status" id="homeContactStatus" role="status" aria-live="polite"></div>
           </form>
           <p>RESPONDO AI · ${uiText('Suomi','Finland','Finland')}</p>
-          <a class="btn ink" href="/tilaus">${uiText('Kokeile 3 päivää ilmaiseksi','Prova gratis i 3 dagar','Try free for 3 days')}</a>
+          <a class="btn ink" href="/tilaus">${uiText('Kokeile 7 päivää ilmaiseksi','Prova gratis i 7 dagar','Try free for 7 days')}</a>
         </div>
       </div>
     </div>
@@ -2651,7 +2651,7 @@ function proofStrip() {
       <div><span>VASTAA</span><b>24/7</b><small>asiakkaillesi</small></div>
       <div><span>PERUSTUU</span><b>sinun hallinnassa</b><small>aina</small></div>
       <div><span>ALKAEN</span><b>250 € / kk</b></div>
-      <div><span>KOKEILU</span><b>3 päivää</b><small>maksutta</small></div>
+      <div><span>KOKEILU</span><b>7 päivää</b><small>maksutta</small></div>
     </div>
   </section>`;
 }
@@ -2780,12 +2780,12 @@ function pricingSection() {
     <div class="pricing-wrap" style="grid-template-columns:minmax(0,560px);justify-content:center">
       <article class="price-card featured"><div class="price-top"><span>RESPONDO AI</span></div><h3>Respondo AI</h3>
         <div class="pricevalue">250 €<small>${appText('/kk','/mån','/month')}</small></div>
-        <p class="pricing-billing-note">${appText('Sis. ALV Suomessa · Kuukausilaskutus','Inkl. moms i Finland · Månadsvis fakturering','Includes VAT in Finland · Monthly billing')}</p><div class="price-rule"></div>
+        <p class="pricing-billing-note">${appText('7 päivää ilmaiseksi · Sen jälkeen 250 €/kk (sis. ALV Suomessa)','7 dagar gratis · Därefter 250 €/mån (inkl. moms i Finland)','7 days free · Then €250/month (includes VAT in Finland)')}</p><div class="price-rule"></div>
         <ul>${features.map(x=>`<li>${x}</li>`).join('')}</ul><div class="price-rule"></div>
         <h3>${appText('Valinnainen käyttöönottopalvelu','Valfri installationstjänst','Optional assisted setup')}</h3>
         <p><strong>200 €</strong> · ${appText('kertamaksu (sis. ALV Suomessa)','engångsavgift (inkl. moms i Finland)','one-time fee (includes VAT in Finland)')}</p>
         <p>${appText('Asennus, yrityskohtainen konfigurointi ja testaus puolestasi.','Installation, företagsanpassning och testning åt dig.','Installation, business-specific configuration and testing for you.')}</p>
-        <div class="price-actions"><a class="btn price-btn" href="/tilaus?plan=respondo_monthly&amp;lang=${currentLang()}">${appText('Tilaa nyt','Beställ nu','Subscribe now')} →</a><a class="pricing-feature-link" href="/yhteystiedot?lang=${currentLang()}&amp;intent=demo">${appText('Varaa demo','Boka demo','Book a demo')} →</a><a class="pricing-feature-link" href="/ominaisuudet?lang=${currentLang()}">${appText('Katso ominaisuudet','Se funktioner','See features')} →</a></div>
+        <div class="price-actions"><a class="btn price-btn" href="/tilaus?plan=respondo_monthly&amp;lang=${currentLang()}">${appText('Kokeile ilmaiseksi','Prova gratis','Try free')} →</a><a class="pricing-feature-link" href="/yhteystiedot?lang=${currentLang()}&amp;intent=demo">${appText('Varaa demo','Boka demo','Book a demo')} →</a><a class="pricing-feature-link" href="/ominaisuudet?lang=${currentLang()}">${appText('Katso ominaisuudet','Se funktioner','See features')} →</a></div>
       </article></div></div></section>`;
 }
 function bindPricingPeriodSwitch() {
@@ -3016,7 +3016,7 @@ function trustPortalScene() {
       <div class="portal-mark">R</div>
       <h2>Jos tietoa ei löydy,<br><em>kysymys ohjataan sinulle.</em></h2>
       <p>Vastaukset perustuvat yrityksesi antamiin tietoihin. Jos tarvittava tieto puuttuu, kysymys siirtyy sinulle.</p>
-      <a href="/assistant?lang=${currentLang()}" class="portal-button">Kokeile itse <span>→</span></a>
+      <a href="/yhteystiedot?intent=demo&amp;lang=${currentLang()}" class="portal-button">${appText('Pyydä maksuton demo','Boka en kostnadsfri demo','Request a free demo')} <span>→</span></a>
     </div>
     <div class="portal-node pn1"><span>✓</span> Hinnat</div>
     <div class="portal-node pn2"><span>✓</span> Palvelut</div>
@@ -3077,7 +3077,7 @@ function featuresPage() {
           <p>${plan ? esc(planIntro) : appText('Asiakaspalvelu, tietopohja, verkkosivujen tietojen tuonti, liidit, ajanvaraus ja live-asiakaspalvelu samassa palvelussa.','Kundservice, kunskapsbas, webbplatsimport, leads, bokning och mänsklig kundservice i samma tjänst.','Customer service, knowledge base, website import, leads, bookings and human takeover in one service.')}</p>
           <div class="features-hero-actions">
             <a class="btn ink" href="${signupHref}">${appText('Kokeile ilmaiseksi','Prova gratis','Start trial')}</a>
-            <a class="btn ghost" href="/assistant?lang=${lang}">${appText('Kokeile bottia','Testa botten','Try the bot')}</a>
+            <a class="btn ghost" href="/yhteystiedot?intent=demo&amp;lang=${lang}">${appText('Pyydä maksuton demo','Boka en kostnadsfri demo','Request a free demo')}</a>
             ${plan ? `<a class="features-back-to-pricing" href="/hinnat?lang=${lang}">${appText('Takaisin paketteihin','Tillbaka till abonnemang','Back to plans')}</a>` : ''}
           </div>
           <div class="features-hero-stats">
@@ -3113,8 +3113,8 @@ function featuresPage() {
       <section class="features-final"><div class="container"><div class="features-final-card">
         <div><small>${displayCount} ${appText('OMINAISUUTTA','FUNKTIONER','FEATURES')}</small>
         <h2>${appText('Kaikki yhdessä palvelussa.','Allt i en tjänst.','Everything in one service.')}</h2>
-        <p>${appText('Kokeile Respondoa 3 päivää ja näe, miten se toimii omilla yritystiedoillasi.','Prova Respondo i 3 dagar och se hur det fungerar med ditt företags egna uppgifter.','Try Respondo for 3 days and see how it works with your own business information.')}</p></div>
-        <a class="btn ink" href="${signupHref}">${appText('Aloita 3 päivän kokeilu','Starta 3 dagars provperiod','Start 3-day trial')} <span>→</span></a>
+        <p>${appText('Kokeile Respondoa 7 päivää ja näe, miten se toimii omilla yritystiedoillasi.','Prova Respondo i 7 dagar och se hur det fungerar med ditt företags egna uppgifter.','Try Respondo for 7 days and see how it works with your own business information.')}</p></div>
+        <a class="btn ink" href="${signupHref}">${appText('Aloita 7 päivän kokeilu','Starta 7 dagars provperiod','Start 7-day trial')} <span>→</span></a>
       </div></div></section>
     </main>${footer()}
   </div>`;
@@ -3188,15 +3188,15 @@ function audienceHubPage() {
       <div><span class="audience-overline">${appText('EIKÖ TOIMIALAASI NÄY?','SAKNAS DIN BRANSCH?','DON’T SEE YOUR INDUSTRY?')}</span>
       <h2>${appText('Respondo mukautuu yrityksesi tarpeisiin.','Respondo anpassas till ditt företag.','Respondo adapts to your business.')}</h2>
       <p>${appText('Voit opettaa botille omat palvelusi ja vastauksesi toimialasta riippumatta.','Du kan lägga till dina tjänster och svar oavsett bransch.','Add your own services and answers, whatever your industry.')}</p></div>
-      <div class="audience-cta-buttons"><a class="btn ink" href="/assistant${qs}">${appText('Kokeile bottia','Testa botten','Try the bot')}</a><a class="btn ghost" href="/hinnat${qs}">${appText('Tutustu hintoihin','Se priser','View pricing')}</a></div>
+      <div class="audience-cta-buttons"><a class="btn ink" href="/yhteystiedot?intent=demo&amp;lang=${currentLang()}">${appText('Pyydä maksuton demo','Boka en kostnadsfri demo','Request a free demo')}</a><a class="btn ghost" href="/hinnat${qs}">${appText('Tutustu hintoihin','Se priser','View pricing')}</a></div>
     </div></div></section>
   </main>${footer()}</div>`;
 }
 
 function seoLandingPage(path) {
   const commonCta = {
-    primary:appText('Kokeile 3 päivää maksutta','Prova gratis i 3 dagar','Try free for 3 days'),
-    secondary:appText('Kokeile bottia','Testa botten','Try the bot')
+    primary:appText('Kokeile 7 päivää maksutta','Prova gratis i 7 dagar','Try free for 7 days'),
+    secondary:appText('Pyydä maksuton demo','Boka en kostnadsfri demo','Request a free demo')
   };
   const pages={
     '/asiakaspalvelubotti':{
@@ -3275,7 +3275,7 @@ function seoLandingPage(path) {
   return `<div class="seo-landing-page">${nav()}<main>
     <section class="seo-landing-hero"><div class="container seo-landing-hero-inner">
       <div class="section-kicker">${p.kicker}</div><h1>${p.h1}</h1><p>${p.lead}</p>
-      <div class="seo-landing-actions"><a class="btn ink" href="/tilaus?lang=${currentLang()}">${commonCta.primary}</a><a class="btn ghost" href="/assistant?lang=${currentLang()}">${commonCta.secondary}</a></div>
+      <div class="seo-landing-actions"><a class="btn ink" href="/tilaus?lang=${currentLang()}">${commonCta.primary}</a><a class="btn ghost" href="/yhteystiedot?intent=demo&amp;lang=${currentLang()}">${commonCta.secondary}</a></div>
     </div></section>
     <section class="section seo-landing-copy"><div class="container"><div class="seo-landing-intro"><h2>${p.introTitle}</h2><p>${p.intro}</p></div>
       <div class="seo-landing-grid">${p.cards.map(([title,text])=>`<article><h3>${title}</h3><p>${text}</p></article>`).join('')}</div>
@@ -3370,7 +3370,7 @@ function setupServiceOption() {
       <input type="checkbox" name="setupService" value="1">
       <span class="setup-service-copy">
         <span class="setup-service-title"><strong>${appText('Käyttöönottopalvelu','Installationstjänst','Setup service')}</strong><b data-setup-price>200 €</b></span>
-        <small data-setup-copy>${appText('Valinnainen kertamaksu. Analysoimme verkkosivusi, otamme botin käyttöön puolestasi ja lähetämme kirjautumistiedot henkilökohtaisesti sähköpostitse viimeistään viikon kuluessa. Tilauspaketin laskutus alkaa vasta, kun olemme toimittaneet kirjautumistiedot ja vahvistaneet luovutuksen. Tämän jälkeen alkaa 3 päivän maksuton kokeilu.','Valfri engångsavgift. Vi analyserar din webbplats, installerar botten och skickar inloggningsuppgifterna personligen via e-post inom en vecka. Abonnemanget debiteras först efter att vi har levererat inloggningsuppgifterna och bekräftat överlämningen. Därefter börjar en gratis provperiod på 3 dagar.','Optional one-time fee. We review your website, set up the bot for you and personally email the login details within one week. Subscription billing is held until we deliver your login credentials and confirm handover. Your 3-day free trial begins after confirmation.')}</small>
+        <small data-setup-copy>${appText('Valinnainen kertamaksu. Analysoimme verkkosivusi, otamme botin käyttöön puolestasi ja lähetämme kirjautumistiedot henkilökohtaisesti sähköpostitse viimeistään viikon kuluessa. Tilauspaketin laskutus alkaa vasta, kun olemme toimittaneet kirjautumistiedot ja vahvistaneet luovutuksen. Tämän jälkeen alkaa 7 päivän maksuton kokeilu.','Valfri engångsavgift. Vi analyserar din webbplats, installerar botten och skickar inloggningsuppgifterna personligen via e-post inom en vecka. Abonnemanget debiteras först efter att vi har levererat inloggningsuppgifterna och bekräftat överlämningen. Därefter börjar en gratis provperiod på 7 dagar.','Optional one-time fee. We review your website, set up the bot for you and personally email the login details within one week. Subscription billing is held until we deliver your login credentials and confirm handover. Your 7-day free trial begins after confirmation.')}</small>
       </span>
     </label>
     <label class="setup-service-website" hidden>
@@ -3555,14 +3555,14 @@ function signup() {
   const billingExplanation = testBilling
     ? appText('Kertaveloitus heti.','Engångsdebitering direkt.','One-time payment charged now.')
     : annualBilling
-      ? appText(planDetails.yearlyTotal + ' € veloitetaan vuosittain 3 päivän kokeilun jälkeen.',planDetails.yearlyTotal + ' € debiteras årligen efter 3 dagars provperiod.','€' + planDetails.yearlyTotal + ' is billed annually after the 3-day trial.')
-      : appText('Laskutus kuukausittain 3 päivän kokeilun jälkeen.','Debiteras månadsvis efter 3 dagars provperiod.','Billed monthly after the 3-day trial.');
+      ? appText(planDetails.yearlyTotal + ' € veloitetaan vuosittain 7 päivän kokeilun jälkeen.',planDetails.yearlyTotal + ' € debiteras årligen efter 7 dagars provperiod.','€' + planDetails.yearlyTotal + ' is billed annually after the 7-day trial.')
+      : appText('Laskutus kuukausittain 7 päivän kokeilun jälkeen.','Debiteras månadsvis efter 7 dagars provperiod.','Billed monthly after the 7-day trial.');
   return `<div class="signup-dark-shell">
     ${nav()}
     <main class="formpage signup-page">
       <div class="container checkout-layout signup-layout">
         <form class="formcard premium-form" id="signup">
-          <div class="form-head"><span>${appText('LUO TILI','SKAPA KONTO','CREATE ACCOUNT')}</span><b>${plan === 'owner_test' ? appText('0,50 € · veloitus heti','0,50 € · debiteras direkt','€0.50 · charged now') : appText('3 päivää ilmaiseksi','3 dagar gratis','3 days free')}</b></div>
+          <div class="form-head"><span>${appText('LUO TILI','SKAPA KONTO','CREATE ACCOUNT')}</span><b>${plan === 'owner_test' ? appText('0,50 € · veloitus heti','0,50 € · debiteras direkt','€0.50 · charged now') : appText('7 päivää ilmaiseksi','7 dagar gratis','7 days free')}</b></div>
           ${socialAuthButtons('signup',plan)}
           <div class="formgrid">
             <div class="field"><label>${appText('Nimi','Namn','Name')}</label><input name="fullName" autocomplete="name" required placeholder="${appText('Etunimi Sukunimi','Förnamn Efternamn','First name Last name')}"></div>
@@ -3628,9 +3628,9 @@ function setupOrderConfirmation() {
           ? appText('Olemme lähettäneet sinulle sähköpostia.','Vi har skickat ett mejl till dig.','We have sent you an email.')
           : appText('Tilauksesi on vastaanotettu.','Vi har tagit emot din beställning.','Your order has been received.')}</h1>
         <p class="setup-confirmation-lead">${appText(
-          'Kiitos tilauksestasi. Käyttöönottopalvelusi on käsittelyssä. Analysoimme verkkosivusi ja otamme Respondo-botin käyttöön puolestasi. Saat kirjautumistiedot henkilökohtaisella sähköpostilla viimeistään viikon kuluessa tilauksesta. Tilauspaketin laskutus käynnistyy vasta luovutuksen vahvistamisen jälkeen, jolloin alkaa kolmen päivän maksuton kokeilu.',
-          'Tack för din beställning. Vi behandlar din beställning, granskar webbplatsen och installerar botten åt dig. Du får inloggningsuppgifterna personligen via e-post inom en vecka. Abonnemanget börjar debiteras först efter bekräftad överlämning och en gratis provperiod på tre dagar.',
-          'Thank you for your order. Your setup service is being processed. We will review your website and set up your Respondo bot. Your login credentials will arrive in a personal email within one week. Subscription billing starts only after handover confirmation and a three-day free trial.'
+          'Kiitos tilauksestasi. Käyttöönottopalvelusi on käsittelyssä. Analysoimme verkkosivusi ja otamme Respondo-botin käyttöön puolestasi. Saat kirjautumistiedot henkilökohtaisella sähköpostilla viimeistään viikon kuluessa tilauksesta. Tilauspaketin laskutus käynnistyy vasta luovutuksen vahvistamisen jälkeen, jolloin alkaa seitsemän päivän maksuton kokeilu.',
+          'Tack för din beställning. Vi behandlar din beställning, granskar webbplatsen och installerar botten åt dig. Du får inloggningsuppgifterna personligen via e-post inom en vecka. Abonnemanget börjar debiteras först efter bekräftad överlämning och en gratis provperiod på sju dagar.',
+          'Thank you for your order. Your setup service is being processed. We will review your website and set up your Respondo bot. Your login credentials will arrive in a personal email within one week. Subscription billing starts only after handover confirmation and a seven-day free trial.'
         )}</p>
         <div class="setup-confirmation-steps">
           <div><span>01</span><div><strong>${appText('Tilaus vastaanotettu','Beställning mottagen','Order received')}</strong><small>${appText('Käyttöönottopalvelusi on tilattu.','Din installationstjänst är beställd.','Your setup service has been ordered.')}</small></div></div>
@@ -3728,7 +3728,7 @@ const LEGAL = {
       ['2. Palvelu', 'Respondo AI on yrityksille tarkoitettu asiakaspalvelu- ja ajanvarauspalvelu. Palveluun voi kuulua verkkosivubotti, yrityksen tietopohja, asiakasviestien käsittely, live-asiakaspalvelu erillisillä työntekijätileillä, kielitaitoon perustuva keskustelujen ohjaus, tarjous- ja yhteydenottopyynnöt, ajanvaraukset sekä asiakkaan erikseen yhdistämät ulkopuoliset palvelut, kuten Google Calendar. Käytettävissä olevat ominaisuudet voivat riippua asiakkaan asetuksista ja tilauksesta.'],
       ['3. Automaattiset vastaukset', 'Respondo AI tuottaa asiakasvastauksia yrityksen palveluun lisäämien tietojen ja käytössä olevien toimintojen perusteella. Automaattinen vastaus voi olla virheellinen tai puutteellinen, joten asiakasyritys vastaa omien tietojensa oikeellisuudesta ja siitä, missä tilanteissa automaattisia vastauksia käytetään. Palvelua ei tule käyttää lainvastaisiin tarkoituksiin tai sellaisiin korkean riskin päätöksiin, joissa automaattinen vastaus yksin voi aiheuttaa olennaista vahinkoa.'],
       ['4. Google Calendar ja muut integraatiot', 'Asiakas voi vapaaehtoisesti yhdistää Google Calendarin tai muun tuetun palvelun. Respondo käyttää asiakkaan myöntämiä oikeuksia vain kyseisen käyttäjälle näkyvän toiminnon toteuttamiseen, kuten varausten saatavuuden tarkistamiseen ja kalenteritapahtumien luomiseen. Asiakas voi poistaa integraation käytöstä palvelun asetuksista tai kyseisen ulkopuolisen palvelun tiliasetuksista.'],
-      ['5. Kokeilu ja tilaus', `Palvelua voi kokeilla ${cfg.trialDays || 3} päivää ilmaiseksi. Maksutapa voidaan lisätä kokeilun alussa. Ellei tilausta peruta ennen kokeilun päättymistä, tilaus jatkuu valitun laskutusjakson mukaisena maksullisena tilauksena.`],
+      ['5. Kokeilu ja tilaus', `Palvelua voi kokeilla ${cfg.trialDays || 7} päivää ilmaiseksi. Maksutapa voidaan lisätä kokeilun alussa. Ellei tilausta peruta ennen kokeilun päättymistä, tilaus jatkuu valitun laskutusjakson mukaisena maksullisena tilauksena.`],
       ['6. Hinnat ja verot', 'Uusille asiakkaille tarjotaan yksi 250 €/kk tilaus. Valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Aiemmat tilaukset jatkuvat sopimusehtojensa mukaisesti. Suomessa verollisen kotimaan myynnin hinnat sisältävät 25,5 % arvonlisäveron. Ennen maksamista asiakkaalle näytetään valittu paketti, kokonaishinta ja laskutusjakso.'],
       ['7. Maksaminen ja uusiminen', 'Maksut käsitellään Stripen kautta. Jatkuva tilaus uusiutuu valitun laskutusjakson mukaisesti, kunnes se perutaan. Maksun epäonnistuminen voi johtaa palvelun rajoittamiseen tai keskeyttämiseen.'],
       ['8. Peruminen', 'Tilauksen voi perua milloin tahansa. Peruminen estää seuraavan laskutusjakson uusiutumisen. Jo maksettu laskutuskausi jatkuu normaalisti kauden loppuun, ellei pakottava lainsäädäntö tai erikseen sovittu ehto edellytä muuta.'],
@@ -3900,7 +3900,7 @@ function legal(type) {
     const lang=currentLang(), bid=esc(cfg.businessId || '3599437-5'), mail=esc(cfg.supportEmail);
     if (/^RESPONDO AI, Y-tunnus .* Suomi\. Yhteydenotot:/.test(value)) return lang==='sv'?`Respondo AI, FO-nummer ${bid}, Finland. Kontakt: ${mail}.`:`Respondo AI, Business ID ${bid}, Finland. Contact: ${mail}.`;
     if (/^RESPONDO AI, Y-tunnus .* Tietosuoja-/.test(value)) return lang==='sv'?`Respondo AI, FO-nummer ${bid}. Integritets- och övriga kontakter: ${mail}.`:`Respondo AI, Business ID ${bid}. Privacy and other enquiries: ${mail}.`;
-    if (/^Palvelua voi kokeilla /.test(value)) return lang==='sv'?`Tjänsten kan provas gratis i ${cfg.trialDays||3} dagar. En betalningsmetod kan läggas till i början av provperioden. Om abonnemanget inte sägs upp innan provperioden slutar fortsätter det som ett betalt abonnemang enligt vald faktureringsperiod.`:`The service can be tried free for ${cfg.trialDays||3} days. A payment method may be added at the start of the trial. Unless cancelled before the trial ends, the subscription continues as a paid subscription according to the selected billing period.`;
+    if (/^Palvelua voi kokeilla /.test(value)) return lang==='sv'?`Tjänsten kan provas gratis i ${cfg.trialDays||7} dagar. En betalningsmetod kan läggas till i början av provperioden. Om abonnemanget inte sägs upp innan provperioden slutar fortsätter det som ett betalt abonnemang enligt vald faktureringsperiod.`:`The service can be tried free for ${cfg.trialDays||7} days. A payment method may be added at the start of the trial. Unless cancelled before the trial ends, the subscription continues as a paid subscription according to the selected billing period.`;
     if (/^Respondo tarjoaa Advanced-/.test(value)) return lang==='sv'?'Respondo erbjuder Advanced, Premium och Enterprise för 49 €, 129 € och 149 € per månad. Vid årsbetalning blir det 39 €/mån (468 €/år), 119 €/mån (1 428 €/år) och 139 €/mån (1 668 €/år). Årsbetalning sparar 10 €/månad, och hela året faktureras i förskott. Befintliga årsabonnemang fortsätter enligt avtal. Ingen moms debiteras på grund av verksamhet i liten skala.':'Respondo offers Advanced, Premium and Enterprise for €49, €129 and €149 per month. With annual billing, prices are €39/month (€468/year), €119/month (€1,428/year) and €139/month (€1,668/year). Save €10/month when billed annually, with the full year charged upfront. Existing subscriptions keep their contractual terms. No VAT is charged due to the small-scale business exemption.';
     if (/^Tietoturvaan liittyvät ilmoitukset:/.test(value)) return lang==='sv'?`Säkerhetsrelaterade meddelanden: ${mail}.`:`Security-related notices: ${mail}.`;
     return value;
@@ -5397,7 +5397,7 @@ async function dashboard(options = {}) {
         <div class="referral-copy">
           <small>${appText('SUOSITTELE RESPONDOA','REKOMMENDERA RESPONDO','REFER RESPONDO')}</small>
           <h2>${appText('Kaverille −20 % ensimmäisestä kuukaudesta.','Ge en vän −20 % på första månaden.','Give a friend 20% off their first month.')}</h2>
-          <p>${appText('Anna tämä henkilökohtainen koodi yhdelle toiselle yritykselle. Koodi toimii kerran, vain kuukausitilauksessa, ja alennus koskee ensimmäistä maksullista kuukautta 3 päivän kokeilun jälkeen.','Ge den här personliga koden till ett annat företag. Koden kan användas en gång, endast med månadsabonnemang, och rabatten gäller den första betalda månaden efter den 3 dagar långa provperioden.','Give this personal code to another company. It can be used once with a monthly subscription, and the discount applies to the first paid month after the 3-day trial.')}</p>
+          <p>${appText('Anna tämä henkilökohtainen koodi yhdelle toiselle yritykselle. Koodi toimii kerran, vain kuukausitilauksessa, ja alennus koskee ensimmäistä maksullista kuukautta 7 päivän kokeilun jälkeen.','Ge den här personliga koden till ett annat företag. Koden kan användas en gång, endast med månadsabonnemang, och rabatten gäller den första betalda månaden efter den 7 dagar långa provperioden.','Give this personal code to another company. It can be used once with a monthly subscription, and the discount applies to the first paid month after the 7-day trial.')}</p>
         </div>
         <div class="referral-box">
           <span>${appText('OMA KERTAKÄYTTÖINEN SUOSITTELUKOODISI','DIN PERSONLIGA REKOMMENDATIONSKOD FÖR ENGÅNGSBRUK','YOUR ONE-TIME REFERRAL CODE')}</span>
@@ -5740,7 +5740,11 @@ let unbindProductStory;
 
 async function route() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
-  const workspacePage = ['/assistant', '/app', '/demo'].includes(path);
+  if (['/assistant', '/demo', '/try-bot', '/testaa-bottia'].includes(path)) {
+    location.replace('/yhteystiedot?intent=demo&lang=' + currentLang());
+    return;
+  }
+  const workspacePage = path === '/app';
   document.body.classList.toggle('dashboard-page', workspacePage);
   document.documentElement.classList.toggle('static-workspace', workspacePage);
   await config();
@@ -5758,7 +5762,6 @@ async function route() {
   else if (path === '/kenelle-sopii') html = audienceHubPage();
   else if (GLOBAL_GUIDE_PATHS.includes(path)) html = `<div class="global-guide-page">${nav()}${globalResourcesMarkup(path,currentLang())}${footer()}</div>`;
   else if (path === '/yhteystiedot') html = contactPage();
-  else if (path === '/assistant') html = await dashboard({ demo:true });
   else if (path === '/tilaus') html = signup();
   else if (path === '/kirjaudu') html = login();
   else if (path === '/kayttoonotto-vahvistettu') html = setupOrderConfirmation();
@@ -7714,9 +7717,9 @@ async function route() {
         if(externalHost && externalHost!=='respondoai.fi'){
           const feedback=$('#websiteImportProgressError');
           const message=appText(
-            'Tämä on Respondon oma yritystyötila. Toisen yrityksen tiedot eivät saa sekoittua Respondon tietoihin. Voit testata antamaasi osoitetta erillisessä demossa tai luoda yritykselle oman työtilan.',
-            'Detta är Respondos egen arbetsyta. Andra företags uppgifter får inte blandas med Respondos. Testa webbplatsen i en separat demo eller skapa en egen arbetsyta.',
-            'This is the Respondo company workspace. Another company’s knowledge cannot be mixed with it. Test this website in the separate demo or create its own workspace.'
+            'Tämä on Respondon oma yritystyötila. Toisen yrityksen tiedot eivät saa sekoittua Respondon tietoihin. Voit pyytää yritykselle maksuttoman demon tai luoda sille oman työtilan.',
+            'Detta är Respondos egen arbetsyta. Andra företags uppgifter får inte blandas med Respondos. Begär en kostnadsfri demo eller skapa en egen arbetsyta.',
+            'This is the Respondo company workspace. Another company’s knowledge cannot be mixed with it. Request a free demo or create a separate workspace.'
           );
           if(feedback){
             feedback.replaceChildren();
@@ -7725,8 +7728,8 @@ async function route() {
             feedback.appendChild(paragraph);
             const demo=document.createElement('a');
             demo.className='btn ghost';
-            demo.href='/assistant?section=setup&website='+encodeURIComponent(website);
-            demo.textContent=appText('Testaa sivua demossa','Testa webbplatsen i demon','Try this website in demo');
+            demo.href='/yhteystiedot?intent=demo&lang='+currentLang();
+            demo.textContent=appText('Pyydä maksuton demo','Boka en kostnadsfri demo','Request a free demo');
             feedback.appendChild(demo);
             const workspaceButton=$('#workspaceAddButton');
             if(workspaceButton){
@@ -8101,14 +8104,14 @@ async function route() {
           if(/Respondo AI:n omaan työtilaan/i.test(String(err?.message||''))){
             const details=document.createElement('p');
             details.textContent=appText(
-              'Respondo AI:n omat tiedot ja muiden yritysten tiedot pidetään erillään. Kokeile ulkopuolista sivua demossa tai lisää sille oma yritystyötila.',
-              'Respondos egna uppgifter och andra företags uppgifter hålls åtskilda. Testa en extern webbplats i demon eller skapa en separat företagsarbetsyta.',
-              'Respondo company data is kept separate from other companies. Test another website in the demo or create a separate business workspace.'
+              'Respondo AI:n omat tiedot ja muiden yritysten tiedot pidetään erillään. Pyydä maksuton demo tai lisää yritykselle oma työtila.',
+              'Respondos egna uppgifter och andra företags uppgifter hålls åtskilda. Begär en kostnadsfri demo eller skapa en separat företagsarbetsyta.',
+              'Respondo company data is kept separate from other companies. Request a free demo or create a separate business workspace.'
             );
             progressError.appendChild(details);
             const demoLink=document.createElement('a');
-            demoLink.href='/assistant?section=setup';
-            demoLink.textContent=appText('Avaa Testaa bottia','Öppna Testa botten','Open Try Bot');
+            demoLink.href='/yhteystiedot?intent=demo&lang='+currentLang();
+            demoLink.textContent=appText('Pyydä maksuton demo','Boka en kostnadsfri demo','Request a free demo');
             demoLink.className='btn ghost';
             progressError.appendChild(demoLink);
             const addWorkspace=document.getElementById('workspaceAddButton');
