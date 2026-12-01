@@ -3,7 +3,7 @@ import { bindQuoteRuleHistory } from './quote-rule-history.mjs?v=2';
 import { bindProductStory } from './home-product-story.js?v=2';
 import { avatarContainRect } from './avatar-contain.js?v=20261101-avatar-fit-v1';
 import { customerPasswordValid, customerPasswordChecks, customerPasswordStrength } from './customer-password-policy.mjs?v=20261029-strength-v1';
-import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1-readable-nav-20261201-v1-compact-directory-v2-owner-five-orbit-v1-orbit-only-nav-v1-hybrid-control-v1-public-hybrid-default-v1';
+import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1-readable-nav-20261201-v1-compact-directory-v2-owner-five-orbit-v1-orbit-only-nav-v1-hybrid-control-v1-public-hybrid-default-v1-hybrid-runtime-v1';
 import { globalResourcesMarkup, GLOBAL_GUIDE_PATHS, globalGuideData } from './global-resources.mjs?v=20261012-world-guides-multi-v2-scorecard-v1-interactive-v1-comparison-v1-pricing-v1-pricing-20261014-ape-v1-annual-120-v1-guides-three-20261014-v1-refresh-20261103-v51-navigation-v52-dashboard-groups-v1-verified-only-v1-20261130-price250-week-trial-v1';
 import { VERTICAL_LANDING_PATHS, verticalMetaForPath, verticalLandingMarkup } from './vertical-landing.mjs?v=20261013-salon-cleaning-v1';
 import { customerServiceLandingMarkup } from './customer-service-landing.mjs?v=20261013-buyers-intent-v1-ai-links-v1-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250';
@@ -7584,6 +7584,7 @@ async function route() {
             bubble.appendChild(actionWrap);
           }
         }
+        if(result.hybridStatus)document.dispatchEvent(new CustomEvent('respondo:hybrid-runtime',{detail:result.hybridStatus}));
         if (result.canLeaveContact || result.handoff) showPreviewLeadForm(chat,question,result.language||currentLang());
         previewHistory.push({ question, answer: result.answer || '' });
         if (previewHistory.length > 8) previewHistory.splice(0, previewHistory.length - 8);
@@ -7651,6 +7652,30 @@ async function route() {
       });
     });
 
+    // Real runtime information in the owner preview, never in the customer widget.
+    const updateHybridRuntime=(status)=>{
+      const el=$('#rsHybridRuntime');
+      if(!el||!status)return;
+      const engine=status.engine==='ollama'?appText('Ollama-vastaus','Ollama-svar','Ollama response'):
+        status.engine==='other_model'?appText('Muu kielimalli','Annan språkmodell','Other language model'):
+        status.engine==='rules'?appText('Tietopohjavastaus','Kunskapsbassvar','Knowledge-base response'):'';
+      const link=!status.pilotEnabled?appText('Paikallinen AI pois palvelimelta','Lokal AI avstängd på servern','Local AI disabled on server'):
+        status.online?appText('Mac yhdistetty','Mac ansluten','Mac connected'):appText('Mac ei yhteydessä','Mac ej ansluten','Mac disconnected');
+      const reasons={
+        not_eligible:appText('Ei sovellu hybridikäsittelyyn','Ej behörig för hybridbehandling','Not eligible for hybrid processing'),
+        protected_topic:appText('Suojattu kysymys','Skyddad fråga','Protected question'),
+        rules_first:appText('Varmennettu suora vastaus','Verifierat direktsvar','Verified direct answer'),
+        verified_direct_route:appText('Varmennettu erityisreitti','Verifierad specialrutt','Verified direct route'),
+        fact_guard:appText('Faktatarkistus','Faktakontroll','Fact check'),
+        no_public_evidence:appText('Ei hyväksyttyä julkista palvelutietoa','Inga godkända offentliga tjänstefakta','No eligible public service facts'),
+        tenant_rate_limit:appText('Työtilan kutsuraja','Arbetsytans anropsgräns','Workspace request limit'),
+        model_fact_guard:appText('AI-vastaus ei läpäissyt faktatarkistusta','AI-svaret klarade inte faktakontrollen','Model answer failed fact check'),
+        model_unavailable_or_rejected:appText('Kielimalli ei palauttanut hyväksyttyä vastausta','Språkmodellen gav inget godkänt svar','Model returned no accepted answer')
+      };
+      el.textContent=[engine,link,status.engine==='rules'?reasons[status.reason]:''].filter(Boolean).join(' · ');
+    };
+    document.addEventListener('respondo:hybrid-runtime',event=>updateHybridRuntime(event.detail));
+    if(!isDemo)api('/api/app/local-ai/status').then(updateHybridRuntime).catch(()=>{});
     // Each workspace owner can authorize or withdraw Mac-hosted processing.
     const localAiControl=$('#tenantLocalAi');
     const localAiStatus=$('#tenantLocalAiStatus');
