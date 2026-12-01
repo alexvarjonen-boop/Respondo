@@ -440,7 +440,7 @@ const guides = {
         ],
         [
           "Voiko asiakaspalvelubottia kokeilla maksutta?",
-          "Respondo AI:n nykyisiin paketteihin sisältyy kolmen päivän maksuton kokeilu. Tarkista kokeilun ja tilauksen ehdot tilausnäkymästä."
+          "Respondo AI:n nykyisiin paketteihin sisältyy seitsemän päivän maksuton kokeilu. Tarkista kokeilun ja tilauksen ehdot tilausnäkymästä."
         ],
         [
           "Onko halvin chatbot aina paras?",
@@ -492,7 +492,7 @@ const guides = {
         ],
         [
           "Finns det en gratis provperiod?",
-          "Respondo AI erbjuder för närvarande tre dagars gratis provperiod i sina paket. Kontrollera aktuella villkor vid beställningen."
+          "Respondo AI erbjuder för närvarande sju dagars gratis provperiod i sina paket. Kontrollera aktuella villkor vid beställningen."
         ],
         [
           "Är den billigaste chatboten alltid bäst?",
@@ -544,7 +544,7 @@ const guides = {
         ],
         [
           "Is there a free chatbot trial?",
-          "Respondo AI currently includes a three-day free trial. Check the latest trial and subscription terms at checkout."
+          "Respondo AI currently includes a seven-day free trial. Check the latest trial and subscription terms at checkout."
         ],
         [
           "Is the cheapest AI chatbot necessarily the best choice?",
@@ -663,15 +663,15 @@ Object.assign(guides,{
 });
 guides['/guides/ai-chatbot-pricing'].fi.sections.push([
   'Valinnainen käyttöönottopalvelu ja kokonaiskustannus',
-  'Respondo AI:n valinnainen käyttöönottopalvelu maksaa erikseen 200 € kertaluonteisesti. Se ei sisälly kuukausi- tai vuosipaketin ilmoitettuun hintaan, ellei tilauksessa oleva alennus muuta tätä. Vertaile aina toistuvia maksuja, kertaluonteista käyttöönottoa ja mahdollisia ulkoisten integraatioiden kustannuksia. Kolmen päivän kokeilun alkaminen riippuu käyttöönottopalvelun valinnasta; tarkista tarkat ehdot ennen tilausta.'
+  'Respondo AI:n valinnainen käyttöönottopalvelu maksaa erikseen 200 € kertaluonteisesti. Se ei sisälly kuukausi- tai vuosipaketin ilmoitettuun hintaan, ellei tilauksessa oleva alennus muuta tätä. Vertaile aina toistuvia maksuja, kertaluonteista käyttöönottoa ja mahdollisia ulkoisten integraatioiden kustannuksia. Seitsemän päivän kokeilun alkaminen riippuu käyttöönottopalvelun valinnasta; tarkista tarkat ehdot ennen tilausta.'
 ]);
 guides['/guides/ai-chatbot-pricing'].sv.sections.push([
   'Valfri installation och total kostnad',
-  'Respondo AI erbjuder en valfri installationstjänst som kostar 200 € separat som engångsavgift, om inte en godkänd rabatt påverkar priset. Jämför löpande avgifter, installation och eventuella tredjepartskostnader. Starten för den tre dagar långa provperioden beror på installationsvalet; kontrollera gällande villkor vid beställning.'
+  'Respondo AI erbjuder en valfri installationstjänst som kostar 200 € separat som engångsavgift, om inte en godkänd rabatt påverkar priset. Jämför löpande avgifter, installation och eventuella tredjepartskostnader. Starten för den sju dagar långa provperioden beror på installationsvalet; kontrollera gällande villkor vid beställning.'
 ]);
 guides['/guides/ai-chatbot-pricing'].en.sections.push([
   'Optional assisted setup and total cost',
-  'Respondo AI offers optional assisted setup for a separate one-time €200 charge unless an applied discount changes it. Compare recurring fees, setup and any third-party integration costs. The three-day trial start depends on whether assisted setup is selected; check the current checkout terms before ordering.'
+  'Respondo AI offers optional assisted setup for a separate one-time €200 charge unless an applied discount changes it. Compare recurring fees, setup and any third-party integration costs. The seven-day trial start depends on whether assisted setup is selected; check the current checkout terms before ordering.'
 ]);
 
 // Smart Quote Engine: safeguards reflect the verified server-side calculator.

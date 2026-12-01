@@ -1,4 +1,4 @@
-import { spiralHeroMarkup } from './spiral-hero.js?v=20261125-restore-orbit-v1';
+import { spiralHeroMarkup } from './spiral-hero.js?v=20261125-restore-orbit-v1-demo-request-only-20261201';
 const paths={
  bolt:'<path d="m13 2-9 12h7l-1 8 10-12h-8z"/>',
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
@@ -12,7 +12,6 @@ const arrow='<span aria-hidden="true">→</span>';
 export function demoFirstHero(t,lang){
   const L=['fi','sv','en'].includes(lang)?lang:'en';
   const demo='/yhteystiedot?intent=demo&amp;lang='+L;
-  const tryBot='/assistant?lang='+L;
   const features='/ominaisuudet?lang='+L;
   const order='/tilaus?plan=respondo_monthly&amp;lang='+L;
   const stats=[
@@ -21,7 +20,7 @@ export function demoFirstHero(t,lang){
     ['growth',t('Lisää liidejä','Fler leads','More leads'),t('Vierailijoista asiakkaita','Från besökare till kunder','Turn visitors into customers')]
   ];
   const benefits=[
-    ['bolt',t('Säästä aikaa','Spara tid','Save time'),t('Vastaukset heti','Snabba svar','Instant answers'),tryBot],
+    ['bolt',t('Säästä aikaa','Spara tid','Save time'),t('Vastaukset heti','Snabba svar','Instant answers'),demo],
     ['users',t('Kerää lisää liidejä','Få fler leads','Get more leads'),t('Kerää ja kartoita yhteydenotot','Samla och kvalificera förfrågningar','Capture and qualify enquiries'),features],
     ['layers',t('Helppo käyttää','Enkel att använda','Easy to use'),t('Vaivaton käyttöönotto','Smidig installation','Simple setup'),features]
   ];
@@ -30,13 +29,14 @@ export function demoFirstHero(t,lang){
   const hero=`<section class="df-landing" aria-labelledby="df-home-title">
     <div class="df-atmosphere" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="df-inner">
-      <div class="df-eyebrow"><i></i> RESPONDO AI / 24/7</div>
+      <div class="df-eyebrow"><i></i> RESPONDO AI / ${t('7 PÄIVÄÄ ILMAISEKSI','7 DAGAR GRATIS','7 DAYS FREE')}</div>
       <h1 id="df-home-title">${t('Älykkäämpää','Smartare','Smarter')}<br><span>${t('asiakaspalvelua.','kundservice.','customer service.')}</span></h1>
       <p class="df-description">${t('Tekoälyasiakaspalvelu verkkosivuillesi. Vastaa kysymyksiin, auta asiakkaita ja kerää yhteydenottoja – 24/7.','AI-kundservice för din webbplats. Svara på frågor, hjälp kunder och samla förfrågningar – dygnet runt.','AI customer service for your website. Answers questions, helps your customers and captures enquiries — 24/7.')}</p>
-      <a class="rs-book-demo df-primary" href="${demo}">${t('Varaa demo','Boka demo','Book a demo')} ${arrow}</a>
+      <a class="rs-book-demo df-primary" href="${order}">${t('Kokeile ilmaiseksi','Prova gratis','Try free')} ${arrow}</a>
+      <a href="${demo}" style="display:inline-block;margin-inline-start:12px;color:inherit;font-size:.875rem">${t('Varaa demo','Boka demo','Book a demo')}</a>
       <div class="df-stats">${statCards}</div>
       <div class="df-visual">
-        <a class="df-phone-link" href="${tryBot}" aria-label="${t('Kokeile bottia','Testa botten','Try the bot')}">
+        <a class="df-phone-link" href="${demo}" aria-label="${t('Pyydä maksuton demo','Boka en kostnadsfri demo','Request a free demo')}">
           <div class="df-phone"><div class="df-phone-screen"><div class="df-camera"></div>
           <div class="df-phone-head"><img src="/favicon.svg" width="46" height="46" alt=""><div><strong>Respondo AI</strong><small><i></i> ${t('Valmiina auttamaan','Redo att hjälpa','Online – ready to help')}</small></div><span aria-hidden="true">···</span></div>
           <div class="df-chat-bubble">${t('Miten voin auttaa tänään?','Hur kan jag hjälpa dig idag?','How can I help you today?')}</div>
@@ -51,9 +51,12 @@ export function demoFirstHero(t,lang){
   </section>`;
   // Retain the existing interactive feature orbit and its ten chapters below the new hero.
   const orbit=spiralHeroMarkup(t,L)
+    .replace('24/7</div>',t('7 PÄIVÄÄ ILMAISEKSI','7 DAGAR GRATIS','7 DAYS FREE')+'</div>')
     .replace(/<h1 id="apple-home-title">[\s\S]*?<\/h1>/,'<h2 id="apple-home-title">'+t('Tutustu ominaisuuksiin','Utforska funktionerna','Explore the features')+'</h2>')
+    .replace(/<p class="rs-hero-description">[\s\S]*?<\/p>/,'<p class="rs-hero-description">'+t('Tekoälyasiakaspalvelu verkkosivuillesi. Kokeile kaikkia tilausominaisuuksia 7 päivää maksutta.','AI-kundservice för din webbplats. Prova alla abonnemangsfunktioner gratis i 7 dagar.','AI customer service for your website. Try all subscription features free for 7 days.')+'</p>')
+    .replace(/<a class="rs-first-order-link"[^>]*>[\s\S]*?<\/a>/,'')
     .replace(/<a class="rs-chat-navigation-note"[^>]*>[\s\S]*?<\/a>/,'')
-    .replace(/<a class="rs-product-jump"[^>]*>[\s\S]*?<\/a>/,'<a class="rs-book-demo" href="'+order+'">'+t('Tilaa nyt','Beställ nu','Subscribe now')+'</a>');
+    .replace(/<a class="rs-product-jump"[^>]*>[\s\S]*?<\/a>/,'<a class="rs-book-demo" href="'+order+'">'+t('Kokeile ilmaiseksi','Prova gratis','Try free')+'</a>');
   return hero+orbit;
 }
 export function appleHomeMarkup(t,lang,count,pricingMarkup=''){

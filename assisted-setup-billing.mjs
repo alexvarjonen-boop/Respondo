@@ -2,9 +2,9 @@
 // The setup fee is collected at Stripe Checkout; recurring charges cannot start
 // until the Respondo owner confirms personal credential handover.
 // Long trial is a safety buffer while checkout webhooks apply an indefinite
-// Stripe payment-collection hold. The 3-day customer trial starts at handover.
+// Stripe payment-collection hold. The 7-day customer trial starts at handover.
 export const ASSISTED_SETUP_HOLD_TRIAL_DAYS = 365;
-export const ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS = 3;
+export const ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS = 7;
 export const ASSISTED_SETUP_BILLING_MODE = 'after_handover';
 
 export function assistedSetupCheckoutTrial(setupService) {
@@ -56,7 +56,7 @@ export async function releaseAssistedSetupBilling(stripe, subscriptionId, sessio
     if(subscription.pause_collection) throw new Error('Released subscription is still paused');
     return {released:true,alreadyReleased:true,trialEnd:subscription.trial_end};
   }
-  // Checkout has already charged the one-time 199 EUR setup fee, but not a
+  // Checkout has already charged the one-time 200 EUR setup fee, but not a
   // subscription period. Don't release a subscription in an unsafe state.
   if(subscription.status !== 'trialing' || subscription.pause_collection?.behavior!=='void')
     throw new Error('Assisted setup subscription must be held and trialing before release');
