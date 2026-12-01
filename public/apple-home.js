@@ -5,7 +5,7 @@ export function demoFirstHero(t, lang) {
   const language = ['fi','sv','en'].includes(lang) ? lang : 'en';
   const demo = `/yhteystiedot?intent=demo&amp;lang=${language}`;
   const order = `/tilaus?plan=respondo_monthly&amp;lang=${language}`;
-  const trial = t('Kokeile 3 päivää ilmaiseksi','Prova gratis i 3 dagar','Try free for 3 days');
+  const trial = t('Kokeile 7 päivää ilmaiseksi','Prova gratis i 7 dagar','Try free for 7 days');
   const bookDemo = t('Varaa ilmainen demo','Boka en gratis demo','Book a free demo');
   const company = t('Yrityksesi','Ditt företag','Your company');
 

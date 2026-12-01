@@ -16,7 +16,7 @@ const demoTopics=/(?:kokeil|demo|testaa|testa|try|trial|prova)/;
 const securityTopics=/(?:tietoturv|gdpr|security|privacy|secure|sakerhet|säkerhet|dataskydd)/;
 const questionSets={
   fi:{
-    pricing:['Mitä Respondo AI:n tilaukseen sisältyy?','Miten 3 päivän kokeilu toimii?','Miten Respondo otetaan käyttöön?'],
+    pricing:['Mitä Respondo AI:n tilaukseen sisältyy?','Miten 7 päivän kokeilu toimii?','Miten Respondo otetaan käyttöön?'],
     setup:['Miten saan asennuskoodin?','Voinko kokeilla bottia ensin?','Mitä Respondo maksaa?'],
     language:['Voiko botti vaihtaa kieltä kesken keskustelun?','Miten botti lisätään sivustolle?','Voinko kokeilla bottia?'],
     demo:['Miten saan botin omalle sivustolle?','Mitä Respondo maksaa?','Miten Respondo vastaa kysymyksiin?'],
@@ -34,7 +34,7 @@ const questionSets={
     uncertain:['Kan du visa alternativen?','Var hittar jag kontaktuppgifterna?']
   },
   en:{
-    pricing:['What is included in Respondo AI?','How does the 3-day trial work?','How do I set up Respondo?'],
+    pricing:['What is included in Respondo AI?','How does the 7-day trial work?','How do I set up Respondo?'],
     setup:['Where do I find the installation code?','Can I try the bot first?','How much does Respondo cost?'],
     language:['Can the bot switch languages mid-conversation?','How do I embed the bot on my website?','Can I try the bot?'],
     demo:['How do I embed the bot on my website?','How much does Respondo cost?','How does Respondo answer questions?'],

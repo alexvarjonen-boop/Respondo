@@ -7,7 +7,7 @@ Tilanne 1.12.2026. Julkaisupohja on Railwayn käyttämä commit `55f17f9` haaras
 - Selainmockup, kerroksittaiset kortit, vieritykseen sidottu keskustelu varausnäkymineen sekä kolme esimerkkiä liideistä, ihmisen työvuorosta ja verkkokaupasta.
 - FI/SV/EN-tekstit, englanti oletuksena, näppäimistöllä toimivat CTA:t sekä reduced motion. Suomalaisen asiakasbotin nimi esimerkeissä on **Yrityksesi**. Ensisijainen sivuassistentti on **Respondo AI**.
 - Kokeilu ohjaa nykyiseen tilauslomakkeeseen ja demopyyntö nykyiseen demopyyntölomakkeeseen. Kokeile bottia -linkki poistui etusivulta ja sivuassistentin oikopolusta. Erillinen demo- ja testireitti on edelleen käytettävissä.
-- Tuotantohaaran hinta on 250 €/kk ja valinnainen käyttöönotto 200 €. Stripe-koodin kokeilu on kolme päivää. Pidemmän, seitsemän päivän jakson toteutus on avoin, koska se muuttaisi nykyistä laskutusehtoa ja liitteen etusivuosuus pyytää säilyttämään sen.
+- Tuotantohaaran hinta on 250 €/kk ja valinnainen käyttöönotto 200 €. Seitsemän päivän kokeilu koskee uusia tilauksia. Aiemman käyttöönottotilauksen alkamattoman kokeilun pituus pysyy kolmena päivänä, jos se tilattiin ennen viikon kokeilua.
 - Sisältö ja hinnan yhteenveto tulevat HTML:ään palvelimelta. Olemassa olevat canonical-, hreflang- ja schema-mekanismit palvelevat uuden sisällön yhteydessä. Sivun peittävä aiempi logoanimaatio poistui julkisesta HTML-kuoresta.
 
 ## Kuusi järjestelmää
@@ -145,6 +145,15 @@ Vertailu koskee julkaistuja hintaperusteita. Yhteinen vastaustarkkuus-, viive-, 
 
 ## Tuotantoympäristö ja avoimet hyväksynnät
 
-- Molempien julkisten osoitteiden etusivu vastasi HTTP 200:lla. Tuotannon `/api/health` raportoi PostgreSQL-yhteyden toimivan ja Stripe-konfiguraation löytyvän. Railwayn aktiivinen julkaisu `d800e666-9616-43bc-a136-79d56f8f0c9e` oli onnistunut ja palautettavissa.
-- 100 kohdan kokonaisuus, kuormitustestit, tietoturvan riippumaton auditointi, live-integraatiot, oikean Stripe-testitilin maksut, Macin Ollama-mallivastaus ja Mac sammutettuna -tilanne ovat avoimia. Julkinen healthcheck ei mittaa niitä.
+- Molempien julkisten osoitteiden etusivu vastasi HTTP 200:lla. Tuotannon `/api/health` raportoi PostgreSQL-yhteyden toimivan ja Stripe-konfiguraation löytyvän. Etusivu julkaistiin Railwayn onnistuneessa versiossa `743bb8dc-7903-40b2-a193-4de3297686f7` (mergecommit `291d8cb`, PR #517). Edellinen julkaisu `d800e666-9616-43bc-a136-79d56f8f0c9e` oli palautettavissa.
+- 100 kohdan kokonaisuus, kuormitustestit, tietoturvan riippumaton auditointi, live-integraatiot, tuotantoon sitomattoman Stripe-korttimaksun päästä päähän -testi, Macin Ollama-mallivastaus ja Mac sammutettuna -tilanne ovat avoimia. Julkinen healthcheck ei mittaa niitä.
 - Uusia maksullisia palveluja, tuotantoresursseja tai riippuvuuksia ei lisätty. Palvelukohtaisten laskujen nykyinen summa jäi varmentamatta.
+
+## Mitatut tulokset
+
+- Etusivun julkaisu läpäisi 2 791 automaattista testiä sekä 14 synteettistä vastausvertailutapausta. Seitsemän päivän laskutusmuutos läpäisi 2 792 automaattista testiä ja saman 14 tapauksen vertailun. Tapausaineisto on synteettinen. Tulos ei osoita yleistä yli 99 %:n faktatarkkuutta.
+- Chromium ja WebKit tarkistivat 375, 390, 430, 768 ja 1440 px:n leveydet sekä FI/SV/EN-kielivalinnat. iPhone 13 -emulaatio tarkisti pienen kosketusnäytön. Fyysisen iPhonen tarkistus jäi avoimeksi.
+- Kolmen paikallisen Chromium-ajon mediaanissa ensimmäinen sisältö maalautui 1068 ms → 904 ms. Vierityksen ruutuvälin mediaani oli 16,7 ms molemmissa. P95-arvon mediaani oli 16,7 ms → 16,8 ms. Yhden uuden version sivulatauksen P95 oli 33,4 ms. Mittaus on paikallinen ja laitekohtainen.
+- Synteettisen vastausvertailun latenssi ennen muutoksia oli P50 11,04 ms, P95 3026,16 ms. Seitsemän päivän muutoksen testissä luvut olivat P50 7,22 ms ja P95 3017,83 ms. Ajojen ulkoisten käännöspyyntöjen aikakatkaisut vaihtelivat, joten luvuista ei voi päätellä tuotantonopeuden muutosta.
+- Erillisessä Stripe-testihiekkalaatikossa 250 € kuukausihinnan Checkout hyväksyi viikon kokeilun ja alkusumma oli 0 €. Stripe vahvisti seitsemän päivän normaalin kokeilun. Käyttöönottotilauksen laskutusvapautus antoi aiemmalle tilaukselle kolme ja uudelle seitsemän päivää. Uusintakutsu palautti saman päättymisajan. Testitilaukset peruttiin kokeilun kuluessa. Selaimessa suoritettua korttimaksua ja tuotannon asiakastilausketjua ei ajettu.
+- Repon tietoturvaregressiot läpäisivät osana testisarjaa. Tuotantotietokannan tenant-eristyksen riippumaton auditointi ja 99,9 % käytettävyysmittaus ovat avoimia.

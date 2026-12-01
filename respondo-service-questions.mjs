@@ -39,5 +39,5 @@ export function serviceQuestionAnswer(message, language, history = []) {
   if (!id) return null;
   const answer = publicFaqAnswer(id, language);
   if (id !== 'trial-billing') return answer;
-  return {fi:'Kokeilu kestää 3 päivää. ',sv:'Provperioden är 3 dagar. ',en:'The trial lasts 3 days. '}[language] + answer;
+  return {fi:'Kokeilu kestää 7 päivää. ',sv:'Provperioden är 7 dagar. ',en:'The trial lasts 7 days. '}[language] + answer;
 }
