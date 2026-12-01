@@ -8653,10 +8653,20 @@ async function generateGroundedAnswer(args={}) {
   const protectedTopics=new Set(['pricing','delivery','returns','stores','hours',
     'contact','booking','payment','warranty','products','quote','sizing']);
   const lexicalProtected=protectedTopics.has(queryTopic(originalQuestion));
+  // Owner-operated Mac: first-party public knowledge, or explicitly approved
+  // tenant IDs with public website knowledge only. Never pass private manual facts.
+  const localTenantApproved=String(process.env.RESPONDO_LOCAL_AI_APPROVED_TENANTS||'').split(',').map(x=>x.trim()).filter(Boolean).includes(String(args.tenantId||''));
+  const localScope=args.allowLocalAi===true || localTenantApproved;
+  const localEnv={...process.env,RESPONDO_LOCAL_AI_PROVIDER:'1',
+    RESPONDO_LOCAL_AI_FIRST_PARTY:args.allowLocalAi===true?'1':'0',
+    RESPONDO_CONVERSATIONAL_AI_INCLUDE_MANUAL:'0'};
+  const mayUseLocal=args.disableAIFallback!==true && !args.multiPart && localScope &&
+    process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT==='true' && localAiBridge.modelReady() &&
+    !lexicalProtected && conversationalQuestionSafe(originalQuestion);
   const mayUseModel=args.disableAIFallback!==true && !args.multiPart &&
     conversationalAIEnabled() && !lexicalProtected && conversationalQuestionSafe(originalQuestion);
   // The local engine runs first. No external calls for ordinary verified replies.
-  let rawResult=await generateRuleGroundedAnswer(args);
+  let rawResult=await generateRuleGroundedAnswer(mayUseLocal?{...args,allowLocalAi:false}:args);
 
   // Final answer boundary: older, higher-priority service-price handlers may
   // still return an entire multi-service pricing paragraph. Re-scope once
@@ -8699,6 +8709,23 @@ async function generateGroundedAnswer(args={}) {
   // On the explicitly approved Cloudflare route, use grounded composition
   // for difficult questions and substantial conversational replies.
   // Never rewrite transactional/protected facts or override quality guards.
+  if(mayUseLocal && !result?.qualityFlag && !sensitiveIntent.test(String(result?.intent||'')) &&
+      !conversationPhraseType(originalQuestion) &&
+      !/tarkennus|clarification|keskustelu|conversation|samtal/i.test(String(result?.intent||''))) {
+    // Limit generation to safe public facts from this workspace; preserve every
+    // existing rule, numeric, retail and handoff safeguard when the Mac is busy.
+    const available=Array.isArray(args.modelRows)?args.modelRows:args.rows;
+    const publicRows=(available||[]).filter(row=>row.approved!==false &&
+      (row.source_type==='website' || (args.allowLocalAi===true&&row.source_type==='respondo_seed')));
+    const semantic=await tryConversationalAIResponse({
+      question:message,rows:publicRows,history:args.history,lang:args.lang,env:localEnv
+    });
+    if(semantic && semantic.sourceIds?.length) {
+      const checked=guardCitedNumericFacts(verifyRetailAnswer(semantic,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily),args.rows);
+      if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length)return checked;
+    }
+    return result;
+  }
   const cloudflare=process.env.RESPONDO_CLOUDFLARE_AI_ENABLED==='1';
   const conversationKind=conversationPhraseType(originalQuestion);
   const contextualQuestion=/\b(?:enta|mites|mitenkas|tarkoitin|eikun|what about|how about|i mean|och da|jag menar)\b/.test(normalized);
@@ -16839,6 +16866,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
         }
       : await generateGroundedAnswer({
           tenantId:String(t.id),companyName: t.name,
+          allowLocalAi:isFirstPartyRespondoTenant(t),
           rows: safeKnowledgeRows,
           message,
           history,
