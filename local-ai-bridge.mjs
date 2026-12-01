@@ -10,6 +10,7 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
   const authorized = header => enabled && typeof header === 'string' && timingSafeEqual(digest(header), digest('Bearer ' + token));
   const complete = (job, value) => {
     if (pending !== job) return;
+    if(job.diagnostics && !job.diagnostics.bridge)job.diagnostics.bridge=value?'worker_reply':'worker_empty_reply';
     pending = null;
     clearTimeout(job.timer);
     if (job.signal && job.onAbort) job.signal.removeEventListener('abort',job.onAbort);
@@ -77,19 +78,26 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
   function modelReady() {
     return enabled && protocol >= 2 && now() - lastPoll <= 4500;
   }
-  async function generate(messages, schema, signal, tier = 'fast') {
-    if (!modelReady() || pending || signal?.aborted) return null;
+  async function generate(messages, schema, signal, tier = 'fast', diagnostics) {
+    if (!modelReady() || pending || signal?.aborted) {
+      if(diagnostics)diagnostics.bridge=!modelReady()?'worker_offline':pending?'worker_busy':'worker_timeout';
+      return null;
+    }
     if (!Array.isArray(messages) || messages.length !== 2 ||
       messages[0]?.role !== 'system' || messages[1]?.role !== 'user' ||
       messages.some(x => typeof x.content !== 'string') ||
-      JSON.stringify(messages).length > 10000 || !schema || JSON.stringify(schema).length > 1800) return null;
+      JSON.stringify(messages).length > 10000 || !schema || JSON.stringify(schema).length > 1800) {
+      if(diagnostics)diagnostics.bridge='invalid_model_request';
+      return null;
+    }
     return new Promise(resolve => {
       const budgetMs = tier === 'deep' ? 8500 : 4500;
-      const job = {id:randomUUID(),kind:'generate',messages,schema,claimed:false,resolve,signal,tier,budgetMs};
+      const job = {id:randomUUID(),kind:'generate',messages,schema,claimed:false,resolve,signal,tier,budgetMs,diagnostics};
       pending = job;
-      job.timer = setTimeout(() => complete(job,null),budgetMs);
+      const expire=()=>{if(diagnostics)diagnostics.bridge=job.claimed?'worker_timeout':'worker_not_claimed';complete(job,null);};
+      job.timer = setTimeout(expire,budgetMs);
       if (signal) {
-        job.onAbort = () => complete(job,null);
+        job.onAbort = expire;
         signal.addEventListener('abort',job.onAbort,{once:true});
         if(signal.aborted)job.onAbort();
       }
