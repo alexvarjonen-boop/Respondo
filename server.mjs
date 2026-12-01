@@ -57,7 +57,7 @@ import {faqParaphraseEvidence} from './faq-paraphrase-evidence.mjs';
 import {faqTopicEvidence,faqAnswersMateriallyConflict} from './faq-topic-evidence.mjs';
 import {tryGroundedAIResponse} from './grounded-ai-fallback.mjs';
 import {tryConversationalAIResponse,interpretConversationalQuestion,conversationalAIEnabled,conversationalQuestionSafe} from './conversational-ai.mjs';
-import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenantLocalAiQuestionSafe,tenantLocalAiHistory,reserveTenantLocalAi} from './tenant-local-ai-policy.mjs';
+import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenantLocalAiQuestionSafe,tenantLocalAiHistory,reserveTenantLocalAi,tenantPublicHybridEnabled,publicServiceCompositionQuestion,LOCAL_AI_DISABLED_VERSION} from './tenant-local-ai-policy.mjs';
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
@@ -8659,7 +8659,8 @@ async function generateGroundedAnswer(args={}) {
   // The installed widget supplies this consent from its server-resolved tenant.
   // Environment allowlists cannot override a workspace owner's opt-out.
   const localTenantApproved=args.localTenantConsent===true && Boolean(args.tenantId) && tenantLocalAiQuestionSafe(originalQuestion);
-  const localScope=args.allowLocalAi===true || localTenantApproved;
+  const publicCompositionOnly=args.allowLocalAi!==true && !localTenantApproved && args.localPublicComposition===true && Boolean(args.tenantId);
+  const localScope=args.allowLocalAi===true || localTenantApproved || (publicCompositionOnly && genericCompanyQuestion(originalQuestion));
   const localEnv={...process.env,RESPONDO_LOCAL_AI_PROVIDER:'1',
     RESPONDO_LOCAL_AI_FIRST_PARTY:args.allowLocalAi===true?'1':'0',
     RESPONDO_CONVERSATIONAL_AI_INCLUDE_MANUAL:'0'};
@@ -8723,7 +8724,7 @@ async function generateGroundedAnswer(args={}) {
   const localNeedsReasoning=needsHybridReasoning(result) || serviceOverviewRewrite ||
     (localContextual && Number(result?.confidence||0)<0.9);
   if(mayUseLocal && localNeedsReasoning && !result?.qualityFlag && !sensitiveIntent.test(String(result?.intent||'')) &&
-      !conversationPhraseType(originalQuestion) &&
+      (!publicCompositionOnly || serviceOverviewRewrite) && !conversationPhraseType(originalQuestion) &&
       !/tarkennus|clarification|keskustelu|conversation|samtal/i.test(String(result?.intent||''))) {
     // Limit generation to safe public facts from this workspace; preserve every
     // existing rule, numeric, retail and handoff safeguard when the Mac is busy.
@@ -8733,10 +8734,13 @@ async function generateGroundedAnswer(args={}) {
       : publicTenantLocalAiRows(available,args.tenantId);
     // Recheck immediately before dispatch; no wait or queue for a busy Mac.
     const serviceRows=serviceOverviewRewrite?publicRows.filter(row=>knowledgeRowTopic(row)==='services'):publicRows;
-    const compositionRows=serviceRows.length?serviceRows:publicRows;
+    // In default public-only mode do not send a customer's actual words or
+    // prior turns; pass only approved public service evidence and a fixed prompt.
+    const compositionRows=publicCompositionOnly?serviceRows:(serviceRows.length?serviceRows:publicRows);
     if(!compositionRows.length || (args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId)))return result;
     const semantic=await tryConversationalAIResponse({
-      question:message,rows:compositionRows,history:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
+      question:publicCompositionOnly?publicServiceCompositionQuestion(args.lang):message,rows:compositionRows,
+      history:publicCompositionOnly?[]:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
       plan:serviceOverviewRewrite?{kind:'business',searchQueries:['palvelut palvelumme services tjänster']}:null,
       env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex?'deep':'fast'}
     });
@@ -14260,10 +14264,10 @@ app.post('/api/app/local-ai/settings',auth,ownerOnly,subscribed,async(req,res)=>
   try{
     const r=await q(
       `UPDATE tenants SET local_ai_consent_version=$1,
-          local_ai_accepted_at=CASE WHEN $1::text IS NULL THEN NULL ELSE NOW() END
+          local_ai_accepted_at=CASE WHEN $1::text='owner-mac-public-v1' THEN NOW() ELSE NULL END
         WHERE owner_user_id=$2 AND id=active_tenant_for_user($2) AND id::text=$3
         RETURNING id,local_ai_consent_version,local_ai_accepted_at`,
-      [input.version,req.user.sub,input.tenantId]);
+      [input.enabled?input.version:LOCAL_AI_DISABLED_VERSION,req.user.sub,input.tenantId]);
     if(!r.rowCount)return res.status(404).json({error:'Workspace not found'});
     return res.json({ok:true,enabled:tenantLocalAiEnabled(r.rows[0]),online:localAiBridge.modelReady()});
   }catch(error){console.error('Local AI settings failed',error?.name||'error');return res.status(503).json({error:'Unable to save AI setting'});}
@@ -15776,6 +15780,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     let previewMainioTenant = false;
     let previewModelTenantId='';
     let previewLocalTenantConsent=false;
+    let previewPublicHybrid=false;
     let previewModelRows=[];
     if (body.dashboardPreview === true && (isPublicDemo || demoImportId)) {
       return res.status(400).json({error:'Virheellinen esikatselupyyntö.'});
@@ -15808,6 +15813,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
             if(body.dashboardPreview===true){
               previewModelTenantId=String(tr.rows[0].id);
               previewLocalTenantConsent=tenantLocalAiEnabled(tr.rows[0]);
+              previewPublicHybrid=tenantPublicHybridEnabled(tr.rows[0]);
               previewModelRows=kr.rows.map(row=>({...row,approved:true}));
             }
           }
@@ -15911,6 +15917,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
           tenantId:previewModelTenantId,
           allowLocalAi:Boolean(previewModelTenantId)&&previewIsFirstPartyRespondo,
           localTenantConsent:previewLocalTenantConsent,
+          localPublicComposition:previewPublicHybrid,
           modelRows:previewModelRows,
           rows,
           message,
@@ -16912,6 +16919,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
           tenantId:String(t.id),companyName: t.name,
           allowLocalAi:isFirstPartyRespondoTenant(t),
           localTenantConsent:tenantLocalAiEnabled(t),
+          localPublicComposition:tenantPublicHybridEnabled(t),
           rows: safeKnowledgeRows,
           message,
           history,
