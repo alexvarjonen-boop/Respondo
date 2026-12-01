@@ -4492,6 +4492,7 @@ async function dashboard(options = {}) {
             <h1>${isDemo ? appText('Kokeile bottiasi.','Testa din bot.','Try your bot.') : appText('Bottisi on valmis luotavaksi.','Din bot är redo att skapas.','Your bot is ready to be created.')}</h1>
             <p>${isDemo ? appText('Tarkista valintasi. Respondo hakee sivuston julkiset tiedot vain tähän kokeiluun. Mitään ei tallenneta yritystilille.','Kontrollera dina val. Respondo hämtar offentliga webbplatsuppgifter bara till denna demo. Inget sparas på ett företagskonto.','Review your choices. Respondo will scan public website data for this demo only. Nothing is saved to a company account.') : appText('Tarkista tiedot. Luomisen jälkeen Respondo hakee verkkosivultasi tiedot tarkistettavaksesi.','Kontrollera uppgifterna. När botten har skapats hämtar Respondo information från din webbplats för granskning.','Review the details. After creating the bot, Respondo will scan your website for you to review.')}</p>
             <div class="guided-summary"><div><span>${appText('Verkkosivu','Webbplats','Website')}</span><b data-guided-summary="website">—</b></div><div><span>${appText('Botin nimi','Bottens namn','Bot name')}</span><b data-guided-summary="botName">—</b></div><div><span>${appText('Omat vastaukset','Egna svar','Custom answers')}</span><b data-guided-summary="answers">0</b></div></div>
+            ${!isDemo ? `<label class="website-refresh-control"><input type="checkbox" name="localAiOptIn" data-tenant-id="${esc(t.id||'')}" ${t.local_ai_consent_version==='owner-mac-public-v1'&&t.local_ai_accepted_at?'checked':''}><span>${appText('Käytä hybriditekoälyä','Använd hybrid-AI','Use hybrid AI')}</span></label><small class="field-hint">${appText('Valinnainen hybriditekoäly. Osa kysymyksistä, suodatetuista jatkokysymyksistä ja hyväksytyistä julkisista verkkosivutiedoista käsitellään palveluntarjoajan hallinnoimalla Macilla. Ota käyttöön vasta, kun tietosuojajärjestelyt ja kävijöiden informointi ovat kunnossa. Voit poistaa asetuksen milloin tahansa.','Valfri hybrid-AI. Vissa frågor, filtrerade följdfrågor och godkända offentliga webbplatsuppgifter behandlas på leverantörens Mac. Aktivera först när dataskydd och information till besökare är ordnade. Kan stängas av när som helst.','Optional hybrid AI. Some questions, screened follow-up questions and approved public website facts are processed on the provider-operated Mac. Enable only after privacy arrangements and visitor notices are in place. You can disable this at any time.')}</small>` : ''}
             <div class="guided-card-actions"><button class="guided-back" type="button" data-guided-back>${appText('Takaisin','Tillbaka','Back')}</button><button class="guided-continue guided-submit" type="submit">${isDemo ? appText('Hae tiedot ja kokeile','Hämta uppgifter och testa','Scan website & try bot') : appText('Luo botti ja hae tiedot','Skapa botten och hämta data','Create bot & scan website')} <span>→</span></button></div>
             <div class="guided-step-message" aria-live="polite"></div>
             <a class="guided-resume-link" id="guidedFinishDashboard" href="/app?section=setup&guidedImport=1" hidden>${appText('Avaa hallintapaneeli ja jatka tietojen hakua','Öppna kontrollpanelen och fortsätt skanningen','Open dashboard and continue website scan')}</a>
@@ -4693,6 +4694,7 @@ async function dashboard(options = {}) {
                 ? `<button type="button" class="inline-import-btn" id="importWebsite">${appText('Hae tiedot sivultani','Hämta uppgifter från min webbplats','Import details from my website')}</button>`
                 : `<div class="notice compact-plan-notice">${appText('Automaattinen verkkosivuhaku ei ole käytössä tässä tilauksessa.','Automatisk webbplatsimport är inte tillgänglig i detta abonnemang.','Automatic website import is not available on this plan.')}</div>`}
               ${planAccess.websiteImport ? `<label class="website-refresh-control"><input id="websiteAutoRefresh" type="checkbox"><span>${appText('Päivitä verkkosivujen tiedot automaattisesti päivittäin','Uppdatera webbplatsens uppgifter automatiskt varje dag','Automatically refresh website information daily')}</span></label><small class="field-hint" id="websiteAutoRefreshStatus" aria-live="polite">${appText('Muutokset tallennetaan vain sivustolta vahvistettuihin tietoihin.','Endast verifierade webbplatsuppgifter uppdateras.','Only verified website information is refreshed.')}</small>` : '' }
+              ${!isDemo ? `<label class="website-refresh-control"><input id="tenantLocalAi" type="checkbox" data-tenant-id="${esc(t.id||'')}" ${t.local_ai_consent_version==='owner-mac-public-v1'&&t.local_ai_accepted_at?'checked':''}><span>${appText('Käytä hybriditekoälyä','Använd hybrid-AI','Use hybrid AI')}</span></label><small class="field-hint">${appText('Valinnainen hybriditekoäly. Osa kysymyksistä, suodatetuista jatkokysymyksistä ja hyväksytyistä julkisista verkkosivutiedoista käsitellään palveluntarjoajan hallinnoimalla Macilla. Ota käyttöön vasta, kun tietosuojajärjestelyt ja kävijöiden informointi ovat kunnossa. Voit poistaa asetuksen milloin tahansa.','Valfri hybrid-AI. Vissa frågor, filtrerade följdfrågor och godkända offentliga webbplatsuppgifter behandlas på leverantörens Mac. Aktivera först när dataskydd och information till besökare är ordnade. Kan stängas av när som helst.','Optional hybrid AI. Some questions, screened follow-up questions and approved public website facts are processed on the provider-operated Mac. Enable only after privacy arrangements and visitor notices are in place. You can disable this at any time.')}</small><small class="field-hint" id="tenantLocalAiStatus" aria-live="polite"></small>` : ''}
               <div id="websiteImportProgressError" class="notice error" role="alert" style="display:none;margin-top:10px"></div>
               <div id="websiteImportProgress" style="display:none;margin-top:10px">
                 <div style="display:flex;justify-content:space-between;gap:12px;font-size:12px;margin-bottom:6px"><span id="websiteImportProgressLabel">${appText('Valmistellaan hakua…','Förbereder sökning…','Preparing scan…')}</span><b id="websiteImportProgressPercent">0%</b></div>
@@ -7394,6 +7396,11 @@ async function route() {
             await api('/api/app/business-profile', { method:'POST', body:profilePayload });
             savedProfilePayload = profilePayload;
           }
+          const localAiChoice=guidedForm.elements.localAiOptIn;
+          if(localAiChoice){
+            const saved=await api('/api/app/local-ai/settings',{method:'POST',body:JSON.stringify({tenantId:localAiChoice.dataset.tenantId,enabled:localAiChoice.checked,version:'owner-mac-public-v1'})});
+            const control=$('#tenantLocalAi');if(control)control.checked=Boolean(saved.enabled);
+          }
           for (const {index:i,title,answer} of guidedQaPairs(guidedForm)) {
             const answerFingerprint = JSON.stringify([title,answer]);
             if (savedGuidedAnswers.get(i) === answerFingerprint) continue;
@@ -7644,6 +7651,22 @@ async function route() {
       });
     });
 
+    // Each workspace owner can authorize or withdraw Mac-hosted processing.
+    const localAiControl=$('#tenantLocalAi');
+    const localAiStatus=$('#tenantLocalAiStatus');
+    if(localAiControl){
+      localAiControl.addEventListener('change',async()=>{
+        const enabled=localAiControl.checked;localAiControl.disabled=true;
+        try{
+          const saved=await api('/api/app/local-ai/settings',{method:'POST',body:JSON.stringify({tenantId:localAiControl.dataset.tenantId,enabled,version:'owner-mac-public-v1'})});
+          localAiControl.checked=Boolean(saved.enabled);
+          if(localAiStatus)localAiStatus.textContent=saved.enabled
+            ? (saved.online?appText('Hybriditekoäly käytössä.','Hybrid-AI aktiverad.','Hybrid AI enabled.'):appText('Hybriditekoäly hyväksytty. Varajärjestelmä käytössä, kun Mac ei ole yhteydessä.','Hybrid-AI godkänd. Reservsystem används när Mac inte är ansluten.','Hybrid AI approved. Fallback is used while the Mac is offline.'))
+            : appText('Hybriditekoäly pois käytöstä.','Hybrid-AI avstängd.','Hybrid AI disabled.');
+        }catch(error){localAiControl.checked=!enabled;if(localAiStatus)localAiStatus.textContent=error.message;}
+        finally{localAiControl.disabled=false;}
+      });
+    }
     // Owner-controlled auto-update, never enabled silently.
     const refreshControl=$('#websiteAutoRefresh');
     const refreshStatus=$('#websiteAutoRefreshStatus');
