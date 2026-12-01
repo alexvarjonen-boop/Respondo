@@ -109,6 +109,7 @@ import { nativeTaskOverview,createManualNativeTask,updateNativeTask } from './na
 import { suggestBotRemediations } from './bot-remediations.mjs';
 import { compareBotValidationRuns } from './bot-retest-comparison.mjs';
 import { installInternalVaultRoutes, ensureInternalVaultSchema } from './internal-vault.mjs';
+import { localAiBridge } from './local-ai-bridge.mjs';
 import express from 'express';
 import path from 'path';
 import fs from 'fs/promises';
@@ -7856,7 +7857,7 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi') {
   };
 }
 
-async function generateRuleGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {}, multiPart = false }) {
+async function generateRuleGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {}, multiPart = false, allowLocalAi = false }) {
   const responseLang = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   rows = (rows || []).filter(row=>row&&row.approved!==false).filter(usableWebsiteRow).filter(row=>{
     // An imported FAQ without a traceable source must not be treated as an
@@ -8566,8 +8567,28 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
     return { answer: '', handoff: true, confidence: 0.2, intent, sourceIds: [], selected: [] };
   }
 
-  const top = selected[0];
   const minimumScore = broadCompanyQuestion ? 0 : (intent === 'Asiakaskysymys' ? 5 : 8);
+  // Opt-in first-party FAQ pilot; never send customer tenant knowledge or history.
+  if (allowLocalAi && process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT === 'true'
+      && !multiPart && !broadCompanyQuestion && intent === 'Asiakaskysymys'
+      && !queryTopic(localQuery) && !history.length && selected.length > 1
+      && conversationalQuestionSafe(originalMessage)
+      && selected[0].source_type === 'respondo_seed'
+      && Number(selected[0]._score || 0) >= minimumScore) {
+    const bestScore = Number(selected[0]._score);
+    const topic = knowledgeRowTopic(selected[0]);
+    const candidates = selected.filter(row => row.source_type === 'respondo_seed'
+      && Number(row._score) === bestScore && knowledgeRowTopic(row) === topic).slice(0, 4);
+    if (candidates.length > 1) {
+      const index = await localAiBridge.choose(originalMessage, candidates.map(row =>
+        String(row.title || '') + ': ' + String(row.answer || '')));
+      if (Number.isInteger(index) && index > 0 && candidates[index]) {
+        const picked = candidates[index];
+        selected = [picked, ...selected.filter(row => row !== picked)];
+      }
+    }
+  }
+  const top = selected[0];
   if (Number(top._score || 0) < minimumScore) {
     return { answer:'', handoff:true, confidence:0.3, intent, sourceIds:[], selected };
   }
@@ -9666,6 +9687,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.text({ type: 'text/plain', limit: '20kb' }));
 installSalesPartnerRoutes(app,{db:pool,customerAuth:auth,ownerOnly:ownerTrafficOnly,secret:JWT,base:BASE,stripe});
 app.use(rateLimit({ windowMs:60000, limit:600, standardHeaders:true, legacyHeaders:false, keyGenerator:req=>publicRateKey(req,'global') }));
+localAiBridge.register(app);
 installInternalVaultRoutes(app, {
   auth,
   q,
@@ -16548,6 +16570,7 @@ app.post('/api/public/respondo-assistant/chat', demoChatLimiter, async (req,res)
           message,
           history,
           lang:detectedLang,
+          allowLocalAi:true,
           pageContext:body.pageContext&&typeof body.pageContext==='object'?body.pageContext:{},
         });
 
