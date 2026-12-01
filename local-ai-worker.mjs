@@ -5,33 +5,49 @@ if (token.length < 32) throw new Error('Set RESPONDO_LOCAL_AI_TOKEN (at least 32
 const base = new URL(process.env.RESPONDO_URL || 'https://www.respondoai.fi');
 if (base.protocol !== 'https:' || base.username || base.password) throw new Error('RESPONDO_URL must use HTTPS.');
 const endpoint = new URL('/api/internal/local-ai/poll', base);
-const model = process.env.OLLAMA_MODEL || 'qwen3:4b-instruct';
+const fastModel = process.env.OLLAMA_FAST_MODEL || 'qwen3:1.7b';
+const deepModel = process.env.OLLAMA_DEEP_MODEL || 'qwen3:4b-instruct';
+let deepTooSlow = false;
+const model = fastModel;
+async function modelFor(job) {
+  if(job.tier !== 'deep' || deepTooSlow) return fastModel;
+  try {
+    const r=await fetch('http://127.0.0.1:11434/api/ps',{signal:AbortSignal.timeout(600)});
+    const data=await r.json();
+    if(r.ok && data.models?.some(m=>m.name===deepModel || m.model===deepModel))return deepModel;
+  } catch {}
+  return fastModel;
+}
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 let reply = {};
 let online = false;
 for (;;) {
   try {
-    const response = await fetch(endpoint, { method: 'POST', redirect: 'error', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({...reply,protocol:2}), signal: AbortSignal.timeout(3500) });
+    const response = await fetch(endpoint, { method: 'POST', redirect: 'error', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({...reply,protocol:3}), signal: AbortSignal.timeout(3500) });
     if (!response.ok) throw new Error('Bridge HTTP ' + response.status);
     reply = {};
-    if (!online) { console.log('Respondo bridge connected. Conversation worker v2 ready.'); online = true; }
+    if (!online) { console.log('Respondo bridge connected. Hybrid worker v3 ready.'); online = true; }
     const { job } = await response.json();
     if(job && typeof job.id === 'string' && job.kind === 'generate') {
       let output = null;
+      const started=Date.now();
+      const chosen=await modelFor(job);
+      const budget=Math.min(job.tier==='deep'?7000:3200, Math.max(1000,Number(job.budgetMs||4500)-1200));
       try {
         const response = await fetch('http://127.0.0.1:11434/api/chat', {method:'POST',
           headers:{'content-type':'application/json'},
-          body:JSON.stringify({model,stream:false,think:false,format:job.schema,
-            messages:job.messages,options:{temperature:0.1,num_predict:280,num_ctx:4096},keep_alive:'10m'}),
-          signal:AbortSignal.timeout(8000)});
+          body:JSON.stringify({model:chosen,stream:false,think:false,format:job.schema,
+            messages:job.messages,options:{temperature:0,num_predict:128,num_ctx:2048},keep_alive:'30m'}),
+          signal:AbortSignal.timeout(budget)});
         if(response.ok) {
           const data = await response.json();
           const value = data.message?.content;
           if(typeof value === 'string' && value.length <= 3000) {JSON.parse(value);output=value;}
-        }
-      } catch { /* Server returns the verified deterministic fallback. */ }
+        } else console.log('Ollama HTTP '+response.status);
+      } catch(error) { console.log('Ollama: '+(error.name||'Error')); }
+      if(chosen===deepModel && !output)deepTooSlow=true;
       reply={id:job.id,output};
-      console.log(output ? 'Conversation job completed.' : 'Conversation job fell back.');
+      console.log((output ? 'Conversation job completed.' : 'Conversation job fell back.')+' '+chosen+' '+((Date.now()-started)/1000).toFixed(1)+'s');
       continue;
     }
     if (job && typeof job.id === 'string' && Array.isArray(job.candidates)) {
@@ -54,7 +70,7 @@ for (;;) {
       continue;
     }
   } catch (error) {
-    if (online) console.log('Bridge unavailable; Respondo will use its fallback.');
+    console.log('Bridge unavailable: '+(error.message||error.name));
     online = false;
     await pause(5000);
     continue;
