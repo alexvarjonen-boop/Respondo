@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLocalAiBridge } from '../local-ai-bridge.mjs';
+import { conversationalFacts } from '../conversational-ai.mjs';
 
 const token = 'a'.repeat(48);
 function harness(options = {}) {
@@ -92,4 +93,17 @@ test('conversation abort clears pending work and oversized replies are rejected'
   const {job}=poll({protocol:2});
   poll({protocol:2,id:job.id,output:'a'.repeat(3001)});
   assert.equal(await q,null);
+});
+
+test('local conversational context excludes private, unapproved and non-first-party seed facts',()=>{
+  const rows=[
+    {id:'web',source_type:'website',source_url:'https://example.com/services',approved:true,title:'Window cleaning',answer:'We clean residential windows.'},
+    {id:'private',source_type:'manual',approved:true,title:'Private knowledge',answer:'Internal service details are not public.'},
+    {id:'draft',source_type:'website',source_url:'https://example.com',approved:false,title:'Draft service',answer:'We offer unapproved services.'},
+    {id:'seed',source_type:'respondo_seed',approved:true,title:'Chatbot',answer:'The assistant uses approved website information.'},
+    {id:'personal',source_type:'website',source_url:'https://example.com',approved:true,title:'Employee contact',answer:'Email example@example.com for more information.'}
+  ];
+  const env={RESPONDO_LOCAL_AI_PROVIDER:'1',RESPONDO_CONVERSATIONAL_AI_INCLUDE_MANUAL:'1'};
+  assert.deepEqual(conversationalFacts(rows,'How does window cleaning work?',env).map(f=>f.row.id),['web']);
+  assert.deepEqual(new Set(conversationalFacts(rows,'How does the chatbot work?',{...env,RESPONDO_LOCAL_AI_FIRST_PARTY:'1'}).map(f=>f.row.id)),new Set(['web','seed']));
 });
