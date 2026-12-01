@@ -17,29 +17,29 @@ const securityTopics=/(?:tietoturv|gdpr|security|privacy|secure|sakerhet|säkerh
 const questionSets={
   fi:{
     pricing:['Mitä Respondo AI:n tilaukseen sisältyy?','Miten 7 päivän kokeilu toimii?','Miten Respondo otetaan käyttöön?'],
-    setup:['Miten saan asennuskoodin?','Voinko kokeilla bottia ensin?','Mitä Respondo maksaa?'],
-    language:['Voiko botti vaihtaa kieltä kesken keskustelun?','Miten botti lisätään sivustolle?','Voinko kokeilla bottia?'],
+    setup:['Miten saan asennuskoodin?','Miten pyydän ilmaisen demon?','Mitä Respondo maksaa?'],
+    language:['Voiko botti vaihtaa kieltä kesken keskustelun?','Miten botti lisätään sivustolle?','Voinko pyytää ilmaisen demon?'],
     demo:['Miten saan botin omalle sivustolle?','Mitä Respondo maksaa?','Miten Respondo vastaa kysymyksiin?'],
     security:['Miten Respondo käsittelee asiakastietoja?','Miten botti välttää virheellisiä vastauksia?','Mistä löydän tietosuojaselosteen?'],
-    general:['Mitä Respondo maksaa?','Miten botti toimii?','Voinko kokeilla bottia?'],
+    general:['Mitä Respondo maksaa?','Miten botti toimii?','Voinko pyytää ilmaisen demon?'],
     uncertain:['Voitko kertoa vaihtoehdoista?','Mistä löydän yhteystiedot?']
   },
   sv:{
     pricing:['Vad ingår i Respondo AI?','Hur fungerar den kostnadsfria provperioden?','Hur kommer jag igång med Respondo?'],
-    setup:['Var hittar jag installationskoden?','Kan jag testa botten först?','Vad kostar Respondo?'],
-    language:['Kan botten byta språk mitt i samtalet?','Hur lägger jag botten på min webbplats?','Kan jag prova botten?'],
+    setup:['Var hittar jag installationskoden?','Hur begär jag en gratis demo?','Vad kostar Respondo?'],
+    language:['Kan botten byta språk mitt i samtalet?','Hur lägger jag botten på min webbplats?','Kan jag begära en gratis demo?'],
     demo:['Hur installerar jag botten på min webbplats?','Vad kostar Respondo?','Hur svarar Respondo på frågor?'],
     security:['Hur hanterar Respondo kunduppgifter?','Hur undviker botten osäkra svar?','Var finns integritetspolicyn?'],
-    general:['Vad kostar Respondo?','Hur fungerar botten?','Kan jag testa botten?'],
+    general:['Vad kostar Respondo?','Hur fungerar botten?','Kan jag begära en gratis demo?'],
     uncertain:['Kan du visa alternativen?','Var hittar jag kontaktuppgifterna?']
   },
   en:{
     pricing:['What is included in Respondo AI?','How does the 7-day trial work?','How do I set up Respondo?'],
-    setup:['Where do I find the installation code?','Can I try the bot first?','How much does Respondo cost?'],
-    language:['Can the bot switch languages mid-conversation?','How do I embed the bot on my website?','Can I try the bot?'],
+    setup:['Where do I find the installation code?','How do I request a free demo?','How much does Respondo cost?'],
+    language:['Can the bot switch languages mid-conversation?','How do I embed the bot on my website?','Can I request a free demo?'],
     demo:['How do I embed the bot on my website?','How much does Respondo cost?','How does Respondo answer questions?'],
     security:['How does Respondo handle customer information?','How does the bot avoid unreliable answers?','Where is the privacy policy?'],
-    general:['How much does Respondo cost?','How does the bot work?','Can I try the bot?'],
+    general:['How much does Respondo cost?','How does the bot work?','Can I request a free demo?'],
     uncertain:['Can you explain the available options?','Where can I find contact details?']
   }
 };
