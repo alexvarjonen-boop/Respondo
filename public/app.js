@@ -2780,7 +2780,7 @@ function pricingSection() {
     <div class="pricing-wrap" style="grid-template-columns:minmax(0,560px);justify-content:center">
       <article class="price-card featured"><div class="price-top"><span>RESPONDO AI</span></div><h3>Respondo AI</h3>
         <div class="pricevalue">250 €<small>${appText('/kk','/mån','/month')}</small></div>
-        <p class="pricing-billing-note">${appText('7 päivää ilmaiseksi · Sen jälkeen 250 €/kk (sis. ALV Suomessa)','7 dagar gratis · Därefter 250 €/mån (inkl. moms i Finland)','7 days free · Then €250/month (includes VAT in Finland)'')}</p><div class="price-rule"></div>
+        <p class="pricing-billing-note">${appText('7 päivää ilmaiseksi · Sen jälkeen 250 €/kk (sis. ALV Suomessa)','7 dagar gratis · Därefter 250 €/mån (inkl. moms i Finland)','7 days free · Then €250/month (includes VAT in Finland)')}</p><div class="price-rule"></div>
         <ul>${features.map(x=>`<li>${x}</li>`).join('')}</ul><div class="price-rule"></div>
         <h3>${appText('Valinnainen käyttöönottopalvelu','Valfri installationstjänst','Optional assisted setup')}</h3>
         <p><strong>200 €</strong> · ${appText('kertamaksu (sis. ALV Suomessa)','engångsavgift (inkl. moms i Finland)','one-time fee (includes VAT in Finland)')}</p>
