@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {tenantLocalAiEnabled,publicTenantLocalAiRows} from '../tenant-local-ai-policy.mjs';
+const source=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
+const preview=source.slice(source.indexOf("app.post('/api/public/demo-chat'"),source.indexOf('const orderRecovery=',source.indexOf("app.post('/api/public/demo-chat'")));
+const engine=source.slice(source.indexOf('async function generateGroundedAnswer(args='),source.indexOf('function cookies(req)'));
+test('authenticated preview resolves local consent and tenant-scoped evidence from the server',()=>{
+  assert.match(preview,/SELECT id,name,slug,website,local_ai_consent_version,local_ai_accepted_at FROM tenants WHERE owner_user_id=\$1 AND id=active_tenant_for_user/);
+  assert.match(preview,/SELECT id,tenant_id,approved,category,title,answer,keywords,source_type,source_url FROM knowledge WHERE tenant_id=\$1 AND approved=true/);
+  assert.match(preview,/if\(body.dashboardPreview===true\)\{\s*previewModelTenantId=String\(tr.rows\[0\].id\);\s*previewLocalTenantConsent=tenantLocalAiEnabled\(tr.rows\[0\]\)/);
+  assert.match(preview,/localTenantConsent:previewLocalTenantConsent/);
+  assert.match(preview,/allowLocalAi:Boolean\(previewModelTenantId\)&&previewIsFirstPartyRespondo/);
+  assert.equal(tenantLocalAiEnabled({id:'tenant-a'}),false);
+  assert.equal(tenantLocalAiEnabled({id:'tenant-a',local_ai_consent_version:'owner-mac-public-v1',local_ai_accepted_at:'2026-12-02'}),true);
+  const own={id:'a',tenant_id:'tenant-a',approved:true,source_type:'website',source_url:'https://example.com/services'};
+  assert.deepEqual(publicTenantLocalAiRows([own,{...own,id:'b',tenant_id:'tenant-b'},{...own,id:'c',source_type:'manual'},{...own,id:'d',approved:false}],'tenant-a'),[own]);
+});
+test('verified service overview questions may use local composition without weakening guards',()=>{
+  assert.match(engine,/serviceOverviewRewrite=genericCompanyQuestion\(originalQuestion\)/);
+  assert.match(engine,/needsHybridReasoning\(result\) \|\| serviceOverviewRewrite/);
+  assert.match(engine,/if\(mayUseLocal && localNeedsReasoning && !result\?\.qualityFlag/);
+  assert.match(engine,/publicTenantLocalAiRows\(available,args.tenantId\)/);
+  assert.match(engine,/reserveTenantLocalAi\(args.tenantId\)/);
+  assert.match(engine,/question:message,rows:compositionRows/);
+  assert.match(engine,/if\(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds\?\.length\)return checked/);
+  assert.match(engine,/if\(result!==rawResult\)return result/);
+});
