@@ -696,22 +696,37 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
     const list=workspace.querySelector('.rs-workspace-directory');
     list.replaceChildren();
     if(activeGroup==='all'){
-      const items=[...workspaceGroups.map(([id,names])=>['section/'+id,names]),
-        ['metrics',['Tilastot','Statistik','Statistics']]];
-      for(const [key,names] of items){
-        const button=document.createElement('button');
-        button.type='button';
-        button.className='rs-feature-finder-item rs-directory-section';
-        button.textContent=translate(...names);
-        button.addEventListener('click',()=>navigateOwner(key));
-        list.appendChild(button);
+      // Navigation already exposes every main group; overview shows shortcuts
+      // to actual work instead of a duplicate set of group buttons.
+      const items=['bot','knowledge','conversations','leads','metrics'];
+      for(const key of items){
+        const entry=byKey.get(key);
+        if(entry&&isAvailable(entry))list.appendChild(makeItem(entry));
       }
       return;
     }
-    for(const entry of catalog){
-      if((entry[5]||groupFor(entry[1],entry[2]))===activeGroup && isAvailable(entry)){
-        list.appendChild(makeItem(entry));
-      }
+    const everyday={
+      bot:['bot','knowledge','setup','install','unanswered'],
+      customers:['conversations','live-inbox','leads','tools/contacts'],
+      sales:['actions2','quote-engine','tools/calendar','tools/tasks'],
+      settings:['settings','billing','workspaces','account-security']
+    }[activeGroup]||[];
+    const entries=catalog.filter(entry=>(entry[5]||groupFor(entry[1],entry[2]))===activeGroup && isAvailable(entry));
+    for(const key of everyday){
+      const entry=entries.find(item=>keyFor(item)===key);
+      if(entry)list.appendChild(makeItem(entry));
+    }
+    const more=entries.filter(item=>!everyday.includes(keyFor(item)));
+    if(more.length){
+      const disclosure=document.createElement('details');
+      disclosure.className='rs-directory-more';
+      const summary=document.createElement('summary');
+      summary.textContent=translate('Lisää toimintoja','Fler funktioner','More tools')+' ('+more.length+')';
+      const extra=document.createElement('div');
+      extra.className='rs-directory-more-list';
+      more.forEach(item=>extra.appendChild(makeItem(item)));
+      disclosure.append(summary,extra);
+      list.appendChild(disclosure);
     }
   }
 
