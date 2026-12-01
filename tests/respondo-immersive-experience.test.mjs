@@ -192,11 +192,18 @@ test('guided solution remains working on the single surface without mock convers
     const {d,box}=mountFake('sv');
     assert.equal(mountRespondoExperience(d),true);
     const stage=box.querySelector('.rx-experience-stage');
-    const links=stage.querySelectorAll('.rx-utility-links');
-    assert.equal(links.length,1);
-    const utilities=stage.querySelectorAll('.rx-utility-links')[0];
+    assert.equal(stage.querySelectorAll('.rx-utility-links').length,0,'homepage keeps secondary actions in the menu');
+    assert.equal(stage.querySelectorAll('.rx-suggestion').length,3);
+    const menu=box.querySelector('.rx-ivory-menu');
+    assert.ok(menu,'secondary actions remain accessible');
+    const utilities=menu.querySelector('.rx-ivory-menu-items');
+    const demo=utilities.children.find(el=>el.tagName==='A');
+    assert.match(demo.href,/\/yhteystiedot\?lang=sv&intent=demo/);
     const fit=utilities.querySelector('.rx-action');
+    menu.open=true;
     fit.click();
+    assert.equal(menu.open,false);
+    assert.ok(stage.querySelector('.rx-fit-choices'));
     let options=stage.querySelectorAll('.rx-fit-option');
     assert.equal(options.length,3);
     options[1].click(); // Online store
