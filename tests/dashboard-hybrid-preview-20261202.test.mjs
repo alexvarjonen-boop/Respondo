@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {tenantLocalAiEnabled,publicTenantLocalAiRows} from '../tenant-local-ai-policy.mjs';
+import {tenantLocalAiEnabled,publicTenantLocalAiRows,tenantPublicHybridEnabled,publicServiceCompositionQuestion} from '../tenant-local-ai-policy.mjs';
 const source=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
 const preview=source.slice(source.indexOf("app.post('/api/public/demo-chat'"),source.indexOf('const orderRecovery=',source.indexOf("app.post('/api/public/demo-chat'")));
 const engine=source.slice(source.indexOf('async function generateGroundedAnswer(args='),source.indexOf('function cookies(req)'));
@@ -22,7 +22,22 @@ test('verified service overview questions may use local composition without weak
   assert.match(engine,/if\(mayUseLocal && localNeedsReasoning && !result\?\.qualityFlag/);
   assert.match(engine,/publicTenantLocalAiRows\(available,args.tenantId\)/);
   assert.match(engine,/reserveTenantLocalAi\(args.tenantId\)/);
-  assert.match(engine,/question:message,rows:compositionRows/);
+  assert.match(engine,/question:publicCompositionOnly\?publicServiceCompositionQuestion\(args.lang\):message,rows:compositionRows/);
+  assert.match(engine,/history:publicCompositionOnly\?\[\]:args.allowLocalAi===true/);
+  assert.match(engine,/\(!publicCompositionOnly \|\| serviceOverviewRewrite\)/);
+  assert.match(engine,/const compositionRows=publicCompositionOnly\?serviceRows/);
   assert.match(engine,/if\(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds\?\.length\)return checked/);
   assert.match(engine,/if\(result!==rawResult\)return result/);
+});
+
+test('public-only mode is automatic, consent stays distinct and explicit off remains off',()=>{
+  assert.equal(tenantPublicHybridEnabled({id:'a'}),true);
+  assert.equal(tenantLocalAiEnabled({id:'a'}),false);
+  assert.equal(tenantPublicHybridEnabled({id:'a',local_ai_consent_version:'owner-mac-disabled-v1'}),false);
+  assert.equal(tenantPublicHybridEnabled(null),false);
+  assert.equal(publicServiceCompositionQuestion('fi'),'Mitä palveluita tarjoatte?');
+  assert.equal(publicServiceCompositionQuestion('en'),'What services do you offer?');
+  assert.equal(publicServiceCompositionQuestion('sv'),'Vilka tjänster erbjuder ni?');
+  assert.match(preview,/localPublicComposition:previewPublicHybrid/);
+  assert.match(source,/localPublicComposition:tenantPublicHybridEnabled\(t\)/);
 });

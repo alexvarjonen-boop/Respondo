@@ -153,14 +153,14 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
         const label=panel.querySelector('.rs-hybrid-state');
         label.textContent=control.disabled
           ? translateStatus('Tallennetaan…','Sparar…','Saving…')
-          : control.checked?translateStatus('Hyväksytty','Godkänd','Approved'):translateStatus('Pois käytöstä','Avstängd','Off');
+          : control.dataset.hybridMode==='off'?translateStatus('Pois käytöstä','Avstängd','Off'):control.checked?translateStatus('Laajennettu','Utökad','Extended'):translateStatus('Automaattinen','Automatisk','Automatic');
       };
       function translateStatus(fi,sv,en){return workspace.dataset.lang==='fi'?fi:workspace.dataset.lang==='sv'?sv:en;}
       if(!panel.dataset.bound){
         panel.dataset.bound='1';
         control.addEventListener('change',sync);
         const observer=new MutationObserver(sync);
-        observer.observe(control,{attributes:true,attributeFilter:['disabled','checked']});
+        observer.observe(control,{attributes:true,attributeFilter:['disabled','checked','data-hybrid-mode']});
         observer.observe(statusNode,{subtree:true,childList:true,characterData:true});
       }
       sync();
