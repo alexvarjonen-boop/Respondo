@@ -5,12 +5,12 @@ import { readFile } from 'node:fs/promises';
 
 const file = (name) => readFile(new URL('../public/'+name, import.meta.url), 'utf8');
 
-test('previous crash-prone cinematic engine stays unloaded while the official spiral and logo reveal are active', async () => {
+test('previous crash-prone cinematic engine stays unloaded while the official spiral is active', async () => {
   const [index, js, css] = await Promise.all([file('index.html'), file('spiral-hero-motion.js'), file('spiral-hero.css')]);
   assert.ok(!index.includes('src="/cinematic-navigation.js'));
   assert.ok(!index.includes('href="/cinematic-navigation.css'));
   assert.match(index, /\/unified-motion\.js/);
-  assert.match(index, /\/logo-reveal\.js/);
+  assert.doesNotMatch(index, /\/logo-reveal\.js/);
   assert.match(index, /\/spiral-hero-motion\.js/);
   assert.match(index, /\/spiral-hero\.css/);
   assert.doesNotThrow(() => new Function(js));

@@ -4,7 +4,7 @@ import test from 'node:test';
 import { appleHomeMarkup } from '../public/apple-home.js';
 
 test('the same pricing cards follow the product story without duplicate panels', () => {
-  const pricing = '<section class="pricing-section" id="pricing"><p>Respondo AI · 350 €</p></section>';
+  const pricing = '<section class="pricing-section" id="pricing"><p>Respondo AI · 250 €</p></section>';
   const markup = appleHomeMarkup((fi) => fi, 'fi', 0, pricing);
   const spiralStart = markup.indexOf('<section class="apple-hero rs-spiral-section"');
   const spiralEnd = markup.indexOf('</section>', spiralStart) + '</section>'.length;
@@ -14,7 +14,7 @@ test('the same pricing cards follow the product story without duplicate panels',
   assert.equal((markup.match(/data-rs-card\b/g)||[]).length,10,'ten interactive scenes');
   assert.ok(pricingStart >= spiralEnd, 'pricing follows the hero');
   assert.equal(markup.slice(spiralEnd, pricingStart).trim(),'','no extra marketing sections between orbit and pricing');
-  assert.doesNotMatch(markup,/apple-bottom-cta|Valmis vastaamaan|Aloita ilmainen kokeilu/);
+  assert.ok(markup.indexOf('class="rd-closing"') > pricingStart);
   assert.doesNotMatch(markup, /apple-highlights|apple-lead-calculator|rg-growth-section/);
   assert.equal(markup.split(pricing).length - 1, 1, 'pricing is inserted once');
 });

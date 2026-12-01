@@ -46,5 +46,5 @@ test('reference aesthetic preserves official approved logo, real plans and first
   assert.match(pricing,/250 €/);assert.match(pricing,/200 €/);
   assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/pricing-period-option/);
   assert.match(index,/spiral-hero-motion\.js/);
-  assert.match(index,/logo-reveal\.js/);
+  assert.doesNotMatch(index,/logo-reveal\.js/);
 });

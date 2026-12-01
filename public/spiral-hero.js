@@ -2,7 +2,13 @@
    Each scroll scene has one semantically matching icon in the orbital ring.
    Marketing copy only: never present sample percentages as measured customer results. */
 import {FEATURE_COUNT} from './features-data.js';
-export function spiralHeroMarkup(t, lang) {
+export function spiralHeroMarkup(t, lang, { homepage = false } = {}) {
+  const titleTag = homepage ? 'h2' : 'h1';
+  const heading = homepage
+    ? t('Tutustu ominaisuuksiin','Utforska funktionerna','Explore the features')
+    : `${t('Älykkäämpää','Smartare','Smarter')} <span>${t('asiakaspalvelua.','kundservice.','customer service.')}</span>`;
+  const cta = homepage ? t('Aloita ilmainen kokeilu','Börja din gratisperiod','Start your free trial') : t('Kokeile bottia','Testa botten','Try the bot');
+  const ctaHref = homepage ? `/tilaus?plan=respondo_monthly&amp;lang=${lang}` : `/assistant?lang=${lang}`;
   const languageFlags = `<span class="rs-language-flags" role="img" aria-label="${t('Englanti, suomi ja ruotsi','Engelska, finska och svenska','English, Finnish and Swedish')}">
     <span class="${lang==='en'?'is-active':''}" aria-hidden="true"><svg width="28" height="20" viewBox="0 0 22 16" focusable="false"><rect width="22" height="16" rx="2" fill="#012169"/><path d="M0 0 22 16M22 0 0 16" stroke="#fff" stroke-width="4"/><path d="M0 0 22 16M22 0 0 16" stroke="#C8102E" stroke-width="2"/><path d="M11 0v16M0 8h22" stroke="#fff" stroke-width="5"/><path d="M11 0v16M0 8h22" stroke="#C8102E" stroke-width="3"/></svg></span>
     <span class="${lang==='fi'?'is-active':''}" aria-hidden="true"><svg width="28" height="20" viewBox="0 0 22 16" focusable="false"><rect width="22" height="16" rx="2" fill="#fff"/><rect x="6" width="3" height="16" fill="#003580"/><rect y="6.5" width="22" height="3" fill="#003580"/></svg></span>
@@ -84,12 +90,12 @@ export function spiralHeroMarkup(t, lang) {
       <div class="rs-space" aria-hidden="true"><div class="rs-studio-grid"></div><div class="rs-studio-haze"></div><div class="rs-studio-sweep"></div><div class="rs-space-glow"></div><div class="rs-space-ellipse rs-space-ellipse-a"></div><div class="rs-space-ellipse rs-space-ellipse-b"></div><div class="rs-space-horizon"></div><div class="rs-kinetic-light"></div></div>
       <div class="rs-spiral-heading">
         <div class="rs-hero-eyebrow">RESPONDO AI <span aria-hidden="true">/</span> 24/7</div>
-        <h1 id="apple-home-title">${t('Älykkäämpää','Smartare','Smarter')} <span>${t('asiakaspalvelua.','kundservice.','customer service.')}</span></h1>
+        <${titleTag} id="apple-home-title">${heading}</${titleTag}>
         <p class="rs-hero-description">${t('Tekoälyasiakaspalvelu verkkosivuillesi. Respondo vastaa yrityksesi tiedoilla 24/7 ja ottaa yhteydenotot talteen.','AI-kundservice på din webbplats. Respondo svarar dygnet runt med företagets information och tar emot förfrågningar.','AI customer service for your website. Respondo answers with your business information, 24/7, and captures enquiries.')}</p>
-        <a class="rs-first-order-link" href="/assistant?lang=${lang}" aria-label="${t('Kokeile bottia','Testa botten','Try the bot')}">
-          <span>${t('Kokeile bottia','Testa botten','Try the bot')}</span>
+        <a class="rs-first-order-link" href="${ctaHref}" aria-label="${cta}">
+          <span>${cta}</span>
         </a>
-        <a class="rs-product-jump" href="#product-story">${t('Katso esimerkki','Se ett exempel','See an example')} <span aria-hidden="true">↓</span></a>
+        <a class="rs-product-jump" href="${homepage ? '#pricing' : '#product-story'}">${homepage ? t('Katso hinnoittelu','Se priset','View pricing') : t('Katso esimerkki','Se ett exempel','See an example')} <span aria-hidden="true">↓</span></a>
         <a class="rs-chat-navigation-note" href="/ominaisuudet?lang=${lang}">${t('Katso kaikki ominaisuudet →','Se alla funktioner →','Explore all features →')}</a>
       </div>
       <div class="rs-spiral-orbit" role="group" aria-label="${t('Respondo AI:n ominaisuudet','Respondo AI:s funktioner','Respondo AI features')}">
