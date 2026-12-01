@@ -11,11 +11,29 @@ let reply = {};
 let online = false;
 for (;;) {
   try {
-    const response = await fetch(endpoint, { method: 'POST', redirect: 'error', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify(reply), signal: AbortSignal.timeout(3500) });
+    const response = await fetch(endpoint, { method: 'POST', redirect: 'error', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({...reply,protocol:2}), signal: AbortSignal.timeout(3500) });
     if (!response.ok) throw new Error('Bridge HTTP ' + response.status);
     reply = {};
-    if (!online) { console.log('Respondo bridge connected.'); online = true; }
+    if (!online) { console.log('Respondo bridge connected. Conversation worker v2 ready.'); online = true; }
     const { job } = await response.json();
+    if(job && typeof job.id === 'string' && job.kind === 'generate') {
+      let output = null;
+      try {
+        const response = await fetch('http://127.0.0.1:11434/api/chat', {method:'POST',
+          headers:{'content-type':'application/json'},
+          body:JSON.stringify({model,stream:false,think:false,format:job.schema,
+            messages:job.messages,options:{temperature:0.1,num_predict:280,num_ctx:4096},keep_alive:'10m'}),
+          signal:AbortSignal.timeout(8000)});
+        if(response.ok) {
+          const data = await response.json();
+          const value = data.message?.content;
+          if(typeof value === 'string' && value.length <= 3000) {JSON.parse(value);output=value;}
+        }
+      } catch { /* Server returns the verified deterministic fallback. */ }
+      reply={id:job.id,output};
+      console.log(output ? 'Conversation job completed.' : 'Conversation job fell back.');
+      continue;
+    }
     if (job && typeof job.id === 'string' && Array.isArray(job.candidates)) {
       let index = null;
       try {
