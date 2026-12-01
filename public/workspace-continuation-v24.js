@@ -47,10 +47,9 @@ function ensureWorkspace(demo) {
         </div>`}
       </div>
     </header>
-    ${demo?'':`<nav class="rs-workspace-nav" aria-label="${choose('Hallintapaneelin osiot','Kontrollpanelens avsnitt','Dashboard sections')}">
-      ${[['all',['Yleisnäkymä','Översikt','Overview']],...workspaceGroups].map(([id,names])=>
-        `<button type="button" data-workspace-group="${id}">${choose(...names)}</button>`).join('')}
-    </nav>
+    ${demo?'':`<div class="rs-workspace-return" hidden>
+      <button type="button" class="rs-workspace-back-orbit" aria-label="${choose('Takaisin päävalikkoon','Tillbaka till huvudmenyn','Back to main menu')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>${choose('Takaisin','Tillbaka','Back')}</span></button>
+    </div>
     <div class="rs-workspace-location" hidden>
       <button type="button" class="rs-workspace-parent"></button>
       <span class="rs-workspace-location-separator" aria-hidden="true">/</span>
@@ -456,13 +455,9 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
     workspaceGroups.find(([, ,views])=>views.includes(view))?.[0];
   function updateGroupNavigation(){
     const group=selected==='overview'?activeGroup:selected==='metrics'?'all':workspace.dataset.nativeGroup||groupFor(selected,currentTab);
-    const navigation=workspace.querySelector('.rs-workspace-nav');
-    if(!navigation)return;
-    navigation.hidden=false;
-    navigation.querySelectorAll('[data-workspace-group]').forEach(button=>{
-      if(button.dataset.workspaceGroup===group)button.setAttribute('aria-current','true');
-      else button.removeAttribute('aria-current');
-    });
+    const returning=workspace.querySelector('.rs-workspace-return');
+    if(returning)returning.hidden=selected==='overview'&&group==='all';
+    workspace.dataset.orbitLanding=String(selected==='overview'&&group==='all');
   }
   // Do not show connector tabs simply because the server rendered their
   // forms. The configured, tenant-accessible provider probe must succeed.
@@ -596,7 +591,7 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
   const hashKey=()=>location.hash.startsWith(hashPrefix)?location.hash.slice(hashPrefix.length):'';
   const entryForHash=()=>byKey.get(hashKey());
   const isAvailable=entry=>!entry[2]||moduleTabAvailable(entry[2]);
-  const openGroup=key=>workspaceGroups.find(([id])=>key==='section/'+id);
+  const openGroup=key=>key==='section/overview'?['overview',['Yleisnäkymä','Översikt','Overview']]:workspaceGroups.find(([id])=>key==='section/'+id);
 
   function focusOwnerPage(){
     const title=workspace.querySelector('[data-workspace-page]:not([hidden]) h1');
@@ -651,7 +646,7 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
     if(locationBar.hidden)return;
     const parent=locationBar.querySelector('.rs-workspace-parent');
     const select=locationBar.querySelector('select');
-    parent.textContent='← '+translate(...section[1]);
+    parent.textContent=translate(...section[1]);
     parent.dataset.workspaceParent=section[0];
     const currentKey=entry?keyFor(entry):'';
     const selectedKey=currentKey||keyFor(catalog.find(item=>item[1]===selected&&(!currentTab||item[2]===currentTab))||['',selected,currentTab]);
@@ -695,10 +690,11 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
   function renderDirectory(){
     const list=workspace.querySelector('.rs-workspace-directory');
     list.replaceChildren();
-    if(activeGroup==='all'){
-      // Navigation already exposes every main group; overview shows shortcuts
-      // to actual work instead of a duplicate set of group buttons.
-      const items=['bot','knowledge','conversations','leads','metrics'];
+    if(activeGroup==='all')return;
+    if(activeGroup==='overview'){
+      // Overview is a destination reached from the sphere, not a second
+      // set of main navigation buttons. Keep existing metrics and shortcuts.
+      const items=['metrics','tools/insights'];
       for(const key of items){
         const entry=byKey.get(key);
         if(entry&&isAvailable(entry))list.appendChild(makeItem(entry));
@@ -814,8 +810,8 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
         const names=workspaceGroups.find(([id])=>id===activeGroup)?.[1];
         const title=workspace.querySelector('[data-workspace-page="overview"] h1');
         const directory=workspace.querySelector('.rs-workspace-directory');
-        title.textContent=selected==='metrics'?pages.metrics:names?translate(...names):pages.overview;
-        directory.hidden=selected==='metrics';
+        title.textContent=selected==='metrics'?pages.metrics:activeGroup==='all'?translate('Työtila','Arbetsyta','Workspace'):names?translate(...names):pages.overview;
+        directory.hidden=selected==='metrics'||activeGroup==='all';
         metricsHost.hidden=selected!=='metrics';
         const outcomes=workspace.querySelector('.rs-metrics-link');
         outcomes.hidden=selected!=='metrics';
@@ -911,6 +907,12 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
   if(!workspace.dataset.initialized){
     workspace.dataset.initialized='1';
     if(!demo){
+      workspace.querySelector('.rs-workspace-back-orbit')?.addEventListener('click',()=>{
+        closeSearch();
+        navigateOwner('overview');
+        window.scrollTo({top:0,behavior:'instant'});
+        workspace.querySelector('#rsOrbitOpen')?.focus({preventScroll:true});
+      });
       workspace.querySelector('.rs-workspace-parent')?.addEventListener('click',event=>navigateOwner('section/'+event.currentTarget.dataset.workspaceParent));
       workspace.querySelector('#rsWorkspaceSectionSelect')?.addEventListener('change',event=>navigateOwner(event.currentTarget.value));
       workspace.addEventListener('respondo:provider-availability',updateOwnerLocation);
@@ -980,12 +982,7 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
   if(demo)orbit=createWorkspaceOrbit({workspace,navigate:selectView,translate});
   else orbit=createWorkspaceOrbit({workspace,translate,owner:true,navigate(id){
     if(id==='overview'){
-      // Overview is already open; reveal its real shortcuts without remounting.
-      const directory=workspace.querySelector('.rs-workspace-directory');
-      if(directory&&!directory.hidden){
-        directory.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
-        directory.querySelector('button')?.focus({preventScroll:true});
-      }
+      navigateOwner('section/overview');
       return;
     }
     const group=id==='automation'?'sales':id;
