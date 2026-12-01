@@ -180,21 +180,21 @@ const FAQ = [
         "Onko Respondossa ilmainen kokeilu?",
         "Voinko kokeilla Respondoa ilmaiseksi?"
       ],
-      "a": "Kyllä. Respondoa voi kokeilla 3 päivää ilmaiseksi."
+      "a": "Kyllä. Respondoa voi kokeilla 7 päivää ilmaiseksi."
     },
     "sv": {
       "q": [
         "Har Respondo en gratis provperiod?",
         "Kan jag prova Respondo gratis?"
       ],
-      "a": "Ja. Respondo kan provas gratis i 3 dagar."
+      "a": "Ja. Respondo kan provas gratis i 7 dagar."
     },
     "en": {
       "q": [
         "Does Respondo have a free trial?",
         "Can I try Respondo for free?"
       ],
-      "a": "Yes. Respondo has a 3-day free trial."
+      "a": "Yes. Respondo has a 7-day free trial."
     }
   },
   {
@@ -203,21 +203,21 @@ const FAQ = [
     "fi": {
       "q": [
         "Veloitetaanko kokeilun aikana?",
-        "Meneekö 3 päivän kokeilusta rahaa?"
+        "Meneekö 7 päivän kokeilusta rahaa?"
       ],
       "a": "Kokeilun aikana ei veloiteta tilausmaksua. Maksutapa lisätään Stripessä, ja jos tilausta ei peruta ennen kokeilun päättymistä, se jatkuu valitun laskutusjakson mukaisena maksullisena tilauksena."
     },
     "sv": {
       "q": [
         "Debiteras jag under provperioden?",
-        "Kostar den 3 dagar långa provperioden något?"
+        "Kostar den 7 dagar långa provperioden något?"
       ],
       "a": "Ingen abonnemangsavgift tas ut under provperioden. Betalningsmetoden läggs till i Stripe och om abonnemanget inte sägs upp innan provperioden slutar fortsätter det som ett betalt abonnemang enligt vald faktureringsperiod."
     },
     "en": {
       "q": [
         "Will I be charged during the trial?",
-        "Does the 3-day trial cost anything?"
+        "Does the 7-day trial cost anything?"
       ],
       "a": "No subscription fee is charged during the trial. A payment method is added in Stripe, and unless you cancel before the trial ends, the subscription continues as a paid plan using the selected billing period."
     }
@@ -1658,21 +1658,21 @@ const FAQ = [
         "Miten perun ilmaisen kokeilun?",
         "Voinko lopettaa ennen kuin kokeilu muuttuu maksulliseksi?"
       ],
-      "a": "Kyllä. Peru tilaus ennen 3 päivän kokeilun päättymistä hallintapaneelin Laskutus-kohdan kautta avautuvassa Stripen asiakasportaalissa, jos et halua tilauksen jatkuvan maksullisena."
+      "a": "Kyllä. Peru tilaus ennen 7 päivän kokeilun päättymistä hallintapaneelin Laskutus-kohdan kautta avautuvassa Stripen asiakasportaalissa, jos et halua tilauksen jatkuvan maksullisena."
     },
     "sv": {
       "q": [
         "Hur avbryter jag den gratis provperioden?",
         "Kan jag avsluta innan provperioden blir betald?"
       ],
-      "a": "Ja. Säg upp abonnemanget innan den 3 dagar långa provperioden slutar via Stripes kundportal som öppnas från Fakturering i kontrollpanelen om du inte vill fortsätta med ett betalt abonnemang."
+      "a": "Ja. Säg upp abonnemanget innan den 7 dagar långa provperioden slutar via Stripes kundportal som öppnas från Fakturering i kontrollpanelen om du inte vill fortsätta med ett betalt abonnemang."
     },
     "en": {
       "q": [
         "How do I cancel the free trial?",
         "Can I stop before the trial becomes paid?"
       ],
-      "a": "Yes. Cancel before the 3-day trial ends through the Stripe customer portal opened from Billing in the dashboard if you do not want the subscription to continue as a paid plan."
+      "a": "Yes. Cancel before the 7-day trial ends through the Stripe customer portal opened from Billing in the dashboard if you do not want the subscription to continue as a paid plan."
     }
   },
   {

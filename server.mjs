@@ -208,7 +208,7 @@ const SEO_APP_PATHS = new Set([
 
 const SEO_META = {
   fi: {
-    '/': ['Respondo AI | AI-asiakaspalvelubotti yrityksille', 'Respondo AI vastaa verkkosivusi asiakkaiden kysymyksiin 24/7 yrityksesi tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta. Kokeile 3 päivää maksutta.'],
+    '/': ['Respondo AI | AI-asiakaspalvelubotti yrityksille', 'Respondo AI vastaa verkkosivusi asiakkaiden kysymyksiin 24/7 yrityksesi tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta. Kokeile 7 päivää maksutta.'],
     '/ominaisuudet': ['AI-asiakaspalvelubotin ominaisuudet | Respondo AI', 'Tutustu Respondon ominaisuuksiin: verkkosivubotti, yrityksen oma tietopohja, yhteydenotot, ajanvaraus, keskustelut ja asiakaspalvelun hallinta yhdessä paikassa.'],
     '/kenelle-sopii': ['Kenelle Respondo AI sopii? | Toimialat ja käyttökohteet','Respondo AI sopii autokorjaamoille, LVI-yrityksille, verkkokaupoille sekä asiakaspalvelun ja ajanvarauksen tueksi. Tutustu ratkaisuihin.'],
     '/guides': ['AI-asiakaspalvelun oppaat | Respondo AI','Käytännön oppaita AI-asiakaspalveluboteista ja yrityksen verkkosivun tietopohjan rakentamisesta.'],
@@ -232,7 +232,7 @@ const SEO_META = {
     '/dpa': ['Tietojenkäsittely | Respondo AI', 'Tietoa henkilötietojen käsittelystä, kun Respondo toimii yritysasiakkaan henkilötietojen käsittelijänä.'],
   },
   sv: {
-    '/': ['Respondo AI | AI-kundservicebot för företag', 'Respondo AI svarar på webbplatsens kundfrågor dygnet runt med företagets egna uppgifter, samlar kontaktförfrågningar och stöder bokningar. Prova gratis i 3 dagar.'],
+    '/': ['Respondo AI | AI-kundservicebot för företag', 'Respondo AI svarar på webbplatsens kundfrågor dygnet runt med företagets egna uppgifter, samlar kontaktförfrågningar och stöder bokningar. Prova gratis i 7 dagar.'],
     '/ominaisuudet': ['Funktioner för AI-kundservicebot | Respondo AI', 'Se Respondos funktioner för kundservice, kunskapsbas, kontaktförfrågningar, bokningar och kunddialoger.'],
     '/kenelle-sopii': ['Vem passar Respondo AI för? | Branscher och användning','Respondo AI passar bilverkstäder, VVS-företag och webbutiker och hjälper till med kundservice och bokningsförfrågningar. Upptäck lösningarna.'],
     '/guides': ['Guider till AI-kundservice | Respondo AI','Praktiska guider om AI-kundservice, webbplatsbotar och pålitliga kunskapsbaser.'],
@@ -256,7 +256,7 @@ const SEO_META = {
     '/dpa': ['Databehandling | Respondo AI', 'Information om personuppgiftsbehandling när Respondo fungerar som personuppgiftsbiträde för företagskunden.'],
   },
   en: {
-    '/': ['Respondo AI | AI Customer Service Bot for Businesses', 'Respondo AI answers website customer questions 24/7 using company-approved information, captures contact requests and supports bookings. Try it free for 3 days.'],
+    '/': ['Respondo AI | AI Customer Service Bot for Businesses', 'Respondo AI answers website customer questions 24/7 using company-approved information, captures contact requests and supports bookings. Try it free for 7 days.'],
     '/ominaisuudet': ['AI Customer Service Bot Features | Respondo AI', 'Explore Respondo features for customer service, your knowledge base, contact requests, bookings and customer conversations.'],
     '/kenelle-sopii': ['Who Is Respondo AI For? | Industries and Use Cases','Respondo AI supports auto repair shops, plumbing and HVAC companies, ecommerce stores, customer support and booking enquiries.'],
     '/guides': ['AI Customer Support Guides | Respondo AI','Independent practical guides to website AI chatbots, customer service automation, human handoff and reliable business knowledge.'],
@@ -512,19 +512,19 @@ function seoNoScriptMarkup(seo, rawPath) {
   if (GLOBAL_GUIDE_PATHS.includes(rawPath)) return '<noscript>' + globalResourcesMarkup(rawPath,seo.lang) + '</noscript>';
   const featurePage=['/ominaisuudet','/features','/funktioner'].includes(rawPath);
   if (featurePage) {
-    if (seo.lang === 'sv') return '<noscript><main><h1>AI-kundservicebot för företag</h1><p>Respondo AI automatiserar kundservice på företagets webbplats med företagets egna godkända uppgifter.</p><ul><li>Kunskapsbas</li><li>Webbplatsimport</li><li>Kontakt- och offertförfrågningar</li><li>Bokningsstöd</li><li>Mänsklig övertagning</li></ul><p><a href="/tilaus">Prova gratis i 3 dagar</a></p></main></noscript>';
-    if (seo.lang === 'en') return '<noscript><main><h1>AI customer service bot for businesses</h1><p>Respondo AI automates customer service on business websites using company-approved information.</p><ul><li>Knowledge base</li><li>Website information import</li><li>Contact and quote requests</li><li>Booking support</li><li>Human takeover</li></ul><p><a href="/tilaus">Try free for 3 days</a></p></main></noscript>';
-    return '<noscript><main><h1>AI-asiakaspalvelubotti yrityksille</h1><p>Respondo AI automatisoi verkkosivujen asiakaspalvelua yrityksen omilla hyväksytyillä tiedoilla.</p><ul><li>Tietopohja</li><li>Verkkosivun tietojen tuonti</li><li>Yhteydenotto- ja tarjouspyynnöt</li><li>Ajanvarauksen tuki</li><li>Keskustelun siirto ihmiselle</li></ul><p><a href="/tilaus">Kokeile 3 päivää maksutta</a></p></main></noscript>';
+    if (seo.lang === 'sv') return '<noscript><main><h1>AI-kundservicebot för företag</h1><p>Respondo AI automatiserar kundservice på företagets webbplats med företagets egna godkända uppgifter.</p><ul><li>Kunskapsbas</li><li>Webbplatsimport</li><li>Kontakt- och offertförfrågningar</li><li>Bokningsstöd</li><li>Mänsklig övertagning</li></ul><p><a href="/tilaus">Prova gratis i 7 dagar</a></p></main></noscript>';
+    if (seo.lang === 'en') return '<noscript><main><h1>AI customer service bot for businesses</h1><p>Respondo AI automates customer service on business websites using company-approved information.</p><ul><li>Knowledge base</li><li>Website information import</li><li>Contact and quote requests</li><li>Booking support</li><li>Human takeover</li></ul><p><a href="/tilaus">Try free for 7 days</a></p></main></noscript>';
+    return '<noscript><main><h1>AI-asiakaspalvelubotti yrityksille</h1><p>Respondo AI automatisoi verkkosivujen asiakaspalvelua yrityksen omilla hyväksytyillä tiedoilla.</p><ul><li>Tietopohja</li><li>Verkkosivun tietojen tuonti</li><li>Yhteydenotto- ja tarjouspyynnöt</li><li>Ajanvarauksen tuki</li><li>Keskustelun siirto ihmiselle</li></ul><p><a href="/tilaus">Kokeile 7 päivää maksutta</a></p></main></noscript>';
   }
   if (rawPath === '/asiakaspalvelubotti') {
-    if (seo.lang === 'sv') return '<noscript><main><h1>Kundservicebot för företag 24/7</h1><p>Respondo AI svarar på återkommande kundfrågor på företagets webbplats med företagets egna godkända uppgifter. Kunden kan fråga med egna ord om till exempel tjänster, priser, öppettider och kontaktvägar.</p><h2>Automatiserad kundservice med mänsklig överlämning</h2><p>När information saknas kan kunden lämna kontaktuppgifter eller konversationen gå vidare till en människa.</p><p><a href="/funktioner">Se alla funktioner</a> · <a href="/tilaus">Prova gratis i 3 dagar</a></p></main></noscript>';
-    if (seo.lang === 'en') return '<noscript><main><h1>Customer service bot for businesses 24/7</h1><p>Respondo AI answers recurring customer questions on a business website using company-approved information. Visitors can ask in their own words about services, prices, opening hours and contact options.</p><h2>Automated support with human handoff</h2><p>When information is missing, the customer can leave contact details or the conversation can move to a person.</p><p><a href="/features">See all features</a> · <a href="/tilaus">Try free for 3 days</a></p></main></noscript>';
-    return '<noscript><main><h1>Asiakaspalvelubotti yritykselle 24/7</h1><p>Respondo AI vastaa yrityksen verkkosivulla toistuviin asiakaskysymyksiin yrityksen omilla hyväksytyillä tiedoilla. Asiakas voi kysyä omin sanoin esimerkiksi palveluista, hinnoista, aukioloajoista ja yhteydenotosta.</p><h2>Automaattinen asiakaspalvelu ja siirto ihmiselle</h2><p>Jos tieto puuttuu, asiakas voi jättää yhteystietonsa tai keskustelu voidaan siirtää ihmiselle.</p><p><a href="/ominaisuudet">Katso kaikki ominaisuudet</a> · <a href="/tilaus">Kokeile 3 päivää maksutta</a></p></main></noscript>';
+    if (seo.lang === 'sv') return '<noscript><main><h1>Kundservicebot för företag 24/7</h1><p>Respondo AI svarar på återkommande kundfrågor på företagets webbplats med företagets egna godkända uppgifter. Kunden kan fråga med egna ord om till exempel tjänster, priser, öppettider och kontaktvägar.</p><h2>Automatiserad kundservice med mänsklig överlämning</h2><p>När information saknas kan kunden lämna kontaktuppgifter eller konversationen gå vidare till en människa.</p><p><a href="/funktioner">Se alla funktioner</a> · <a href="/tilaus">Prova gratis i 7 dagar</a></p></main></noscript>';
+    if (seo.lang === 'en') return '<noscript><main><h1>Customer service bot for businesses 24/7</h1><p>Respondo AI answers recurring customer questions on a business website using company-approved information. Visitors can ask in their own words about services, prices, opening hours and contact options.</p><h2>Automated support with human handoff</h2><p>When information is missing, the customer can leave contact details or the conversation can move to a person.</p><p><a href="/features">See all features</a> · <a href="/tilaus">Try free for 7 days</a></p></main></noscript>';
+    return '<noscript><main><h1>Asiakaspalvelubotti yritykselle 24/7</h1><p>Respondo AI vastaa yrityksen verkkosivulla toistuviin asiakaskysymyksiin yrityksen omilla hyväksytyillä tiedoilla. Asiakas voi kysyä omin sanoin esimerkiksi palveluista, hinnoista, aukioloajoista ja yhteydenotosta.</p><h2>Automaattinen asiakaspalvelu ja siirto ihmiselle</h2><p>Jos tieto puuttuu, asiakas voi jättää yhteystietonsa tai keskustelu voidaan siirtää ihmiselle.</p><p><a href="/ominaisuudet">Katso kaikki ominaisuudet</a> · <a href="/tilaus">Kokeile 7 päivää maksutta</a></p></main></noscript>';
   }
   if (rawPath === '/verkkokauppa-chatbot') {
-    if (seo.lang === 'sv') return '<noscript><main><h1>Chatbot för webbutik</h1><p>Respondo AI kan använda webbutikens godkända information för att hjälpa kunder med produkter, priser, leveranser, returer och kontaktfrågor.</p><h2>Snabbare svar före köp</h2><p>Relevant produkt- och köpinformation kan visas i samma konversation utan att kunden behöver vänta på manuell kundservice.</p><p><a href="/shopify-chatbot?lang=sv">Guide till Shopify-chatbot</a> · <a href="/funktioner">Se funktionerna</a> · <a href="/tilaus">Prova gratis i 3 dagar</a></p></main></noscript>';
-    if (seo.lang === 'en') return '<noscript><main><h1>Ecommerce chatbot for online stores</h1><p>Respondo AI can use approved store information to help shoppers with products, prices, shipping, returns and contact questions.</p><h2>Faster answers before purchase</h2><p>Relevant product and purchase information can be surfaced in the same conversation without waiting for manual support.</p><p><a href="/shopify-chatbot?lang=en">Shopify chatbot setup guide</a> · <a href="/features">See features</a> · <a href="/tilaus">Try free for 3 days</a></p></main></noscript>';
-    return '<noscript><main><h1>Chatbot verkkokauppaan</h1><p>Respondo AI voi käyttää verkkokaupan hyväksyttyjä tietoja ja auttaa asiakkaita tuotteisiin, hintoihin, toimituksiin, palautuksiin ja yhteydenottoon liittyvissä kysymyksissä.</p><h2>Nopeammat vastaukset ennen ostoa</h2><p>Olennainen tuote- ja ostotieto voidaan näyttää samassa keskustelussa ilman manuaalisen asiakaspalvelun odottamista.</p><p><a href="/shopify-chatbot">Shopify-chatbot: asennus ja tuotekysymykset</a> · <a href="/ominaisuudet">Katso ominaisuudet</a> · <a href="/tilaus">Kokeile 3 päivää maksutta</a></p></main></noscript>';
+    if (seo.lang === 'sv') return '<noscript><main><h1>Chatbot för webbutik</h1><p>Respondo AI kan använda webbutikens godkända information för att hjälpa kunder med produkter, priser, leveranser, returer och kontaktfrågor.</p><h2>Snabbare svar före köp</h2><p>Relevant produkt- och köpinformation kan visas i samma konversation utan att kunden behöver vänta på manuell kundservice.</p><p><a href="/shopify-chatbot?lang=sv">Guide till Shopify-chatbot</a> · <a href="/funktioner">Se funktionerna</a> · <a href="/tilaus">Prova gratis i 7 dagar</a></p></main></noscript>';
+    if (seo.lang === 'en') return '<noscript><main><h1>Ecommerce chatbot for online stores</h1><p>Respondo AI can use approved store information to help shoppers with products, prices, shipping, returns and contact questions.</p><h2>Faster answers before purchase</h2><p>Relevant product and purchase information can be surfaced in the same conversation without waiting for manual support.</p><p><a href="/shopify-chatbot?lang=en">Shopify chatbot setup guide</a> · <a href="/features">See features</a> · <a href="/tilaus">Try free for 7 days</a></p></main></noscript>';
+    return '<noscript><main><h1>Chatbot verkkokauppaan</h1><p>Respondo AI voi käyttää verkkokaupan hyväksyttyjä tietoja ja auttaa asiakkaita tuotteisiin, hintoihin, toimituksiin, palautuksiin ja yhteydenottoon liittyvissä kysymyksissä.</p><h2>Nopeammat vastaukset ennen ostoa</h2><p>Olennainen tuote- ja ostotieto voidaan näyttää samassa keskustelussa ilman manuaalisen asiakaspalvelun odottamista.</p><p><a href="/shopify-chatbot">Shopify-chatbot: asennus ja tuotekysymykset</a> · <a href="/ominaisuudet">Katso ominaisuudet</a> · <a href="/tilaus">Kokeile 7 päivää maksutta</a></p></main></noscript>';
   }
   if (rawPath === '/autokorjaamo-chatbot') {
     if (seo.lang === 'sv') return '<noscript><main><h1>Chatbot för bilverkstad</h1><p>Respondo AI svarar på frågor om däckbyte, underhåll, bromsar, priser och bokningsförfrågningar med verkstadens egna godkända uppgifter.</p><h2>Servicefrågor och kontaktförfrågningar</h2><p>Botten hittar inte på priser eller lovar arbeten som verkstaden inte erbjuder. Vid behov kan kunden lämna kontaktuppgifter för uppföljning.</p><a href="/funktioner">Funktioner</a> · <a href="/tilaus">Prova gratis</a></main></noscript>';
@@ -537,9 +537,9 @@ function seoNoScriptMarkup(seo, rawPath) {
     return '<noscript><main><h1>Chatbot LVI-yritykselle</h1><p>Respondo AI vastaa putki-, lämmitys- ja huoltotöitä, toimialueita, aukioloaikoja ja yhteystietoja koskeviin kysymyksiin LVI-yrityksen omilla hyväksytyillä tiedoilla.</p><h2>Yhteydenotot ilman arvailua</h2><p>Kiireellisestä päivystyksestä kerrotaan vain, jos yritys on ilmoittanut siitä. Teknistä asiantuntijaa vaativa kysymys ohjataan jatkokäsittelyyn.</p><a href="/ominaisuudet">Ominaisuudet</a> · <a href="/tilaus">Aloita kokeilu</a></main></noscript>';
   }
   if (rawPath === '/ajanvaraus-chatbot') {
-    if (seo.lang === 'sv') return '<noscript><main><h1>Bokningschatbot för företag</h1><p>Respondo AI kan hjälpa webbplatsbesökaren att gå från en fråga till en bokningsförfrågan och visa tillgängliga tider när företaget har konfigurerat dem.</p><h2>Från kundfråga till bokning</h2><p>Kunden kan först få svar och sedan fortsätta till bokning eller mänsklig kundservice när det behövs.</p><p><a href="/funktioner">Se funktionerna</a> · <a href="/tilaus">Prova gratis i 3 dagar</a></p></main></noscript>';
-    if (seo.lang === 'en') return '<noscript><main><h1>Booking chatbot for businesses</h1><p>Respondo AI can help a website visitor move from a question to a booking request and show available times when the business has configured them.</p><h2>From customer question to booking</h2><p>The customer can get an answer first and then continue to booking or human support when needed.</p><p><a href="/features">See features</a> · <a href="/tilaus">Try free for 3 days</a></p></main></noscript>';
-    return '<noscript><main><h1>Ajanvaraus-chatbot yritykselle</h1><p>Respondo AI voi auttaa verkkosivuasiakasta siirtymään kysymyksestä ajanvarauspyyntöön ja näyttää vapaita aikoja, kun yritys on määrittänyt ne palveluun.</p><h2>Asiakaskysymyksestä ajanvaraukseen</h2><p>Asiakas voi saada ensin vastauksen ja jatkaa sen jälkeen ajanvaraukseen tai ihmisen asiakaspalveluun tarvittaessa.</p><p><a href="/ominaisuudet">Katso ominaisuudet</a> · <a href="/tilaus">Kokeile 3 päivää maksutta</a></p></main></noscript>';
+    if (seo.lang === 'sv') return '<noscript><main><h1>Bokningschatbot för företag</h1><p>Respondo AI kan hjälpa webbplatsbesökaren att gå från en fråga till en bokningsförfrågan och visa tillgängliga tider när företaget har konfigurerat dem.</p><h2>Från kundfråga till bokning</h2><p>Kunden kan först få svar och sedan fortsätta till bokning eller mänsklig kundservice när det behövs.</p><p><a href="/funktioner">Se funktionerna</a> · <a href="/tilaus">Prova gratis i 7 dagar</a></p></main></noscript>';
+    if (seo.lang === 'en') return '<noscript><main><h1>Booking chatbot for businesses</h1><p>Respondo AI can help a website visitor move from a question to a booking request and show available times when the business has configured them.</p><h2>From customer question to booking</h2><p>The customer can get an answer first and then continue to booking or human support when needed.</p><p><a href="/features">See features</a> · <a href="/tilaus">Try free for 7 days</a></p></main></noscript>';
+    return '<noscript><main><h1>Ajanvaraus-chatbot yritykselle</h1><p>Respondo AI voi auttaa verkkosivuasiakasta siirtymään kysymyksestä ajanvarauspyyntöön ja näyttää vapaita aikoja, kun yritys on määrittänyt ne palveluun.</p><h2>Asiakaskysymyksestä ajanvaraukseen</h2><p>Asiakas voi saada ensin vastauksen ja jatkaa sen jälkeen ajanvaraukseen tai ihmisen asiakaspalveluun tarvittaessa.</p><p><a href="/ominaisuudet">Katso ominaisuudet</a> · <a href="/tilaus">Kokeile 7 päivää maksutta</a></p></main></noscript>';
   }
   if (rawPath === '/') {
     if (seo.lang === 'sv') return '<noscript><main><h1>AI-kundservicebot för företag 24/7</h1><p>Respondo AI svarar på kundfrågor med företagets egna uppgifter, samlar kontaktförfrågningar och stöder bokningar.</p><p>Respondo AI 250 €/mån.</p><p><a href="/funktioner">Se funktionerna</a></p></main></noscript>';
@@ -745,10 +745,10 @@ function assistedSetupCheckoutNotice(lang='fi', ownerFree=false) {
       ? 'Your personal promotion code makes both setup and the subscription €0. No charge is due now or after handover.'
       : 'Henkilökohtaisella kampanjakoodillasi käyttöönottopalvelu ja tilauspaketti maksavat molemmat 0 €. Veloitusta ei tehdä nyt eikä luovutuksen jälkeen.';
   const note=ownerFree ? freeNote : lang==='sv'
-    ? 'Installationstjänsten på 200 € betalas nu. Abonnemanget debiteras först efter att vi personligen levererat inloggningsuppgifterna och bekräftat överlämningen. Därefter börjar en gratis provperiod på 3 dagar.'
+    ? 'Installationstjänsten på 200 € betalas nu. Abonnemanget debiteras först efter att vi personligen levererat inloggningsuppgifterna och bekräftat överlämningen. Därefter börjar en gratis provperiod på 7 dagar.'
     : lang==='en'
-      ? 'The €200 setup fee is payable now. Subscription charges are held until we personally deliver your login details and confirm handover, followed by a 3-day free trial.'
-      : '200 €:n käyttöönottopalvelu veloitetaan nyt. Tilauspaketin laskutus on keskeytetty, kunnes toimitamme kirjautumistiedot henkilökohtaisesti ja vahvistamme luovutuksen. Tämän jälkeen alkaa 3 päivän maksuton kokeilu.';
+      ? 'The €200 setup fee is payable now. Subscription charges are held until we personally deliver your login details and confirm handover, followed by a 7-day free trial.'
+      : '200 €:n käyttöönottopalvelu veloitetaan nyt. Tilauspaketin laskutus on keskeytetty, kunnes toimitamme kirjautumistiedot henkilökohtaisesti ja vahvistamme luovutuksen. Tämän jälkeen alkaa 7 päivän maksuton kokeilu.';
   return note;
 }
 if (process.env.NODE_ENV === 'production') {
@@ -2495,10 +2495,10 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
     };
   }
 
-  if (/(?:3 paivan|3 päivän|kolmen paivan|free trial|trial|gratis prov|provperiod|kokeilu).*(?:toim|maks|veloitet|peru|cancel|works|cost|charge|funger|kostar)?|(?:kokeilu|trial|provperiod)/.test(q)) {
+  if (/(?:7 paivan|7 päivän|seitseman paivan|free trial|trial|gratis prov|provperiod|kokeilu).*(?:toim|maks|veloitet|peru|cancel|works|cost|charge|funger|kostar)?|(?:kokeilu|trial|provperiod)/.test(q)) {
     return {
       id:'respondo-faq-trial',
-      answer:answer("Voit aloittaa tilauksen osoitteessa respondoai.fi/tilaus. Tilausmaksua ei veloiteta 3 päivän kokeilun aikana; valinnainen käyttöönotto maksaa 200 €.", "Starta abonnemanget på respondoai.fi/tilaus. Ingen abonnemangsavgift under provperioden på 3 dagar; valfri installation kostar 200 €.", "Start at respondoai.fi/tilaus. No subscription charge during the 3-day trial; optional assisted setup costs €200.")
+      answer:answer("Voit aloittaa tilauksen osoitteessa respondoai.fi/tilaus. Tilausmaksua ei veloiteta 7 päivän kokeilun aikana; valinnainen käyttöönotto maksaa 200 €.", "Starta abonnemanget på respondoai.fi/tilaus. Ingen abonnemangsavgift under provperioden på 7 dagar; valfri installation kostar 200 €.", "Start at respondoai.fi/tilaus. No subscription charge during the 7-day trial; optional assisted setup costs €200.")
     };
   }
 
@@ -9885,7 +9885,7 @@ app.get('/llms.txt', (req,res) => {
     '- Advanced: EUR 49/month',
     '- Premium: EUR 129/month',
     '- Enterprise: EUR 149/month',
-    '- A 3-day free trial is offered on the public website.',
+    '- A 7-day free trial is offered on the public website.',
     '',
     'For current product claims, pricing and policies, use the canonical public pages above as the source of truth.',
     ''
@@ -11578,7 +11578,7 @@ app.get('/llms.txt', (req, res) => {
 - Advanced: 49 EUR/month.
 - Premium: 129 EUR/month.
 - Enterprise: 149 EUR/month.
-- Free trial: 3 days.
+- Free trial: 7 days.
 
 ## Official sources
 - Homepage: https://respondoai.fi/
@@ -11609,7 +11609,7 @@ Plans:
 - Advanced 49 EUR/month: core website bot, customer-managed Q&A knowledge, booking support and 2 customer-service seats.
 - Premium 129 EUR/month: Advanced features plus Google Calendar, website information import and 10 customer-service seats.
 - Enterprise 149 EUR/month: all current product features and 20 customer-service seats.
-A 3-day free trial is available.
+A 7-day free trial is available.
 
 Official URLs:
 https://respondoai.fi/
@@ -11881,7 +11881,7 @@ app.get('/api/public/config', publicReadLimiter, async (req, res) => {
     // Optional publicly displayed business mailing address. Do not populate from private payment/KYC data.
     sellerPostalAddress: String(process.env.RESPONDO_SELLER_POSTAL_ADDRESS || '').trim().slice(0,200),
     supportEmail: process.env.SUPPORT_EMAIL || 'info@respondoai.fi',
-    trialDays: 3,
+    trialDays: 7,
     monthlyNet: 49,
     yearlyNet: 39,
     plans:{
@@ -13484,7 +13484,7 @@ app.post('/api/app/internal/setup-service-requests/:id/credentials', auth, owner
 
 // Owner confirms the customer has personally received their login details.
 // For new paid setup purchases, the recurring Stripe charge is held while work
-// is pending; this confirmation starts a fresh three-day trial. Old purchases
+// is pending; this confirmation starts a fresh seven-day trial. Old purchases
 // retain their pre-existing billing schedule (no retroactive change).
 app.post('/api/app/internal/setup-service-requests/:id/handover', auth, ownerTrafficOnly, loginLimiter, async (req,res) => {
   res.set('Cache-Control','private, no-store');
