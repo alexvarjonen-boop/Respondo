@@ -261,3 +261,17 @@ test('CSS and JS caches were bumped and full syntax checked in CI',()=>{
   assert.match(packageJson.scripts.check,/node --check public\/respondo-experience\.mjs/);
   assert.match(legacy,/box\.classList\.add\('rx-has-user-message'\)/);
 });
+
+test('public demo questions request a free tailored demo rather than open old self-service bot',async()=>{
+  const {respondoSiteNavigationAnswer,respondoSiteNavigationActions}=await import('../respondo-site-navigation.mjs');
+  const {respondoAssistantPresentation}=await import('../respondo-assistant-presentation.mjs');
+  for(const [lang,question] of [['fi','Voinko pyytää ilmaisen demon?'],['sv','Kan jag testa botten?'],['en','Can I try the bot?']]){
+    const result=respondoSiteNavigationAnswer(question,lang);
+    assert.ok(result?.answer);
+    assert.ok(result.actions.some(a=>{const url=new URL(a.url);return url.pathname==='/yhteystiedot' && url.searchParams.get('intent')==='demo' && url.searchParams.get('lang')===lang;}));
+    assert.ok(result.actions.every(a=>new URL(a.url).pathname!=='/assistant'));
+    assert.ok(respondoSiteNavigationActions(question,lang).every(a=>new URL(a.url).pathname!=='/assistant'));
+    const presentation=respondoAssistantPresentation({question:'Respondo',language:lang,verified:true});
+    assert.ok(presentation.suggestions.some(q=>/demo/i.test(q)));
+  }
+});
