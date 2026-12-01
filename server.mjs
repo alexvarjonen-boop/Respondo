@@ -127,7 +127,7 @@ import { CUSTOMER_SERVICE_SEO_PATH, customerServiceLandingMarkup, customerServic
 import { AI_TOPIC_PATHS, aiTopicMeta, aiTopicMarkup } from './public/ai-topic-pages.mjs';
 import { SEO_INTENT_PATHS, seoIntentMeta, seoIntentMarkup } from './public/seo-intent-pages.mjs';
 import { ecommerceCustomerServiceMeta, ecommerceCustomerServiceMarkup } from './public/ecommerce-customer-service.mjs';
-import { seoPricingMarkup } from './public/seo-pricing-ssr.mjs';
+import { seoPricingMarkup, seoPricingSummary } from './public/seo-pricing-ssr.mjs';
 import { spiralHeroMarkup } from './public/spiral-hero.js';
 import { demoFirstHero } from './public/apple-home.js';
 import bcrypt from 'bcryptjs';
@@ -610,7 +610,8 @@ async function renderIndexHtml(req) {
   const homepageFirstPaint = routePath === '/'
     ? '<div class="home-page apple-home-page"><main class="immersive-home apple-home">' +
       demoFirstHero((fi, sv, en) => seo.lang === 'sv' ? sv : seo.lang === 'en' ? en : fi, seo.lang) +
-      '</main></div>'
+      '<section class="section rd-pricing-summary" id="pricing"><div class="container">' +
+      seoPricingSummary(seo.lang) + '</div></section></main></div>'
     : null;
   html = html.replace('<div id="app"></div>', '<div id="app">' +
     (homepageFirstPaint || initialContent) + '</div>');
@@ -18407,7 +18408,7 @@ app.use(async (req, res, next) => {
       if (req.path === '/') {
         res.setHeader('CDN-Cache-Control', 'no-store');
         res.setHeader('Surrogate-Control', 'no-store');
-        res.setHeader('X-Respondo-Homepage', 'restore-orbit-20261125-v1');
+        res.setHeader('X-Respondo-Homepage', 'product-story-20261201-v1');
       }
       res.status(seo.isKnown ? 200 : 404);
       res.setHeader('Link','<' + seo.canonical + '>; rel="canonical"');
