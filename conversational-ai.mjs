@@ -5,6 +5,7 @@
  */
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 import {verifiedStructuredGroundedAnswer} from './grounded-ai-fallback.mjs';
+import {localAiBridge} from './local-ai-bridge.mjs';
 
 const URL='https://api.openai.com/v1/responses';
 const MAX_CONTEXT=14500;
@@ -57,6 +58,7 @@ export function generalKnowledgeQuestion(question,history=[]){
 }
 const CF_MODEL='@cf/openai/gpt-oss-120b';
 function conversationalProvider(env){
+  if(env.RESPONDO_LOCAL_AI_PROVIDER==='1')return localAiBridge.modelReady()?{kind:'ollama',model:'qwen3:4b-instruct'}:null;
   // Independent Cloudflare switch. Never fall through to OpenAI when this
   // provider was requested but its cost/privacy gates or credentials fail.
   if(env.RESPONDO_CLOUDFLARE_AI_ENABLED==='1'){
@@ -81,6 +83,11 @@ export function conversationalAIEnabled(env=process.env){
   return !!conversationalProvider(env);
 }
 async function requestConversationalProvider(provider,req,fetchImpl,signal,now){
+  if(provider.kind==='ollama'){
+    const output=await localAiBridge.generate(req.input,req.text.format.schema,signal);
+    if(!output)throw new Error('local_provider_unavailable');
+    return {output:[{type:'message',content:[{type:'output_text',text:output}]}]};
+  }
   let body=req;
   if(provider.kind==='cloudflare'){
     // The Responses endpoint is documented for GPT-OSS. Avoid depending on
@@ -187,7 +194,8 @@ export function conversationalFacts(rows,question,env=process.env,searchQueries=
     if(row?.approved===false)continue;
     const source=String(row?.source_type||row?.sourceType||'manual').toLowerCase();
     if(source==='manual' && (env.RESPONDO_CLOUDFLARE_AI_ENABLED==='1' || env.RESPONDO_CONVERSATIONAL_AI_INCLUDE_MANUAL!=='1'))continue;
-    if(source!=='website'&&source!=='manual')continue;
+    if(source!=='website'&&source!=='manual'&&!(env.RESPONDO_LOCAL_AI_PROVIDER==='1'&&env.RESPONDO_LOCAL_AI_FIRST_PARTY==='1'&&source==='respondo_seed'))continue;
+    if(env.RESPONDO_LOCAL_AI_PROVIDER==='1'&&source==='manual')continue;
     if(source==='website'&&!/^https:\/\//i.test(String(row?.source_url||row?.sourceUrl||'')))continue;
     const title=safeText(row?.title,200),answer=safeText(row?.answer,1700);
     if(!title||answer.length<8)continue;
@@ -205,7 +213,8 @@ export function conversationalFacts(rows,question,env=process.env,searchQueries=
   }
   candidates.sort((a,b)=>b.score-a.score);
   const distinct=new Set(),facts=[];
-  const contextLimit=env.RESPONDO_CLOUDFLARE_AI_ENABLED==='1'?5000:MAX_CONTEXT;
+  const local=env.RESPONDO_LOCAL_AI_PROVIDER==='1';
+  const contextLimit=local?2800:env.RESPONDO_CLOUDFLARE_AI_ENABLED==='1'?5000:MAX_CONTEXT;
   let chars=0;
   for(const item of candidates){
     const key=norm(item.title+' '+item.answer);
@@ -221,7 +230,7 @@ export function conversationalFacts(rows,question,env=process.env,searchQueries=
       text:rendered
     });
     chars+=rendered.length;
-    if(facts.length>=MAX_ROWS)break;
+    if(facts.length>=(local?6:MAX_ROWS))break;
   }
   return facts;
 }
@@ -305,13 +314,15 @@ export async function interpretConversationalQuestion({
 export async function tryConversationalAIResponse({
   question,rows,history=[],lang='fi',plan=null,env=process.env,fetchImpl=fetch,now=Date.now()
 }={}){
-  if(!conversationalAIEnabled(env)||!allowCall(env,now))return null;
+  const provider=conversationalProvider(env);
+  const local=provider?.kind==='ollama';
+  if(!provider||(!local&&!allowCall(env,now)))return null;
   const current=safeText(question,MAX_QUESTION);
   if(!current)return null;
   // An explicitly protected interpretation cannot produce a model-generated
   // answer. Even an erroneous model classification cannot authorize actions.
   if(plan?.kind==='protected' || plan?.kind==='clarify' || plan?.kind==='social')return null;
-  const general=generalKnowledgeQuestion(current,history) && (!plan || plan.kind==='general');
+  const general=!local && generalKnowledgeQuestion(current,history) && (!plan || plan.kind==='general');
   // Context is retrieval guidance only. Never use earlier assistant text as
   // business evidence; the provider sees only privacy-filtered customer turns.
   const context=conversationalHistory(history);
@@ -319,12 +330,10 @@ export async function tryConversationalAIResponse({
   const hints=[...(plan?.searchQueries||[]),...(contextual?context.slice(-2):[])].slice(0,4);
   const facts=general?[]:conversationalFacts(rows,current,env,hints);
   if(!facts.length&&!general)return null;
-  const provider=conversationalProvider(env);
-  if(!provider)return null;
   const model=provider.model;
   const previous=conversationalHistory(history);
   const language=['fi','sv','en'].includes(lang)?lang:'fi';
-  budget.used++;budget.inFlight++;
+  if(!local){budget.used++;budget.inFlight++;}
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),TIMEOUT_MS);
   try{
@@ -347,6 +356,7 @@ export async function tryConversationalAIResponse({
           'Only answer a business claim if it is supported by these numbered facts.',
           'Do not claim a booking, purchase, refund, message delivery or external action occurred.',
           'Do not invent availability, price, services, shipping, returns, warranties or contact information.',
+          ...(local?['For any transactional, pricing, availability, booking, order, delivery, refund, warranty, payment or contact-detail question return answerable=false so the existing verified route handles it.']:[]),
           'If the facts are insufficient to answer safely or the referenced subject is genuinely ambiguous, return answerable=false, empty answer and empty evidence. The application handles clarification and handoff.',
           'If sufficient, give a direct, concise, friendly answer and cite 1-3 facts.',
           'Every quote must be an EXACT continuous substring of an Answer field (not a Title).',
@@ -380,15 +390,14 @@ export async function tryConversationalAIResponse({
       result=verifiedStructuredGroundedAnswer(parsed,facts);
       if(!result)return null;
     }
-    budget.errors=0;
-    return general?result:{...result,intent:'Keskusteleva AI',confidence:0.72};
+    if(!local)budget.errors=0;
+    return general?result:{...result,intent:local?'Keskusteleva AI (Ollama)':'Keskusteleva AI',confidence:0.72};
   }catch{
-    budget.errors++;
-    if(budget.errors>=3)budget.cooldownUntil=Math.max(budget.cooldownUntil,now+60_000);
+    if(!local){budget.errors++;if(budget.errors>=3)budget.cooldownUntil=Math.max(budget.cooldownUntil,now+60_000);}
     return null;
   }finally{
     clearTimeout(timer);
-    budget.inFlight=Math.max(0,budget.inFlight-1);
+    if(!local)budget.inFlight=Math.max(0,budget.inFlight-1);
   }
 }
 export function resetConversationalAIBudgetForTests(){
