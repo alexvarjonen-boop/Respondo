@@ -1,5 +1,7 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 
+export const localConversationBudgetMs = tier => tier === 'deep' ? 16000 : 12000;
+
 // Single-process, bounded, opt-in bridge. No incoming network access to the Mac.
 export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKEN || '', timeoutMs = 5500, now = Date.now } = {}) {
   const enabled = typeof token === 'string' && token.length >= 32;
@@ -91,7 +93,7 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
       return null;
     }
     return new Promise(resolve => {
-      const budgetMs = tier === 'deep' ? 8500 : 4500;
+      const budgetMs = localConversationBudgetMs(tier);
       const job = {id:randomUUID(),kind:'generate',messages,schema,claimed:false,resolve,signal,tier,budgetMs,diagnostics};
       pending = job;
       const expire=()=>{if(diagnostics)diagnostics.bridge=job.claimed?'worker_timeout':'worker_not_claimed';complete(job,null);};
