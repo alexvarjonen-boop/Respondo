@@ -82,9 +82,9 @@ function conversationalProvider(env){
 export function conversationalAIEnabled(env=process.env){
   return !!conversationalProvider(env);
 }
-async function requestConversationalProvider(provider,req,fetchImpl,signal,now){
+async function requestConversationalProvider(provider,req,fetchImpl,signal,now,diagnostics){
   if(provider.kind==='ollama'){
-    const output=await localAiBridge.generate(req.input,req.text.format.schema,signal,req.localTier);
+    const output=await localAiBridge.generate(req.input,req.text.format.schema,signal,req.localTier,diagnostics);
     if(!output)throw new Error('local_provider_unavailable');
     return {output:[{type:'message',content:[{type:'output_text',text:output}]}]};
   }
@@ -312,7 +312,7 @@ export async function interpretConversationalQuestion({
 }
 
 export async function tryConversationalAIResponse({
-  question,rows,history=[],lang='fi',plan=null,env=process.env,fetchImpl=fetch,now=Date.now()
+  question,rows,history=[],lang='fi',plan=null,env=process.env,fetchImpl=fetch,now=Date.now(),diagnostics
 }={}){
   const provider=conversationalProvider(env);
   const local=provider?.kind==='ollama';
@@ -329,7 +329,7 @@ export async function tryConversationalAIResponse({
   const contextual=/\b(?:se|sen|sita|siita|tama|taman|tuo|tuota|ne|niita|enta|mites|it|its|this|that|those|them|also|den|det|denna|detta|dem|ocksa)\b/.test(norm(current))||questionTokens(current).length<=2;
   const hints=[...(plan?.searchQueries||[]),...(contextual?context.slice(-2):[])].slice(0,4);
   const facts=general?[]:conversationalFacts(rows,current,env,hints);
-  if(!facts.length&&!general)return null;
+  if(!facts.length&&!general){if(diagnostics)diagnostics.model='no_model_facts';return null;}
   const model=provider.model;
   const previous=conversationalHistory(history);
   const language=['fi','sv','en'].includes(lang)?lang:'fi';
@@ -373,12 +373,12 @@ export async function tryConversationalAIResponse({
         })}
       ]
     };
-    const data=await requestConversationalProvider(provider,req,fetchImpl,controller.signal,now);
+    const data=await requestConversationalProvider(provider,req,fetchImpl,controller.signal,now,diagnostics);
     if(data?.status==='incomplete' || data?.status==='failed' || data?.error || data?.success===false)return null;
     const text=responseText(data);
     if(!text||text.length>3000)return null;
     const parsed=JSON.parse(text);
-    if(!validAnswerEnvelope(parsed))return null;
+    if(!validAnswerEnvelope(parsed)){if(diagnostics)diagnostics.model='invalid_model_answer';return null;}
     if(illegalActions.test(String(parsed?.answer||'')))return null;
     let result;
     if(general){
@@ -390,7 +390,7 @@ export async function tryConversationalAIResponse({
       result={answer,handoff:false,confidence:0.55,intent:'Yleistietoa',sourceIds:[],selected:[]};
     }else{
       result=verifiedStructuredGroundedAnswer(parsed,facts);
-      if(!result)return null;
+      if(!result){if(diagnostics)diagnostics.model='model_evidence_rejected';return null;}
     }
     if(!local)budget.errors=0;
     return general?result:{...result,intent:local?'Keskusteleva AI (Ollama)':'Keskusteleva AI',confidence:0.72};
