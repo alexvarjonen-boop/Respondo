@@ -2,13 +2,9 @@
 
 Tilanne 1.12.2026. Julkaisupohja on Railwayn käyttämä commit `55f17f9` haarassa `feature/ollama-stable-release`. Toteutustyö kohdistui julkiseen etusivuun. Seuranta perustuu tuotantohaaran koodiin, testisarjaan, julkisiin hintoihin ja Railwayn tilatietoon. Asiakasdataa tai maksuliikennettä sisältävien tuotantojärjestelmien kattavaa auditointia ei tehty.
 
-## Etusivu
+## Etusivu ja tilaus
 
-- Selainmockup, kerroksittaiset kortit, vieritykseen sidottu keskustelu varausnäkymineen sekä kolme esimerkkiä liideistä, ihmisen työvuorosta ja verkkokaupasta.
-- FI/SV/EN-tekstit, englanti oletuksena, näppäimistöllä toimivat CTA:t sekä reduced motion. Suomalaisen asiakasbotin nimi esimerkeissä on **Yrityksesi**. Ensisijainen sivuassistentti on **Respondo AI**.
-- Kokeilu ohjaa nykyiseen tilauslomakkeeseen ja demopyyntö nykyiseen demopyyntölomakkeeseen. Kokeile bottia -linkki poistui etusivulta ja sivuassistentin oikopolusta. Erillinen demo- ja testireitti on edelleen käytettävissä.
-- Tuotantohaaran hinta on 250 €/kk ja valinnainen käyttöönotto 200 €. Seitsemän päivän kokeilu koskee uusia tilauksia. Aiemman käyttöönottotilauksen alkamattoman kokeilun pituus pysyy kolmena päivänä, jos se tilattiin ennen viikon kokeilua.
-- Sisältö ja hinnan yhteenveto tulevat HTML:ään palvelimelta. Olemassa olevat canonical-, hreflang- ja schema-mekanismit palvelevat uuden sisällön yhteydessä. Sivun peittävä aiempi logoanimaatio poistui julkisesta HTML-kuoresta.
+Aiempi etusivun ilme palautettiin. Hinta on 250 €/kk ja valinnainen käyttöönotto 200 €. Uudet tilaukset saavat seitsemän päivän kokeilun. Ennen muutosta tilatun, vielä odottavan käyttöönottotilauksen sovittu kokeilu pysyy kolmena päivänä.
 
 ## Kuusi järjestelmää
 

@@ -11,9 +11,9 @@ for (const [lang,index] of [['fi',0],['sv',1],['en',2]]) {
   test('homepage hero CTA destinations and language are correct for '+lang,()=>{
     const t=(...v)=>v[index];
     const home=appleHomeMarkup(t,lang,145);
-    assert.ok(home.includes('data-respondo-hero-cta="signup" href="/tilaus?plan=respondo_monthly&amp;lang='+lang+'"'));
+    assert.doesNotMatch(home,/data-respondo-hero-cta="signup"/);
     assert.doesNotMatch(home,/data-respondo-ask-form|data-respondo-ask-question|rs-chat-entry/);
-    assert.ok(home.includes('data-respondo-hero-cta="demo" href="/yhteystiedot?intent=demo&amp;lang='+lang+'"'));
+    assert.doesNotMatch(home,/data-respondo-hero-cta="demo"/);
   });
 }
 test('CTA links sit above noninteractive decorations and retain pointer input',()=>{

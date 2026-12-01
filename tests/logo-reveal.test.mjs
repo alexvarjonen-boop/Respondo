@@ -4,11 +4,11 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source = file => readFileSync(new URL('../public/' + file, import.meta.url), 'utf8');
 
-test('archived cinematic opening keeps approved geometry and is unloaded', () => {
+test('restored cinematic opening uses approved geometry and versioned assets', () => {
   const arrow = source('respondo-symbol.svg').match(/<path d="([^"]+)"/)?.[1];
   assert.ok(arrow && source('logo-reveal.js').includes(arrow));
-  assert.doesNotMatch(source('index.html'), /href="\/logo-reveal\.css\?v=20261126-original-intro-v1"/);
-  assert.doesNotMatch(source('index.html'), /src="\/logo-reveal\.js\?v=20261126-original-intro-v1"/);
+  assert.match(source('index.html'), /href="\/logo-reveal\.css\?v=20261126-original-intro-v1"/);
+  assert.match(source('index.html'), /src="\/logo-reveal\.js\?v=20261126-original-intro-v1"/);
   assert.match(source('logo-reveal.css'), /@media\(prefers-reduced-motion:reduce\)/);
   assert.doesNotMatch(source('logo-reveal.js'), /AudioContext|rl-chapter|rl-intro-skip/);
 });

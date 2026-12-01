@@ -37,7 +37,7 @@ test('last stylesheet wins over the old layered blue hero without changing its m
   assert.match(css,/filter:none!important/);
   assert.match(css,/\.rs-first-order-link:hover\{/);
   assert.match(css,/\.rs-first-order-link:focus-visible\{/);
-  assert.match(hero,/href="\$\{ctaHref\}"/);
+  assert.match(hero,/href="\/assistant\?lang=\$\{lang\}"/);
   assert.match(hero,/rs-spiral-section/);
 });
 

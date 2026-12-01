@@ -480,7 +480,7 @@
   <div class="fx-smart-tiles" role="group" aria-label="${at('Aloita tästä','Börja här','Start here')}">
     <button type="button" class="fx-smart-tile" data-fx-smart-question="${at('Mitä paketit maksavat?','Vad kostar abonnemangen?','What do the plans cost?')}"><span class="fx-smart-tile-mark" aria-hidden="true">◈</span><strong>${at('Hinnat','Priser','Pricing')}</strong><small>${at('Vertaile paketteja','Jämför abonnemang','Compare plans')}</small></button>
     <button type="button" class="fx-smart-tile" data-fx-smart-question="${at('Mitä Respondo osaa?','Vad kan Respondo göra?','What can Respondo do?')}"><span class="fx-smart-tile-mark" aria-hidden="true">⌘</span><strong>${at('Ominaisuudet','Funktioner','Features')}</strong><small>${at('Tutustu palveluun','Utforska tjänsten','Explore capabilities')}</small></button>
-    <a class="fx-smart-tile" href="/yhteystiedot?intent=demo&amp;lang=${uiLang}"><span class="fx-smart-tile-mark" aria-hidden="true">↗</span><strong>${at('Pyydä demo','Begär en demo','Request a demo')}</strong><small>${at('Omalle verkkosivullesi','För din webbplats','For your website')}</small></a>
+    <a class="fx-smart-tile" href="/assistant?lang=${uiLang}"><span class="fx-smart-tile-mark" aria-hidden="true">↗</span><strong>${at('Kokeile','Testa','Try it')}</strong><small>${at('Testaa itse','Testa själv','Try the demo')}</small></a>
   </div>
   <div class="fx-smart-guide" aria-label="${at('Sivuston pikalinkit','Snabblänkar på webbplatsen','Website shortcuts')}">
     <a href="/hinnat?lang=${uiLang}">${at('Hinnasto','Prislista','Plans')}</a>
@@ -492,7 +492,7 @@
   <button type="button">${at('Mitä paketit maksavat?','Vad kostar abonnemangen?','What do the plans cost?')}</button>
   <button type="button">${at('Mitä Respondo osaa?','Vad kan Respondo göra?','What can Respondo do?')}</button>
   <button type="button">${at('Haluan kirjautua','Jag vill logga in','I want to sign in')}</button>
-  <button type="button">${at('Miten pyydän demon?','Hur begär jag en demo?','How do I request a demo?')}</button>
+  <button type="button">${at('Kokeile bottia','Testa botten','Try the bot')}</button>
   <button type="button">${at('Yhteystiedot','Kontaktuppgifter','Contact details')}</button>
 </div>`}</div>
         <form class="fx-assistant-form"><input name="message" autocomplete="off" placeholder="${at('Kirjoita kysymys…','Skriv en fråga…','Type a question…')}" aria-label="${at('Kysymys','Fråga','Question')}"><button type="submit" aria-label="${at('Lähetä','Skicka','Send')}">→</button></form>

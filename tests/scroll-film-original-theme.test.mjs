@@ -23,12 +23,12 @@ test('scroll film engine is valid JS, reversible and tied to native scroll',()=>
   assert.match(js,/prefers-reduced-motion: reduce/);
   assert.match(js,/function\s+topOf/);
 });
-test('homepage retains shared styles and the interactive orbit',()=>{
+test('original homepage remains structurally and visually unchanged',()=>{
   assert.match(html,/href="\/apple-home\.css\?/);
   assert.match(html,/src="\/unified-motion\.js/);
   assert.match(html,/src="\/spiral-hero-motion\.js/);
   assert.match(html,/href="\/original-theme-motion\.css\?v=20261017-scroll-film-v2"/);
-  assert.match(home,/demoFirstHero\(t,\s*lang\)/);
+  assert.match(home,/demoFirstHero\(t,lang\)/);
   assert.doesNotMatch(home,/apple-highlights-grid|apple-lead-calculator|rg-growth-section/);
   assert.match(home,/\$\{pricingMarkup\}/);
   assert.doesNotMatch(home,/cinematic-|scroll-film|scroll-scrub/);
