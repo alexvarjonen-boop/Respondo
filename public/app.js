@@ -7670,7 +7670,17 @@ async function route() {
         no_public_evidence:appText('Ei hyväksyttyä julkista palvelutietoa','Inga godkända offentliga tjänstefakta','No eligible public service facts'),
         tenant_rate_limit:appText('Työtilan kutsuraja','Arbetsytans anropsgräns','Workspace request limit'),
         model_fact_guard:appText('AI-vastaus ei läpäissyt faktatarkistusta','AI-svaret klarade inte faktakontrollen','Model answer failed fact check'),
-        model_unavailable_or_rejected:appText('Kielimalli ei palauttanut hyväksyttyä vastausta','Språkmodellen gav inget godkänt svar','Model returned no accepted answer')
+        model_unavailable_or_rejected:appText('Kielimalli ei palauttanut hyväksyttyä vastausta','Språkmodellen gav inget godkänt svar','Model returned no accepted answer'),
+        worker_offline:appText('Mac-worker ei ole yhteydessä','Mac-worker är inte ansluten','Mac worker offline'),
+        worker_busy:appText('Mac käsittelee toista kysymystä','Mac behandlar en annan fråga','Mac worker busy'),
+        worker_timeout:appText('Kielimallin aikakatkaisu','Språkmodellens tidsgräns överskreds','Model timed out'),
+        worker_not_claimed:appText('Mac ei vastaanottanut tehtävää','Mac tog inte emot uppgiften','Mac did not receive the job'),
+        worker_empty_reply:appText('Ollama ei palauttanut vastausta','Ollama gav inget svar','Ollama returned no answer'),
+        worker_reply:appText('Mallin vastausta ei hyväksytty','Modellens svar godkändes inte','Model response not accepted'),
+        no_model_facts:appText('Ei mallille kelpaavia lähdetietoja','Inga källfakta för modellen','No model-eligible source facts'),
+        invalid_model_request:appText('Virheellinen mallipyyntö','Ogiltig modellförfrågan','Invalid model request'),
+        invalid_model_answer:appText('Mallin vastausmuoto virheellinen','Ogiltigt svarsformat','Invalid model response format'),
+        model_evidence_rejected:appText('Mallin lähdetarkistus epäonnistui','Modellens källkontroll misslyckades','Model evidence check failed')
       };
       el.textContent=[engine,link,status.engine==='rules'?reasons[status.reason]:''].filter(Boolean).join(' · ');
     };
