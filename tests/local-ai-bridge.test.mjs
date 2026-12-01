@@ -58,3 +58,38 @@ test('possible identifiers are rejected before creating a job', async () => {
   assert.equal(await bridge.choose('My order is 123456', ['one','two']), null);
   assert.deepEqual(poll(), { job: null });
 });
+
+test('conversation jobs require an upgraded authenticated worker and return a bounded response',async()=>{
+  const {bridge,poll}=harness();
+  const messages=[{role:'system',content:'Respond with JSON.'},{role:'user',content:'Test only.'}];
+  const schema={type:'object',properties:{answer:{type:'string'}}};
+  poll();
+  assert.equal(bridge.modelReady(),false);
+  assert.equal(await bridge.generate(messages,schema),null);
+  poll({protocol:2});
+  assert.equal(bridge.modelReady(),true);
+  const pending=bridge.generate(messages,schema);
+  assert.equal(await bridge.generate(messages,schema),null);
+  assert.deepEqual(poll({protocol:1}),{job:null});
+  const {job}=poll({protocol:2});
+  assert.equal(job.kind,'generate');
+  assert.deepEqual(job.messages,messages);
+  assert.equal(poll({id:job.id,output:'wrong'},'Bearer wrong').status,401);
+  poll({protocol:2,id:job.id,output:'{"answer":"OK"}'});
+  assert.equal(await pending,'{"answer":"OK"}');
+});
+test('conversation abort clears pending work and oversized replies are rejected',async()=>{
+  const {bridge,poll}=harness();
+  const messages=[{role:'system',content:'Test'},{role:'user',content:'Test'}];
+  const schema={type:'object'};
+  poll({protocol:2});
+  const controller=new AbortController();
+  const p=bridge.generate(messages,schema,controller.signal);
+  controller.abort();
+  assert.equal(await p,null);
+  assert.deepEqual(poll({protocol:2}),{job:null});
+  const q=bridge.generate(messages,schema);
+  const {job}=poll({protocol:2});
+  poll({protocol:2,id:job.id,output:'a'.repeat(3001)});
+  assert.equal(await q,null);
+});
