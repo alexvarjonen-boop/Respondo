@@ -1,4 +1,4 @@
-import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47';
+import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47-owner-five-orbit-v1';
 // A single dark workspace after the five-card setup.
 // Keep existing chat, scan and billing DOM nodes intact so their event handlers,
 // authenticated API calls and tenant isolation are not replaced by demo stubs.
@@ -788,6 +788,7 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
     currentAvatarObserver=null;
     selected=Object.hasOwn(pages,next)?next:demo?'bot':'overview';
     workspace.dataset.currentView=selected;
+    orbit?.show?.(!demo&&selected==='overview'&&activeGroup==='all');
     delete workspace.dataset.nativePage;
     delete workspace.dataset.nativeGroup;
     orbit?.sync(selected);
@@ -977,6 +978,19 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
   }
 
   if(demo)orbit=createWorkspaceOrbit({workspace,navigate:selectView,translate});
+  else orbit=createWorkspaceOrbit({workspace,translate,owner:true,navigate(id){
+    if(id==='overview'){
+      // Overview is already open; reveal its real shortcuts without remounting.
+      const directory=workspace.querySelector('.rs-workspace-directory');
+      if(directory&&!directory.hidden){
+        directory.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+        directory.querySelector('button')?.focus({preventScroll:true});
+      }
+      return;
+    }
+    const group=id==='automation'?'sales':id;
+    navigateOwner('section/'+group);
+  }});
   if(!demo && hashKey())showOwnerRoute(entryForHash(),false);
   else {selectView(view);if(!demo)updateOwnerLocation();}
   // OAuth redirects and deep links must land on the requested module rather

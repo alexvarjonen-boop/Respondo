@@ -32,7 +32,7 @@ const icon=(key)=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"
 
 /* Respondo OS reuses the home orbit's light-field layers and exact scroll-film variables.
    Destinations remain the authenticated workspace pages, not public marketing scenes. */
-export function createWorkspaceOrbit({workspace,navigate,translate}) {
+export function createWorkspaceOrbit({workspace,navigate,translate,owner=false}) {
   const content=workspace.querySelector('.respondo-workspace-content');
   if(!content)return {sync:()=>{}};
   const older=workspace.querySelector('#rsWorkspaceOrbit');
@@ -42,7 +42,13 @@ export function createWorkspaceOrbit({workspace,navigate,translate}) {
   }
   // The chat remains immediately ABOVE the orbit. Arrange account modules by
   // daily frequency, matching the same twelve sections on all screen sizes.
-  const sections=[
+  const sections=owner?[
+    {id:'overview',label:translate('Yleisnäkymä','Översikt','Overview')},
+    {id:'bot',label:translate('Botti','Botten','Bot')},
+    {id:'customers',label:translate('Asiakkaat','Kunder','Customers')},
+    {id:'automation',label:translate('Myynti ja työt','Försäljning och jobb','Sales and work')},
+    {id:'settings',label:translate('Asetukset','Inställningar','Settings')}
+  ]:[
     {id:'overview',label:translate('Yleiskatsaus','Översikt','Overview')},
     {id:'customers',label:translate('Asiakkaat ja liidit','Kunder och leads','Customers & leads')},
     {id:'conversations',label:translate('Keskustelut','Konversationer','Conversations')},
@@ -58,7 +64,7 @@ export function createWorkspaceOrbit({workspace,navigate,translate}) {
   ];
   const orb=document.createElement('nav');
   orb.id='rsWorkspaceOrbit';
-  orb.className='rs-workspace-orbit rs-workspace-scroll-helix';
+  orb.className='rs-workspace-orbit rs-workspace-scroll-helix'+(owner?' rs-owner-five-orbit':'');
   orb.setAttribute('aria-label',translate('Työtilan osiot','Arbetsytans avsnitt','Workspace sections'));
   orb.innerHTML='<div class="rs-workspace-helix-stage">'+
     // Exact home hero optical layers: radial constellation, perspective grid,
@@ -98,7 +104,13 @@ export function createWorkspaceOrbit({workspace,navigate,translate}) {
     '</div></div>';
   const botPage=content.querySelector('[data-workspace-page="bot"]');
   if(!botPage)return {sync:()=>{}};
-  botPage.after(orb);
+  if(owner){
+    const overview=content.querySelector('[data-workspace-page="overview"]');
+    const directory=overview?.querySelector('.rs-workspace-directory');
+    if(!directory)return {sync:()=>{}};
+    directory.before(orb);
+    orb.hidden=true;
+  }else botPage.after(orb);
   const icons=[...orb.querySelectorAll('[data-rs-workspace-icon]')];
   const button=orb.querySelector('#rsOrbitOpen');
   let currentIndex=0;
@@ -128,7 +140,7 @@ export function createWorkspaceOrbit({workspace,navigate,translate}) {
   }
   function draw(){
     frame=0;
-    if(!orb.isConnected || !workspace.isConnected || workspace.hidden)return;
+    if(!orb.isConnected || !workspace.isConnected || workspace.hidden || orb.hidden || (owner&&orb.closest('[hidden]')))return;
     const rect=orb.getBoundingClientRect();
     const viewport=Math.max(1,window.innerHeight);
     if(!pinned && (rect.top>viewport || rect.bottom<=0)){
@@ -137,8 +149,9 @@ export function createWorkspaceOrbit({workspace,navigate,translate}) {
       navigationFreeze=false;
       return;
     }
-    const range=Math.max(1,rect.height-viewport);
-    const progress=(pinned||navigationFreeze)?currentIndex/(sections.length-1):clamp(-rect.top/range,0,1);
+    const stageTop=owner?(parseFloat(getComputedStyle(stage).top)||0):0;
+    const range=Math.max(1,rect.height-(owner?stage.offsetHeight:viewport));
+    const progress=(pinned||navigationFreeze)?currentIndex/(sections.length-1):clamp((stageTop-rect.top)/range,0,1);
     const position=progress*(sections.length-1);
     if(!pinned && !navigationFreeze)selectIndex(Math.round(position));
     // Share the homepage's native-scroll optical choreography, even in the
@@ -241,6 +254,7 @@ export function createWorkspaceOrbit({workspace,navigate,translate}) {
   function onPageScroll(){
     schedule();
     const y=window.scrollY;
+    if(owner){previousY=y;return;}
     // Only cycle the introductory sphere when no account module is open.
     // In Profile, Billing, Answers and all other account pages, allow
     // ordinary document scrolling through their full forms and controls.
@@ -288,7 +302,7 @@ export function createWorkspaceOrbit({workspace,navigate,translate}) {
   stage.addEventListener('touchcancel',()=>{startTouch=null;},{passive:true});
   let lastWheel=0;
   stage.addEventListener('wheel',(event)=>{
-    if(Math.abs(event.deltaY)<8)return;
+    if(owner||Math.abs(event.deltaY)<8)return;
     const now=performance.now();
     if(!pinned && !phone()){
       if(now<wrapCooldownUntil && allowWorkspaceOrbitWrap(workspace.dataset.currentView)){
@@ -324,6 +338,7 @@ export function createWorkspaceOrbit({workspace,navigate,translate}) {
     const section=sections[index];
     if(!section)return;
     navigateTo(section.id);
+    if(owner){navigationFreeze=false;return;}
     requestAnimationFrame(()=>{
       const view=workspace.dataset.currentView;
       const destination=view==='bot'?'bot':view==='overview'?'overview':'modules';
@@ -339,12 +354,20 @@ export function createWorkspaceOrbit({workspace,navigate,translate}) {
   // Retain access to every section for keyboard and switch-control users.
   orb.addEventListener('keydown',event=>{
     if(event.key==='ArrowDown'||event.key==='ArrowRight'){
-      event.preventDefault();selectIndex((currentIndex+1)%sections.length);button.focus();
+      event.preventDefault();selectIndex((currentIndex+1)%sections.length);if(owner)showOwnerSelection();button.focus();
     }else if(event.key==='ArrowUp'||event.key==='ArrowLeft'){
-      event.preventDefault();selectIndex((currentIndex+sections.length-1)%sections.length);button.focus();
+      event.preventDefault();selectIndex((currentIndex+sections.length-1)%sections.length);if(owner)showOwnerSelection();button.focus();
     }
   });
+  function showOwnerSelection(){
+    if(!owner||orb.hidden)return;
+    const top=(parseFloat(getComputedStyle(stage).top)||0);
+    const range=Math.max(0,orb.offsetHeight-stage.offsetHeight);
+    window.scrollTo({top:window.scrollY+orb.getBoundingClientRect().top-top+range*currentIndex/(sections.length-1),behavior:'instant'});
+    schedule();
+  }
   const api={
+    show(visible){if(owner){orb.hidden=!visible;navigationFreeze=false;if(visible)schedule();}},
     sync(id){const index=sections.findIndex(section=>section.id===id);if(index>=0)selectIndex(index);},
     // Links to account modules intentionally jump past the sphere. Mobile
     // scroll handlers must not misinterpret that jump as a swipe into Overview.
@@ -353,6 +376,7 @@ export function createWorkspaceOrbit({workspace,navigate,translate}) {
   };
   orb.__orbitApi=api;
   selectIndex(0);
+  orb.dataset.selectedSection=sections[0].id;
   schedule();
   return api;
 }
