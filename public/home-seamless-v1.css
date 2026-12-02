@@ -234,3 +234,54 @@ body.public-nav-active #app .apple-home-page .nav {
     font-size:clamp(12px,2.1svh,15px)!important;
   }
 }
+
+/* Homepage: complementary trial CTA and an attached invitation to the existing assistant. */
+#app .apple-home-page .df-hero-actions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;
+ width:min(100%,620px);margin:0 auto 24px;align-items:stretch;
+}
+#app .apple-home-page .df-hero-actions .df-primary.rs-book-demo,
+#app .apple-home-page .df-hero-actions .df-trial{
+ display:flex!important;align-items:center;justify-content:center;gap:16px;
+ min-width:0!important;width:100%;min-height:58px!important;
+ padding:13px 20px!important;margin:0!important;box-sizing:border-box;
+ border-radius:17px!important;font-size:clamp(15px,1.8vw,19px)!important;
+ font-weight:750!important;line-height:1.2;text-decoration:none!important;
+}
+#app .apple-home-page .df-hero-actions .df-trial{
+ color:#e4dcff!important;-webkit-text-fill-color:#e4dcff!important;
+ border:1.5px solid #b9a5ff!important;background:rgba(78,48,141,.22)!important;
+ box-shadow:0 0 16px #9572ff48,inset 0 0 12px #9b76ff21;
+ transition:background .2s,box-shadow .2s;
+}
+#app .apple-home-page .df-hero-actions .df-trial:hover{
+ background:rgba(112,76,184,.35)!important;box-shadow:0 0 24px #9572ff75;
+}
+#app .apple-home-page .df-hero-actions .df-trial span{font-size:25px;line-height:1}
+.fx-firstparty-launch .fx-ask-me{display:none}
+body:has(#app .apple-home-page):not(.rx-experience-open) .fx-firstparty-launch[aria-expanded="false"]{
+ overflow:visible!important;
+}
+body:has(#app .apple-home-page):not(.rx-experience-open) .fx-firstparty-launch[aria-expanded="false"] .fx-ask-me{
+ position:absolute;display:block;bottom:calc(100% + 17px);right:27px;
+ padding:11px 18px;border-radius:22px;background:#d3c7ff;color:#151126!important;
+ -webkit-text-fill-color:#151126!important;font-size:14px;font-weight:750;
+ line-height:1.2;white-space:nowrap;box-shadow:0 5px 22px #8f6df640;
+ pointer-events:none;animation:rhAskMeIn .4s ease-out both;
+}
+.fx-firstparty-launch .fx-ask-me::after{
+ content:"";position:absolute;left:15px;top:calc(100% - 1px);
+ width:14px;height:13px;background:#d3c7ff;clip-path:polygon(0 0,100% 0,0 100%);
+}
+@keyframes rhAskMeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+ #app .apple-home-page .df-hero-actions{gap:9px;margin-bottom:18px;max-width:510px}
+ #app .apple-home-page .df-hero-actions .df-primary.rs-book-demo,
+ #app .apple-home-page .df-hero-actions .df-trial{
+  padding:10px 8px!important;gap:6px;min-height:52px!important;border-radius:13px!important;font-size:14px!important;
+ }
+ #app .apple-home-page .df-hero-actions a span{font-size:19px}
+ body:has(#app .apple-home-page) .fx-firstparty-launch .fx-ask-me{right:12px;padding:8px 13px;font-size:12px}
+}
+@media(max-width:350px){#app .apple-home-page .df-hero-actions a{font-size:12px!important}}
+@media(prefers-reduced-motion:reduce){.fx-firstparty-launch .fx-ask-me{animation:none!important}}
