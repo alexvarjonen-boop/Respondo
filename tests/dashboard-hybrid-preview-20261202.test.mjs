@@ -22,7 +22,8 @@ test('verified service overview questions may use local composition without weak
   assert.match(engine,/if\(mayUseLocal && localNeedsReasoning && !result\?\.qualityFlag/);
   assert.match(engine,/publicTenantLocalAiRows\(available,args.tenantId\)/);
   assert.match(engine,/reserveTenantLocalAi\(args.tenantId\)/);
-  assert.match(engine,/question:publicCompositionOnly\?publicServiceCompositionQuestion\(args.lang\):message,rows:compositionRows/);
+  assert.match(engine,/question:publicCompositionOnly\?publicServiceCompositionQuestion\(args.lang,benefitOverview\):message,rows:compositionRows/);
+  assert.match(engine,/rankingQuestion:message,serviceOverview:serviceOverviewRewrite/);
   assert.match(engine,/history:publicCompositionOnly\?\[\]:args.allowLocalAi===true/);
   assert.match(engine,/\(!publicCompositionOnly \|\| serviceOverviewRewrite\)/);
   assert.match(engine,/const compositionRows=publicCompositionOnly\?serviceRows/);
@@ -38,6 +39,7 @@ test('public-only mode is automatic, consent stays distinct and explicit off rem
   assert.equal(publicServiceCompositionQuestion('fi'),'Mitä palveluita tarjoatte?');
   assert.equal(publicServiceCompositionQuestion('en'),'What services do you offer?');
   assert.equal(publicServiceCompositionQuestion('sv'),'Vilka tjänster erbjuder ni?');
+  assert.equal(publicServiceCompositionQuestion('fi',true),'Miten palvelunne auttaa asiakasta käytännössä?');
   assert.match(preview,/localPublicComposition:previewPublicHybrid/);
   assert.match(source,/localPublicComposition:tenantPublicHybridEnabled\(t\)/);
 });
