@@ -15,7 +15,8 @@ test('five-card wizard has localized website, email and opening-hours examples',
 
 test('completing public and authenticated guided setup opens working chat, not legacy dashboard', () => {
   assert.match(app, /activateRespondoWorkspace\(\{demo:true,view:'bot'\}\)/);
-  assert.match(app, /activateRespondoWorkspace\(\{view:'bot'\}\)/);
+  assert.match(app, /activateRespondoWorkspace\(\{view:'bot', autoReview:true\}\)/);
+  assert.match(workspace, /if\(autoReview&&!demo\)workspace.dataset.autoReview='1'/);
   const formStart=app.indexOf("const guidedForm = $('#guidedSetupForm');");
   const formEnd=app.indexOf("if (new URLSearchParams(location.search).get('guidedImport')",formStart);
   assert.ok(formStart>0 && formEnd>formStart);

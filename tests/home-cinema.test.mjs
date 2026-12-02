@@ -31,7 +31,7 @@ test('homepage renders interactive orbit then pricing with no redundant lower CT
     assert.doesNotMatch(html,/apple-bottom-cta|Valmis vastaamaan|Aloita ilmainen kokeilu/);
     assert.deepEqual(indices,[...indices].sort((a,b)=>a-b),lang+': sections out of sequence');
     assert.doesNotMatch(html,/apple-highlights|apple-lead-calculator|rg-growth-section/);
-    assert.match(html,/rs-studio-orbit-art/);assert.match(html,/class="rs-book-demo"/);
+    assert.match(html,/rs-studio-orbit-art/);assert.match(html,/class="rs-book-demo df-primary"/);assert.match(html,/class="df-trial"/);assert.doesNotMatch(html,/class="rs-first-order-link"|class="rs-product-jump"|class="rs-book-demo"/);
     assert.match(html,/href="\/yhteystiedot\?intent=demo/);
     assert.match(html,/name="|aria-label=/);
   }
