@@ -13,9 +13,15 @@ test('five-card wizard has localized website, email and opening-hours examples',
   assert.match(app, /Ma–Pe 8–17.*Mån–Fre 8–17.*Mon–Fri 8–17/);
 });
 
-test('completing public and authenticated guided setup opens working chat, not legacy dashboard', () => {
+test('public setup opens chat; authenticated setup requires approved website knowledge before chat', () => {
   assert.match(app, /activateRespondoWorkspace\(\{demo:true,view:'bot'\}\)/);
-  assert.match(app, /activateRespondoWorkspace\(\{view:'bot'\}\)/);
+  assert.match(app, /activateRespondoWorkspace\(\{view:'bot', autoReview:true\}\)/);
+  assert.match(workspace, /chatCard\.hidden=pending/);
+  assert.match(workspace, /navigateOwner\('imported-information'\)/);
+  assert.match(app, /Number\(saved\.added\|\|0\)>0\)document\.dispatchEvent\(new CustomEvent\('respondo:website-knowledge-approved'\)\)/);
+  assert.match(workspace, /delete workspace\.dataset\.onboardingImport/);
+  assert.match(app, /if\(resumeImport\)requestAnimationFrame/);
+  assert.match(workspace, /data-onboarding-retry/);
   const formStart=app.indexOf("const guidedForm = $('#guidedSetupForm');");
   const formEnd=app.indexOf("if (new URLSearchParams(location.search).get('guidedImport')",formStart);
   assert.ok(formStart>0 && formEnd>formStart);
