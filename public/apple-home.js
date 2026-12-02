@@ -53,7 +53,8 @@ export function demoFirstHero(t,lang){
   const orbit=spiralHeroMarkup(t,L)
     .replace(/<h1 id="apple-home-title">[\s\S]*?<\/h1>/,'<h2 id="apple-home-title">'+t('Tutustu ominaisuuksiin','Utforska funktionerna','Explore the features')+'</h2>')
     .replace(/<a class="rs-chat-navigation-note"[^>]*>[\s\S]*?<\/a>/,'')
-    .replace(/<a class="rs-product-jump"[^>]*>[\s\S]*?<\/a>/,'<a class="rs-book-demo" href="'+order+'">'+t('Kokeile ilmaiseksi','Prova gratis','Try free')+'</a>');
+    .replace(/<a class="rs-first-order-link"[^>]*>[\s\S]*?<\/a>/,'')
+    .replace(/<a class="rs-product-jump"[^>]*>[\s\S]*?<\/a>/,'');
   return hero+orbit;
 }
 export function appleHomeMarkup(t,lang,count,pricingMarkup=''){
