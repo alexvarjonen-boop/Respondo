@@ -22,7 +22,7 @@ for (const [index,lang,company] of [[0,'fi','Yrityksesi'],[1,'sv','Ditt företag
     assert.doesNotMatch(html,/apple-bottom-cta|Valmis vastaamaan|Aloita ilmainen kokeilu/);
     assert.ok(html.includes('class="pricing-section" id="pricing"'));
     assert.ok(html.indexOf('rs-spiral-section') < html.indexOf('class="pricing-section"'));
-    assert.match(html,/class="rs-studio-orbit-art"/);assert.match(html,/class="rs-book-demo"/);
+    assert.match(html,/class="rs-studio-orbit-art"/);assert.match(html,/class="rs-book-demo df-primary"/);assert.match(html,/class="df-trial"/);assert.doesNotMatch(html,/class="rs-first-order-link"|class="rs-product-jump"|class="rs-book-demo"/);
     assert.doesNotMatch(html, /apple-highlights|apple-lead-calculator|rg-growth-section/);
     assert.doesNotMatch(html, /<iframe|<canvas/);
     assert.doesNotMatch(html,/apple-learning-links|Mistä aloittaa tekoälyn kanssa/);
