@@ -3,7 +3,7 @@ import { bindQuoteRuleHistory } from './quote-rule-history.mjs?v=2';
 import { bindProductStory } from './home-product-story.js?v=2';
 import { avatarContainRect } from './avatar-contain.js?v=20261101-avatar-fit-v1';
 import { customerPasswordValid, customerPasswordChecks, customerPasswordStrength } from './customer-password-policy.mjs?v=20261029-strength-v1';
-import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1-readable-nav-20261201-v1-compact-directory-v2-owner-five-orbit-v1-orbit-only-nav-v1-hybrid-control-v1-public-hybrid-default-v1-hybrid-runtime-v1-guided-review-v2';
+import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1-readable-nav-20261201-v1-compact-directory-v2-owner-five-orbit-v1-orbit-only-nav-v1-hybrid-control-v1-public-hybrid-default-v1-hybrid-runtime-v1-guided-review-v3';
 import { globalResourcesMarkup, GLOBAL_GUIDE_PATHS, globalGuideData } from './global-resources.mjs?v=20261012-world-guides-multi-v2-scorecard-v1-interactive-v1-comparison-v1-pricing-v1-pricing-20261014-ape-v1-annual-120-v1-guides-three-20261014-v1-refresh-20261103-v51-navigation-v52-dashboard-groups-v1-verified-only-v1-20261130-price250-week-trial-v1';
 import { VERTICAL_LANDING_PATHS, verticalMetaForPath, verticalLandingMarkup } from './vertical-landing.mjs?v=20261013-salon-cleaning-v1';
 import { customerServiceLandingMarkup } from './customer-service-landing.mjs?v=20261013-buyers-intent-v1-ai-links-v1-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250';
@@ -4817,7 +4817,7 @@ async function dashboard(options = {}) {
             <input id="knowledgeSearch" type="search" autocomplete="off" placeholder="${appText('Hae kysymyksellä, vastauksella tai kategorialla…','Sök på fråga, svar eller kategori…','Search by question, answer or category…')}">
             <small id="knowledgeVisibleCount" role="status" aria-live="polite"></small>
           </div>
-          <div id="knowledgeList" class="knowledge-list" data-tenant-id="${esc(t.id)}">
+          <div id="knowledgeList" class="knowledge-list" data-tenant-id="${esc(t.id)}" data-has-approved-website="${knowledge.some(item=>item.source_type==='website' && item.approved!==false)?'1':'0'}">
             ${knowledgeItemsMarkup(knowledge)}
           </div>
           <button type="button" id="knowledgeLoadMore" class="knowledge-load-more" hidden>${appText('Näytä lisää vastauksia','Visa fler svar','Show more answers')}</button>
@@ -8053,6 +8053,7 @@ async function route() {
               approveButton.textContent = appText('Lisätty bottiin ✓','Tillagt i botten ✓','Added to bot ✓');
               $('#businessProfileMsg').innerHTML = '<div class="notice success">' + appText(String(saved.added || 0) + ' verkkosivulta löydettyä tietoa lisättiin botin tietopohjaan.','Valda webbplatsuppgifter lades till i bottens kunskapsbas.','Selected website information was added to the bot knowledge base.') + '</div>';
               void refreshApprovedKnowledge(approveButton, review);
+              if(Number(saved.added||0)>0)document.dispatchEvent(new CustomEvent('respondo:website-knowledge-approved'));
               // Retest automatically after approval, comparing the same FI/SV/EN
               // questions to the earlier import snapshot. Never block approval.
               if(result?.jobId){
@@ -9356,7 +9357,9 @@ async function route() {
         actions2:'automation'
       };
       const view=legacySectionAliases[section]||section||'overview';
-      activateRespondoWorkspace({view});
+      const resumeImport=!section && new URLSearchParams(location.search).get('welcome')==='1' && $('#knowledgeList')?.dataset.hasApprovedWebsite==='0' && Boolean($('#businessProfileForm')?.elements.website?.value?.trim());
+      activateRespondoWorkspace({view:resumeImport?'bot':view,autoReview:resumeImport});
+      if(resumeImport)requestAnimationFrame(()=>{const button=$('#importWebsite');if(button&&!button.disabled)button.click();});
     }
   }
 }
