@@ -17,16 +17,18 @@ test('authenticated preview resolves local consent and tenant-scoped evidence fr
   assert.deepEqual(publicTenantLocalAiRows([own,{...own,id:'b',tenant_id:'tenant-b'},{...own,id:'c',source_type:'manual'},{...own,id:'d',approved:false}],'tenant-a'),[own]);
 });
 test('verified service overview questions may use local composition without weakening guards',()=>{
-  assert.match(engine,/serviceOverviewRewrite=genericCompanyQuestion\(originalQuestion\)/);
+  assert.match(engine,/serviceOverviewRewrite=!catalogOverviewRewrite && genericCompanyQuestion\(originalQuestion\)/);
   assert.match(engine,/needsHybridReasoning\(result\) \|\| serviceOverviewRewrite/);
   assert.match(engine,/if\(mayUseLocal && localNeedsReasoning && !result\?\.qualityFlag/);
   assert.match(engine,/publicTenantLocalAiRows\(available,args.tenantId\)/);
   assert.match(engine,/reserveTenantLocalAi\(args.tenantId\)/);
-  assert.match(engine,/question:publicCompositionOnly\?publicServiceCompositionQuestion\(args.lang,benefitOverview\):message,rows:compositionRows/);
+  assert.match(engine,/question:publicCompositionOnly\?\(catalogOverviewRewrite\?.*publicServiceCompositionQuestion\(args.lang,benefitOverview\)\):message,rows:compositionRows/);
   assert.match(engine,/rankingQuestion:message,serviceOverview:serviceOverviewRewrite/);
+  assert.match(engine,/catalogRows=catalogOverviewRewrite\?publicRows\.filter\(row=>citedIds\.has\(String\(row\.id\)\)\)/);
+  assert.match(engine,/catalogOverview && queryTopic\(originalQuestion\)==='products'/);
   assert.match(engine,/history:publicCompositionOnly\?\[\]:args.allowLocalAi===true/);
-  assert.match(engine,/\(!publicCompositionOnly \|\| serviceOverviewRewrite\)/);
-  assert.match(engine,/const compositionRows=publicCompositionOnly\?serviceRows/);
+  assert.match(engine,/\(!publicCompositionOnly \|\| serviceOverviewRewrite \|\| catalogOverviewRewrite\)/);
+  assert.match(engine,/const compositionRows=catalogOverviewRewrite\?catalogRows:publicCompositionOnly\?serviceRows/);
   assert.match(engine,/if\(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds\?\.length\)return checked/);
   assert.match(engine,/if\(result!==rawResult\)return result/);
 });
