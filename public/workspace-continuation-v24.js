@@ -96,7 +96,7 @@ function ensureWorkspace(demo) {
   return workspace;
 }
 
-export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
+export function activateRespondoWorkspace({demo=false, view='bot', autoReview=false}={}) {
   const shell=$('.dashboard-premium-shell');
   const workspace=ensureWorkspace(demo);
   if(!shell || !workspace) return false;
@@ -133,6 +133,7 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
   shell.classList.remove('guided-setup-active');
   shell.classList.add('respondo-workspace-active');
   workspace.hidden=false;
+  if(autoReview&&!demo)workspace.dataset.autoReview='1';
   // Preserve the actual owner consent control and its existing API handler.
   // Move it out of the old hidden profile form instead of cloning it.
   if(!demo){
@@ -148,7 +149,9 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
         if(explanation?.classList.contains('field-hint')&&explanation!==statusNode)host.append(explanation);
         host.append(statusNode);
       }
-      panel.hidden=false;
+      const runtime=workspace.querySelector('#rsHybridRuntime');
+      if(runtime&&!panel.contains(runtime))host.append(runtime);
+      panel.hidden=true;
       const sync=()=>{
         const label=panel.querySelector('.rs-hybrid-state');
         label.textContent=control.disabled
@@ -263,6 +266,9 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
   // Only the selected module may leave storage. Explicit inline display wins
   // against the old high-specificity dashboard CSS on iOS Safari.
   const park=()=>{
+    const hybridPanel=workspace.querySelector('.rs-hybrid-preview');
+    const botPage=workspace.querySelector('[data-workspace-page="bot"]');
+    if(hybridPanel&&botPage){hybridPanel.hidden=true;if(!botPage.contains(hybridPanel))botPage.append(hybridPanel);}
     if(activePanel){
       // Restore nested panels with their original visibility. Hiding them
       // would make the next navigation mistake them for plan-locked panels.
@@ -368,6 +374,8 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
       '<button type="button" class="rs-secondary-button" data-workspace-nav="bot">'+safe(translate('Kokeile bottia','Testa botten','Try the bot'))+' →</button></div>'+
       '<p id="rsSimpleSettingsMessage" role="status" aria-live="polite"></p></form>';
     const form=$('#rsSimpleSettingsForm');
+    const hybridPanel=workspace.querySelector('.rs-hybrid-preview');
+    if(!demo&&scope==='setup'&&hybridPanel&&hybridPanel.querySelector('#tenantLocalAi')){card.append(hybridPanel);hybridPanel.hidden=false;}
     const syncAvatar=()=>{
       const value=String(original.elements.botAvatar?.value||'robot-1');
       const preview=$('#rsAvatarPreview');
@@ -997,6 +1005,11 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
       const fail=error?.style.display!=='none' ? (error?.textContent?.trim()||''):'';
       const info=review?.textContent?.trim()||'';
       const running=Boolean(importButton?.disabled);
+      if(workspace.dataset.autoReview==='1'&&fail){delete workspace.dataset.autoReview;}
+      if(workspace.dataset.autoReview==='1'&&info&&!fail&&review?.querySelector('.website-import-candidate')){
+        delete workspace.dataset.autoReview;
+        if(workspace.dataset.currentView==='bot')navigateOwner('imported-information');
+      }
       if(fail){
         status.textContent=translate('Tietojen haku epäonnistui','Hämtningen misslyckades','Website scan failed');
         if(detail)detail.textContent=fail;
@@ -1005,7 +1018,7 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
         if(detail)detail.textContent=progressPercent?.textContent?.trim()||'';
       }else if(info){
         status.textContent=translate('Verkkosivun haku valmis','Webbplatssökningen är klar','Website scan complete');
-        if(detail)detail.textContent=demo?translate('Kysy botilta mitä vain.','Fråga botten vad du vill.','Ask your bot a question.'):translate('Tarkista löydetyt tiedot asetuksissa.','Granska uppgifterna i inställningarna.','Review imported information in settings.');
+        if(detail)detail.textContent=demo?translate('Kysy botilta mitä vain.','Fråga botten vad du vill.','Ask your bot a question.'):translate('Hyväksy löydetyt tiedot tietopohjaan ennen testaamista.','Godkänn uppgifterna i kunskapsbasen före testning.','Approve imported information in the knowledge base before testing.');
       }
     };
     importButton?.addEventListener('click',()=>{if(status)status.textContent=translate('Haetaan tietoja…','Hämtar uppgifter…','Scanning website…');setTimeout(updateScan,50);},{capture:true});
