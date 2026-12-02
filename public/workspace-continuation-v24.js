@@ -133,7 +133,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   shell.classList.remove('guided-setup-active');
   shell.classList.add('respondo-workspace-active');
   workspace.hidden=false;
-  if(autoReview&&!demo)workspace.dataset.autoReview='1';
+  if(autoReview&&!demo){workspace.dataset.autoReview='1';workspace.dataset.onboardingImport='1';}
   // Preserve the actual owner consent control and its existing API handler.
   // Move it out of the old hidden profile form instead of cloning it.
   if(!demo){
@@ -177,11 +177,25 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   const progressLabel=$('#websiteImportProgressLabel');
   const progressPercent=$('#websiteImportProgressPercent');
   const importButton=$('#importWebsite');
+  const botPage=workspace.querySelector('[data-workspace-page="bot"]');
+  const chatCard=botPage?.querySelector('.respondo-workspace-chat-card');
+  const botHeading=botPage?.querySelector('h1');
 
 
   const storage=$('#respondoWorkspaceModules');
   const card=$('#respondoWorkspaceCardBody');
   const translate=(fi,sv,en)=>workspace.dataset.lang==='fi'?fi:workspace.dataset.lang==='sv'?sv:en;
+  const retryImport=document.createElement('button');
+  retryImport.type='button';retryImport.className='respondo-workspace-review-link';retryImport.hidden=true;
+  retryImport.textContent=translate('Yritä tiedonhakua uudelleen','Försök hämta uppgifterna igen','Retry website scan');
+  if(!demo&&botPage&&!botPage.querySelector('[data-onboarding-retry]')){retryImport.dataset.onboardingRetry='1';botPage.append(retryImport);retryImport.addEventListener('click',()=>{if(importButton&&!importButton.disabled){workspace.dataset.autoReview='1';retryImport.hidden=true;importButton.click();}});}
+  const syncOnboardingPreview=()=>{
+    const pending=workspace.dataset.onboardingImport==='1';
+    if(chatCard)chatCard.hidden=pending;
+    if(botHeading)botHeading.textContent=pending?translate('Haetaan yrityksesi tietoja','Hämtar företagets uppgifter','Preparing your company knowledge'):translate('Kokeile bottiasi.','Testa din bot.','Try your bot.');
+  };
+  syncOnboardingPreview();
+  if(autoReview&&status)status.textContent=translate('Valmistellaan verkkosivuhakua…','Förbereder webbplatssökning…','Preparing website scan…');
   const safe=(value)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let selected='bot';
   let activeGroup='all';
@@ -1000,12 +1014,23 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
       };
       window.addEventListener('hashchange',onHistory);
     }
+    document.addEventListener('respondo:website-knowledge-approved',()=>{
+      if(!workspace.isConnected||workspace.dataset.onboardingImport!=='1')return;
+      delete workspace.dataset.onboardingImport;delete workspace.dataset.autoReview;retryImport.hidden=true;
+      syncOnboardingPreview();
+      if(status)status.textContent=translate('Botti valmis kokeiltavaksi','Botten är redo att testas','Bot ready to try');
+      if(detail)detail.textContent='';
+      navigateOwner('bot');
+    });
     const updateScan=()=>{
       if(!status)return;
       const fail=error?.style.display!=='none' ? (error?.textContent?.trim()||''):'';
       const info=review?.textContent?.trim()||'';
       const running=Boolean(importButton?.disabled);
+      const pending=workspace.dataset.onboardingImport==='1';
       if(workspace.dataset.autoReview==='1'&&fail){delete workspace.dataset.autoReview;}
+      if(pending&&!running&&(fail||(info&&!review?.querySelector('.website-import-candidate')))){retryImport.hidden=false;}
+      else if(running)retryImport.hidden=true;
       if(workspace.dataset.autoReview==='1'&&info&&!fail&&review?.querySelector('.website-import-candidate')){
         delete workspace.dataset.autoReview;
         if(workspace.dataset.currentView==='bot')navigateOwner('imported-information');
@@ -1022,7 +1047,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
       }
     };
     importButton?.addEventListener('click',()=>{if(status)status.textContent=translate('Haetaan tietoja…','Hämtar uppgifter…','Scanning website…');setTimeout(updateScan,50);},{capture:true});
-    for(const node of [review,error,progress])if(node)new MutationObserver(updateScan).observe(node,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style']});
+    for(const node of [review,error,progress,importButton])if(node)new MutationObserver(updateScan).observe(node,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','disabled']});
     updateScan();
   }
 
