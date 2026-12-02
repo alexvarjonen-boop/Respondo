@@ -2990,6 +2990,35 @@ function broadProductQuestion(value) {
     || /\bwhat\s+(?:can\s+i\s+buy\s+from\s+you|do\s+you\s+(?:carry|stock)|items\s+do\s+you\s+have)\b/.test(q)
     || /\bvad\s+(?:kan\s+jag\s+kopa\s+hos\s+er|har\s+ni\s+att\s+salja)\b/.test(q);
 }
+// Distinguish ordinary discovery from a request for a list or exact retail facts.
+function conversationalCatalogQuestion(value) {
+  const q=normalizeSearchText(value);
+  return /^(?:(?:hei|moikka|hello|hi|hej)\s+)?(?:mita (?:te )?(?:teette|myytte|tarjoatte)|mita (?:kaikkea )?teilta (?:saa|loytyy)|mita (?:tuotteita|kaikkea) (?:teilla on|myytte)|kerro (?:yrityksestanne|teista|valikoimastanne)|what do you (?:do|sell|offer)|what products do you (?:sell|offer|have)|tell me about (?:your company|your store|your business)|vad (?:gor|saljer|erbjuder) ni|vilka produkter saljer ni|beratta om (?:er|ert foretag))(?:\s+(?:kiitos|please|tack))?$/.test(q);
+}
+function explicitCatalogList(value) {
+  return /\b(?:listaa|luettele|lista|list|enumerate|lista upp|rakna upp)\b/.test(normalizeSearchText(value));
+}
+function naturalCatalogOverview(labels, lang='fi', type='') {
+  const names=labels.map(label=>String(label||'').trim()).filter(Boolean);
+  if(!names.length)return '';
+  const join=(items)=>items.length<2?items[0]:items.slice(0,-1).join(', ')+(lang==='en'?' and ':lang==='sv'?' och ':' ja ')+items.at(-1);
+  const knownFi={'Putterit':'puttereita','Mailansuojat':'mailansuojia','Gripit':'grippejä','Pyyhkeet':'pyyhkeitä','Golfpallot':'golfpalloja','Golfbägit':'golfbägejä','Vaatteet':'vaatteita','Päähineet':'päähineitä','Kengät':'kenkiä','Hanskat':'hanskoja','Lahjakortit':'lahjakortteja'};
+  const custom=names.filter(name=>['Personointi ja kustomointi','Personalisering','Personalization'].includes(name));
+  const ordinary=names.filter(name=>!custom.includes(name));
+  let answer='';
+  if(ordinary.length){
+    if(lang==='fi'&&ordinary.every(name=>knownFi[name])){
+      answer=(type==='golfvarusteita'?'Myymme golfvarusteita, kuten ':'Myymme esimerkiksi ')+join(ordinary.map(name=>knownFi[name]))+'.';
+    }else if(lang==='fi'){
+      answer='Valikoimaamme kuuluvat esimerkiksi '+join(ordinary)+'.';
+    }else{
+      const localized=ordinary.map(name=>/^(?:Putters|Headcovers|Grips|Towels|Golf balls|Golf bags|Apparel|Headwear|Shoes|Gloves|Gift cards|Grepp|Handdukar|Golfbollar|Golfbagar|Kläder|Huvudbonader|Skor|Handskar|Presentkort)$/.test(name)?name.toLowerCase():name);
+      answer=(lang==='en'?'We sell '+(type&&type!=='products'?type+', such as ':'items such as '):'Vi säljer '+(type&&type!=='produkter'?type+', som ':'bland annat '))+join(localized)+'.';
+    }
+  }
+  if(custom.length)answer+=(answer?' ':'')+(lang==='en'?'We also offer personalization.':lang==='sv'?'Vi erbjuder även personalisering.':'Tarjoamme myös personointia ja kustomointia.');
+  return answer;
+}
 function broadProductCategory(product, lang='fi') {
   const text=normalizeSearchText([product?.productType,product?.name].filter(Boolean).join(' '));
   const labels=[
@@ -3187,7 +3216,7 @@ function directProductAnswer(rows,message,lang='fi',history=[]) {
   const sizeAsk=/\b(?:koko\w*|koissa|koossa|size\w*|sizing|storlek\w*)\b/.test(q);
   const materialAsk=/\b(?:materia\w*|material\w*|made of|made from)\b/.test(q);
   const specAsk=/\b(?:mitta\w*|mitat|dimension\w*|paino\w*|weight\w*|pituu\w*|length\w*|levey\w*|width\w*|korkeu\w*|height\w*)\b/.test(q);
-  const generalSellAsk=broadProductQuestion(message);
+  const generalSellAsk=broadProductQuestion(message) || /^(?:(?:listaa|luettele) (?:kaikki )?(?:tuotteet|tuoteryhmat|valikoima)|list (?:all )?(?:your )?(?:products|product categories)|(?:lista|rakna upp) (?:alla )?(?:era )?(?:produkter|produktkategorier))$/.test(q);
   const listAsk=generalSellAsk || /(?:mita|mitä|mitka|mitkä|what|which|vilka).*(?:tuot|product|putter|maila|sortiment|valikoim)|(?:tuotteita|products|puttereita|putters).*(?:teilla|teillä|have|har)/.test(q)
     || (tokens.length>0 && /\b(?:nayta|esittele|etsi|hae|loytyyko|nayttakaa|show|find|search|browse|visa|hitta|sok)\b/.test(q))
     || (!priceAsk && !stockAsk && !colorAsk && !sizeAsk && !materialAsk && !specAsk && tokens.length>0 && candidates[0]?._match>=6 && /\b(?:mita|mitka|millaisia|onko|loytyyko|saako|finns|har ni|do you have|which|what)\b/.test(q))
@@ -3385,26 +3414,20 @@ function directProductAnswer(rows,message,lang='fi',history=[]) {
       }).slice(0,8);
       let answer='';
       if(groups.length){
-        const bullets=groups.map((group)=>'• '+group.label).join('\n');
-        answer=lang==='en'
-          ? 'Our selection includes, for example:\n'+bullets+'\nYou can see the full, up-to-date range in our online store.'
-          : lang==='sv'
-            ? 'I vårt sortiment finns bland annat:\n'+bullets+'\nDu hittar hela det aktuella sortimentet i vår webbutik.'
-            : 'Valikoimastamme löytyy muun muassa:\n'+bullets+'\nNäet koko ajantasaisen valikoiman verkkokaupastamme.';
+        if(explicitCatalogList(message)){
+          const bullets=groups.map((group)=>'• '+group.label).join('\n');
+          answer=(lang==='en'?'Our selection includes:':lang==='sv'?'I vårt sortiment finns:':'Valikoimastamme löytyy:')+'\n'+bullets;
+        }else answer=naturalCatalogOverview(groups.map(group=>group.label),lang,broadProductStoreType(products,lang));
       }else{
         const names=[...new Set(products.map(product=>String(product.name||'').trim()).filter(Boolean))].slice(0,5);
         if(!names.length) return null;
-        answer=lang==='en'
-          ? 'Our selection includes, for example: '+names.join(', ')+'. You can see the full selection in our online store.'
-          :lang==='sv'
-            ? 'I vårt sortiment finns bland annat '+names.join(', ')+'. Du hittar hela sortimentet i vår webbutik.'
-            : 'Valikoimastamme löytyy esimerkiksi '+names.join(', ')+'. Näet koko valikoiman verkkokaupastamme.';
+        answer=naturalCatalogOverview(names,lang);
       }
       // Source rows are proof; don't render several arbitrary product cards or
       // four misleading product buttons for an entire-store question.
       return {
         answer,handoff:false,confidence:0.96,intent:'Tuotteet',
-        sourceIds:groups.flatMap(group=>group.rows.map(row=>row?.id).filter(Boolean)).slice(0,24),
+        sourceIds:(groups.length?groups.flatMap(group=>group.rows.map(row=>row?.id).filter(Boolean)):products.slice(0,5).map(product=>product.row?.id).filter(Boolean)).slice(0,24),
         // One-product shops can show that one real product card. Multiple
         // products should be summarized by category, never shown arbitrarily.
         selected:products.length===1?[products[0].row].filter(Boolean):[]
@@ -8656,14 +8679,15 @@ async function generateGroundedAnswer(args={}) {
   const noteHybrid=reason=>{if(trace)trace.reason=reason;};
   const protectedTopics=new Set(['pricing','delivery','returns','stores','hours',
     'contact','booking','payment','warranty','products','quote','sizing']);
-  const lexicalProtected=protectedTopics.has(queryTopic(originalQuestion));
+  const catalogOverview=conversationalCatalogQuestion(originalQuestion);
+  const lexicalProtected=protectedTopics.has(queryTopic(originalQuestion)) && !(catalogOverview && queryTopic(originalQuestion)==='products');
   // Owner-operated Mac: first-party public knowledge, or explicitly approved
   // tenant IDs with public website knowledge only. Never pass private manual facts.
   // The installed widget supplies this consent from its server-resolved tenant.
   // Environment allowlists cannot override a workspace owner's opt-out.
   const localTenantApproved=args.localTenantConsent===true && Boolean(args.tenantId) && tenantLocalAiQuestionSafe(originalQuestion);
   const publicCompositionOnly=args.allowLocalAi!==true && !localTenantApproved && args.localPublicComposition===true && Boolean(args.tenantId);
-  const localScope=args.allowLocalAi===true || localTenantApproved || (publicCompositionOnly && genericCompanyQuestion(originalQuestion));
+  const localScope=args.allowLocalAi===true || localTenantApproved || (publicCompositionOnly && (genericCompanyQuestion(originalQuestion)||catalogOverview));
   const localEnv={...process.env,RESPONDO_LOCAL_AI_PROVIDER:'1',
     RESPONDO_LOCAL_AI_FIRST_PARTY:args.allowLocalAi===true?'1':'0',
     RESPONDO_CONVERSATIONAL_AI_INCLUDE_MANUAL:'0'};
@@ -8732,13 +8756,14 @@ async function generateGroundedAnswer(args={}) {
   // A verified, non-transactional service overview can still sound robotic.
   // Use the local model for its composition as well as for unresolved intents.
   // Only consented, tenant-scoped public facts may reach that model.
-  const serviceOverviewRewrite=genericCompanyQuestion(originalQuestion) &&
+  const catalogOverviewRewrite=catalogOverview && result?.intent==='Tuotteet' && !result?.handoff && !result?.qualityFlag && Boolean(result?.sourceIds?.length);
+  const serviceOverviewRewrite=!catalogOverviewRewrite && genericCompanyQuestion(originalQuestion) &&
     !result?.handoff && !result?.qualityFlag && Boolean(result?.sourceIds?.length) &&
     Boolean(String(result?.answer||'').trim()) && !lexicalProtected;
-  const localNeedsReasoning=needsHybridReasoning(result) || serviceOverviewRewrite ||
+  const localNeedsReasoning=needsHybridReasoning(result) || serviceOverviewRewrite || catalogOverviewRewrite ||
     (localContextual && Number(result?.confidence||0)<0.9);
   if(mayUseLocal && localNeedsReasoning && !result?.qualityFlag && !sensitiveIntent.test(String(result?.intent||'')) &&
-      (!publicCompositionOnly || serviceOverviewRewrite) && !conversationPhraseType(originalQuestion) &&
+      (!publicCompositionOnly || serviceOverviewRewrite || catalogOverviewRewrite) && !conversationPhraseType(originalQuestion) &&
       !/tarkennus|clarification|keskustelu|conversation|samtal/i.test(String(result?.intent||''))) {
     // Limit generation to safe public facts from this workspace; preserve every
     // existing rule, numeric, retail and handoff safeguard when the Mac is busy.
@@ -8750,15 +8775,16 @@ async function generateGroundedAnswer(args={}) {
     const serviceRows=serviceOverviewRewrite?publicRows.filter(row=>knowledgeRowTopic(row)==='services'):publicRows;
     // In default public-only mode do not send a customer's actual words or
     // prior turns; pass only approved public service evidence and a fixed prompt.
-    const compositionRows=publicCompositionOnly?serviceRows:(serviceRows.length?serviceRows:publicRows);
+    const catalogRows=catalogOverviewRewrite?publicRows.filter(row=>citedIds.has(String(row.id))):[];
+    const compositionRows=catalogOverviewRewrite?catalogRows:publicCompositionOnly?serviceRows:(serviceRows.length?serviceRows:publicRows);
     if(!compositionRows.length){noteHybrid('no_public_evidence');return result;}
     if(args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId)){noteHybrid('tenant_rate_limit');return result;}
     noteHybrid('model_requested');
     const semantic=await tryConversationalAIResponse({
-      question:publicCompositionOnly?publicServiceCompositionQuestion(args.lang,benefitOverview):message,rows:compositionRows,
+      question:publicCompositionOnly?(catalogOverviewRewrite?(args.lang==='en'?'What do you sell?':args.lang==='sv'?'Vad säljer ni?':'Mitä myytte?'):publicServiceCompositionQuestion(args.lang,benefitOverview)):message,rows:compositionRows,
       rankingQuestion:message,serviceOverview:serviceOverviewRewrite,
       history:publicCompositionOnly?[]:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
-      plan:serviceOverviewRewrite?{kind:'business',searchQueries:['palvelut palvelumme services tjänster']}:null,
+      plan:catalogOverviewRewrite?{kind:'business',searchQueries:['tuotteet valikoima products sortiment']}:serviceOverviewRewrite?{kind:'business',searchQueries:['palvelut palvelumme services tjänster']}:null,
       diagnostics:trace,
       env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex||serviceOverviewRewrite?'deep':'fast'}
     });
@@ -19268,6 +19294,6 @@ async function start() {
   }
 }
 
-export { isGoogleSitesWebsite, googleSitesIframeHost, googleSitesFrameForRequest, googleSitesInstallAuthorized, widgetOriginAllowed, splitIndependentCustomerQuestions, verifiedProductCards, hasVerifiedPartialAnswer, app, websiteKnowledgeCandidates, extractFreeWebsiteProfile, selectRelevantKnowledge, conciseKnowledgeAnswer, specificServiceConfirmation, generateGroundedAnswer, chatActions, queryTopic, fetchPublicHtml, fetchWebsiteBundle, buildProfileKnowledge, detectConversationLanguage, respondoProductFaqMatch, intentForMessage, resolveIntentForMessage };
+export { conversationalCatalogQuestion, naturalCatalogOverview, isGoogleSitesWebsite, googleSitesIframeHost, googleSitesFrameForRequest, googleSitesInstallAuthorized, widgetOriginAllowed, splitIndependentCustomerQuestions, verifiedProductCards, hasVerifiedPartialAnswer, app, websiteKnowledgeCandidates, extractFreeWebsiteProfile, selectRelevantKnowledge, conciseKnowledgeAnswer, specificServiceConfirmation, generateGroundedAnswer, chatActions, queryTopic, fetchPublicHtml, fetchWebsiteBundle, buildProfileKnowledge, detectConversationLanguage, respondoProductFaqMatch, intentForMessage, resolveIntentForMessage };
 if (process.env.NODE_ENV !== 'test') start();
 
