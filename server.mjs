@@ -2610,8 +2610,23 @@ function knowledgeTopic(value) {
   if(/usein kysytyt|faq/.test(t)) return 'faq';
   return '';
 }
+// A dissatisfaction or change-of-mind question is after-sales policy,
+// not product discovery. Require both a dissatisfaction cue and a product
+// reference or a conditional question; do not capture negative preferences
+// in ordinary recommendations (e.g. "I don't like black, show me blue").
+function implicitReturnQuestion(value) {
+  const q=normalizeSearchText(value);
+  if(!q || /\b(?:suosittele|nayta|etsi|recommend|show me|find me|visa mig|rekommendera|hitta)\b/.test(q))return false;
+  return /\b(?:mita jos|ent[aä] jos|mites jos|miten jos|jos)\s+(?:(?:mina|ma|mie)\s+)?(?:en|ei)\s+(?:tykkaa|pid[aä]|ole tyytyvainen|halua(?:kaan)?|tarvitsekaan)\b/.test(q)
+    || /\b(?:en tykkaa|en pid[aä]|en ole tyytyvainen|tulin katumap[aä][aä]lle|muutin mieleni|tulin toisiin aatoksiin)\b.*\b(?:tuotte\w*|ostokse\w*|tilaukse\w*|putter\w*|siita|siihen)\b/.test(q)
+    || /\b(?:what if|what happens if|if)\s+i\s+(?:don t like|dont like|do not like|am not happy|m not happy|am not satisfied|change my mind|don t want it|dont want it|do not want it)\b/.test(q)
+    || /\b(?:i changed my mind|i regret (?:my|the) purchase)\b/.test(q)
+    || /\b(?:vad (?:om|h[aä]nder om)|om)\s+jag\s+(?:inte gillar|inte tycker om|inte ar nojd|angrar mig|andrar mig)\b/.test(q)
+    || /\b(?:jag angrar (?:mig|kopet)|jag ar inte nojd med (?:produkten|kopet|varan))\b/.test(q);
+}
 function queryTopic(query) {
   const q=normalizeSearchText(query);
+  if(implicitReturnQuestion(q))return 'returns';
   const explicitContact=explicitContactQuestion(q);
   if(explicitContact) return 'contact';
   if(explicitBusinessLocationQuestion(q)) return 'stores';
@@ -5187,7 +5202,7 @@ function directWarrantyAnswer(rows,message,lang='fi') {
 
 function directReturnPolicyAnswer(rows,message,lang='fi') {
   const q=normalizeSearchText(message);
-  if(!/palaut|return|refund|retur|aterbetal|återbetal|exchange/.test(q) && !exchangeWord.test(q)) return null;
+  if(!implicitReturnQuestion(q) && !/palaut|return|refund|retur|aterbetal|återbetal|exchange/.test(q) && !exchangeWord.test(q)) return null;
 
   const candidates=(rows||[])
     .filter(usableWebsiteRow)
@@ -5727,7 +5742,8 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
   const email = verifiedContactValue(rows, 'Sähköposti')?.value || '';
   const contactPage=verifiedContactPage(rows);
   const requestedContact=explicitContactQuestion(message);
-  const catalogUrl=(!isOrderTrackingQuestion(message)&&(broadProductQuestion(message)||ecommerceOrderQuestion(message)))?productCatalogDestination(rows):'';
+  const returnIntent=queryTopic(message)==='returns';
+  const catalogUrl=(!returnIntent&&!isOrderTrackingQuestion(message)&&(broadProductQuestion(message)||ecommerceOrderQuestion(message)))?productCatalogDestination(rows):'';
   const actions = [];
   const push = (action) => {
     if(action?.url){
@@ -5747,7 +5763,7 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
 
   // Retrieval candidates cannot become recommendations after a handoff or
   // in response to an unrelated order tracking question.
-  if (!handoff && !isOrderTrackingQuestion(message) && !broadProductQuestion(message)) {
+  if (!handoff && !returnIntent && !isOrderTrackingQuestion(message) && !broadProductQuestion(message)) {
     for (const row of Array.isArray(selected) ? selected : []) {
       if(!row||row.approved===false)continue;
       const canonical=(rows||[]).find(candidate=>candidate?.approved!==false&&(candidate===row||(candidate.id!=null&&String(candidate.id)===String(row.id)&&candidate.title===row.title&&candidate.answer===row.answer&&String(candidate.source_url||candidate.sourceUrl||'')===String(row.source_url||row.sourceUrl||''))));
@@ -7899,6 +7915,12 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   // original visitor message untouched in chat storage and analytics.
   const originalMessage = String(message || '').trim();
   const cleanMessage = interpretCustomerQuestion(originalMessage,responseLang).text;
+  if(implicitReturnQuestion(originalMessage)||implicitReturnQuestion(cleanMessage)){
+    const policy=directReturnPolicyAnswer(rows,originalMessage,responseLang)||directReturnPolicyAnswer(rows,cleanMessage,responseLang);
+    if(policy)return policy;
+    const answer=responseLang==='en'?'I couldn’t confirm the return conditions for a change of mind. Please check our return policy or contact us before ordering.':responseLang==='sv'?'Jag kunde inte bekräfta vilka returvillkor som gäller om du ångrar dig. Kontrollera våra returvillkor eller kontakta oss.':'En löytänyt varmistettua tietoa palautusehdoista, jos muutat mielesi. Tarkista palautusehtomme tai kysy meiltä ennen tilaamista.';
+    return {answer,handoff:false,confidence:0.3,intent:'Palautukset',sourceIds:[],selected:[]};
+  }
   history = (Array.isArray(history)?history:[]).map(turn => ({
     ...turn,
     question:interpretCustomerQuestion(String(turn?.question||''),responseLang).text
