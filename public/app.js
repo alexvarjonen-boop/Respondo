@@ -9358,7 +9358,10 @@ async function route() {
       };
       const view=legacySectionAliases[section]||section||'overview';
       const resumeImport=!section && new URLSearchParams(location.search).get('welcome')==='1' && $('#knowledgeList')?.dataset.hasApprovedWebsite==='0' && Boolean($('#businessProfileForm')?.elements.website?.value?.trim());
-      activateRespondoWorkspace({view:resumeImport?'bot':view,autoReview:resumeImport});
+      if(resumeImport){
+        if(location.hash.startsWith('#dashboard/'))history.replaceState(null,'',location.pathname+location.search);
+        activateRespondoWorkspace({view:'bot',autoReview:true});
+      }else activateRespondoWorkspace({view});
       if(resumeImport)requestAnimationFrame(()=>{const button=$('#importWebsite');if(button&&!button.disabled)button.click();});
     }
   }
