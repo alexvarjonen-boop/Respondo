@@ -3216,7 +3216,7 @@ function directProductAnswer(rows,message,lang='fi',history=[]) {
   const sizeAsk=/\b(?:koko\w*|koissa|koossa|size\w*|sizing|storlek\w*)\b/.test(q);
   const materialAsk=/\b(?:materia\w*|material\w*|made of|made from)\b/.test(q);
   const specAsk=/\b(?:mitta\w*|mitat|dimension\w*|paino\w*|weight\w*|pituu\w*|length\w*|levey\w*|width\w*|korkeu\w*|height\w*)\b/.test(q);
-  const generalSellAsk=broadProductQuestion(message);
+  const generalSellAsk=broadProductQuestion(message) || /^(?:(?:listaa|luettele) (?:kaikki )?(?:tuotteet|tuoteryhmat|valikoima)|list (?:all )?(?:your )?(?:products|product categories)|(?:lista|rakna upp) (?:alla )?(?:era )?(?:produkter|produktkategorier))$/.test(q);
   const listAsk=generalSellAsk || /(?:mita|mitä|mitka|mitkä|what|which|vilka).*(?:tuot|product|putter|maila|sortiment|valikoim)|(?:tuotteita|products|puttereita|putters).*(?:teilla|teillä|have|har)/.test(q)
     || (tokens.length>0 && /\b(?:nayta|esittele|etsi|hae|loytyyko|nayttakaa|show|find|search|browse|visa|hitta|sok)\b/.test(q))
     || (!priceAsk && !stockAsk && !colorAsk && !sizeAsk && !materialAsk && !specAsk && tokens.length>0 && candidates[0]?._match>=6 && /\b(?:mita|mitka|millaisia|onko|loytyyko|saako|finns|har ni|do you have|which|what)\b/.test(q))
