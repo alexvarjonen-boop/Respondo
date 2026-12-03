@@ -24,10 +24,10 @@ test('salon and cleaning industry pages have distinct FI/SV/EN substance and con
       assert.ok(content.includes('<h1>'+names[i]+'</h1>'),'incorrect translated heading');
       assert.equal((content.match(/<article>/g)||[]).length,4,'expected four distinct service cases');
       assert.equal((content.match(/<details class="vertical-faq-item"/g)||[]).length,4,'expected four specific FAQs');
-      assert.ok(content.includes('/assistant'),'missing demo CTA');
+      assert.ok(content.includes('/yhteystiedot?intent=demo'),'missing demo CTA');
       assert.ok(content.includes('/hinnat'),'missing pricing CTA');
       assert.ok(content.includes('/kenelle-sopii'),'missing directory crosslink');
-      assert.ok(content.includes('?lang='+lang) || lang==='en','language lost from CTA');
+      assert.ok(content.includes('lang='+lang) || lang==='en','language lost from CTA');
       assert.ok(titles[lang][0].includes('Respondo AI'));
       assert.ok(titles[lang][1].length>=90);
       assert.ok(!/guaranteed roi|guaranteed leads|varmasti enemmän/i.test(content),'misleading promise');

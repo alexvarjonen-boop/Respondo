@@ -27,7 +27,7 @@ test('pricing keeps an accessible website-demo path without an extra fullscreen 
  const app=read('app.js'),css=read('home-refinements-v10.css'),html=read('index.html');
  assert.match(app,/class="section pricing-section"/);
  assert.match(app,/class="price-actions"/);
- assert.match(app,/href="\/assistant\?lang=\$\{currentLang\(\)\}"/);
+ assert.match(app,/href="\/yhteystiedot\?intent=demo&lang=\$\{currentLang\(\)\}"/);
  assert.match(app,/\/yhteystiedot\?lang=\$\{currentLang\(\)\}&amp;intent=demo/);
  // Older deployed builds had a three-step explainer; current simplified
  // pricing removes it. Both variants must preserve an actionable demo link.

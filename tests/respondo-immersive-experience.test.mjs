@@ -214,7 +214,7 @@ test('guided solution remains working on the single surface without mock convers
     assert.match(stage.querySelector('.rx-result-main').textContent,/kontakt eller offert/);
     assert.equal(stage.querySelectorAll('.rx-preview-card').length,0);
     const demoLink=stage.querySelectorAll('.rx-fit-actions')[0].children.find(el=>el.tagName==='A');
-    assert.match(demoLink.href,/\/assistant\?lang=sv/);
+    assert.match(demoLink.href,/\/yhteystiedot\?intent=demo&lang=sv/);
     stage.querySelector('.rx-back').click();
     assert.equal(stage.querySelectorAll('.rx-fit-option').length,3);
   }finally{globalThis.MutationObserver=previous;}

@@ -162,7 +162,7 @@ const MINIMAL = {
     heading:'Miten voin auttaa?', description:'Kysy Respondosta, löydä sopiva ratkaisu tai kokeile bottia käytännössä.',
     ask:'Kysy Respondosta', askDetail:'Hinnat, ominaisuudet ja käyttöönotto.',
     fit:'Löydä oma ratkaisu', fitDetail:'Vastaa kahteen kysymykseen.',
-    demo:'Kokeile bottia', demoDetail:'Katso miten se toimisi yrityksessäsi.',
+    demo:'Pyydä demo', demoDetail:'Katso miten se toimisi yrityksessäsi.',
     prices:'Katso hinnat ja paketit', features:'Tutustu ominaisuuksiin',
     previous:'Takaisin', reset:'Aloita uudelleen', stageBack:'Takaisin alkuun',
     question1:'Millainen yritys sinulla on?',question2:'Missä tarvitset eniten apua?',
@@ -174,7 +174,7 @@ const MINIMAL = {
       leads:'Asiakas voi jättää tarvittavat tiedot yhteydenottoa tai tarjouspyyntöä varten.',
       bookings:'Avustaja voi kysyä lisätiedot ja ohjata varauspyyntöä, kun ajanvaraustoiminto on määritetty.'
     },
-    talk:'Kysy tarkemmin',goDemo:'Kokeile itse',
+    talk:'Kysy tarkemmin',goDemo:'Pyydä demo',
     example:'ESIMERKKI · EI OIKEA KESKUSTELU',visitor:'ASIAKAS',bot:'RESPONDO',next:'SEURAAVA ASKEL',
     exampleNote:'Tämä on havainnollistava esimerkki, ei yrityskohtainen live-vastaus.',
     sampleTabs:['Palvelut','Verkkokauppa','Ajanvaraus'],
@@ -191,7 +191,7 @@ const MINIMAL = {
     heading:'Hur kan jag hjälpa?',description:'Fråga om Respondo, hitta rätt lösning eller testa botten själv.',
     ask:'Fråga om Respondo',askDetail:'Priser, funktioner och installation.',
     fit:'Hitta din lösning',fitDetail:'Svara på två korta frågor.',
-    demo:'Testa botten',demoDetail:'Se hur den kan fungera för ditt företag.',
+    demo:'Boka demo',demoDetail:'Se hur den kan fungera för ditt företag.',
     prices:'Se priser och abonnemang',features:'Utforska funktionerna',
     previous:'Tillbaka',reset:'Börja om',stageBack:'Till startsidan',
     question1:'Vilken typ av företag har du?',question2:'Vad behöver du mest hjälp med?',
@@ -203,7 +203,7 @@ const MINIMAL = {
       leads:'Kunder kan lämna de uppgifter som behövs för kontakt eller offert.',
       bookings:'Assistenten kan ställa följdfrågor och vägleda till en bokningsförfrågan när bokningsfunktionen är inställd.'
     },
-    talk:'Fråga mer',goDemo:'Testa själv',
+    talk:'Fråga mer',goDemo:'Boka demo',
     example:'EXEMPEL · INGEN RIKTIG KONVERSATION',visitor:'KUND',bot:'RESPONDO',next:'NÄSTA STEG',
     exampleNote:'Detta är ett illustrativt exempel, inte ett företagsspecifikt livesvar.',
     sampleTabs:['Tjänster','Webbutik','Bokning'],
@@ -219,7 +219,7 @@ const MINIMAL = {
     heading:'How can I help?',description:'Ask about Respondo, find the right setup, or try the bot yourself.',
     ask:'Ask about Respondo',askDetail:'Pricing, features and getting started.',
     fit:'Find your solution',fitDetail:'Answer two quick questions.',
-    demo:'Try the bot',demoDetail:'See how it could work for your business.',
+    demo:'Book a demo',demoDetail:'See how it could work for your business.',
     prices:'See pricing and plans',features:'Explore all features',
     previous:'Back',reset:'Start again',stageBack:'Back to start',
     question1:'What kind of business do you run?',question2:'What do you need help with most?',
@@ -231,7 +231,7 @@ const MINIMAL = {
       leads:'Visitors can provide the details needed for an enquiry or quote request.',
       bookings:'The assistant can collect details and guide a booking enquiry when the booking feature has been configured.'
     },
-    talk:'Ask a question',goDemo:'Try it live',
+    talk:'Ask a question',goDemo:'Book a demo',
     example:'EXAMPLE · NOT A LIVE CONVERSATION',visitor:'VISITOR',bot:'RESPONDO',next:'NEXT STEP',
     exampleNote:'Illustrative only. These are not live answers for a specific company.',
     sampleTabs:['Services','Online store','Bookings'],
@@ -420,7 +420,7 @@ export function mountRespondoExperience(documentRef){
     const separator=make(documentRef,'span','rx-utility-separator');
     separator.setAttribute('aria-hidden','true');
     utilities.appendChild(separator);
-    linkAction(utilities,ui.demo,linkTo('/assistant',lang));
+    linkAction(utilities,ui.demo,linkTo('/yhteystiedot?intent=demo',lang));
     const suggestions=make(documentRef,'div','rx-suggested-questions');
     suggestions.setAttribute('role','group');
     suggestions.setAttribute('aria-label',lang==='fi'?'Esimerkkikysymykset':lang==='sv'?'Exempelfrågor':'Suggested questions');
@@ -444,8 +444,8 @@ export function mountRespondoExperience(documentRef){
       suggestions.appendChild(suggestion);
     }
     const demoSuggestion=make(documentRef,'a','rx-suggestion rx-suggestion-demo',
-      lang==='fi'?'Kokeile oikeaa bottia':lang==='sv'?'Testa den riktiga botten':'Show me the live bot');
-    demoSuggestion.href=linkTo('/assistant',lang);
+      lang==='fi'?'Pyydä demo':lang==='sv'?'Boka demo':'Book a demo');
+    demoSuggestion.href=linkTo('/yhteystiedot?intent=demo',lang);
     suggestions.appendChild(demoSuggestion);
     content.append(askForm,suggestions,utilities);
   }
@@ -493,7 +493,7 @@ export function mountRespondoExperience(documentRef){
       content.appendChild(resultCard);
       const buttons=make(documentRef,'div','rx-fit-actions');
       action(buttons,c.talk,focusChat,true);
-      linkAction(buttons,c.goDemo,linkTo('/assistant',lang));
+      linkAction(buttons,c.goDemo,linkTo('/yhteystiedot?intent=demo',lang));
       content.appendChild(buttons);
     }
     const back=make(documentRef,'button','rx-back',state.step===0?ui.back:state.step===2?c.reset:c.previous);

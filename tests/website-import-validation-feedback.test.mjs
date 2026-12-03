@@ -20,7 +20,7 @@ test('website scan errors are shown beside the import button, with tenant-safe n
   assert.match(app,/id="websiteImportProgressError"/);
   assert.match(app,/progressError\.style\.display='block'/);
   assert.match(app,/if\(progress\) progress\.style\.display='none'/);
-  assert.match(app,/demoLink\.href='\/assistant\?section=setup'/);
+  assert.match(app,/demoLink\.href='\/yhteystiedot\?intent=demo&lang='\+encodeURIComponent\(currentLang\(\)\)/);
   assert.match(app,/addWorkspace\.click\(\)/);
 });
 
@@ -35,11 +35,11 @@ test('marketing Respondo bubble is removed on paid and public workspace pages',(
 });
 
 
-test('Respondo owner workspace routes foreign websites to an isolated public demo before starting a scan',()=>{
+test('Respondo owner workspace offers a demo request before scanning foreign websites',()=>{
   assert.match(app,/data-respondo-owner=/);
   assert.match(app,/formEl\?\.dataset\?\.respondoOwner==='1'/);
   assert.match(app,/externalHost!=='respondoai\.fi'/);
-  assert.match(app,/demo\.href='\/assistant\?section=setup&website='\+encodeURIComponent\(website\)/);
+  assert.match(app,/demo\.href='\/yhteystiedot\?intent=demo&lang='\+encodeURIComponent\(currentLang\(\)\)/);
   assert.match(app,/feedback\.style\.display='block'/);
   const scanClick=app.lastIndexOf("$('#importWebsite')?.addEventListener('click'");
   const handler=app.slice(scanClick,scanClick+12500);
