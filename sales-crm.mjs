@@ -296,7 +296,7 @@ export async function salesStripeEvent(pool,stripe,event) {
   for(const candidate of invs.data.filter(i=>i.amount_paid>0).sort((a,b)=>a.created-b.created)){
     const lines=await stripe.invoices.listLineItems(candidate.id,{limit:100});
     if(lines.has_more)return;
-    if(lines.data.some(l=>(l.price?.id||l.pricing?.price_details?.price)===recurringPrice && Number(l.amount)>0 && (l.parent?.type==='subscription_item_details'||l.type==='subscription')))eligible.push(candidate);
+    if(lines.data.some(l=>(l.price?.id||l.pricing?.price_details?.price)===recurringPrice && (Number(l.amount)-((l.discount_amounts||[]).reduce((sum,d)=>sum+Number(d.amount||0),0)))>0 && (l.parent?.type==='subscription_item_details'||l.type==='subscription')))eligible.push(candidate);
   }
   if(eligible[0]?.id!==o.id)return;
   const payments=await stripe.invoicePayments.list({invoice:o.id,limit:100});
