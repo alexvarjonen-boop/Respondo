@@ -176,7 +176,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     const data=await pool.query(`SELECT c.name,c.business_id,c.city,c.website,s.name AS seller,c.status,c.updated_at,c.callback_at
       FROM respondo_sales.companies c JOIN respondo_sales.sellers s ON s.id=c.seller_id ORDER BY c.updated_at DESC LIMIT 100001`);
     if(data.rowCount>100000)return err(res,413,'Rekisteri on liian suuri yhdelle viennille.');
-    const csvCell=value=>{let v=String(value instanceof Date?value.toISOString():value??'');if(/^[\\s]*[=+@-]/.test(v)||/^[\\t\\r\\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+    const csvCell=value=>{let v=String(value instanceof Date?value.toISOString():value??'');if(/^\s*[=+@-]/.test(v)||/^[\t\r\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
     const columns=['name','business_id','city','website','seller','status','updated_at','callback_at'];
     res.set('Content-Type','text/csv; charset=utf-8');res.attachment('respondo-sales.csv');
     return res.send('\uFEFF'+[columns.map(csvCell).join(';'),...data.rows.map(row=>columns.map(k=>csvCell(row[k])).join(';'))].join('\r\n'));
@@ -229,14 +229,6 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     }
     const updated=await pool.query("UPDATE respondo_sales.commissions SET state='paid',paid_at=now() WHERE company_id=$1 AND state='confirmed' RETURNING company_id",[req.params.id]);
     if(!updated.rowCount)return err(res,409,'Provisio muuttui tarkistuksen aikana.');res.json({ok:true});
-  });
-  api.get('/export',admin,async(req,res)=>{
-    const r=await pool.query(`SELECT c.name,c.business_id,c.city,c.website,s.name AS seller,c.status,c.updated_at,c.callback_at FROM respondo_sales.companies c JOIN respondo_sales.sellers s ON s.id=c.seller_id ORDER BY c.updated_at DESC`);
-    const quote=v=>{let x=v==null?'':v instanceof Date?v.toISOString():String(v);if(/^[\s]*[=+@-]|^[\t\r\n]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
-    const keys=['name','business_id','city','website','seller','status','updated_at','callback_at'];
-    const header=['Yritys','Y-tunnus','Paikkakunta','Verkkosivu','Myyjä','Tila','Päivitetty','Takaisinsoitto'];
-    const csv=[header.map(quote).join(';'),...r.rows.map(row=>keys.map(k=>quote(row[k])).join(';'))].join('\r\n');
-    res.set('Content-Disposition','attachment; filename="respondo-sales.csv"').type('text/csv').send('\ufeff'+csv);
   });
   api.get('/commissions',async(req,res)=>{
     const r=await pool.query(`SELECT c.name,s.name AS seller,p.cents,p.state,p.confirmed_at,p.paid_at,p.company_id FROM respondo_sales.commissions p
