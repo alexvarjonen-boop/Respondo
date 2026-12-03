@@ -10027,6 +10027,13 @@ app.get('/llms.txt', (req,res) => {
   res.type('text/plain').send(text);
 });
 
+// Retire the public self-service demo; keep the authenticated workspace unchanged.
+app.get('/assistant', (req,res) => {
+  const lang=['fi','sv','en'].includes(req.query.lang)?req.query.lang:'en';
+  res.setHeader('Cache-Control','no-store');
+  return res.redirect(302,'/yhteystiedot?intent=demo&lang='+lang);
+});
+
 // Short spoken URL for the Finnish demo request form.
 app.get('/demo', (req,res) => {
   res.setHeader('Cache-Control','no-store');
