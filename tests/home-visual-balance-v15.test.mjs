@@ -29,10 +29,10 @@ test('v15 keeps a separate reading lane on tall iPhones and small devices', () =
   assert.equal(css.split('{').length,css.split('}').length);
 });
 test('v15 keeps the same localized hero, ten chapters and verified pricing contracts', () => {
-  for (const [lang,i,cta] of [['fi',0,'Kokeile bottia'],['sv',1,'Testa botten'],['en',2,'Try the bot']]) {
+  for (const [lang,i,cta] of [['fi',0,'Pyydä demo'],['sv',1,'Boka demo'],['en',2,'Book a demo']]) {
     const markup = spiralHeroMarkup((...items)=>items[i],lang);
     assert.ok(markup.includes(cta));
-    assert.ok(markup.includes('href="/assistant?lang='+lang+'"'));
+    assert.ok(markup.includes('href="/yhteystiedot?intent=demo&lang='+lang+'"'));
     assert.equal((markup.match(/data-rs-card\b/g)||[]).length,10);
     assert.equal((markup.match(/data-rs-icon(?=\s)/g)||[]).length,10);
     assert.doesNotMatch(markup,/Ask Respondo|Kysy Respondolta|Fråga Respondo|\+52 %/);
