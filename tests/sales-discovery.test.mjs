@@ -6,8 +6,10 @@ const parse=data=>prhCompanies(data,s=>String(s).trim().toLowerCase());
 const company=(id,name,extra={})=>({businessId:{value:id},names:[{name,type:'1',version:1}],tradeRegisterStatus:'1',status:'2',mainBusinessLine:{type:'45201',descriptions:[{languageCode:'1',description:'Autokorjaus'}]},website:{url:'https://example.com'},addresses:[{type:1,postCode:'20100',postOffices:[{languageCode:'1',city:'Turku'}]}],companyForms:[{type:'OY',version:1}],...extra});
 test('segment aliases and nearby places expand into bounded relevant queries',()=>{
  const a=buildPlan({industry:'autokorjaamo',location:'Turku',nearby:'1',websiteOnly:'1'});
- assert.equal(a.selected,'auto');assert.equal(a.websiteOnly,true);assert.equal(a.queries.length,18);
- assert.ok(a.queries.some(q=>q.location==='Kaarina'&&q.mainBusinessLine==='4520'));
+ assert.equal(a.selected,'auto');assert.equal(a.websiteOnly,true);assert.equal(a.queries.length,36);
+ assert.ok(a.queries.some(q=>q.location==='Kaarina'&&q.mainBusinessLine==='9531'));
+ assert.deepEqual(a.queries.slice(0,3).map(q=>q.mainBusinessLine),['9531','4781','4782']);
+ assert.ok(buildPlan({industry:'45201'}).queries.some(q=>q.mainBusinessLine==='9531'));
  assert.equal(buildPlan({location:'Turku',nearby:'1',postcode:'20100'}).queries.length,1);
  assert.throws(()=>buildPlan({}));
  assert.throws(()=>buildPlan({postcode:'bad'}));
@@ -61,4 +63,17 @@ test('inspection only accepts recently discovered company IDs and checks source 
  const calls=[];
  const r=await inspectCompanySite('5555555-5',async url=>{calls.push(url);return {html:url.endsWith('/contact')?'<a href="mailto:info@testsite.example">Info</a>':'<a href="/contact">Contact</a>',finalUrl:url};});
  assert.equal(r.reachable,true);assert.equal(r.emails[0].value,'info@testsite.example');assert.equal(r.emails[0].source,'https://testsite.example/contact');assert.equal(calls.length,2);
+});
+
+test('current PRH TOIMI4 auto search and numeric company form produce usable results',async()=>{
+ const rows=[company('5555556-6','Nykyinen Autohuolto Oy',{mainBusinessLine:{type:'95312',typeCodeSet:'TOIMI4',descriptions:[{languageCode:'1',description:'Muu moottoriajoneuvojen huolto ja korjaus'}]},companyForms:[{type:'16',version:1}],website:{url:'https://example.com'}})];
+ const calls=[];
+ const r=await discover({q:{segment:'auto',location:'Regressio2025',websiteOnly:'1'},pool:{query:async()=>({rows:[]})},parse,fetcher:async url=>{calls.push(url);const code=new URL(url).searchParams.get('mainBusinessLine');return {ok:true,json:async()=>({totalResults:code==='9531'?1:0,companies:code==='9531'?rows:[]})};}});
+ assert.equal(r.results.length,1);assert.equal(r.results[0].form,'OY');assert.equal(r.results[0].score,100);
+ assert.ok(calls.some(url=>new URL(url).searchParams.get('mainBusinessLine')==='9531'));
+});
+test('empty first group automatically advances to later relevant source groups',async()=>{
+ const calls=[];
+ const r=await discover({q:{segment:'auto',location:'EmptyThenMatch',websiteOnly:'1'},pool:{query:async()=>({rows:[]})},parse,fetcher:async url=>{const code=new URL(url).searchParams.get('mainBusinessLine');calls.push(code);const rows=code==='4520'?[company('5555557-7','Legacy Autohuolto Oy')]:[];return {ok:true,json:async()=>({totalResults:rows.length,companies:rows})};}});
+ assert.equal(r.results.length,1);assert.ok(calls.includes('4520'));
 });
