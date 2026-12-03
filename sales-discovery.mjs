@@ -94,6 +94,7 @@ export async function discover({q,pool,parse,fetcher=fetch}){
   eligible++;if(!unique.has(parsed.id))unique.set(parsed.id,enrichCompany(c,parsed));
  }}
  const candidates=[...unique.values()];
+ if(!candidates.length)return {results:[],scanned,eligible,excluded:0,withoutWebsite:0,partial:answers.some(x=>x.status==='rejected'),nextOffset:cursor<tasks.length?cursor:null,source:'PRH / YTJ, CC BY 4.0'};
  const keys=candidates.flatMap(c=>c.keys),ids=candidates.map(c=>c.id),loose=candidates.flatMap(c=>c.keys.map(looseName)).filter(Boolean);
  const result=await pool.query(
  "SELECT company_name_key,business_id FROM respondo_crm.companies WHERE company_name_key=ANY($1::text[]) OR business_id=ANY($2::text[]) OR regexp_replace(regexp_replace(lower(translate(company_name_key,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g')=ANY($3::text[])",[keys,ids,loose]);
