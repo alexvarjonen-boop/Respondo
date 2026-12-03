@@ -19,10 +19,10 @@ test('one substantial AI customer support landing page targets buyer intent acro
     assert.equal((html.match(/<details class="customer-bot-faq"/g)||[]).length,6);
     assert.equal(customerServiceQuestions(lang).length,6);
     assert.ok(html.includes('/hinnat'), 'missing pricing');
-    assert.ok(html.includes('/assistant'), 'missing demo');
+    assert.ok(html.includes('/yhteystiedot?intent=demo', 'missing demo');
     assert.ok(html.includes('/kenelle-sopii'), 'missing internal links');
     assert.ok(html.includes('/guides/ai-customer-service-chatbot'),'missing helpful guide');
-    if(lang!=='en') assert.ok(html.includes('?lang='+lang),'CTA dropped lang');
+    if(lang!=='en') assert.ok(html.includes('lang='+lang),'CTA dropped lang');
     assert.ok(!/guaranteed leads|guaranteed first page|takuuvarma ykkössija/i.test(html));
   }
   const finnish=customerServiceLandingMarkup('fi').toLowerCase();
