@@ -567,8 +567,8 @@ let cfg = {
   sellerName: 'Movexa',
   sellerPostalAddress: '',
   trialDays: 7,
-  monthlyNet: 49,
-  yearlyNet: 39,
+  monthlyNet: 250,
+  yearlyNet: 200,
   passwordResetAvailable: false,
 };
 
@@ -2756,7 +2756,7 @@ function calculatorSection() {
           <div class="calc-result-grid">
             <div><span>Päivässä</span><b id="dailyValue">1 500 €</b></div>
             <div><span>Vuodessa</span><b id="yearlyValue">547 500 €</b></div>
-            <div><span>RESPONDO AI</span><b>${cfg.monthlyNet || 49} € / kk</b></div>
+            <div><span>RESPONDO AI</span><b>${cfg.monthlyNet || 250} € / kk</b></div>
           </div>
           <p>Laskelma on suuntaa-antava. Se näyttää yhteydenottojen arvon tilanteessa, jossa jokainen niistä vastaisi yhtä keskimääräistä kauppaa. Todellinen tulos riippuu siitä, kuinka moni yhteydenotto muuttuu asiakkaaksi.</p>
         </div>
@@ -2776,16 +2776,16 @@ function pricingSection() {
   ];
   return `<section class="section pricing-section" id="pricing"><div class="container">
     <div class="section-kicker">${appText('Hinta','Pris','Pricing')}</div>
-    <div class="split-head"><h2>${appText('Yksi tilaus. Kaikki ominaisuudet.','Ett abonnemang. Alla funktioner.','One subscription. All features.')}</h2><p>${appText('Yksi selkeä kuukausihinta yrityksesi AI-asiakaspalvelulle.','Ett tydligt månadspris för företagets AI-kundservice.','One clear monthly price for your business AI customer service.')}</p></div>
+    <div class="split-head"><h2>${appText('Yksi tilaus. Kaikki ominaisuudet.','Ett abonnemang. Alla funktioner.','One subscription. All features.')}</h2><p>${appText('Valitse kuukausi- tai vuosilaskutus. Kaikki ominaisuudet sisältyvät molempiin.','Välj månads- eller årsbetalning. Alla funktioner ingår i båda.','Choose monthly or annual billing. Both include all features.')}</p></div>
     <div class="pricing-wrap" style="grid-template-columns:minmax(0,560px);justify-content:center">
-      <article class="price-card featured"><div class="price-top"><span>RESPONDO AI</span></div><h3>Respondo AI</h3>
-        <div class="pricevalue">250 €<small>${appText('/kk','/mån','/month')}</small></div>
-        <p class="pricing-billing-note">${appText('Sis. ALV Suomessa · Kuukausilaskutus','Inkl. moms i Finland · Månadsvis fakturering','Includes VAT in Finland · Monthly billing')}</p><div class="price-rule"></div>
+      <article class="price-card featured pricing-choice-card" data-plan-code="respondo" data-monthly-price="250 €" data-yearly-monthly-price="200 €" data-monthly-note="${appText('Sis. ALV Suomessa · Kuukausilaskutus','Inkl. moms i Finland · Månadsvis fakturering','Includes VAT in Finland · Monthly billing')}" data-yearly-note="${appText('2 400 € laskutetaan kerran vuodessa · Sis. ALV Suomessa','2 400 € faktureras en gång per år · Inkl. moms i Finland','€2,400 billed once per year · Includes VAT in Finland')}"><div class="price-top"><span>RESPONDO AI</span></div><h3>Respondo AI</h3>
+        <div class="pricing-period-switch" role="group" aria-label="${appText('Laskutusjakso','Faktureringsperiod','Billing period')}"><button type="button" class="btn pricing-period-option is-active" data-billing-period="monthly" aria-pressed="true">${appText('Kuukausi','Månad','Monthly')}</button><button type="button" class="btn pricing-period-option" data-billing-period="yearly" aria-pressed="false">${appText('Vuosi −20 %','År −20 %','Annual −20 %')}</button></div><div class="pricevalue"><span data-plan-price>250 €</span><small>${appText('/kk','/mån','/month')}</small></div>
+        <p class="pricing-billing-note" data-plan-note>${appText('Sis. ALV Suomessa · Kuukausilaskutus','Inkl. moms i Finland · Månadsvis fakturering','Includes VAT in Finland · Monthly billing')}</p><p>${appText('Vuositilauksella 200 €/kk, säästä 600 €/vuosi.','Årsabonnemang 200 €/mån, spara 600 €/år.','Annual plan €200/month equivalent, save €600/year.')}</p><div class="price-rule"></div>
         <ul>${features.map(x=>`<li>${x}</li>`).join('')}</ul><div class="price-rule"></div>
         <h3>${appText('Valinnainen käyttöönottopalvelu','Valfri installationstjänst','Optional assisted setup')}</h3>
         <p><strong>200 €</strong> · ${appText('kertamaksu (sis. ALV Suomessa)','engångsavgift (inkl. moms i Finland)','one-time fee (includes VAT in Finland)')}</p>
         <p>${appText('Asennus, yrityskohtainen konfigurointi ja testaus puolestasi.','Installation, företagsanpassning och testning åt dig.','Installation, business-specific configuration and testing for you.')}</p>
-        <div class="price-actions"><a class="btn price-btn" href="/tilaus?plan=respondo_monthly&amp;lang=${currentLang()}">${appText('Kokeile ilmaiseksi','Prova gratis','Try free')} →</a><a class="pricing-feature-link" href="/yhteystiedot?lang=${currentLang()}&amp;intent=demo">${appText('Varaa demo','Boka demo','Book a demo')} →</a><a class="pricing-feature-link" href="/ominaisuudet?lang=${currentLang()}">${appText('Katso ominaisuudet','Se funktioner','See features')} →</a></div>
+        <div class="price-actions"><a class="btn price-btn pricing-select-btn" href="/tilaus?plan=respondo_monthly&amp;lang=${currentLang()}">${appText('Kokeile ilmaiseksi','Prova gratis','Try free')} →</a><a class="pricing-feature-link" href="/yhteystiedot?lang=${currentLang()}&amp;intent=demo">${appText('Varaa demo','Boka demo','Book a demo')} →</a><a class="pricing-feature-link" href="/ominaisuudet?lang=${currentLang()}">${appText('Katso ominaisuudet','Se funktioner','See features')} →</a></div>
       </article></div></div></section>`;
 }
 function bindPricingPeriodSwitch() {
@@ -3136,7 +3136,7 @@ function geoAnswerSection() {
         <article><h3>${appText('Mitä se voi hoitaa?','Vad kan den hantera?','What can it handle?')}</h3><p>${appText('Asiakaskysymysten lisäksi Respondo voi kerätä yhteydenottopyyntöjä, tukea ajanvarausta, välittää keskustelun ihmiselle ja auttaa verkkokaupan asiakaspalvelussa.','Utöver kundfrågor kan Respondo samla kontaktförfrågningar, stödja bokning, lämna över konversationer till en människa och hjälpa e-handelskundservice.','In addition to customer questions, Respondo can capture contact requests, support bookings, hand conversations to a person and assist ecommerce customer service.')}</p></article>
         <article><h3>${appText('Kenelle se sopii?','Vem passar det för?','Who is it for?')}</h3><p>${appText('Palvelu on tarkoitettu yrityksille, joilla on verkkosivusto ja toistuvia asiakaskysymyksiä — esimerkiksi palveluyrityksille ja verkkokaupoille.','Tjänsten är avsedd för företag med en webbplats och återkommande kundfrågor, till exempel tjänsteföretag och webbutiker.','The service is intended for businesses with a website and recurring customer questions, including service businesses and online stores.')}</p></article>
         <article><h3>${appText('Millä kielillä?','På vilka språk?','Which languages?')}</h3><p>${appText('Respondo tukee suomea, ruotsia ja englantia sekä sivuston käyttöliittymässä että asiakaskeskusteluissa.','Respondo stöder finska, svenska och engelska i både gränssnittet och kundkonversationer.','Respondo supports Finnish, Swedish and English in both the interface and customer conversations.')}</p></article>
-        <article><h3>${appText('Paljonko se maksaa?','Vad kostar det?','How much does it cost?')}</h3><p>${appText('Respondo AI:n kuukausihinta on 250 € (sis. ALV Suomessa). Valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti (sis. ALV Suomessa). Pyydä maksuton demo.','Respondo AI kostar 250 €/mån (inkl. moms i Finland). Valfri installation kostar 200 € som engångsavgift (inkl. moms i Finland). Boka en kostnadsfri demo.','Respondo AI costs €250/month (includes VAT in Finland). Optional assisted setup is a one-time €200 fee (includes VAT in Finland). Book a free demo.')}</p></article>
+        <article><h3>${appText('Paljonko se maksaa?','Vad kostar det?','How much does it cost?')}</h3><p>${appText('Respondo AI maksaa 250 €/kk tai vuositilauksella 2 400 €/vuosi (200 €/kk), sis. ALV Suomessa. Valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti (sis. ALV Suomessa). Pyydä maksuton demo.','Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån), inkl. moms i Finland. Valfri installation kostar 200 € som engångsavgift (inkl. moms i Finland). Boka en kostnadsfri demo.','Respondo AI costs €250/month or €2,400/year (€200/month equivalent), includes VAT in Finland. Optional assisted setup is a one-time €200 fee (includes VAT in Finland). Book a free demo.')}</p></article>
         <article><h3>${appText('Mistä lisätiedot löytyvät?','Var finns mer information?','Where can I learn more?')}</h3><p>${appText('Katso kaikki ominaisuudet, tietoturva ja tietosuojaseloste Respondon omilta sivuilta.','Se alla funktioner, säkerhetsinformationen och integritetspolicyn på Respondos egna sidor.','See all features, security information and the privacy policy on Respondo’s own pages.')}</p><div class="geo-answer-links"><a href="/ominaisuudet?lang=${currentLang()}">${appText('Ominaisuudet','Funktioner','Features')}</a><a href="/tietoturva?lang=${currentLang()}">${appText('Tietoturva','Säkerhet','Security')}</a><a href="/tietosuoja?lang=${currentLang()}">${appText('Tietosuoja','Integritet','Privacy')}</a></div></article>
       </div>
     </div>
@@ -3546,10 +3546,10 @@ function signup() {
   const ownerTestAccessToken = String(params.get('owner-test-token') || '').trim();
   const ownerTestAccess = params.get('owner-test') === '1' && cfg.ownerTestEnabled === true && Boolean(ownerTestAccessToken);
   const requestedPlan = params.get('plan') || 'respondo_monthly';
-  const plan = requestedPlan === 'owner_test' && ownerTestAccess ? 'owner_test' : 'respondo_monthly';
+  const plan = requestedPlan === 'owner_test' && ownerTestAccess ? 'owner_test' : requestedPlan === 'respondo_yearly' ? 'respondo_yearly' : 'respondo_monthly';
   const referralCode = String(params.get('ref') || '').trim().toUpperCase();
-  const planDetails = { name:'Respondo AI', monthly:250 };
-  const annualBilling = false;
+  const planDetails = { name:'Respondo AI', monthly:250, yearly:200, yearlyTotal:2400 };
+  const annualBilling = plan === 'respondo_yearly';
   const testBilling = plan === 'owner_test';
   const selectedPrice = testBilling ? '0,50 €' : (annualBilling ? planDetails.yearly : planDetails.monthly) + ' €' + appText('/kk','/mån','/month');
   const billingExplanation = testBilling
@@ -3729,7 +3729,7 @@ const LEGAL = {
       ['3. Automaattiset vastaukset', 'Respondo AI tuottaa asiakasvastauksia yrityksen palveluun lisäämien tietojen ja käytössä olevien toimintojen perusteella. Automaattinen vastaus voi olla virheellinen tai puutteellinen, joten asiakasyritys vastaa omien tietojensa oikeellisuudesta ja siitä, missä tilanteissa automaattisia vastauksia käytetään. Palvelua ei tule käyttää lainvastaisiin tarkoituksiin tai sellaisiin korkean riskin päätöksiin, joissa automaattinen vastaus yksin voi aiheuttaa olennaista vahinkoa.'],
       ['4. Google Calendar ja muut integraatiot', 'Asiakas voi vapaaehtoisesti yhdistää Google Calendarin tai muun tuetun palvelun. Respondo käyttää asiakkaan myöntämiä oikeuksia vain kyseisen käyttäjälle näkyvän toiminnon toteuttamiseen, kuten varausten saatavuuden tarkistamiseen ja kalenteritapahtumien luomiseen. Asiakas voi poistaa integraation käytöstä palvelun asetuksista tai kyseisen ulkopuolisen palvelun tiliasetuksista.'],
       ['5. Kokeilu ja tilaus', `Palvelua voi kokeilla ${cfg.trialDays || 7} päivää ilmaiseksi. Maksutapa voidaan lisätä kokeilun alussa. Ellei tilausta peruta ennen kokeilun päättymistä, tilaus jatkuu valitun laskutusjakson mukaisena maksullisena tilauksena.`],
-      ['6. Hinnat ja verot', 'Uusille asiakkaille tarjotaan yksi 250 €/kk tilaus. Valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Aiemmat tilaukset jatkuvat sopimusehtojensa mukaisesti. Suomessa verollisen kotimaan myynnin hinnat sisältävät 25,5 % arvonlisäveron. Ennen maksamista asiakkaalle näytetään valittu paketti, kokonaishinta ja laskutusjakso.'],
+      ['6. Hinnat ja verot', 'Uusille asiakkaille tarjotaan 250 €/kk kuukausitilaus tai 2 400 €/vuosi vuositilaus (200 €/kk laskennallinen hinta), joka veloitetaan kokonaisuudessaan kerran vuodessa. Valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Aiemmat tilaukset jatkuvat sopimusehtojensa mukaisesti. Suomessa verollisen kotimaan myynnin hinnat sisältävät 25,5 % arvonlisäveron. Ennen maksamista asiakkaalle näytetään valittu paketti, kokonaishinta ja laskutusjakso.'],
       ['7. Maksaminen ja uusiminen', 'Maksut käsitellään Stripen kautta. Jatkuva tilaus uusiutuu valitun laskutusjakson mukaisesti, kunnes se perutaan. Maksun epäonnistuminen voi johtaa palvelun rajoittamiseen tai keskeyttämiseen.'],
       ['8. Peruminen', 'Tilauksen voi perua milloin tahansa. Peruminen estää seuraavan laskutusjakson uusiutumisen. Jo maksettu laskutuskausi jatkuu normaalisti kauden loppuun, ellei pakottava lainsäädäntö tai erikseen sovittu ehto edellytä muuta.'],
       ['9. Asiakkaan vastuu', 'Asiakas vastaa käyttäjätilinsä suojaamisesta, palveluun lisäämiensä tietojen oikeellisuudesta, tarvittavista oikeuksista ja suostumuksista sekä siitä, että palvelun käyttö, asiakasviestintä ja henkilötietojen käsittely ovat sovellettavan lain mukaisia.'],
@@ -3976,7 +3976,7 @@ function dashboardWithoutCompany(me, workspaces = []) {
           <label><span>${appText('Yrityksen nimi','Företagsnamn','Company name')}</span><input name="companyName" required maxlength="120"></label>
           <label><span>${appText('Y-tunnus (valinnainen)','FO-nummer (valfritt)','Business ID (optional)')}</span><input name="businessId" maxlength="40"></label>
           ${checkoutBillingCountryField()}
-          <label><span>${appText('Tilaus','Abonnemang','Subscription')}</span><select name="plan"><option value="respondo_monthly">Respondo AI · 250 €${appText('/kk','/mån','/month')}</option></select></label>
+          <label><span>${appText('Tilaus','Abonnemang','Subscription')}</span><select name="plan"><option value="respondo_monthly">Respondo AI · 250 €${appText('/kk','/mån','/month')}</option><option value="respondo_yearly">${appText('Vuositilaus · 200 €/kk · 2 400 €/vuosi','Årsabonnemang · 200 €/mån · 2 400 €/år','Annual · €200/month · €2,400/year')}</option></select></label>
           ${setupServiceOption()}
           <label><span>${appText('Suosittelukoodi (valinnainen)','Rekommendationskod (valfritt)','Referral code (optional)')}</span><input name="referralCode" maxlength="40" autocomplete="off" placeholder="${appText('Syötä suosittelukoodi','Ange rekommendationskod','Enter referral code')}"></label>
           ${checkoutBusinessTerms('acceptedTerms', 'workspace-terms')}
@@ -4406,7 +4406,7 @@ async function dashboard(options = {}) {
             <label><span>${appText('Yrityksen nimi','Företagsnamn','Company name')}</span><input name="companyName" required maxlength="120" placeholder="${appText('Yrityksen nimi','Företagsnamn','Company name')}"></label>
             <label><span>${appText('Y-tunnus (valinnainen)','FO-nummer (valfritt)','Business ID (optional)')}</span><input name="businessId" maxlength="40" placeholder="1234567-8"></label>
           ${checkoutBillingCountryField()}
-            <div class="workspace-plan-grid"><label class="workspace-plan-option"><input type="radio" name="plan" value="respondo_monthly" checked><span><b>Respondo AI · 250 €${appText('/kk','/mån','/month')}</b><small>20 ${appText('asiakaspalvelijaa','kundservicemedarbetare','support agents')}</small></span></label></div>
+            <div class="workspace-plan-grid"><label class="workspace-plan-option"><input type="radio" name="plan" value="respondo_monthly" checked><span><b>Respondo AI · 250 €${appText('/kk','/mån','/month')}</b><small>20 ${appText('asiakaspalvelijaa','kundservicemedarbetare','support agents')}</small></span></label><label class="workspace-plan-option"><input type="radio" name="plan" value="respondo_yearly"><span><b>${appText('Vuositilaus · 200 €/kk','Årsabonnemang · 200 €/mån','Annual · €200/month')}</b><small>${appText('2 400 €/vuosi · Säästä 20 %','2 400 €/år · Spara 20 %','€2,400/year · Save 20%')}</small></span></label></div>
             ${setupServiceOption()}
             <label>
               <span>${appText('Suosittelukoodi (valinnainen)','Rekommendationskod (valfritt)','Referral code (optional)')}</span>
