@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import {fileURLToPath} from 'node:url';
+import {growthSql,mountGrowth} from './sales-growth.mjs';
 
 const random = () => crypto.randomBytes(32).toString('hex');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -85,6 +86,7 @@ CREATE TABLE IF NOT EXISTS respondo_crm.onboarding (
 );
 ALTER TABLE respondo_crm.onboarding ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON ALL TABLES IN SCHEMA respondo_crm FROM PUBLIC;
+${growthSql}
 `;
 export async function initSales(pool) {
   if(!enabled()||!pool) return;
@@ -106,7 +108,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
   router.get('/ref/:token',async(req,res)=>{
     const token=string(req.params.token,64);
     if(!/^[a-f0-9]{64}$/.test(token))return res.sendStatus(404);
-    const r=await pool.query("SELECT 1 FROM respondo_crm.companies c JOIN respondo_crm.sellers s ON s.id=c.seller_id WHERE c.ref_token=$1 AND s.active AND c.status NOT IN ('do_not_call','sale') AND (c.status<>'reserved' OR c.reserved_until IS NULL OR c.reserved_until>now())",[token]);
+    const r=await pool.query("UPDATE respondo_crm.companies c SET link_clicks=link_clicks+1,last_link_click_at=now() FROM respondo_crm.sellers s WHERE c.seller_id=s.id AND c.ref_token=$1 AND s.active AND c.status NOT IN ('do_not_call','sale') AND (c.status<>'reserved' OR c.reserved_until IS NULL OR c.reserved_until>now()) RETURNING c.id",[token]);
     if(!r.rowCount)return res.sendStatus(404);
     res.cookie(referralCookie,token,{...cookieOptions,path:'/',maxAge:30*86400000});
     return res.redirect(303,'/tilaus');
@@ -317,7 +319,9 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
       const refs=await c.query(`SELECT 1 WHERE EXISTS(SELECT 1 FROM respondo_crm.companies WHERE seller_id=$1)
         OR EXISTS(SELECT 1 FROM respondo_crm.attributions WHERE seller_id=$1)
         OR EXISTS(SELECT 1 FROM respondo_crm.commissions WHERE seller_id=$1)
-        OR EXISTS(SELECT 1 FROM respondo_crm.history WHERE actor=$1)`,[req.params.id]);
+        OR EXISTS(SELECT 1 FROM respondo_crm.history WHERE actor=$1)
+        OR EXISTS(SELECT 1 FROM respondo_crm.support WHERE seller_id=$1)
+        OR EXISTS(SELECT 1 FROM respondo_crm.contracts WHERE seller_id=$1)`,[req.params.id]);
       if(refs.rowCount)return {status:409,error:'Myyjällä on historiaa. Sulje tunnus poistamisen sijaan.'};
       await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.params.id]);
       await c.query('DELETE FROM respondo_crm.sellers WHERE id=$1',[req.params.id]);
@@ -409,6 +413,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
       WHERE $1 OR p.seller_id=$2 ORDER BY p.confirmed_at DESC LIMIT 500`,[req.sales.admin,req.sales.id]);
     res.json(r.rows);
   });
+  mountGrowth(api,{pool,admin,nameKey});
   api.use((e,req,res,next)=>{console.error('Sales API failed',e?.code||e?.name);if(!res.headersSent)err(res,500,'Toiminto epäonnistui.');});
   app.use('/api/sales-crm',api);
 }
