@@ -10027,6 +10027,12 @@ app.get('/llms.txt', (req,res) => {
   res.type('text/plain').send(text);
 });
 
+// Short spoken URL for the Finnish demo request form.
+app.get('/demo', (req,res) => {
+  res.setHeader('Cache-Control','no-store');
+  return res.redirect(302,'/yhteystiedot?intent=demo&lang=fi');
+});
+
 // Explicitly retire the former media-kit URLs. HTTP 410 asks search engines to remove them.
 app.get(['/media', '/media/', '/media/index.html'], (req,res) => {
   res.setHeader('Cache-Control','no-store');
