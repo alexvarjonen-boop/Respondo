@@ -106,3 +106,15 @@ test('international grouped prices preserve numeric values without accepting cha
   assert.equal(check('49,90 €','49.90 EUR'),'no_numeric_conflict_found');
   assert.equal(check('https://example.com/49-eur','19 EUR'),'not_checked');
 });
+
+test('compares Swedish durations with Finnish and English evidence',()=>{
+ const sourceRows=[row('a','Toimitus','Toimitusaika 3 viikkoa.'),row('b','Takuu','Warranty is 24 months.')];
+ assert.equal(checkCitedNumericalClaims({topic:'delivery',answer:'Leveransen tar 3 veckor.',sourceRows}).status,'no_numeric_conflict_found');
+ assert.equal(checkCitedNumericalClaims({topic:'warranty',answer:'Garantin gäller 12 månader.',sourceRows}).status,'review');
+});
+
+test('accepts equivalent clock formatting and leaves model numbers unchecked',()=>{
+ const sourceRows=[row('a','Aukioloajat','Auki 09:00–17:00.')];
+ assert.equal(checkCitedNumericalClaims({topic:'hours',answer:'Open from 9:00 to 17:00.',sourceRows}).status,'no_numeric_conflict_found');
+ assert.equal(checkCitedNumericalClaims({topic:'pricing',answer:'Hinta tuotteelle M400 on pyynnöstä.',sourceRows}).status,'not_checked');
+});

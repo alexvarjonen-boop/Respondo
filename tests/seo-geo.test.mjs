@@ -40,7 +40,7 @@ test('homepage shares pricing plans while detailed routes remain indexed',()=>{
   const end=app.indexOf('\n\nfunction signup()',start);
   assert.ok(start>=0 && end>start);
   const home=app.slice(start,end);
-  assert.match(home,/appleHomeMarkup\(appText,currentLang\(\),FEATURE_COUNT,pricingSection\(\)\)/);
+  assert.match(home,/premiumHomeSections\(appText,currentLang\(\),FEATURE_COUNT\)\}\$\{pricingSection\(\)\}/);
   assert.doesNotMatch(home,/cinematicConversationScene\(\)|horizontalProductStory\(\)/);
   assert.match(server,/\'\/hinnat\'/);
   assert.match(server,/\'\/yhteystiedot\'/);

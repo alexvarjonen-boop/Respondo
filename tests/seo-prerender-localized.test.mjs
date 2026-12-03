@@ -13,28 +13,28 @@ test('localized landing content and homepage cinematic hero are present without 
   // On slow phones, first paint must match the new homepage—not show the
   // older, full-page SEO explainer until client hydration completes.
   for (const [url, heading, lang] of [
-    ['/', 'Smarter', 'en'],
-    ['/?lang=fi', 'Älykkäämpää', 'fi'],
-    ['/?lang=sv', 'Smartare', 'sv'],
-    ['/?lang=en', 'Smarter', 'en']
+    ['/', 'AI customer service.', 'en'],
+    ['/?lang=fi', 'AI-asiakaspalvelu.', 'fi'],
+    ['/?lang=sv', 'AI-kundservice.', 'sv'],
+    ['/?lang=en', 'AI customer service.', 'en']
   ]) {
     const response = await fetch(origin + url);
     assert.equal(response.status, 200, url);
     const html = await response.text();
     assert.match(html, new RegExp('<html lang="' + lang + '"'), url);
     assert.match(html, /<div id="app"><div class="home-page apple-home-page">/);
-    assert.match(html, /<main class="immersive-home apple-home">/);
-    assert.ok(html.includes('<h1 id="df-home-title">' + heading), 'missing localized cinematic hero for ' + url);
-    assert.match(html, /class="rs-studio-orbit-art"/);
+    assert.match(html, /<main class="immersive-home premium-home">/);
+    assert.ok(html.includes('<h1 id="lp-title"><span>' + heading), 'missing localized cinematic hero for ' + url);
+    assert.match(html, /class="lp-story-stage"/);
     assert.match(html, /intent=demo/);
-    assert.match(html, /class="rs-book-demo df-primary"/);
-    assert.match(html, /class="df-phone"/);
-    assert.match(html, /class="df-benefits"/);
+    assert.match(html, /data-respondo-hero-cta="signup"/);
+    assert.match(html, /class="lp-hero-chat lp-card"/);
+    assert.match(html, /class="lp-dashboard-frame"/);
     assert.ok(html.includes('/yhteystiedot?intent=demo&amp;lang=' + lang));
     assert.ok(html.includes('/tilaus?plan=respondo_monthly&amp;lang=' + lang));
     assert.doesNotMatch(html, /class="respondo-search-overview"/);
     assert.match(response.headers.get('cache-control') || '', /no-store/);
-    assert.equal(response.headers.get('x-respondo-homepage'), 'restore-orbit-20261125-v1');
+    assert.equal(response.headers.get('x-respondo-homepage'), 'premium-story-20261203-v1');
     assert.match(html, /rel="alternate" hreflang="en"/);
     assert.match(html, /rel="alternate" hreflang="sv"/);
     assert.match(html, /rel="canonical"/);

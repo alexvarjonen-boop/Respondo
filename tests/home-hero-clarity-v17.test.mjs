@@ -51,6 +51,6 @@ test('v17 product demo remains reachable in both legacy and simplified pricing l
 test('v17 asset cache keys reach Safari through both ES-module imports and stylesheet',()=>{
   assert.match(index,/home-finish-v13\.css\?v=[^"]*-hero-clarity-v17/);
   assert.match(index,/app\.js\?v=[^"]*-hero-clarity-v17/);
-  assert.match(read('app.js'),/apple-home\.js\?v=20261125-demo-first-v1/);
+  assert.match(read('app.js'),/premium-home\.js\?v=20261203-production/);
   assert.match(read('apple-home.js'),/demoFirstHero/);
 });

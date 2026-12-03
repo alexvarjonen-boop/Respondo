@@ -43,6 +43,6 @@ test('pricing keeps an accessible website-demo path without an extra fullscreen 
  assert.equal(css.split('{').length,css.split('}').length);
  assert.match(html,/home-refinements-v10\.css\?v=20261027-matching-feature-icons-how-it-works-v10/);
  assert.match(html,/app\.js\?v=[^"]+-icons-v10/);
-  assert.match(read('app.js'),/apple-home\.js\?v=20261125-demo-first-v1/);
-  assert.match(read('app.js'),/apple-home\.js\?v=20261125-demo-first-v1/);
+  assert.match(read('app.js'),/premium-home\.js\?v=20261203-production/);
+  assert.match(read('app.js'),/premium-home\.js\?v=20261203-production/);
 });
