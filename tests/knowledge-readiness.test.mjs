@@ -55,3 +55,12 @@ test('audit caps its work and never turns a generated test into a passing answer
   assert.equal(report.totalRows,10000);
   assert.equal(report.testsExecuted,false);
 });
+
+test('freshness uses explicit verification dates and excludes unapproved rows',()=>{
+  const now=Date.parse('2026-12-03T00:00:00Z');
+  const facts=['2026-11-25','2026-08-01',undefined,'2027-01-01','invalid']
+    .map((verified_at,i)=>row('Palvelut','Palvelu '+i,'Palvelua tarjotaan.',{verified_at}));
+  facts.push(row('Palvelut','Luonnos','Vahvistamaton',{approved:false,verified_at:'2026-12-02'}));
+  const report=auditImportedKnowledge(facts,{now});
+  assert.deepEqual(report.freshness,{reviewAfterDays:90,recent:1,reviewDue:1,unknown:3});
+});

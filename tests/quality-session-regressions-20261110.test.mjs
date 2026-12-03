@@ -86,7 +86,11 @@ test('widget restores a failed voice draft and records one user turn after retry
   const requestLanguages=[];
   let removed=0;
   let callCount=0;
+  let timeoutCallback;
+  const cleared=[];
   const send=runInNewContext(widget.slice(start,end)+'\nsendMessage', {
+    AbortController, setTimeout:(callback,delay)=>{assert.equal(delay,30000);timeoutCallback=callback;return 7;},
+    clearTimeout:id=>cleared.push(id),
     input, ready:true, experienceHome:{}, window:{location:{}}, document:{title:''},
     pageContext:{}, widgetLang:'fi', voiceButton:{hidden:true}, chat:{}, productSheet:{hidden:true},
     serviceOrigin:'https://example.test', company:'fixture', token:'fixture', visitorRef:'fixture',
@@ -96,7 +100,12 @@ test('widget restores a failed voice draft and records one user turn after retry
     rememberSessionMessage:(value,role)=>transcript.push([value,role]),
     fetch:async(_,init)=>{
       requestLanguages.push(JSON.parse(init.body).lang);
-      if(++callCount===1) throw Error('offline');
+      if(++callCount===1) {
+        timeoutCallback();
+        assert.equal(init.signal.aborted,true);
+        throw Error('request timeout');
+      }
+      assert.equal(init.signal.aborted,false);
       return {ok:true,json:async()=>({answer:'Tre dagar.'})};
     },
   });
@@ -109,5 +118,6 @@ test('widget restores a failed voice draft and records one user turn after retry
   await send(input.value);
   assert.equal(input.value,'');
   assert.deepEqual(requestLanguages,['sv','sv']);
+  assert.deepEqual(cleared,[7,7]);
   assert.deepEqual(transcript.filter(([,role])=>role==='user'),[['Leveranstid?','user']]);
 });

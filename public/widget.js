@@ -1804,11 +1804,14 @@
     pending.innerHTML = '<span class="typing-dots"><i></i><i></i><i></i></span>';
     chat.scrollTop = chat.scrollHeight;
 
+    const request = new AbortController();
+    const timeout = setTimeout(() => request.abort(), 30_000);
     try {
       const res = await fetch(
         serviceOrigin + '/api/public/' + encodeURIComponent(company) + '/chat',
         {
           method: 'POST',
+          signal: request.signal,
           mode: 'cors',
           credentials: 'omit',
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
@@ -1894,6 +1897,7 @@
       rememberSessionMessage(pending.textContent,'bot');
       showLeadForm(message);
     } finally {
+      clearTimeout(timeout);
       input.disabled = false;
       if (!voiceButton.hidden) voiceButton.disabled = false;
       if(productSheet.hidden && restoreKeyboardFocus()) input.focus({preventScroll:true});
