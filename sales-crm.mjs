@@ -76,6 +76,13 @@ ALTER TABLE respondo_crm.companies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE respondo_crm.history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE respondo_crm.attributions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE respondo_crm.commissions ENABLE ROW LEVEL SECURITY;
+CREATE TABLE IF NOT EXISTS respondo_crm.onboarding (
+ id text PRIMARY KEY, token_hash text UNIQUE, expires_at timestamptz NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(), submitted_at timestamptz,
+ name text, email text, address text, business_id text, billing_method text,
+ CHECK (billing_method IS NULL OR billing_method IN ('company','invoicing_service'))
+);
+ALTER TABLE respondo_crm.onboarding ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON ALL TABLES IN SCHEMA respondo_crm FROM PUBLIC;
 `;
 export async function initSales(pool) {
@@ -94,6 +101,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
   const api=express.Router();
   const page=fileURLToPath(new URL('./public/sales.html',import.meta.url));
   router.get('/',(req,res)=>{res.set('X-Robots-Tag','noindex, nofollow');res.set('Cache-Control','no-store');res.sendFile(page);});
+  router.get('/onboarding',(req,res)=>{res.set({'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.sendFile(page);});
   router.get('/ref/:token',async(req,res)=>{
     const token=string(req.params.token,64);
     if(!/^[a-f0-9]{64}$/.test(token))return res.sendStatus(404);
@@ -113,6 +121,18 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     next();
   });
   const limiter=rateLimit({windowMs:15*60000,limit:15,standardHeaders:true,legacyHeaders:false});
+  api.post('/onboarding/submit',limiter,async(req,res)=>{
+    const b=req.body||{};
+    const token=typeof b.token==='string'?b.token:'';
+    const name=string(b.name,150),email=string(b.email,254).toLowerCase(),address=string(b.address,400);
+    const rawBusiness=string(b.businessId,30),businessId=rawBusiness?businessKey(rawBusiness):null;
+    const billing=string(b.billingMethod,40);
+    if(!/^[a-f0-9]{64}$/.test(token)||!name||!address||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||[b.name,b.address,b.email,b.businessId].some(v=>typeof v!=='string')||b.name.length>150||b.address.length>400||b.email.length>254||b.businessId.length>30||!['company','invoicing_service'].includes(billing)||(rawBusiness&&!businessId)||(billing==='company'&&!businessId)||b.privacyRead!==true)
+      return err(res,400,'Tarkista pakolliset kentät, sähköposti, Y-tunnus ja tietosuojatiedot.');
+    const r=await pool.query(`UPDATE respondo_crm.onboarding SET token_hash=NULL,submitted_at=now(),name=$1,email=$2,address=$3,business_id=$4,billing_method=$5 WHERE token_hash=$6 AND expires_at>now() AND submitted_at IS NULL RETURNING id`,[name,email,address,businessId,billing,digest(token)]);
+    if(!r.rowCount)return err(res,410,'Kutsu on vanhentunut tai jo käytetty. Pyydä uusi linkki Respondo AI:lta.');
+    return res.json({ok:true});
+  });
   api.post('/activate',limiter,async(req,res)=>{
     const token=string(req.body?.token,64), password=string(req.body?.password,200);
     if(!/^[a-f0-9]{64}$/.test(token)||password.length<12||Buffer.byteLength(password)>72)return err(res,400,'Virheellinen kutsu tai salasana (12–72 tavua).');
@@ -147,6 +167,21 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     return ownerAuth(req,res,()=>{if(req.user?.role==='agent')return err(res,403,'Ei käyttöoikeutta.');return ownerOnly(req,res,()=>{req.sales={id:'admin',name:'Ylläpitäjä',admin:true};next();});});
   });
   const admin=(req,res,next)=>req.sales.admin?next():err(res,403,'Vain ylläpitäjälle.');
+  api.post('/onboarding/invites',admin,async(req,res)=>{
+    const id=crypto.randomUUID(),token=random();
+    await pool.query("DELETE FROM respondo_crm.onboarding WHERE submitted_at IS NULL AND expires_at<=now()");
+    await pool.query("INSERT INTO respondo_crm.onboarding(id,token_hash,expires_at) VALUES($1,$2,now()+interval '7 days')",[id,digest(token)]);
+    res.json({id,invite:'/sales/onboarding#invite='+token});
+  });
+  api.get('/onboarding/requests',admin,async(req,res)=>{
+    const r=await pool.query("SELECT id,created_at,expires_at,submitted_at,name,email,address,business_id,billing_method FROM respondo_crm.onboarding WHERE submitted_at IS NOT NULL OR expires_at>now() ORDER BY created_at DESC LIMIT 500");
+    res.json(r.rows);
+  });
+  api.delete('/onboarding/requests/:id',admin,async(req,res)=>{
+    const r=await pool.query('DELETE FROM respondo_crm.onboarding WHERE id=$1 RETURNING id',[req.params.id]);
+    if(!r.rowCount)return err(res,404,'Tietoja ei löytynyt.');
+    res.json({ok:true});
+  });
   api.get('/me',(req,res)=>res.json(req.sales));
   api.get('/summary',async(req,res)=>{
     const data=await pool.query(`SELECT
