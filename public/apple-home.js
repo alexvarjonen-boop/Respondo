@@ -12,7 +12,6 @@ const arrow='<span aria-hidden="true">→</span>';
 export function demoFirstHero(t,lang){
   const L=['fi','sv','en'].includes(lang)?lang:'en';
   const demo='/yhteystiedot?intent=demo&amp;lang='+L;
-  const tryBot='/assistant?lang='+L;
   const features='/ominaisuudet?lang='+L;
   const order='/tilaus?plan=respondo_monthly&amp;lang='+L;
   const stats=[
@@ -21,7 +20,7 @@ export function demoFirstHero(t,lang){
     ['growth',t('Lisää liidejä','Fler leads','More leads'),t('Vierailijoista asiakkaita','Från besökare till kunder','Turn visitors into customers')]
   ];
   const benefits=[
-    ['bolt',t('Säästä aikaa','Spara tid','Save time'),t('Vastaukset heti','Snabba svar','Instant answers'),tryBot],
+    ['bolt',t('Säästä aikaa','Spara tid','Save time'),t('Vastaukset heti','Snabba svar','Instant answers'),features],
     ['users',t('Kerää lisää liidejä','Få fler leads','Get more leads'),t('Kerää ja kartoita yhteydenotot','Samla och kvalificera förfrågningar','Capture and qualify enquiries'),features],
     ['layers',t('Helppo käyttää','Enkel att använda','Easy to use'),t('Vaivaton käyttöönotto','Smidig installation','Simple setup'),features]
   ];
@@ -36,7 +35,7 @@ export function demoFirstHero(t,lang){
       <div class="df-hero-actions"><a class="rs-book-demo df-primary" href="${demo}">${t('Varaa demo','Boka demo','Book a demo')} ${arrow}</a><a class="df-trial" href="${order}">${t('Kokeile 7 päivää ilmaiseksi','Prova gratis i 7 dagar','Try free for 7 days')} ${arrow}</a></div>
       <div class="df-stats">${statCards}</div>
       <div class="df-visual">
-        <a class="df-phone-link" href="${tryBot}" aria-label="${t('Kokeile bottia','Testa botten','Try the bot')}">
+        <a class="df-phone-link" href="${demo}" aria-label="${t('Pyydä demo','Boka demo','Book a demo')}">
           <div class="df-phone"><div class="df-phone-screen"><div class="df-camera"></div>
           <div class="df-phone-head"><img src="/favicon.svg" width="46" height="46" alt=""><div><strong>Respondo AI</strong><small><i></i> ${t('Valmiina auttamaan','Redo att hjälpa','Online – ready to help')}</small></div><span aria-hidden="true">···</span></div>
           <div class="df-chat-bubble">${t('Miten voin auttaa tänään?','Hur kan jag hjälpa dig idag?','How can I help you today?')}</div>
