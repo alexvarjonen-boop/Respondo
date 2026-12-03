@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
-import {discover,buildPlan} from './sales-discovery.mjs';
+import {discover,buildPlan,inspectCompanySite} from './sales-discovery.mjs';
 export const growthSql = `
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS link_clicks bigint NOT NULL DEFAULT 0;
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS last_link_click_at timestamptz;
@@ -58,7 +58,7 @@ export function prhCompanies(data,nameKey){
   return [{id,name,keys:[...new Set(names.map(n=>nameKey(n.name)).filter(Boolean))],website:safeWebsite(c.website?.url||''),industry:trim(c.mainBusinessLine?.type,20),registryStatus:trim(c.tradeRegisterStatus,20)}];
  });
 }
-export function mountGrowth(api,{pool,admin,nameKey}){
+export function mountGrowth(api,{pool,admin,nameKey,fetchPublicHtml}){
  const limit=rateLimit({windowMs:60000,limit:12,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>req.sales.id});
  api.get('/growth/overview',admin,async(req,res)=>{
   const summary=await pool.query(`SELECT
@@ -114,6 +114,12 @@ export function mountGrowth(api,{pool,admin,nameKey}){
   catch(e){return err(res,400,e.message);}
   try{res.json(await discover({q:req.query,pool,parse:data=>prhCompanies(data,nameKey)}));}
   catch(e){if(e.upstream)return err(res,502,e.message);throw e;}
+ });
+ api.get('/growth/search/:id/inspect',limit,async(req,res)=>{
+  if(!/^\d{7}-\d$/.test(req.params.id))return err(res,400,'Virheellinen Y-tunnus.');
+  const result=await inspectCompanySite(req.params.id,fetchPublicHtml);
+  if(result.error)return err(res,result.status,result.error);
+  res.json(result);
  });
  api.get('/growth/support',async(req,res)=>{
   const r=await pool.query(`SELECT t.id,t.subject,t.message,t.reply,t.closed,t.created_at,t.replied_at,s.name AS seller
