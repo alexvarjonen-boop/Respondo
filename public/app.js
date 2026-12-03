@@ -1,17 +1,17 @@
 import { parseQuoteRuleDraft } from './quote-rule-draft.mjs?v=2';
 import { bindQuoteRuleHistory } from './quote-rule-history.mjs?v=2';
-import { bindProductStory } from './home-product-story.js?v=2';
+import { bindProductStory } from './home-product-story.js?v=2-no-public-demo-20261203';
 import { avatarContainRect } from './avatar-contain.js?v=20261101-avatar-fit-v1';
 import { customerPasswordValid, customerPasswordChecks, customerPasswordStrength } from './customer-password-policy.mjs?v=20261029-strength-v1';
 import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1-readable-nav-20261201-v1-compact-directory-v2-owner-five-orbit-v1-orbit-only-nav-v1-hybrid-control-v1-public-hybrid-default-v1-hybrid-runtime-v1-guided-review-v3';
-import { globalResourcesMarkup, GLOBAL_GUIDE_PATHS, globalGuideData } from './global-resources.mjs?v=20261012-world-guides-multi-v2-scorecard-v1-interactive-v1-comparison-v1-pricing-v1-pricing-20261014-ape-v1-annual-120-v1-guides-three-20261014-v1-refresh-20261103-v51-navigation-v52-dashboard-groups-v1-verified-only-v1-20261130-price250-week-trial-v1';
-import { VERTICAL_LANDING_PATHS, verticalMetaForPath, verticalLandingMarkup } from './vertical-landing.mjs?v=20261013-salon-cleaning-v1';
-import { customerServiceLandingMarkup } from './customer-service-landing.mjs?v=20261013-buyers-intent-v1-ai-links-v1-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250';
-import { AI_TOPIC_PATHS, aiTopicMeta, aiTopicMarkup } from './ai-topic-pages.mjs?v=20261013-topics-v2-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250';
-import { SEO_INTENT_PATHS, seoIntentMeta, seoIntentMarkup } from './seo-intent-pages.mjs?v=20261016-intents-v1';
-import { ecommerceCustomerServiceMarkup } from './ecommerce-customer-service.mjs?v=20261016-gsc-en-fi-ecommerce-v1';
+import { globalResourcesMarkup, GLOBAL_GUIDE_PATHS, globalGuideData } from './global-resources.mjs?v=20261012-world-guides-multi-v2-scorecard-v1-interactive-v1-comparison-v1-pricing-v1-pricing-20261014-ape-v1-annual-120-v1-guides-three-20261014-v1-refresh-20261103-v51-navigation-v52-dashboard-groups-v1-verified-only-v1-20261130-price250-week-trial-v1-no-public-demo-20261203';
+import { VERTICAL_LANDING_PATHS, verticalMetaForPath, verticalLandingMarkup } from './vertical-landing.mjs?v=20261013-salon-cleaning-v1-no-public-demo-20261203';
+import { customerServiceLandingMarkup } from './customer-service-landing.mjs?v=20261013-buyers-intent-v1-ai-links-v1-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250-no-public-demo-20261203';
+import { AI_TOPIC_PATHS, aiTopicMeta, aiTopicMarkup } from './ai-topic-pages.mjs?v=20261013-topics-v2-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250-no-public-demo-20261203';
+import { SEO_INTENT_PATHS, seoIntentMeta, seoIntentMarkup } from './seo-intent-pages.mjs?v=20261016-intents-v1-no-public-demo-20261203';
+import { ecommerceCustomerServiceMarkup } from './ecommerce-customer-service.mjs?v=20261016-gsc-en-fi-ecommerce-v1-no-public-demo-20261203';
 import { FEATURE_GROUPS, FEATURE_COUNT, FEATURE_HIGHLIGHTS, featureAvailableForPublicPlan, publicPlanFeatureCount } from './features-data.js?v=20261031-plan-scoped-v1-verified-only-v1-booking-request-v2';
-import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-restored-20261201-week-trial-v1-20261202-dual-cta-orbit-cta-clean-v3';
+import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-restored-20261201-week-trial-v1-20261202-dual-cta-orbit-cta-clean-v3-no-public-demo-20261203';
 // Public site navigation is handled by the Respondo assistant; keep legal footer links.
 import { LEGAL_20261008, LEGAL_UPDATE_DATE, DPA_VERSION } from './legal-content.js?v=20261130-dpa-v1-week-trial-v1-sales-privacy-20261203-v1';
 import { chooseImportedContactEmail } from './import-email.mjs?v=20261001-v1';
@@ -3016,7 +3016,7 @@ function trustPortalScene() {
       <div class="portal-mark">R</div>
       <h2>Jos tietoa ei löydy,<br><em>kysymys ohjataan sinulle.</em></h2>
       <p>Vastaukset perustuvat yrityksesi antamiin tietoihin. Jos tarvittava tieto puuttuu, kysymys siirtyy sinulle.</p>
-      <a href="/assistant?lang=${currentLang()}" class="portal-button">Kokeile itse <span>→</span></a>
+      <a href="/yhteystiedot?intent=demo&lang=${currentLang()}" class="portal-button">Pyydä demo <span>→</span></a>
     </div>
     <div class="portal-node pn1"><span>✓</span> Hinnat</div>
     <div class="portal-node pn2"><span>✓</span> Palvelut</div>
@@ -3077,7 +3077,7 @@ function featuresPage() {
           <p>${plan ? esc(planIntro) : appText('Asiakaspalvelu, tietopohja, verkkosivujen tietojen tuonti, liidit, ajanvaraus ja live-asiakaspalvelu samassa palvelussa.','Kundservice, kunskapsbas, webbplatsimport, leads, bokning och mänsklig kundservice i samma tjänst.','Customer service, knowledge base, website import, leads, bookings and human takeover in one service.')}</p>
           <div class="features-hero-actions">
             <a class="btn ink" href="${signupHref}">${appText('Kokeile ilmaiseksi','Prova gratis','Start trial')}</a>
-            <a class="btn ghost" href="/assistant?lang=${lang}">${appText('Kokeile bottia','Testa botten','Try the bot')}</a>
+            <a class="btn ghost" href="/yhteystiedot?intent=demo&lang=${lang}">${appText('Pyydä demo','Boka demo','Book a demo')}</a>
             ${plan ? `<a class="features-back-to-pricing" href="/hinnat?lang=${lang}">${appText('Takaisin paketteihin','Tillbaka till abonnemang','Back to plans')}</a>` : ''}
           </div>
           <div class="features-hero-stats">
@@ -3188,7 +3188,7 @@ function audienceHubPage() {
       <div><span class="audience-overline">${appText('EIKÖ TOIMIALAASI NÄY?','SAKNAS DIN BRANSCH?','DON’T SEE YOUR INDUSTRY?')}</span>
       <h2>${appText('Respondo mukautuu yrityksesi tarpeisiin.','Respondo anpassas till ditt företag.','Respondo adapts to your business.')}</h2>
       <p>${appText('Voit opettaa botille omat palvelusi ja vastauksesi toimialasta riippumatta.','Du kan lägga till dina tjänster och svar oavsett bransch.','Add your own services and answers, whatever your industry.')}</p></div>
-      <div class="audience-cta-buttons"><a class="btn ink" href="/assistant${qs}">${appText('Kokeile bottia','Testa botten','Try the bot')}</a><a class="btn ghost" href="/hinnat${qs}">${appText('Tutustu hintoihin','Se priser','View pricing')}</a></div>
+      <div class="audience-cta-buttons"><a class="btn ink" href="/yhteystiedot?intent=demo&lang=${currentLang()}">${appText('Pyydä demo','Boka demo','Book a demo')}</a><a class="btn ghost" href="/hinnat${qs}">${appText('Tutustu hintoihin','Se priser','View pricing')}</a></div>
     </div></div></section>
   </main>${footer()}</div>`;
 }
@@ -3196,7 +3196,7 @@ function audienceHubPage() {
 function seoLandingPage(path) {
   const commonCta = {
     primary:appText('Kokeile 7 päivää maksutta','Prova gratis i 7 dagar','Try free for 7 days'),
-    secondary:appText('Kokeile bottia','Testa botten','Try the bot')
+    secondary:appText('Pyydä demo','Boka demo','Book a demo')
   };
   const pages={
     '/asiakaspalvelubotti':{
@@ -3275,7 +3275,7 @@ function seoLandingPage(path) {
   return `<div class="seo-landing-page">${nav()}<main>
     <section class="seo-landing-hero"><div class="container seo-landing-hero-inner">
       <div class="section-kicker">${p.kicker}</div><h1>${p.h1}</h1><p>${p.lead}</p>
-      <div class="seo-landing-actions"><a class="btn ink" href="/tilaus?lang=${currentLang()}">${commonCta.primary}</a><a class="btn ghost" href="/assistant?lang=${currentLang()}">${commonCta.secondary}</a></div>
+      <div class="seo-landing-actions"><a class="btn ink" href="/tilaus?lang=${currentLang()}">${commonCta.primary}</a><a class="btn ghost" href="/yhteystiedot?intent=demo&lang=${currentLang()}">${commonCta.secondary}</a></div>
     </div></section>
     <section class="section seo-landing-copy"><div class="container"><div class="seo-landing-intro"><h2>${p.introTitle}</h2><p>${p.intro}</p></div>
       <div class="seo-landing-grid">${p.cards.map(([title,text])=>`<article><h3>${title}</h3><p>${text}</p></article>`).join('')}</div>
@@ -5739,7 +5739,8 @@ let unbindProductStory;
 
 async function route() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
-  const workspacePage = ['/assistant', '/app', '/demo'].includes(path);
+  if(path==='/assistant'){location.replace('/yhteystiedot?intent=demo&lang='+encodeURIComponent(currentLang()));return;}
+  const workspacePage = path==='/app';
   document.body.classList.toggle('dashboard-page', workspacePage);
   document.documentElement.classList.toggle('static-workspace', workspacePage);
   await config();
@@ -5757,7 +5758,6 @@ async function route() {
   else if (path === '/kenelle-sopii') html = audienceHubPage();
   else if (GLOBAL_GUIDE_PATHS.includes(path)) html = `<div class="global-guide-page">${nav()}${globalResourcesMarkup(path,currentLang())}${footer()}</div>`;
   else if (path === '/yhteystiedot') html = contactPage();
-  else if (path === '/assistant') html = await dashboard({ demo:true });
   else if (path === '/tilaus') html = signup();
   else if (path === '/kirjaudu') html = login();
   else if (path === '/kayttoonotto-vahvistettu') html = setupOrderConfirmation();
@@ -7763,8 +7763,8 @@ async function route() {
             feedback.appendChild(paragraph);
             const demo=document.createElement('a');
             demo.className='btn ghost';
-            demo.href='/assistant?section=setup&website='+encodeURIComponent(website);
-            demo.textContent=appText('Testaa sivua demossa','Testa webbplatsen i demon','Try this website in demo');
+            demo.href='/yhteystiedot?intent=demo&lang='+encodeURIComponent(currentLang());
+            demo.textContent=appText('Pyydä demo','Boka demo','Book a demo');
             feedback.appendChild(demo);
             const workspaceButton=$('#workspaceAddButton');
             if(workspaceButton){
@@ -8146,8 +8146,8 @@ async function route() {
             );
             progressError.appendChild(details);
             const demoLink=document.createElement('a');
-            demoLink.href='/assistant?section=setup';
-            demoLink.textContent=appText('Avaa Testaa bottia','Öppna Testa botten','Open Try Bot');
+            demoLink.href='/yhteystiedot?intent=demo&lang='+encodeURIComponent(currentLang());
+            demoLink.textContent=appText('Pyydä demo','Boka demo','Book a demo');
             demoLink.className='btn ghost';
             progressError.appendChild(demoLink);
             const addWorkspace=document.getElementById('workspaceAddButton');
