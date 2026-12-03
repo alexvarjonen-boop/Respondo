@@ -70,7 +70,7 @@ REVOKE ALL ON ALL TABLES IN SCHEMA respondo_crm FROM PUBLIC;
 export async function initSales(pool) {
   if(!enabled()||!pool) return;
   const c=await pool.connect();
-  try { await c.query('BEGIN'); await c.query("SELECT pg_advisory_xact_lock(hashtext('respondo_sales_v1'))"); await c.query(sql); await c.query('COMMIT'); }
+  try { await c.query('BEGIN'); await c.query("SELECT pg_advisory_xact_lock(hashtext('respondo_crm_v1'))"); await c.query(sql); await c.query('COMMIT'); }
   catch(e){await c.query('ROLLBACK');throw e;} finally{c.release();}
 }
 const transaction=async(pool,fn)=>{const c=await pool.connect();try{await c.query('BEGIN');const r=await fn(c);await c.query('COMMIT');return r;}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}};
@@ -145,6 +145,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     res.json(r.rows);
   });
   api.post('/sellers',admin,async(req,res)=>{
+    if(req.body?.agreementConfirmed!==true)return err(res,400,'Vahvista allekirjoitettu toimeksiantosopimus ennen tunnuksen luomista.');
     const name=string(req.body?.name),email=string(req.body?.email).toLowerCase();
     if(!name||!/^\S+@\S+\.\S+$/.test(email))return err(res,400,'Nimi ja sähköposti vaaditaan.');
     const token=random(),id=crypto.randomUUID();
