@@ -1,0 +1,24 @@
+# Respondo Sales CRM – käyttöönotto
+
+## Toimintamalli
+- Omistaja kirjautuu nykyisellä Respondo-omistajatunnuksella ja avaa /sales.
+- Myyjät luodaan Myyjät-välilehdellä; kutsulinkki on kertakäyttöinen ja voimassa 72 tuntia.
+- Myyjät hakevat yrityksiä nimellä, Y-tunnuksella tai verkkosivulla; varaus vaatii tarkistesummaltaan oikean suomalaisen Y-tunnuksen.
+- Varaus lukitaan tietokannassa 30 minuutiksi. Myyjä kirjaa tuloksen; kirjaamaton vanhentunut varaus voidaan ottaa uudelleen.
+- Myyjä lähettää yrityskohtaisen tilauslinkin, jonka asiakas avaa samassa selaimessa kuin tilauksen. Asiakkaan Y-tunnuksen täytyy täsmätä.
+- Kuukausitilauksen kertaprovisio 50 EUR, vuositilauksen 100 EUR. Ei provisiota ilmaisesta kokeilusta, nollalaskusta, testimaksusta tai epäonnistuneesta maksusta. Vahvistus vaatii todellisen Stripe-maksun. Laskun palautus tai riitautus peruu vahvistamattoman tilityksen tai ohjaa maksetun provision tarkistukseen.
+- Ylläpitäjän maksetuksi-merkintä ei siirrä rahaa; maksut suoritetaan erikseen myyjän laskua vastaan.
+- Yksi juridinen yritys = yksi provisio. Toimipisteitä ei käsitellä erillisinä, jos Y-tunnus on sama.
+
+## Aktivointi ja julkaisu
+1. Varmista, että tämä haara pohjautuu todella tuotannossa käytössä olevaan koodiin. Tarkista erityisesti hinnoittelu ja kokeilujakso: lähdehaarassa on vanhoja 3 päivän kokeilu- ja pakettiasetuksia, vaikka nykyinen liiketoimintavaatimus on 7 päivää ja 250 EUR/kk. Tämä PR ei muuta niitä.
+2. Aja npm run check ja npm test. Tee myös PostgreSQL- ja selainintegraatiotestit erillisessä ympäristössä.
+3. Tarkista, että OWNER_EMAIL on oikea omistajan sähköposti ja että asiakas- ja myyjäistunnot eivät anna toistensa oikeuksia.
+4. Aseta SALES_CRM_ENABLED=1 vasta hyväksytyssä ympäristössä. Muuttujan puuttuessa myynti-API:t ja provisiolaskenta ovat pois päältä.
+5. Tarkista Stripe-webhookin tapahtumat: invoice.paid, customer.subscription.created/updated/deleted, charge.refunded, charge.dispute.created. Webhookin allekirjoitus on tarkistettava nykyisen palvelimen mekanismilla.
+6. Varmista erillisellä Stripe-testiympäristöllä/refund-mockilla laskennan toiminta. Tuotantoprovisioiden kirjoittaminen testitapahtumista on tarkoituksella estetty.
+7. Testaa kahden myyjän samanaikainen varaus, haku, kutsun kertakäyttöisyys, tilin sulkeminen, CSV-viennin omistajaoikeus, markkinointikielto, 0 euron kokeilulasku, peruutus, onnistunut kuukausi- ja vuositilaus sekä webhookin uudelleenlähetys ja palautus.
+8. Varmista tietosuojainfo, säilytysajat, käyttöoikeudet ja myyntikumppanien sopimukset ennen oikeiden tietojen tallennusta.
+
+## Rajaukset
+Ei automaattista pankkisiirtoa, ei ulkoista maksullista CRM-palvelua, ei julkista myyjärekisteröitymistä. Takaisinsoittoaika näkyy taulukossa, ei erillistä sähköposti- tai push-muistutusta. Yhteinen taulukko päivittyy 15 sekunnin välein. Myyntimateriaalit ja mahdollinen laajempi myyjäkohtainen raportointi voidaan lisätä erillisenä muutoksena.
