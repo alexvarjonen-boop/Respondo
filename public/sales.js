@@ -1,5 +1,7 @@
 const $=id=>document.getElementById(id);
 const labels={reserved:'Varattu',no_answer:'Ei vastannut',no_sale:'Ei kauppaa',callback:'Soita myöhemmin',trial:'Kokeilujakso / tilaus aloitettu',sale:'Maksettu kauppa',do_not_call:'Markkinointikielto'};
+const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};
+const callDate=v=>v?new Date(v).toLocaleDateString('fi-FI',{timeZone:'Europe/Helsinki'}):'–';
 const commissionStates={confirmed:'Vahvistettu',reversed:'Peruttu',review:'Tarkistettava',paid:'Maksettu myyjälle'};
 let me=null,rows=[],sequence=0,searchTimer,summarySequence=0;
 const date=v=>v?new Date(v).toLocaleString('fi-FI'):'–';
@@ -11,8 +13,7 @@ function action(text,fn){const b=el('button',text);b.type='button';b.addEventLis
 function cell(tr,...nodes){const td=el('td');for(const n of nodes)td.append(typeof n==='string'?document.createTextNode(n):n);tr.append(td);return td;}
 async function run(fn){try{await fn();}catch(e){notice(e.message,true);}}
 function fillSelect(select,values){select.replaceChildren(...values.map(([value,text])=>{const o=el('option',text);o.value=value;return o;}))}
-fillSelect($('filter'),[['','Kaikki tilat'],...Object.entries(labels)]);
-fillSelect($('editStatus'),Object.entries(labels).filter(([k])=>!['reserved','sale'].includes(k)));
+fillSelect($('filter'),[['','Kaikki lopputulokset'],...Object.entries(outcomes)]);
 function showLogin(){me=null;summarySequence++;$('avatar').hidden=true;$('roleLabel').textContent='';$('login').hidden=false;$('app').hidden=true;$('activate').hidden=true;$('logout').hidden=true;$('who').textContent='';}
 async function initialize(){if(location.hash.startsWith('#invite=')){$('activate').hidden=false;return;}try{me=await api('/me');}catch(e){if(e.status===401||e.status===403){showLogin();return;}throw e;} $('login').hidden=true;$('activate').hidden=true;$('app').hidden=false;$('who').textContent=me.name;$('avatar').textContent=me.name.slice(0,1).toUpperCase();$('avatar').hidden=false;$('roleLabel').textContent=me.admin?'Ylläpitäjä':'Myyntikumppani';$('workspaceLabel').textContent=me.admin?'Ylläpitäjän näkymä':'Myyjän näkymä';$('logout').hidden=me.admin;$('adminTab').hidden=!me.admin;$('add').hidden=me.admin;$('export').hidden=!me.admin;await Promise.all([loadCompanies(),loadSummary()]);}
 function formData(form){return Object.fromEntries(new FormData(form));}
@@ -43,28 +44,35 @@ async function loadCompanies(){
  const id=++sequence,query=$('search').value.trim(),status=$('filter').value;
  const result=await api('/companies?'+new URLSearchParams({q:query,status}));
  if(id!==sequence)return;
- rows=result;$('result').dataset.kind=query?(rows.length?'found':status?'':'clear'):'';$('result').textContent=query?(rows.length?rows.length+' yritystä löytyi rekisteristä. Tarkista tila.':status?'Ei tuloksia valitulla suodattimella.':'Ei hakutuloksia. Tarkista myös Y-tunnus ja muut kirjoitusasut.'):'Näytetään '+rows.length+' yritystä.';
+ rows=result;$('result').dataset.kind=query?(rows.length?'found':status?'':'clear'):'';$('result').textContent=query?(rows.length?rows.length+' yritystä löytyi rekisteristä. Tarkista tila.':status?'Ei tuloksia valitulla suodattimella.':'Ei hakutuloksia. Tarkista myös muut kirjoitusasut.'):'Näytetään '+rows.length+' yritystä.';
  const body=$('companyRows');body.replaceChildren();
  for(const c of rows){
-  const tr=el('tr'),name=el('strong',c.name),detail=el('div',c.business_id+(c.website?' · '+c.website:''),'sub');
-  cell(tr,name,detail);cell(tr,c.city||'–');cell(tr,c.seller);
+  const tr=el('tr');
+  cell(tr,el('strong',c.name));cell(tr,c.seller);cell(tr,callDate(c.contacted_at||c.updated_at));
   const expired=c.status==='reserved'&&c.reserved_until&&Date.parse(c.reserved_until)<Date.now();
-  const statusText=expired?'Varaus vanhentunut':labels[c.status]||c.status;
-  const st=cell(tr,el('span',statusText,'pill '+c.status));if(c.callback_at)st.append(el('div',date(c.callback_at),'sub'));
-  cell(tr,date(c.updated_at));const actions=cell(tr);actions.className='row';
+  const outcome=c.call_outcome;
+  const statusText=outcomes[outcome]||(expired?'Varaus vanhentunut':c.status==='reserved'?'Varattu':'Ei vielä kirjattu');
+  const st=cell(tr,el('span',statusText,'pill '+(outcome||c.status)));
+  if(c.status==='do_not_call')st.append(el('div','Ei saa kontaktoida','sub'));
+  else if(c.status==='sale')st.append(el('div','Maksu vahvistettu','sub'));
+  else if(outcome==='monthly'||outcome==='yearly')st.append(el('div',c.status==='no_sale'?'Tilaus peruttu / ei maksua':'Provisio vahvistetaan maksusta','sub'));
+  const actions=el('div',undefined,'registry-actions');
   const mine=me.id===c.seller_id;
-  if((mine||me.admin)&&(!expired||me.admin)&&c.status!=='sale'&&(c.status!=='do_not_call'||me.admin))actions.append(action('Kirjaa',()=>edit(c)));
+  if((mine||me.admin)&&(!expired||me.admin)&&!['sale','do_not_call'].includes(c.status))actions.append(action('Muokkaa',()=>edit(c)));
   if(expired&&!me.admin)actions.append(action('Varaa',async()=>{await api('/companies/'+c.id+'/claim','POST',{});await loadCompanies();notice('Yritys varattu.');}));
-  if(mine&&c.ref_token&&!expired)actions.append(action('Tilauslinkki',()=>copy(location.origin+'/sales/ref/'+c.ref_token)));
-  actions.append(action('Historia',async()=>{const hist=await api('/companies/'+c.id+'/history');$('historyRows').replaceChildren(...hist.map(h=>{const box=el('div',undefined,'panel');box.append(el('strong',labels[h.status]||h.status),el('div',h.actor+' · '+date(h.at),'sub'),el('div',h.notes));return box;}));$('historyDialog').showModal();}));
+  if(mine&&c.ref_token&&!expired&&outcome!=='lost')actions.append(action('Tilauslinkki',()=>copy(location.origin+'/sales/ref/'+c.ref_token)));
+  if((mine||me.admin)&&!['sale','do_not_call'].includes(c.status))actions.append(action('Älä kontaktoi',async()=>{if(!confirm('Merkitäänkö yritykselle pysyvä markkinointikielto?'))return;await api('/companies/'+c.id+'/opt-out','POST',{});await loadCompanies();await loadSummary();}));
+  if(actions.children.length)st.append(actions);
   body.append(tr);
  }
- emptyRow(body,6,query?'Ei hakutuloksia':'Yritysrekisteri on vielä tyhjä',query?'Kokeile toista nimeä tai Y-tunnusta.':me.admin?'Myyjien lisäämät yritykset näkyvät tässä.':'Varaa ensimmäinen yritys ja kirjaa puhelun tulos.');
+ emptyRow(body,4,query?'Ei hakutuloksia':'Yritysrekisteri on vielä tyhjä',query?'Kokeile toista kirjoitusasua.':me.admin?'Myyjien lisäämät yritykset näkyvät tässä.':'Varaa ensimmäinen yritys ja kirjaa puhelun tulos.');
 }
-function edit(c){$('editTitle').textContent=c.name;const f=$('editForm');f.elements.id.value=c.id;f.elements.status.value=['reserved','sale'].includes(c.status)?'no_sale':c.status;f.elements.notes.value=c.notes||'';const d=c.callback_at?new Date(c.callback_at):null;f.elements.callback_at.value=d?new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16):'';$('editDialog').showModal();}
-$('editForm').onsubmit=e=>{e.preventDefault();run(async()=>{const data=formData(e.target),id=data.id;delete data.id;if(data.callback_at)data.callback_at=new Date(data.callback_at).toISOString();await api('/companies/'+id,'PATCH',data);$('editDialog').close();await loadCompanies();await loadSummary();notice('Puhelun tulos tallennettu.');});};
-$('add').onclick=()=>{$('companyForm').reset();$('companyForm').elements.name.value=$('search').value.trim();$('companyDialog').showModal();};
-$('companyForm').onsubmit=e=>{e.preventDefault();run(async()=>{await api('/companies','POST',formData(e.target));$('companyDialog').close();$('search').value='';$('filter').value='';await loadCompanies();await loadSummary();notice('Yritys varattu. Voit soittaa ja kirjata tuloksen.');});};
+function edit(c){$('editTitle').textContent=c.name;const f=$('editForm');f.elements.id.value=c.id;f.elements.outcome.value=c.call_outcome||'';$('editContact').value=c.seller;$('editDate').value=callDate(new Date());$('editDialog').showModal();}
+$('editForm').onsubmit=e=>{e.preventDefault();run(async()=>{const data=formData(e.target),id=data.id;await api('/companies/'+id,'PATCH',{outcome:data.outcome});$('editDialog').close();await loadCompanies();await loadSummary();notice('Puhelun tulos tallennettu.');});};
+$('add').onclick=()=>{$('companyForm').reset();$('companyForm').elements.name.value=$('search').value.trim();$('companyContact').value=me.name;$('companyDate').value=callDate(new Date());$('companyDialog').showModal();};
+async function saveCompany(reserve=false){const form=$('companyForm');if(!form.reportValidity())return;const data=formData(form);if(!reserve&&!data.outcome){notice('Valitse puhelun lopputulos tai varaa yritys ennen soittoa.',true);return;}await api('/companies','POST',{name:data.name,outcome:reserve?'':data.outcome});$('companyDialog').close();$('search').value='';$('filter').value='';await loadCompanies();await loadSummary();notice(reserve?'Yritys varattu.':'Puhelun tulos tallennettu.');}
+$('companyForm').onsubmit=e=>{e.preventDefault();run(()=>saveCompany(false));};
+$('reserveOnly').onclick=()=>run(()=>saveCompany(true));
 $('search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>run(loadCompanies),250);};
 $('filter').onchange=()=>run(loadCompanies);$('refresh').onclick=()=>run(()=>Promise.all([loadCompanies(),loadSummary()]));
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();
