@@ -86,7 +86,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
   router.get('/ref/:token',async(req,res)=>{
     const token=string(req.params.token,64);
     if(!/^[a-f0-9]{64}$/.test(token))return res.sendStatus(404);
-    const r=await pool.query("SELECT 1 FROM respondo_sales.companies c JOIN respondo_sales.sellers s ON s.id=c.seller_id WHERE c.ref_token=$1 AND s.active AND c.status NOT IN ('do_not_call','sale')",[token]);
+    const r=await pool.query("SELECT 1 FROM respondo_sales.companies c JOIN respondo_sales.sellers s ON s.id=c.seller_id WHERE c.ref_token=$1 AND s.active AND c.status NOT IN ('do_not_call','sale') AND (c.status<>'reserved' OR c.reserved_until>now())",[token]);
     if(!r.rowCount)return res.sendStatus(404);
     res.cookie(referralCookie,token,{...cookieOptions,path:'/api/auth/start-checkout',maxAge:30*86400000});
     return res.redirect(303,'/tilaus');
@@ -130,7 +130,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     const token=cookie(req,sessionCookie);
     if(token){
       const r=await pool.query('SELECT s.id,s.name,s.email FROM respondo_sales.sessions x JOIN respondo_sales.sellers s ON s.id=x.seller_id WHERE x.token_hash=$1 AND x.expires_at>now() AND s.active',[digest(token)]);
-      if(!r.rowCount)return err(res,401,'Istunto on vanhentunut.');
+      if(!r.rowCount){res.clearCookie(sessionCookie,{...cookieOptions,path:'/api/sales'});return err(res,401,'Istunto on vanhentunut.');}
       req.sales={...r.rows[0],admin:false};return next();
     }
     return ownerAuth(req,res,()=>{if(req.user?.role==='agent')return err(res,403,'Ei käyttöoikeutta.');return ownerOnly(req,res,()=>{req.sales={id:'admin',name:'Ylläpitäjä',admin:true};next();});});
@@ -207,7 +207,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     if(state==='callback'&&(!callback||!Number.isFinite(Date.parse(callback))))return err(res,400,'Valitse takaisinsoiton ajankohta.');
     const r=await transaction(pool,async c=>{
       const x=await c.query(`UPDATE respondo_sales.companies SET status=$1,notes=$2,callback_at=$3,reserved_until=NULL,updated_at=now()
-      WHERE id=$4 AND ($5 OR seller_id=$6) AND status<>'sale' AND (status<>'do_not_call' OR $5) RETURNING id`,[state,notes,state==='callback'?callback:null,req.params.id,req.sales.admin,req.sales.id]);
+      WHERE id=$4 AND ($5 OR seller_id=$6) AND status<>'sale' AND (status<>'do_not_call' OR $5) AND ($5 OR status<>'reserved' OR reserved_until>now()) RETURNING id`,[state,notes,state==='callback'?callback:null,req.params.id,req.sales.admin,req.sales.id]);
       if(x.rowCount)await log(c,x.rows[0].id,actor(req),state,notes);return x;
     });
     if(!r.rowCount)return err(res,409,'Merkintää ei voi muuttaa.');res.json({ok:true});
@@ -230,6 +230,14 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     const updated=await pool.query("UPDATE respondo_sales.commissions SET state='paid',paid_at=now() WHERE company_id=$1 AND state='confirmed' RETURNING company_id",[req.params.id]);
     if(!updated.rowCount)return err(res,409,'Provisio muuttui tarkistuksen aikana.');res.json({ok:true});
   });
+  api.get('/export',admin,async(req,res)=>{
+    const r=await pool.query(`SELECT c.name,c.business_id,c.city,c.website,s.name AS seller,c.status,c.updated_at,c.callback_at FROM respondo_sales.companies c JOIN respondo_sales.sellers s ON s.id=c.seller_id ORDER BY c.updated_at DESC`);
+    const quote=v=>{let x=v==null?'':v instanceof Date?v.toISOString():String(v);if(/^[\s]*[=+@-]|^[\t\r\n]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
+    const keys=['name','business_id','city','website','seller','status','updated_at','callback_at'];
+    const header=['Yritys','Y-tunnus','Paikkakunta','Verkkosivu','Myyjä','Tila','Päivitetty','Takaisinsoitto'];
+    const csv=[header.map(quote).join(';'),...r.rows.map(row=>keys.map(k=>quote(row[k])).join(';'))].join('\r\n');
+    res.set('Content-Disposition','attachment; filename="respondo-sales.csv"').type('text/csv').send('\ufeff'+csv);
+  });
   api.get('/commissions',async(req,res)=>{
     const r=await pool.query(`SELECT c.name,s.name AS seller,p.cents,p.state,p.confirmed_at,p.paid_at,p.company_id FROM respondo_sales.commissions p
       JOIN respondo_sales.companies c ON c.id=p.company_id JOIN respondo_sales.sellers s ON s.id=p.seller_id
@@ -245,7 +253,7 @@ export async function salesCheckoutMetadata(req,client,businessId,plan,free) {
   const token=cookie(req,referralCookie),key=businessKey(businessId);
   if(!key||!(/^[a-f0-9]{64}$/).test(token))return {};
   const r=await client.query(`SELECT c.id,c.seller_id FROM respondo_sales.companies c JOIN respondo_sales.sellers s ON s.id=c.seller_id
-   WHERE c.ref_token=$1 AND c.business_id=$2 AND s.active AND c.status NOT IN ('do_not_call','sale')
+   WHERE c.ref_token=$1 AND c.business_id=$2 AND s.active AND c.status NOT IN ('do_not_call','sale') AND (c.status<>'reserved' OR c.reserved_until>now())
    AND NOT EXISTS (SELECT 1 FROM users u WHERE regexp_replace(coalesce(u.business_id,''),'\\s','','g')=$2 AND (u.stripe_customer_id IS NOT NULL OR u.subscription_status IN ('active','trialing')))
    AND NOT EXISTS (SELECT 1 FROM respondo_sales.commissions p WHERE p.company_id=c.id)`,[token,key]);
   return r.rowCount?{sales_company_id:r.rows[0].id,sales_seller_id:r.rows[0].seller_id}:{};
@@ -305,6 +313,6 @@ export async function salesStripeEvent(pool,stripe,event) {
     if(!lead.rowCount||lead.rows[0].seller_id!==sellerId)return;
     const r=await c.query(`INSERT INTO respondo_sales.commissions(company_id,seller_id,subscription_id,invoice_id,charge_id,cents,state)
        VALUES($1,$2,$3,$4,$5,$6,'confirmed') ON CONFLICT DO NOTHING RETURNING company_id`,[companyId,sellerId,subId,o.id,charge.id,cents]);
-    if(r.rowCount){await c.query("UPDATE respondo_sales.companies SET status='sale',updated_at=now(),reserved_until=NULL WHERE id=$1",[companyId]);await log(c,companyId,'stripe','sale');}
+    if(r.rowCount){await c.query("UPDATE respondo_sales.companies SET status=CASE WHEN status='do_not_call' THEN status ELSE 'sale' END,updated_at=now(),reserved_until=NULL WHERE id=$1",[companyId]);await log(c,companyId,'stripe','sale');}
   });
 }
