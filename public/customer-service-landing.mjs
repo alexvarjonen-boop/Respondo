@@ -240,7 +240,7 @@ const content = {
     "relatedTitle": "Explore more",
     "note": "Respondo AI paid business subscriptions are currently only available in Finland.",
     "links": {
-      "demo": "Try the demo",
+      "demo": "Book a demo",
       "prices": "See pricing",
       "guide": "AI customer support guide",
       "industries": "Industry solutions",
