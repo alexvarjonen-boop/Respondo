@@ -443,8 +443,8 @@ Lähtöversio `8986a10`. Tarkastushistoria on tiedostossa `RESPONDO_FEATURE_VERI
 - [ ] 88.01 Vastaako botti?
 - [ ] 88.02 Toimiiko verkkosivuston analysointi?
 - [ ] 88.03 Onko tietopohja käytettävissä?
-- [ ] 88.04 Toimiiko widgetin lataus?
-- [ ] 88.05 Onko palvelinyhteys kunnossa?
+- [x] 88.04 Toimiiko widgetin lataus? Tuotannon savutesti varmisti widget-resurssin. Tuotannosta ladattu widget läpäisi eristetyn Chromium-uusintalähetyksen FI/SV/EN.
+- [x] 88.05 Onko palvelinyhteys kunnossa? Tuotannon savutesti varmisti palvelun ja tietokannan terveystilan.
 - [ ] 88.06 Vastaako hybridibridge?
 - [ ] 88.07 Toimivatko autentikointipalvelut?
 
@@ -453,11 +453,11 @@ Lähtöversio `8986a10`. Tarkastushistoria on tiedostossa `RESPONDO_FEATURE_VERI
 - [ ] 89.00 Varmista koko Safe Deployment Architecture -kokonaisuuden toiminta tuotepolussa.
 
 - [ ] 89.01 Tarkista muutokset ennen julkaisua.
-- [ ] 89.02 Suorita build ja regressiotestit.
+- [x] 89.02 Suorita build ja regressiotestit. Ensimmäisen erän GitHub CI läpäisi 2 815 testiä ja 14 vastausvertailutapausta.
 - [ ] 89.03 Tarkista tietokantamigraatiot.
 - [ ] 89.04 Säilytä edellinen toimiva julkaisu.
 - [ ] 89.05 Käytä tarvittaessa feature flageja.
-- [ ] 89.06 Tarkista kriittiset toiminnot julkaisun jälkeen.
+- [x] 89.06 Tarkista kriittiset toiminnot julkaisun jälkeen. Savutesti suoritettiin tuotannon julkaisuhaarasta. GitHub Actions ‑ajo 47108421484 onnistui.
 - [ ] 89.07 Mahdollista nopea rollback.
 - [ ] 89.08 Estä keskeneräisten ominaisuuksien tahaton aktivointi.
 
@@ -688,8 +688,18 @@ Lähtöversio `8986a10`. Tarkastushistoria on tiedostossa `RESPONDO_FEATURE_VERI
 ## Työerän testit ja jatkamiskohta
 
 - Widgetin aikakatkaisu palauttaa viestiluonnoksen 30 sekunnin jälkeen. Testi simuloi keskeytyksen ja onnistuneen uusintalähetyksen. Palvelinpuolen idempotenssi jää avoimeksi kohdassa 71.08.
-- Holdout-ajuri hyväksyy erillisen synteettisen JSON-aineiston. Aja `NODE_ENV=test node scripts/benchmark-answer-holdout.mjs /polku/aineistoon.json` ilman tietokantayhteyttä. Paikallinen kokeilu käytti kolmea tapausta. Eri toimialojen riippumattoman aineiston puuttuminen estää kohtien 93.01–93.10 sulkemisen.
+- Holdout-ajuri hyväksyy erillisen synteettisen JSON-aineiston. Aja `NODE_ENV=test node scripts/benchmark-answer-holdout.mjs /polku/aineistoon.json` ilman tietokantayhteyttä. Paikallinen ensimmäinen laaja ajo käytti 30 synteettistä faktakysymystä kymmeneltä toimialalta. Läpäisy 24/30, p95 3 042,72 ms. Aineisto on työtilan yksityisissä tiedostoissa `/workspace/work/v13-private-holdout.tsv` ja `/workspace/work/v13-private-holdout.json`. Kysymyksiä ei lisätty tuotemallin sääntöihin. Vastausten semanttinen ihmisarvio ja toisen arvioijan hallinnoima piilotettu otos jäävät avoimiksi.
 - Tietopohjan verifiointi-ikä lisättiin uudelleentestauksen yhteyteen. Ajantasaisuus on verifiointiajankohdan mittari. Automaattinen tiedon uudelleenhaku ja ikätiedon näyttäminen käyttöliittymässä ovat erillisiä avoimia töitä.
 - Tuotannon savutestin workflow kuuntelee nyt myös Railwayn todellista julkaisuhaaraa. Jatkuvan valvonnan varmistus edellyttää tuotantoajon tulosta.
 - Seuraavaksi tee widgetin idempotenssi omana eränään. Kytke avain widgetin lähetykseen ja tallenna vastaus samalla atomisella operaatiolla tenantin ja kävijän rajattuun keskusteluun. Testaa yhteyden katkeaminen sen jälkeen, kun palvelin on käsitellyt pyynnön, sekä saman avaimen samanaikaiset uusinnat.
 - Seuraavat ulkoiset varmennukset vaativat erillisen kohteen tai otoksen. Maksu- ja sähköpostipolun E2E-testi tarvitsee hyväksytyn testiympäristön ja testitunnukset, tuotantoarkiston palautuskoe eristetyn palautuskohteen ja käyttöoikeuden sekä 99,9 prosentin kuukausimittari riittävän pitkän mittausjakson.
+
+
+## Seuraava toteutettu korjaus
+
+- [x] 51.F01 Hyväksytty täsmäävä palvelu-UKK kelpaa lähteeksi, kun suoran suomenkielisen palvelukysymyksen tarkka erikoiskäsittelijä ei löydä vastausta. `tests/v13-service-published-faq.test.mjs` tarkistaa lähteen, toisen palvelun, hyväksymättömän rivin ja lähderistiriidan.
+- Ensimmäinen erä julkaistiin Railwayhin commitista `0a51573`. Uusi widget testattiin oikealla tuotannosta ladatulla JavaScriptillä ja eristetyllä chat-palvelimella Chromiumissa. Julkinen etusivu tarjosi edelleen tuotantoversion `restore-orbit-20261125-v1`.
+- [x] 58.F01 Kielen valinta huomioi käyttäjän kielivihjeen tasatilanteessa. Selvää toisen kielen sanastoa sisältävä vastaus säilyttää tunnistetun kielensä. Regressiot testattiin FI/SV/EN.
+- Lopullinen toisto samalla 30 tapauksen aineistolla läpäisi 30/30 aiemman 24/30 sijaan. Paikallinen p95 oli 3016.73 ms. Myös kaksi ruotsin- ja englanninkielistä rakennusalan tapausta läpäistiin, kun lähteetön yleinen siirtoviesti lakkasi estämästä täsmäävää hyväksyttyä FAQ-vastausta. Varsinaisen aineiston odotuksia ei muutettu.
+- Tulokset ovat korjausvertailu samasta otoksesta. Uusi riippumaton aineisto tarvitaan yleistymisen mittaamiseen. Yksinkertaisten kysymysten p95 jäi tavoitteesta. Monimutkaisten kysymysten mittaus jää avoimeksi.
+- Jatka kohdista 83 ja M08. Profiloi `generateRuleGroundedAnswer`-polku, jossa palvelusääntö yrittää kääntää siirtoviestin ennen kuin täsmäävä lähde tarkistetaan. Siirrä viestin kääntäminen vasta päätöksen jälkeen rajatulla muutoksella. Varmista suojatut aiheet ja lähderistiriidat ennen p95:n uutta mittausta. Kehitä sen jälkeen 71.08:n idempotenssi erillisenä tietokantaan rajattuna muutoksena.

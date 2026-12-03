@@ -7817,7 +7817,7 @@ async function directlyVerifiedServiceExplanation(rows,question,lang='fi'){
   return null;
 }
 
-async function directlyVerifiedFaqAnswer(rows, question, lang='fi') {
+async function directlyVerifiedFaqAnswer(rows, question, lang='fi', { exact=false }={}) {
   const stop=/^(?:mita|mika|miten|kuinka|voin|voiko|onko|teilla|teidan|meidan|se|tama|milloin|missa|mista|haluan|saanko|what|when|where|which|how|can|does|have|your|their|there|this|that|with|about|could|would|should|please|some|much|many|is|are|the|for|you|vad|vilken|hur|kan|har|jag|far|ert|era|och)$/;
   const keywords=(value)=>[...new Set(searchTokens(value)
     .filter(word=>word.length>=4 && !stop.test(word)))];
@@ -7838,11 +7838,12 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi') {
     if(!looksLikeFaq || !/^https?:\/\//i.test(source) ||
        !['website','demo_import'].includes(String(row?.source_type||row?.sourceType||'')) ||
        !usableWebsiteRow(row)) continue;
+    if(exact && normalizeSearchText(title)!==normalizeSearchText(question)) continue;
     const titleTerms=keywords(title);
     // Cross-language matching never creates policy facts: the actual answer
     // still comes only from this merchant's approved FAQ row.
     const paraphrase=faqParaphraseEvidence(question,title) || faqTopicEvidence(question,title);
-    if(titleTerms.length<2 && !paraphrase)continue;
+    if(!exact && titleTerms.length<2 && !paraphrase)continue;
     const overlap=requested.filter(term=>titleTerms.some(word=>
       word===term || (word.length>=5 && term.length>=5 &&
         word.slice(0,5)===term.slice(0,5)) || nearKnowledgeToken(word,term)
@@ -7850,10 +7851,10 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi') {
     const coverage=requested.length ? overlap/requested.length : 0;
     const lexicalMatch=requested.length>=2 && titleTerms.length>=2 && overlap>=2 &&
       coverage>=0.67 && overlap/titleTerms.length>=0.5;
-    if(!lexicalMatch && !paraphrase)continue;
+    if(!exact && !lexicalMatch && !paraphrase)continue;
     const answer=cleanKnowledgeText(row.answer);
     if(!answer || answer.length>900 || importedKnowledgeJunk(answer))continue;
-    const score=lexicalMatch?coverage+(overlap/titleTerms.length)*0.4:paraphrase.score;
+    const score=exact ? 2 : lexicalMatch ? coverage+(overlap/titleTerms.length)*0.4 : paraphrase.score;
     const match={row,answer,score,concept:paraphrase?.concept||''};
     eligible.push(match);
     if(!best || score>best.score)best=match;
@@ -8731,6 +8732,11 @@ async function generateGroundedAnswer(args={}) {
   let rawResult=await generateRuleGroundedAnswer({...args,allowLocalAi:false,
     ...(benefitOverview?{message:publicServiceCompositionQuestion(args.lang)}:{})});
   if(benefitOverview && !rawResult?.qualityFlag && args.verifiedServiceFallback?.sourceIds?.length)rawResult=args.verifiedServiceFallback;
+  if(!lexicalProtected && !args.multiPart && rawResult?.intent==='Palvelut' &&
+      rawResult.handoff && !rawResult.qualityFlag && !rawResult.sourceIds?.length) {
+    const published=await directlyVerifiedFaqAnswer(args.rows,originalQuestion,args.lang,{exact:true});
+    if(published) rawResult=published;
+  }
 
   // Final answer boundary: older, higher-priority service-price handlers may
   // still return an entire multi-service pricing paragraph. Re-scope once
@@ -15214,8 +15220,8 @@ function detectConversationLanguage(text, hinted='') {
   if (!words.length) return hint || 'fi';
   const sets={
     fi:new Set(['ja','on','ei','mitä','mikä','missä','milloin','voiko','voin','haluan','tarvitsen','apua','kiitos','moi','hei','minä','sinä','teillä','hinta','maksaa','ajan','varata','varaus','auki','aukiolo','kuinka','kauan','kauanko','toimitus','toimitusaika','kestää','onko','saako','paljonko','takuu','takuuta','takuun','löytyykö','myytte','myyttekö','myymme','myydä','valikoima','tuotteita','tuotteet','tuote','putterit']),
-    sv:new Set(['och','är','inte','vad','vilken','var','när','kan','jag','vill','behöver','hjälp','tack','hej','ni','pris','kostar','boka','bokning','öppet','öppettider','hur','länge','leverans','leveranstid','har','finns','får','gäller','ingår','det','den','dem','ett','med','hos','för','säljer','köpa','köper','garantin','garantitid','reklamation']),
-    en:new Set(['and','is','are','not','what','which','where','when','can','could','i','you','want','need','help','thanks','thank','hello','hi','price','cost','book','booking','open','hours','how','long','does','do','delivery','shipping','take','have','has','warranty','warranties','send','sent','message','messages','there','the','products','your','our','us','email','contact','reach','write','to'])
+    sv:new Set(['och','är','inte','vad','vilken','var','när','kan','jag','vill','behöver','hjälp','tack','hej','ni','pris','kostar','boka','bokning','öppet','öppettider','hur','länge','leverans','leveranstid','har','finns','får','gäller','ingår','det','den','dem','ett','med','hos','för','före','efter','utan','säljer','köpa','köper','garantin','garantitid','reklamation']),
+    en:new Set(['and','is','are','not','what','which','where','when','can','could','i','you','want','need','help','thanks','thank','hello','hi','price','cost','book','booking','open','hours','how','long','does','do','delivery','shipping','take','have','has','warranty','warranties','send','sent','message','messages','there','the','products','your','our','us','email','contact','reach','write','to','we','after','before','from','without'])
   };
   const score={fi:0,sv:0,en:0};
   for(const w of words) for(const lang of ['fi','sv','en']) if(sets[lang].has(w)) score[lang]++;
@@ -15228,7 +15234,8 @@ function detectConversationLanguage(text, hinted='') {
   // when a short question was sent from a Finnish-language storefront.
   if(words.some(w=>w.length>=6 && /(?:arna|erna|orna)$/.test(w))) score.sv+=1;
   const best=Object.entries(score).sort((a,b)=>b[1]-a[1])[0];
-  return best[1]>0 ? best[0] : (hint || 'fi');
+  if (hint && score[hint]===best[1]) return hint;
+  return best[1]>0 ? best[0] : 'fi';
 }
 
 async function getOrCreateThread(tenantId, sourceChannel, externalContactId, visitorRef = null) {
