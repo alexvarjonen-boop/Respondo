@@ -73,6 +73,8 @@
   "Maksa / hyväksy tarjous →": "Betala / godkänn offert →",
   "Yritys ei ole vielä yhdistänyt maksutiliä. Tarjouspyyntö on silti lähetetty.": "Företaget har ännu inte anslutit ett betalkonto. Offertförfrågan skickades ändå.",
   "Aika varattu": "Tid bokad",
+  "Varauspyyntö vastaanotettu": "Bokningsförfrågan mottagen",
+  "Kalenterisynkronointia ei voitu vahvistaa.": "Kalendersynkroniseringen kunde inte bekräftas.",
   "Valmis ✓": "Klart ✓",
   "Lähetys epäonnistui.": "Det gick inte att skicka.",
   "Haluatko, että joku yrityksestä ottaa sinuun yhteyttä?": "Vill du att någon från företaget kontaktar dig?",
@@ -381,7 +383,7 @@
         .composer input,.leadbox input,.actionbox input,.actionbox textarea,.actionbox select{font-size:16px!important}
       }
       @media(max-width:520px){
-        .panel{width:calc(100vw - 12px);height:calc(100dvh - 72px);border-radius:20px}
+        .panel{width:calc(100vw - 36px);height:min(640px,calc(100dvh - 92px));border-radius:20px}
       }
     </style>
     <div class="wrap experience-${experienceMode}">
@@ -1322,9 +1324,13 @@
             weekday:'long', day:'2-digit', month:'2-digit', year:'numeric',
             hour:'2-digit', minute:'2-digit'
           });
+          const calendarPending = data.calendarSync?.status === 'failed';
           resultHtml += '<div class="booking-confirmed"><strong>' +
-            t('Aika varattu', 'Time booked') +
+            (calendarPending ? t('Varauspyyntö vastaanotettu', 'Booking request received') : t('Aika varattu', 'Time booked')) +
             '</strong><span>' + escapeHtml(formatted) + '</span></div>';
+          if (calendarPending) {
+            resultHtml += '<small>' + t('Kalenterisynkronointia ei voitu vahvistaa.', 'Calendar sync could not be confirmed.') + '</small>';
+          }
         }
 
         ok.innerHTML = resultHtml;

@@ -106,3 +106,15 @@ test('international grouped prices preserve numeric values without accepting cha
   assert.equal(check('49,90 €','49.90 EUR'),'no_numeric_conflict_found');
   assert.equal(check('https://example.com/49-eur','19 EUR'),'not_checked');
 });
+
+test('billing period is part of an explicit price claim in all supported languages',()=>{
+ const sourceRows=[{id:'p',answer:'Kuukausihinta 29,90 €/kk. Vuositilaus 358,80 €/vuosi.'}];
+ for(const answer of ['29,90 €/kk','€29.90 per month','29,90 € per månad','358,80 €/år']){
+   assert.equal(checkCitedNumericalClaims({topic:'pricing',answer,sourceRows}).status,'no_numeric_conflict_found',answer);
+ }
+ for(const answer of ['358,80 €/kk','€29.90 per year','29,90 € per år']){
+   const claim=checkCitedNumericalClaims({topic:'pricing',answer,sourceRows});
+   assert.equal(claim.status,'review',answer);
+   assert.ok(claim.values[0].cadence);
+ }
+});

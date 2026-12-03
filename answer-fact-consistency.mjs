@@ -28,6 +28,12 @@ const canonicalNumber=value=>{
   return Number.isFinite(n)?String(n):text;
 };
 const canonicalClock=(hour,minutes='00')=>String(Number(hour))+':'+minutes;
+function billingCadence(after) {
+  const text=after.replace(unitRe,'');
+  if(/^\s*(?:\/\s*(?:kk|man(?:ad)?|mo(?:nth)?)\b|per\s+(?:month|manad)\b|kuukaudessa\b)/.test(text)) return 'month';
+  if(/^\s*(?:\/\s*(?:v|vuosi|ar|year|yr)\b|per\s+(?:year|ar)\b|vuodessa\b)/.test(text)) return 'year';
+  return '';
+}
 function numericFacts(value,topic) {
   // Ignore links: numeric URL paths are not customer-facing claims.
   const text=fold(value).replace(/https?:\/\/[^\s<>]+/g,' ');
@@ -73,7 +79,8 @@ function numericFacts(value,topic) {
     let kind=unit(after.match(unitRe)?.[1]||'');
     if(!kind && /[€$£]\s*$/.test(before))kind=before.includes('€')?'eur':before.includes('£')?'gbp':'usd';
     if(!kind)continue;
-    facts.push({unit:kind,value:canonicalNumber(m[0])});
+    const cadence=['eur','usd','gbp','sek'].includes(kind) ? billingCadence(after) : '';
+    facts.push({unit:kind,value:canonicalNumber(m[0]),...(cadence ? {cadence} : {})});
   }
   return facts;
 }
@@ -84,7 +91,7 @@ export function checkCitedNumericalClaims({answer='',sourceRows=[],topic=''}={})
   const claims=numericFacts(answer,topic);
   if(!claims.length)return {status:'not_checked',reason:'no_numeric_claims'};
   const originals=numericFacts(cited.map(r=>String(r.title||'')+' '+String(r.answer||'')).join(' '),topic);
-  const missing=claims.filter(claim=>!originals.some(source=>source.unit===claim.unit&&source.value===claim.value));
+  const missing=claims.filter(claim=>!originals.some(source=>source.unit===claim.unit&&source.value===claim.value&&(!claim.cadence||source.cadence===claim.cadence)));
   if(missing.length)return {status:'review',reason:'numeric_value_not_in_cited_sources',values:missing.slice(0,8)};
   return {status:'no_numeric_conflict_found',reason:'checked_explicit_numeric_values'};
 }
