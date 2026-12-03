@@ -7,6 +7,9 @@ import {fileURLToPath} from 'node:url';
 const random = () => crypto.randomBytes(32).toString('hex');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const string = (v, max=200) => typeof v==='string' ? v.trim().slice(0,max) : '';
+const outcomes=new Set(['monthly','yearly','lost']);
+const outcomeLabel={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};
+const nameKey=v=>string(v,200).normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
 const states = new Set(['reserved','no_answer','no_sale','callback','trial','sale','do_not_call']);
 const cookie = (req,key) => (req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(key+'='))?.slice(key.length+1)||'';
 const cookieOptions = {httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax'};
@@ -57,6 +60,14 @@ CREATE TABLE IF NOT EXISTS respondo_crm.commissions (
  state text NOT NULL CHECK(state IN ('confirmed','reversed','paid','review')),
  confirmed_at timestamptz NOT NULL DEFAULT now(), paid_at timestamptz
 );
+ALTER TABLE respondo_crm.companies ALTER COLUMN business_id DROP NOT NULL;
+ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS call_outcome text CHECK(call_outcome IN ('monthly','yearly','lost'));
+ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS contacted_at timestamptz;
+ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS company_name_key text;
+UPDATE respondo_crm.companies SET company_name_key=lower(regexp_replace(btrim(name),'[[:space:]]+',' ','g')) WHERE company_name_key IS NULL;
+UPDATE respondo_crm.companies c SET call_outcome=CASE WHEN p.cents=10000 THEN 'yearly' ELSE 'monthly' END,contacted_at=coalesce(c.contacted_at,c.updated_at) FROM respondo_crm.commissions p WHERE p.company_id=c.id AND c.call_outcome IS NULL;
+UPDATE respondo_crm.companies SET call_outcome='lost',contacted_at=coalesce(contacted_at,updated_at) WHERE status IN ('no_sale','no_answer','do_not_call') AND call_outcome IS NULL;
+CREATE INDEX IF NOT EXISTS sales_company_key ON respondo_crm.companies(company_name_key);
 CREATE INDEX IF NOT EXISTS sales_history_company ON respondo_crm.history(company_id,at DESC);
 CREATE INDEX IF NOT EXISTS sales_company_name ON respondo_crm.companies(lower(name));
 ALTER TABLE respondo_crm.sellers ENABLE ROW LEVEL SECURITY;
@@ -174,31 +185,34 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
   });
   api.get('/companies',async(req,res)=>{
     const q=string(req.query.q,200), filter=string(req.query.status,30);
-    const r=await pool.query(`SELECT c.id,c.business_id,c.name,c.city,c.website,c.seller_id,s.name AS seller,c.status,c.reserved_until,c.callback_at,c.updated_at,
+    const r=await pool.query(`SELECT c.id,c.business_id,c.name,c.city,c.website,c.seller_id,s.name AS seller,c.status,c.reserved_until,c.callback_at,c.updated_at,c.call_outcome,c.contacted_at,
       CASE WHEN $3 OR c.seller_id=$4 THEN c.notes ELSE '' END AS notes,
       CASE WHEN c.seller_id=$4 AND c.status NOT IN ('sale','do_not_call') THEN c.ref_token ELSE NULL END AS ref_token
       FROM respondo_crm.companies c JOIN respondo_crm.sellers s ON s.id=c.seller_id
-      WHERE ($1='' OR strpos(lower(c.name||' '||c.city||' '||c.business_id||' '||c.website),lower($1))>0)
-      AND ($2='' OR c.status=$2) ORDER BY c.updated_at DESC LIMIT 300`,[q,states.has(filter)?filter:'',req.sales.admin,req.sales.id]);
+      WHERE ($1='' OR strpos(lower(c.name||' '||c.city||' '||coalesce(c.business_id,'')||' '||c.website),lower($1))>0)
+      AND ($2='' OR c.call_outcome=$2) ORDER BY c.updated_at DESC LIMIT 300`,[q,outcomes.has(filter)?filter:'',req.sales.admin,req.sales.id]);
     res.json(r.rows);
   });
   api.get('/export/companies.csv',admin,async(req,res)=>{
-    const data=await pool.query(`SELECT c.name,c.business_id,c.city,c.website,s.name AS seller,c.status,c.updated_at,c.callback_at
+    const data=await pool.query(`SELECT c.name,s.name AS seller,coalesce(c.contacted_at,c.created_at) AS contacted_at,c.call_outcome
       FROM respondo_crm.companies c JOIN respondo_crm.sellers s ON s.id=c.seller_id ORDER BY c.updated_at DESC LIMIT 100001`);
     if(data.rowCount>100000)return err(res,413,'Rekisteri on liian suuri yhdelle viennille.');
-    const csvCell=value=>{let v=String(value instanceof Date?value.toISOString():value??'');if(/^\s*[=+@-]/.test(v)||/^[\t\r\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
-    const columns=['name','business_id','city','website','seller','status','updated_at','callback_at'];
-    res.set('Content-Type','text/csv; charset=utf-8');res.attachment('respondo-sales.csv');
-    return res.send('\uFEFF'+[columns.map(csvCell).join(';'),...data.rows.map(row=>columns.map(k=>csvCell(row[k])).join(';'))].join('\r\n'));
+    const csvCell=value=>{let v=String(value instanceof Date?value.toLocaleDateString('fi-FI',{timeZone:'Europe/Helsinki'}):value??'');if(/^\s*[=+@-]/.test(v)||/^[\t\r\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+    const headers=['Yrityksen nimi','Kontaktoija','Päivämäärä','Puhelun lopputulos'];
+    return res.attachment('respondo-sales.csv').type('text/csv; charset=utf-8').send('\uFEFF'+[headers.map(csvCell).join(';'),...data.rows.map(row=>[row.name,row.seller,row.contacted_at,outcomeLabel[row.call_outcome]||''].map(csvCell).join(';'))].join('\r\n'));
   });
   api.post('/companies',async(req,res)=>{
     if(req.sales.admin)return err(res,400,'Varaus tehdään myyjätunnuksella.');
-    const name=string(req.body?.name),businessId=businessKey(req.body?.business_id),city=string(req.body?.city),website=string(req.body?.website,300);
-    if(!name||!businessId)return err(res,400,'Yrityksen nimi ja voimassa olevan muotoinen Y-tunnus vaaditaan.');
+    const name=string(req.body?.name),key=nameKey(name),outcome=string(req.body?.outcome,20);
+    if(!name|| (outcome&&!outcomes.has(outcome)))return err(res,400,'Tarkista yrityksen nimi ja puhelun lopputulos.');
     const result=await transaction(pool,async c=>{
-      const r=await c.query(`INSERT INTO respondo_crm.companies(id,business_id,name,city,website,seller_id,status,reserved_until,ref_token)
-      VALUES($1,$2,$3,$4,$5,$6,'reserved',now()+interval '30 minutes',$7) ON CONFLICT(business_id) DO NOTHING RETURNING id`,[crypto.randomUUID(),businessId,name,city,website,req.sales.id,random()]);
-      if(r.rowCount)await log(c,r.rows[0].id,actor(req),'reserved');
+      await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-name:'||$1))",[key]);
+      const existing=await c.query('SELECT id FROM respondo_crm.companies WHERE company_name_key=$1 LIMIT 1',[key]);
+      if(existing.rowCount)return {rowCount:0,rows:[]};
+      const status=outcome==='lost'?'no_sale':outcome?'trial':'reserved';
+      const r=await c.query(`INSERT INTO respondo_crm.companies(id,name,company_name_key,seller_id,status,reserved_until,ref_token,call_outcome,contacted_at)
+      VALUES($1,$2,$3,$4,$5,CASE WHEN $6::text IS NULL THEN now()+interval '30 minutes' ELSE NULL END,$7,$6,CASE WHEN $6::text IS NULL THEN NULL ELSE now() END) RETURNING id`,[crypto.randomUUID(),name,key,req.sales.id,status,outcome||null,random()]);
+      if(r.rowCount)await log(c,r.rows[0].id,actor(req),outcome||'reserved');
       return r;
     });
     if(!result.rowCount)return err(res,409,'Yritys on jo rekisterissä. Tarkista sen tila.');res.status(201).json({id:result.rows[0].id});
@@ -212,15 +226,23 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     if(!r.rowCount)return err(res,409,'Yritys ei ole vapaana.');res.json({ok:true});
   });
   api.patch('/companies/:id',async(req,res)=>{
-    const state=string(req.body?.status,30),notes=string(req.body?.notes,2000),callback=string(req.body?.callback_at,50);
-    if(!states.has(state)||state==='reserved'||state==='sale')return err(res,400,'Kaupan vahvistaa vain maksujärjestelmä.');
-    if(state==='callback'&&(!callback||!Number.isFinite(Date.parse(callback))))return err(res,400,'Valitse takaisinsoiton ajankohta.');
+    const outcome=string(req.body?.outcome,20);
+    if(!outcomes.has(outcome))return err(res,400,'Valitse puhelun lopputulos.');
     const r=await transaction(pool,async c=>{
-      const x=await c.query(`UPDATE respondo_crm.companies SET status=$1,notes=$2,callback_at=$3,reserved_until=NULL,updated_at=now()
-      WHERE id=$4 AND ($5 OR seller_id=$6) AND status<>'sale' AND (status<>'do_not_call' OR $5) AND ($5 OR status<>'reserved' OR reserved_until>now()) RETURNING id`,[state,notes,state==='callback'?callback:null,req.params.id,req.sales.admin,req.sales.id]);
-      if(x.rowCount)await log(c,x.rows[0].id,actor(req),state,notes);return x;
+      const x=await c.query(`UPDATE respondo_crm.companies SET call_outcome=$1,contacted_at=now(),
+        status=CASE WHEN status='sale' THEN status WHEN $1='lost' THEN 'no_sale' ELSE 'trial' END,
+        reserved_until=NULL,updated_at=now()
+      WHERE id=$2 AND ($3 OR seller_id=$4) AND status NOT IN ('sale','do_not_call') AND ($3 OR status<>'reserved' OR reserved_until>now()) RETURNING id`,[outcome,req.params.id,req.sales.admin,req.sales.id]);
+      if(x.rowCount)await log(c,x.rows[0].id,actor(req),outcome);return x;
     });
     if(!r.rowCount)return err(res,409,'Merkintää ei voi muuttaa.');res.json({ok:true});
+  });
+  api.post('/companies/:id/opt-out',async(req,res)=>{
+    const r=await transaction(pool,async c=>{
+      const x=await c.query("UPDATE respondo_crm.companies SET status='do_not_call',call_outcome='lost',contacted_at=coalesce(contacted_at,now()),reserved_until=NULL,updated_at=now() WHERE id=$1 AND ($2 OR seller_id=$3) RETURNING id",[req.params.id,req.sales.admin,req.sales.id]);
+      if(x.rowCount)await log(c,x.rows[0].id,actor(req),'do_not_call');return x;
+    });
+    if(!r.rowCount)return err(res,403,'Ei käyttöoikeutta.');res.json({ok:true});
   });
   api.get('/companies/:id/history',async(req,res)=>{
     const r=await pool.query(`SELECT h.status,h.at,COALESCE(s.name,'Ylläpitäjä / järjestelmä') AS actor,
@@ -254,11 +276,20 @@ export async function salesCheckoutMetadata(req,client,businessId,plan,free) {
   if(!enabled()||free||!['respondo_monthly','respondo_yearly'].includes(plan))return {};
   const token=cookie(req,referralCookie),key=businessKey(businessId);
   if(!key||!(/^[a-f0-9]{64}$/).test(token))return {};
-  const r=await client.query(`SELECT c.id,c.seller_id FROM respondo_crm.companies c JOIN respondo_crm.sellers s ON s.id=c.seller_id
-   WHERE c.ref_token=$1 AND c.business_id=$2 AND s.active AND c.status NOT IN ('do_not_call','sale') AND (c.status<>'reserved' OR c.reserved_until>now())
-   AND NOT EXISTS (SELECT 1 FROM users u WHERE regexp_replace(coalesce(u.business_id,''),'\\s','','g')=$2 AND (u.stripe_customer_id IS NOT NULL OR u.subscription_status IN ('active','trialing')))
-   AND NOT EXISTS (SELECT 1 FROM respondo_crm.commissions p WHERE p.company_id=c.id)`,[token,key]);
+  const buyerName=nameKey(req.body?.companyName);
+  await client.query("SELECT pg_advisory_xact_lock(hashtext('sales-business:'||$1))",[key]);
+  const r=await client.query(`UPDATE respondo_crm.companies c SET business_id=$2,reserved_until=NULL,
+    status=CASE WHEN c.status='reserved' THEN 'trial' ELSE c.status END
+    FROM respondo_crm.sellers s
+    WHERE c.seller_id=s.id AND c.ref_token=$1 AND s.active AND c.status NOT IN ('do_not_call','sale')
+    AND (c.status<>'reserved' OR c.reserved_until>now())
+    AND (c.business_id=$2 OR (c.business_id IS NULL AND c.company_name_key=$3 AND $3<>''))
+    AND NOT EXISTS (SELECT 1 FROM respondo_crm.companies x WHERE x.business_id=$2 AND x.id<>c.id)
+    AND NOT EXISTS (SELECT 1 FROM users u WHERE regexp_replace(coalesce(u.business_id,''),'\\s','','g')=$2 AND (u.stripe_customer_id IS NOT NULL OR u.subscription_status IN ('active','trialing')))
+    AND NOT EXISTS (SELECT 1 FROM respondo_crm.commissions p WHERE p.company_id=c.id)
+    RETURNING c.id,c.seller_id`,[token,key,buyerName]);
   return r.rowCount?{sales_company_id:r.rows[0].id,sales_seller_id:r.rows[0].seller_id}:{};
+
 }
 export async function salesStripeEvent(pool,stripe,event) {
   if(!enabled()||!pool||!stripe||!event.livemode)return;
@@ -322,6 +353,6 @@ export async function salesStripeEvent(pool,stripe,event) {
     if(!lead.rowCount||lead.rows[0].seller_id!==sellerId)return;
     const r=await c.query(`INSERT INTO respondo_crm.commissions(company_id,seller_id,subscription_id,invoice_id,charge_id,cents,state)
        VALUES($1,$2,$3,$4,$5,$6,'confirmed') ON CONFLICT DO NOTHING RETURNING company_id`,[companyId,sellerId,subId,o.id,charge.id,cents]);
-    if(r.rowCount){await c.query("UPDATE respondo_crm.companies SET status=CASE WHEN status='do_not_call' THEN status ELSE 'sale' END,updated_at=now(),reserved_until=NULL WHERE id=$1",[companyId]);await log(c,companyId,'stripe','sale');}
+    if(r.rowCount){await c.query("UPDATE respondo_crm.companies SET status=CASE WHEN status='do_not_call' THEN status ELSE 'sale' END,call_outcome=CASE WHEN status='do_not_call' THEN call_outcome ELSE $2 END,contacted_at=coalesce(contacted_at,now()),updated_at=now(),reserved_until=NULL WHERE id=$1",[companyId,cents===10000?'yearly':'monthly']);await log(c,companyId,'stripe','sale');}
   });
 }
