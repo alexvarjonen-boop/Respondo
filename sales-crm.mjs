@@ -218,9 +218,92 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     const r=await transaction(pool,async c=>{const x=await c.query('UPDATE respondo_crm.sellers SET active=$1 WHERE id=$2 RETURNING id',[req.body.active,req.params.id]);if(!req.body.active)await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.params.id]);return x;});
     if(!r.rowCount)return err(res,404,'Myyjää ei löytynyt.');res.json({ok:true});
   });
+  // Owner corrections are intentionally separate from seller call recording.
+  // Never delete or reassign a row once checkout identity, an attribution,
+  // a commission or a marketing objection exists.
+  const ownerCompanyGuard = async(c,id)=>{
+    const row=(await c.query(`SELECT c.id,c.name,c.status,c.business_id,c.seller_id,
+      EXISTS(SELECT 1 FROM respondo_crm.attributions a WHERE a.company_id=c.id) AS attributed,
+      EXISTS(SELECT 1 FROM respondo_crm.commissions p WHERE p.company_id=c.id) AS commissioned
+      FROM respondo_crm.companies c WHERE c.id=$1 FOR UPDATE OF c`,[id])).rows[0];
+    if(!row)return {status:404,error:'Yritystä ei löytynyt.'};
+    if(row.business_id||row.attributed||row.commissioned||['trial','sale','do_not_call'].includes(row.status))return {status:409,error:'Tilaus-, provisio- tai markkinointikieltotietoa ei voi poistaa tai muuttaa tällä toiminnolla.'};
+    return {row};
+  };
+  const adminDate=v=>{
+    if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;
+    const d=new Date(v+'T12:00:00Z');
+    return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v&&v<='9999-12-31'?d:null;
+  };
+  api.delete('/companies/:id',admin,async(req,res)=>{
+    if(req.body?.confirmed!==true)return err(res,400,'Vahvista poisto.');
+    const result=await transaction(pool,async c=>{
+      const g=await ownerCompanyGuard(c,req.params.id);if(!g.row)return g;
+      await c.query('DELETE FROM respondo_crm.history WHERE company_id=$1',[g.row.id]);
+      await c.query('DELETE FROM respondo_crm.companies WHERE id=$1',[g.row.id]);
+      return {ok:true};
+    });
+    if(!result.ok)return err(res,result.status,result.error);
+    res.json(result);
+  });
+  api.patch('/owner/companies/:id',admin,async(req,res)=>{
+    const name=string(req.body?.name),key=nameKey(name),sellerId=string(req.body?.sellerId),outcome=string(req.body?.outcome,20),date=adminDate(req.body?.date);
+    if(!name||!sellerId||!outcomes.has(outcome)||!date)return err(res,400,'Tarkista yritys, kontaktoija, päivä ja lopputulos.');
+    const result=await transaction(pool,async c=>{
+      await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-name:'||$1))",[key]);
+      const g=await ownerCompanyGuard(c,req.params.id);if(!g.row)return g;
+      const duplicate=await c.query('SELECT id FROM respondo_crm.companies WHERE company_name_key=$1 AND id<>$2 LIMIT 1',[key,g.row.id]);
+      if(duplicate.rowCount)return {status:409,error:'Samanniminen yritys on jo rekisterissä.'};
+      const seller=await c.query('SELECT id FROM respondo_crm.sellers WHERE id=$1 FOR KEY SHARE',[sellerId]);
+      if(!seller.rowCount)return {status:400,error:'Kontaktoijaa ei löytynyt.'};
+      await c.query(`UPDATE respondo_crm.companies SET name=$1,company_name_key=$2,seller_id=$3,call_outcome=$4,
+        contacted_at=$5,status=CASE WHEN $4='lost' THEN 'no_sale' ELSE 'callback' END,reserved_until=NULL,updated_at=now(),
+        ref_token=CASE WHEN seller_id<>$3 THEN $6 ELSE ref_token END WHERE id=$7`,[name,key,sellerId,outcome,date,random(),g.row.id]);
+      await log(c,g.row.id,'admin','owner_correction','Ylläpitäjä korjasi rekisterimerkintää.');
+      return {ok:true};
+    });
+    if(!result.ok)return err(res,result.status,result.error);res.json(result);
+  });
+  api.patch('/owner/sellers/:id',admin,async(req,res)=>{
+    const name=string(req.body?.name),email=string(req.body?.email,254).toLowerCase();
+    if(!name||!/^\S+@\S+\.\S+$/.test(email))return err(res,400,'Tarkista nimi ja sähköposti.');
+    const result=await transaction(pool,async c=>{
+      const r=await c.query('SELECT id,email FROM respondo_crm.sellers WHERE id=$1 FOR UPDATE',[req.params.id]);
+      if(!r.rowCount)return {status:404,error:'Myyjää ei löytynyt.'};
+      const changed=r.rows[0].email!==email;
+      const other=await c.query('SELECT id FROM respondo_crm.sellers WHERE email=$1 AND id<>$2',[email,req.params.id]);
+      if(other.rowCount)return {status:409,error:'Sähköposti on jo käytössä.'};
+      await c.query(`UPDATE respondo_crm.sellers SET name=$1,email=$2,
+        password_hash=CASE WHEN $3 THEN NULL ELSE password_hash END,
+        invite_hash=CASE WHEN $3 THEN NULL ELSE invite_hash END,
+        invite_until=CASE WHEN $3 THEN NULL ELSE invite_until END WHERE id=$4`,[name,email,changed,req.params.id]);
+      if(changed)await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.params.id]);
+      return {ok:true,inviteRequired:changed};
+    });
+    if(!result.ok)return err(res,result.status,result.error);res.json(result);
+  });
+  api.delete('/sellers/:id',admin,async(req,res)=>{
+    if(req.body?.confirmed!==true)return err(res,400,'Vahvista poisto.');
+    const result=await transaction(pool,async c=>{
+      const r=await c.query('SELECT id FROM respondo_crm.sellers WHERE id=$1 FOR UPDATE',[req.params.id]);
+      if(!r.rowCount)return {status:404,error:'Myyjää ei löytynyt.'};
+      const refs=await c.query(`SELECT 1 WHERE EXISTS(SELECT 1 FROM respondo_crm.companies WHERE seller_id=$1)
+        OR EXISTS(SELECT 1 FROM respondo_crm.attributions WHERE seller_id=$1)
+        OR EXISTS(SELECT 1 FROM respondo_crm.commissions WHERE seller_id=$1)
+        OR EXISTS(SELECT 1 FROM respondo_crm.history WHERE actor=$1)`,[req.params.id]);
+      if(refs.rowCount)return {status:409,error:'Myyjällä on historiaa. Sulje tunnus poistamisen sijaan.'};
+      await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.params.id]);
+      await c.query('DELETE FROM respondo_crm.sellers WHERE id=$1',[req.params.id]);
+      return {ok:true};
+    });
+    if(!result.ok)return err(res,result.status,result.error);res.json(result);
+  });
   api.get('/companies',async(req,res)=>{
     const q=string(req.query.q,200), filter=string(req.query.status,30);
     const r=await pool.query(`SELECT c.id,c.business_id,c.name,c.city,c.website,c.seller_id,s.name AS seller,c.status,c.reserved_until,c.callback_at,c.updated_at,c.call_outcome,c.contacted_at,
+      CASE WHEN $3 THEN (c.business_id IS NULL AND c.status NOT IN ('trial','sale','do_not_call')
+        AND NOT EXISTS(SELECT 1 FROM respondo_crm.attributions a WHERE a.company_id=c.id)
+        AND NOT EXISTS(SELECT 1 FROM respondo_crm.commissions p WHERE p.company_id=c.id)) ELSE false END AS owner_editable,
       CASE WHEN $3 OR c.seller_id=$4 THEN c.notes ELSE '' END AS notes,
       CASE WHEN c.seller_id=$4 AND c.status NOT IN ('sale','do_not_call') THEN c.ref_token ELSE NULL END AS ref_token
       FROM respondo_crm.companies c JOIN respondo_crm.sellers s ON s.id=c.seller_id
@@ -237,19 +320,22 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     return res.attachment('respondo-sales.csv').type('text/csv; charset=utf-8').send('\uFEFF'+[headers.map(csvCell).join(';'),...data.rows.map(row=>[row.name,row.seller,row.contacted_at,outcomeLabel[row.call_outcome]||''].map(csvCell).join(';'))].join('\r\n'));
   });
   api.post('/companies',async(req,res)=>{
-    if(req.sales.admin)return err(res,400,'Varaus tehdään myyjätunnuksella.');
+    const sellerId=req.sales.admin?string(req.body?.sellerId):req.sales.id;
+    if(!sellerId)return err(res,400,'Valitse kontaktoija.');
     const name=string(req.body?.name),key=nameKey(name),outcome=string(req.body?.outcome,20);
     if(!name|| (outcome&&!outcomes.has(outcome)))return err(res,400,'Tarkista yrityksen nimi ja puhelun lopputulos.');
     const result=await transaction(pool,async c=>{
       await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-name:'||$1))",[key]);
+      if(req.sales.admin){const seller=await c.query('SELECT id FROM respondo_crm.sellers WHERE id=$1 FOR KEY SHARE',[sellerId]);if(!seller.rowCount)return {invalidSeller:true};}
       const existing=await c.query('SELECT id FROM respondo_crm.companies WHERE company_name_key=$1 LIMIT 1',[key]);
       if(existing.rowCount)return {rowCount:0,rows:[]};
       const status=outcome==='lost'?'no_sale':outcome?'callback':'reserved';
       const r=await c.query(`INSERT INTO respondo_crm.companies(id,name,company_name_key,seller_id,status,reserved_until,ref_token,call_outcome,contacted_at)
-      VALUES($1,$2,$3,$4,$5,CASE WHEN $6::text IS NULL THEN now()+interval '30 minutes' ELSE NULL END,$7,$6,CASE WHEN $6::text IS NULL THEN NULL ELSE now() END) RETURNING id`,[crypto.randomUUID(),name,key,req.sales.id,status,outcome||null,random()]);
+      VALUES($1,$2,$3,$4,$5,CASE WHEN $6::text IS NULL THEN now()+interval '30 minutes' ELSE NULL END,$7,$6,CASE WHEN $6::text IS NULL THEN NULL ELSE now() END) RETURNING id`,[crypto.randomUUID(),name,key,sellerId,status,outcome||null,random()]);
       if(r.rowCount)await log(c,r.rows[0].id,actor(req),outcome||'reserved');
       return r;
     });
+    if(result.invalidSeller)return err(res,400,'Kontaktoijaa ei löytynyt.');
     if(!result.rowCount)return err(res,409,'Yritys on jo rekisterissä. Tarkista sen tila.');res.status(201).json({id:result.rows[0].id});
   });
   api.post('/companies/:id/claim',async(req,res)=>{
