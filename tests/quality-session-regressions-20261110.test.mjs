@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import {runFreeQualitySuite,evaluateFreeQualityScenario} from '../respondo-free-quality-gates.mjs';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
@@ -73,4 +74,40 @@ test('100 context-specific free answer regressions run without paid API calls',(
   assert.equal(result.paidAiCalls,0);
   assert.equal(result.providerCalls,0);
   assert.equal(result.notFullAccuracyValidation,true);
+});
+
+test('widget restores a failed voice draft and records one user turn after retry',async()=>{
+  const widget=read('public/widget.js');
+  const start=widget.indexOf('async function sendMessage(');
+  const end=widget.indexOf("form.addEventListener('submit',",start);
+  assert.ok(start>=0 && end>start);
+  const input={value:' Leveranstid? ',dataset:{respondoVoiceLang:'sv'},disabled:false};
+  const transcript=[];
+  const requestLanguages=[];
+  let removed=0;
+  let callCount=0;
+  const send=runInNewContext(widget.slice(start,end)+'\nsendMessage', {
+    input, ready:true, experienceHome:{}, window:{location:{}}, document:{title:''},
+    pageContext:{}, widgetLang:'fi', voiceButton:{hidden:true}, chat:{}, productSheet:{hidden:true},
+    serviceOrigin:'https://example.test', company:'fixture', token:'fixture', visitorRef:'fixture',
+    cancelVoiceInput(){}, showVoiceNote(){}, restoreKeyboardFocus:()=>false, showLeadForm(){},
+    experienceText:fi=>fi, linkify:answer=>answer, renderProducts:()=>false, renderActions(){}, renderBranchChoices(){},
+    addMessage:()=>({remove(){removed++;}}),
+    rememberSessionMessage:(value,role)=>transcript.push([value,role]),
+    fetch:async(_,init)=>{
+      requestLanguages.push(JSON.parse(init.body).lang);
+      if(++callCount===1) throw Error('offline');
+      return {ok:true,json:async()=>({answer:'Tre dagar.'})};
+    },
+  });
+  await send(input.value);
+  assert.equal(input.value,' Leveranstid? ');
+  assert.equal(input.dataset.respondoVoiceLang,'sv');
+  assert.equal(input.disabled,false);
+  assert.equal(removed,1);
+  assert.equal(transcript.filter(([,role])=>role==='user').length,0);
+  await send(input.value);
+  assert.equal(input.value,'');
+  assert.deepEqual(requestLanguages,['sv','sv']);
+  assert.deepEqual(transcript.filter(([,role])=>role==='user'),[['Leveranstid?','user']]);
 });
