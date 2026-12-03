@@ -77,7 +77,7 @@ const transaction=async(pool,fn)=>{const c=await pool.connect();try{await c.quer
 const err=(res,status,error)=>res.status(status).json({error});
 const actor=req=>req.sales.admin?'admin':req.sales.id;
 const log=(c,id,who,status,notes='')=>c.query('INSERT INTO respondo_sales.history(company_id,actor,status,notes) VALUES($1,$2,$3,$4)',[id,who,status,notes]);
-export function mountSales(app,{pool,ownerAuth,ownerOnly,base}) {
+export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
   if(!enabled()||!pool)return;
   const router=express.Router();
   const api=express.Router();
@@ -138,7 +138,10 @@ export function mountSales(app,{pool,ownerAuth,ownerOnly,base}) {
   const admin=(req,res,next)=>req.sales.admin?next():err(res,403,'Vain ylläpitäjälle.');
   api.get('/me',(req,res)=>res.json(req.sales));
   api.get('/sellers',admin,async(req,res)=>{
-    const r=await pool.query('SELECT id,name,email,active,created_at,password_hash IS NOT NULL AS activated FROM respondo_sales.sellers ORDER BY created_at DESC');
+    const r=await pool.query(`SELECT s.id,s.name,s.email,s.active,s.created_at,s.password_hash IS NOT NULL AS activated,
+      (SELECT count(*)::int FROM respondo_sales.companies c WHERE c.seller_id=s.id AND c.status<>'reserved') AS contacts,
+      (SELECT count(*)::int FROM respondo_sales.commissions p WHERE p.seller_id=s.id AND p.state IN ('confirmed','paid')) AS sales
+      FROM respondo_sales.sellers s ORDER BY s.created_at DESC`);
     res.json(r.rows);
   });
   api.post('/sellers',admin,async(req,res)=>{
@@ -148,6 +151,11 @@ export function mountSales(app,{pool,ownerAuth,ownerOnly,base}) {
     const r=await pool.query("INSERT INTO respondo_sales.sellers(id,name,email,invite_hash,invite_until) VALUES($1,$2,$3,$4,now()+interval '72 hours') ON CONFLICT(email) DO NOTHING RETURNING id",[id,name,email,digest(token)]);
     if(!r.rowCount)return err(res,409,'Sähköposti on jo käytössä.');
     res.json({id,invite:'/sales#invite='+token});
+  });
+  api.post('/sellers/:id/invite',admin,async(req,res)=>{
+    const token=random();
+    const r=await transaction(pool,async c=>{const x=await c.query("UPDATE respondo_sales.sellers SET password_hash=NULL,invite_hash=$1,invite_until=now()+interval '72 hours' WHERE id=$2 AND active RETURNING id",[digest(token),req.params.id]);if(x.rowCount)await c.query('DELETE FROM respondo_sales.sessions WHERE seller_id=$1',[req.params.id]);return x;});
+    if(!r.rowCount)return err(res,404,'Aktiivista myyjää ei löytynyt.');res.json({invite:'/sales#invite='+token});
   });
   api.patch('/sellers/:id',admin,async(req,res)=>{
     if(typeof req.body?.active!=='boolean')return err(res,400,'Virheellinen tila.');
@@ -201,6 +209,18 @@ export function mountSales(app,{pool,ownerAuth,ownerOnly,base}) {
       LEFT JOIN respondo_sales.sellers s ON s.id=h.actor WHERE h.company_id=$1 ORDER BY h.at DESC LIMIT 100`,[req.params.id,req.sales.admin,req.sales.id]);
     res.json(r.rows);
   });
+  api.post('/commissions/:id/paid',admin,async(req,res)=>{
+    if(!stripe||req.body?.paymentRecorded!==true)return err(res,400,'Vahvista ensin laskun todellinen maksu.');
+    const result=await pool.query("SELECT charge_id,invoice_id FROM respondo_sales.commissions WHERE company_id=$1 AND state='confirmed'",[req.params.id]);
+    const row=result.rows[0];if(!row)return err(res,409,'Provisio ei ole maksettavissa.');
+    const charge=await stripe.charges.retrieve(row.charge_id),invoice=await stripe.invoices.retrieve(row.invoice_id);
+    if(!charge.livemode||!charge.paid||!charge.captured||charge.disputed||charge.amount_refunded>0||invoice.post_payment_credit_notes_amount>0||invoice.status!=='paid'){
+      await pool.query("UPDATE respondo_sales.commissions SET state='review' WHERE company_id=$1 AND state='confirmed'",[req.params.id]);
+      return err(res,409,'Asiakkaan maksussa on poikkeama. Tarkista Stripe.');
+    }
+    const updated=await pool.query("UPDATE respondo_sales.commissions SET state='paid',paid_at=now() WHERE company_id=$1 AND state='confirmed' RETURNING company_id",[req.params.id]);
+    if(!updated.rowCount)return err(res,409,'Provisio muuttui tarkistuksen aikana.');res.json({ok:true});
+  });
   api.get('/commissions',async(req,res)=>{
     const r=await pool.query(`SELECT c.name,s.name AS seller,p.cents,p.state,p.confirmed_at,p.paid_at,p.company_id FROM respondo_sales.commissions p
       JOIN respondo_sales.companies c ON c.id=p.company_id JOIN respondo_sales.sellers s ON s.id=p.seller_id
@@ -226,9 +246,21 @@ export async function salesStripeEvent(pool,stripe,event) {
   const o=event.data.object;
   if(event.type==='customer.subscription.deleted'||event.type==='customer.subscription.updated'||event.type==='customer.subscription.created'){
     if(!o.metadata?.sales_company_id)return;
-    await pool.query(`INSERT INTO respondo_sales.attributions(subscription_id,company_id,seller_id,customer_id,subscription_status)
+    // Retrieve current state to tolerate out-of-order subscription events.
+    const current=await stripe.subscriptions.retrieve(o.id);
+    await transaction(pool,async c=>{
+      const a=await c.query(`INSERT INTO respondo_sales.attributions(subscription_id,company_id,seller_id,customer_id,subscription_status)
       SELECT $1,id,seller_id,$2,$3 FROM respondo_sales.companies WHERE id=$4 AND seller_id=$5
-      ON CONFLICT(subscription_id) DO UPDATE SET subscription_status=EXCLUDED.subscription_status`,[o.id,typeof o.customer==='string'?o.customer:o.customer.id,o.status,o.metadata.sales_company_id,o.metadata.sales_seller_id]);
+      ON CONFLICT(subscription_id) DO UPDATE SET subscription_status=EXCLUDED.subscription_status RETURNING company_id`,[current.id,typeof current.customer==='string'?current.customer:current.customer.id,current.status,current.metadata.sales_company_id,current.metadata.sales_seller_id]);
+      if(!a.rowCount)return;
+      if(current.status==='trialing'){
+        const x=await c.query("UPDATE respondo_sales.companies SET status='trial',reserved_until=NULL,updated_at=now() WHERE id=$1 AND status NOT IN ('trial','sale','do_not_call') RETURNING id",[a.rows[0].company_id]);
+        if(x.rowCount)await log(c,x.rows[0].id,'stripe','trial');
+      } else if(['canceled','incomplete_expired'].includes(current.status)){
+        const x=await c.query(`UPDATE respondo_sales.companies SET status='no_sale',updated_at=now() WHERE id=$1 AND status='trial' AND NOT EXISTS (SELECT 1 FROM respondo_sales.commissions p WHERE p.company_id=$1) AND NOT EXISTS (SELECT 1 FROM respondo_sales.attributions a WHERE a.company_id=$1 AND a.subscription_status IN ('active','trialing','past_due','incomplete')) RETURNING id`,[a.rows[0].company_id]);
+        if(x.rowCount)await log(c,x.rows[0].id,'stripe','no_sale','Tilaus peruutettu tai vanhentunut ennen ensimmäistä hyväksyttyä maksua.');
+      }
+    });
     return;
   }
   if(['charge.refunded','charge.dispute.created'].includes(event.type)){
