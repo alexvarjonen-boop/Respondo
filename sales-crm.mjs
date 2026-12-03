@@ -70,6 +70,7 @@ UPDATE respondo_crm.companies SET call_outcome='lost',contacted_at=coalesce(cont
 CREATE INDEX IF NOT EXISTS sales_company_key ON respondo_crm.companies(company_name_key);
 CREATE INDEX IF NOT EXISTS sales_history_company ON respondo_crm.history(company_id,at DESC);
 CREATE INDEX IF NOT EXISTS sales_company_name ON respondo_crm.companies(lower(name));
+ALTER TABLE respondo_crm.sellers ADD COLUMN IF NOT EXISTS termination_requested_at timestamptz;
 ALTER TABLE respondo_crm.sellers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE respondo_crm.sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE respondo_crm.companies ENABLE ROW LEVEL SECURITY;
@@ -160,7 +161,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
   api.use(async(req,res,next)=>{
     const token=cookie(req,sessionCookie);
     if(token){
-      const r=await pool.query('SELECT s.id,s.name,s.email FROM respondo_crm.sessions x JOIN respondo_crm.sellers s ON s.id=x.seller_id WHERE x.token_hash=$1 AND x.expires_at>now() AND s.active',[digest(token)]);
+      const r=await pool.query('SELECT s.id,s.name,s.email,s.termination_requested_at FROM respondo_crm.sessions x JOIN respondo_crm.sellers s ON s.id=x.seller_id WHERE x.token_hash=$1 AND x.expires_at>now() AND s.active',[digest(token)]);
       if(!r.rowCount){res.clearCookie(sessionCookie,{...cookieOptions,path:'/api/sales-crm'});return err(res,401,'Istunto on vanhentunut.');}
       req.sales={...r.rows[0],admin:false};return next();
     }
@@ -183,6 +184,32 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     res.json({ok:true});
   });
   api.get('/me',(req,res)=>res.json(req.sales));
+
+  api.post('/me/password',limiter,async(req,res)=>{
+    if(req.sales.admin)return err(res,403,'Vain myyjätunnukselle.');
+    const current=string(req.body?.currentPassword,200),next=string(req.body?.newPassword,200);
+    if(!current||Buffer.byteLength(current)>72||next.length<12||Buffer.byteLength(next)>72||next===current)
+      return err(res,400,'Valitse eri salasana (vähintään 12 merkkiä, enintään 72 tavua).');
+    const changed=await transaction(pool,async c=>{
+      const r=await c.query('SELECT password_hash FROM respondo_crm.sellers WHERE id=$1 AND active FOR UPDATE',[req.sales.id]);
+      if(!r.rows[0]?.password_hash||!await bcrypt.compare(current,r.rows[0].password_hash))return false;
+      const hash=await bcrypt.hash(next,12);
+      await c.query('UPDATE respondo_crm.sellers SET password_hash=$1 WHERE id=$2',[hash,req.sales.id]);
+      await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.sales.id]);
+      return true;
+    });
+    if(!changed)return err(res,403,'Nykyinen salasana on väärä.');
+    res.clearCookie(sessionCookie,{...cookieOptions,path:'/api/sales-crm'});
+    res.json({ok:true});
+  });
+  api.post('/me/termination',limiter,async(req,res)=>{
+    if(req.sales.admin)return err(res,403,'Vain myyjätunnukselle.');
+    if(req.body?.confirmed!==true)return err(res,400,'Vahvista irtisanomisilmoitus.');
+    const r=await pool.query('UPDATE respondo_crm.sellers SET termination_requested_at=coalesce(termination_requested_at,now()) WHERE id=$1 AND active RETURNING termination_requested_at',[req.sales.id]);
+    if(!r.rowCount)return err(res,404,'Myyjätunnusta ei löytynyt.');
+    res.json({ok:true,termination_requested_at:r.rows[0].termination_requested_at});
+  });
+
   api.get('/summary',async(req,res)=>{
     const data=await pool.query(`SELECT
       (SELECT count(*)::int FROM respondo_crm.companies) AS companies,
@@ -193,7 +220,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     res.json(data.rows[0]);
   });
   api.get('/sellers',admin,async(req,res)=>{
-    const r=await pool.query(`SELECT s.id,s.name,s.email,s.active,s.created_at,s.password_hash IS NOT NULL AS activated,
+    const r=await pool.query(`SELECT s.id,s.name,s.email,s.active,s.created_at,s.termination_requested_at,s.password_hash IS NOT NULL AS activated,
       (SELECT count(*)::int FROM respondo_crm.companies c WHERE c.seller_id=s.id AND c.status<>'reserved') AS contacts,
       (SELECT count(*)::int FROM respondo_crm.commissions p WHERE p.seller_id=s.id AND p.state IN ('confirmed','paid')) AS sales
       FROM respondo_crm.sellers s ORDER BY s.created_at DESC`);
