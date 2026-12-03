@@ -24,7 +24,7 @@ test('the two editorial AI topics have distinct, useful localized content, not d
     assert.ok((markup.match(/<section class="ai-topic-section">/g)||[]).length>=5,'missing substantive sections');
     assert.equal((markup.match(/<details class="ai-topic-faq"/g)||[]).length,4,'missing FAQs');
     assert.ok(markup.includes('/asiakaspalvelubotti'),p+' needs actual chatbot solution');
-    assert.ok(markup.includes('/assistant'),p+' needs an interactive demo');
+    assert.ok(markup.includes('/yhteystiedot?intent=demo',p+' needs an interactive demo');
     assert.ok(markup.includes('/hinnat'),p+' needs actual pricing');
     assert.ok(markup.includes('href="/'+(p==='/tekoaly-yrityksille'?'tekoaly-asiakaspalvelu':'tekoaly-yrityksille')),p+' needs topical companion');
     assert.ok(metadata?.[0]?.includes('Respondo AI'));
