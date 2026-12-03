@@ -3,8 +3,8 @@
 ## Toimintamalli
 - Omistaja kirjautuu nykyisellä Respondo-omistajatunnuksella ja avaa /sales.
 - Myyjät luodaan Myyjät-välilehdellä; kutsulinkki on kertakäyttöinen ja voimassa 72 tuntia.
-- Myyjät hakevat yrityksiä nimellä, Y-tunnuksella tai verkkosivulla; varaus vaatii tarkistesummaltaan oikean suomalaisen Y-tunnuksen.
-- Varaus lukitaan tietokannassa 30 minuutiksi. Myyjä kirjaa tuloksen; kirjaamaton vanhentunut varaus voidaan ottaa uudelleen.
+- Myyjät hakevat yrityksiä ennen soittoa. Vain rekisteristä puuttuvan yrityksen voi varata.
+- Uusi varaus on pysyvä. Rekisterissä olevaa yritystä ei saa varata eikä kontaktoida uudelleen missään tilassa. Alkuperäinen myyjä voi kirjata ensimmäisen puhelun tuloksen myös myöhemmin. Ylläpitäjän nykyisiä poisto-oikeuksia ei muuteta.
 - Myyjä lähettää yrityskohtaisen tilauslinkin, jonka asiakas avaa samassa selaimessa kuin tilauksen. Asiakkaan Y-tunnuksen täytyy täsmätä.
 - Kuukausitilauksen kertaprovisio 50 EUR, vuositilauksen 100 EUR. Ei provisiota ilmaisesta kokeilusta, nollalaskusta, testimaksusta tai epäonnistuneesta maksusta. Vahvistus vaatii todellisen Stripe-maksun. Laskun palautus tai riitautus peruu vahvistamattoman tilityksen tai ohjaa maksetun provision tarkistukseen.
 - Ylläpitäjän maksetuksi-merkintä ei siirrä rahaa; maksut suoritetaan erikseen myyjän laskua vastaan.
@@ -21,4 +21,4 @@
 8. Varmista tietosuojainfo, säilytysajat, käyttöoikeudet ja myyntikumppanien sopimukset ennen oikeiden tietojen tallennusta.
 
 ## Rajaukset
-Ei automaattista pankkisiirtoa, ei ulkoista maksullista CRM-palvelua, ei julkista myyjärekisteröitymistä. Takaisinsoittoaika näkyy taulukossa, ei erillistä sähköposti- tai push-muistutusta. Yhteinen taulukko päivittyy 15 sekunnin välein. Myyntimateriaalit ja mahdollinen laajempi myyjäkohtainen raportointi voidaan lisätä erillisenä muutoksena.
+Ei automaattista pankkisiirtoa, ei ulkoista maksullista CRM-palvelua, ei julkista myyjärekisteröitymistä. Uusintapuheluja ei tehdä. Yhteinen taulukko päivittyy 15 sekunnin välein. Myyntimateriaalit ja mahdollinen laajempi myyjäkohtainen raportointi voidaan lisätä erillisenä muutoksena.
