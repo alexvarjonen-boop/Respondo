@@ -8566,8 +8566,6 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   }
 
   if (responseLang === 'fi' && /^(?:teetteko|pesetteko|leikkaatteko|maalaatteko|raivaatteko|puhdistatteko|huollatteko|asennatteko|korjaatteko|vietteko)\b/.test(normalized)) {
-    const published=await directlyVerifiedFaqAnswer(rows,originalMessage,responseLang,{exact:true});
-    if(published) return published;
     return {answer:'',handoff:true,confidence:0.2,intent:'Palvelut',sourceIds:[],selected:[]};
   }
 
@@ -8734,6 +8732,11 @@ async function generateGroundedAnswer(args={}) {
   let rawResult=await generateRuleGroundedAnswer({...args,allowLocalAi:false,
     ...(benefitOverview?{message:publicServiceCompositionQuestion(args.lang)}:{})});
   if(benefitOverview && !rawResult?.qualityFlag && args.verifiedServiceFallback?.sourceIds?.length)rawResult=args.verifiedServiceFallback;
+  if(!lexicalProtected && !args.multiPart && rawResult?.intent==='Palvelut' &&
+      rawResult.handoff && !rawResult.answer && !rawResult.qualityFlag && !rawResult.sourceIds?.length) {
+    const published=await directlyVerifiedFaqAnswer(args.rows,originalQuestion,args.lang,{exact:true});
+    if(published) rawResult=published;
+  }
 
   // Final answer boundary: older, higher-priority service-price handlers may
   // still return an entire multi-service pricing paragraph. Re-scope once
