@@ -172,6 +172,15 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
       AND ($2='' OR c.status=$2) ORDER BY c.updated_at DESC LIMIT 300`,[q,states.has(filter)?filter:'',req.sales.admin,req.sales.id]);
     res.json(r.rows);
   });
+  api.get('/export/companies.csv',admin,async(req,res)=>{
+    const data=await pool.query(`SELECT c.name,c.business_id,c.city,c.website,s.name AS seller,c.status,c.updated_at,c.callback_at
+      FROM respondo_sales.companies c JOIN respondo_sales.sellers s ON s.id=c.seller_id ORDER BY c.updated_at DESC LIMIT 100001`);
+    if(data.rowCount>100000)return err(res,413,'Rekisteri on liian suuri yhdelle viennille.');
+    const csvCell=value=>{let v=String(value instanceof Date?value.toISOString():value??'');if(/^[\\s]*[=+@-]/.test(v)||/^[\\t\\r\\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+    const columns=['name','business_id','city','website','seller','status','updated_at','callback_at'];
+    res.set('Content-Type','text/csv; charset=utf-8');res.attachment('respondo-sales.csv');
+    return res.send('\uFEFF'+[columns.map(csvCell).join(';'),...data.rows.map(row=>columns.map(k=>csvCell(row[k])).join(';'))].join('\r\n'));
+  });
   api.post('/companies',async(req,res)=>{
     if(req.sales.admin)return err(res,400,'Varaus tehdään myyjätunnuksella.');
     const name=string(req.body?.name),businessId=businessKey(req.body?.business_id),city=string(req.body?.city),website=string(req.body?.website,300);
