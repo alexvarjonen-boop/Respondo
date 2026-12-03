@@ -145,6 +145,11 @@ export function mountGrowth(api,{pool,admin,nameKey}){
   const r=await pool.query('UPDATE respondo_crm.support SET reply=coalesce(nullif($1,\'\'),reply),replied_at=CASE WHEN $1<>\'\' THEN now() ELSE replied_at END,closed=$2 WHERE id=$3 RETURNING id',[reply,closed,req.params.id]);
   if(!r.rowCount)return err(res,404,'Pyyntöä ei löytynyt.');res.json({ok:true});
  });
+ api.delete('/growth/support/:id',admin,async(req,res)=>{
+  if(req.body?.confirmed!==true)return err(res,400,'Vahvista poisto.');
+  const r=await pool.query('DELETE FROM respondo_crm.support WHERE id=$1 AND closed RETURNING id',[req.params.id]);
+  if(!r.rowCount)return err(res,409,'Vain suljetun tukipyynnön voi poistaa.');res.json({ok:true});
+ });
  api.get('/growth/contracts',admin,async(req,res)=>{
   const r=await pool.query(`SELECT c.id,c.filename,c.signed_on::text,c.bytes,c.sha256,c.created_at,s.name AS seller
   FROM respondo_crm.contracts c JOIN respondo_crm.sellers s ON s.id=c.seller_id ORDER BY c.signed_on DESC,c.created_at DESC LIMIT 500`);
@@ -164,6 +169,11 @@ export function mountGrowth(api,{pool,admin,nameKey}){
   const r=await pool.query(`INSERT INTO respondo_crm.contracts(id,seller_id,signed_on,filename,ciphertext,bytes,sha256)
   SELECT $1,id,$3,$4,$5,$6,$7 FROM respondo_crm.sellers WHERE id=$2 RETURNING id`,[crypto.randomUUID(),sellerId,signedOn,filename,seal(b,k),b.length,sha]);
   if(!r.rowCount)return err(res,404,'Myyjää ei löytynyt.');res.status(201).json({ok:true});
+ });
+ api.delete('/growth/contracts/:id',admin,async(req,res)=>{
+  if(req.body?.confirmed!==true)return err(res,400,'Vahvista, ettei asiakirjan säilyttämiselle enää ole velvoitetta.');
+  const r=await pool.query('DELETE FROM respondo_crm.contracts WHERE id=$1 RETURNING id',[req.params.id]);
+  if(!r.rowCount)return err(res,404,'Sopimusta ei löytynyt.');res.json({ok:true});
  });
  api.get('/growth/contracts/:id/download',admin,async(req,res)=>{
   const k=key();if(!k)return err(res,503,'Salausavain puuttuu.');
