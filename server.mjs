@@ -8733,7 +8733,7 @@ async function generateGroundedAnswer(args={}) {
     ...(benefitOverview?{message:publicServiceCompositionQuestion(args.lang)}:{})});
   if(benefitOverview && !rawResult?.qualityFlag && args.verifiedServiceFallback?.sourceIds?.length)rawResult=args.verifiedServiceFallback;
   if(!lexicalProtected && !args.multiPart && rawResult?.intent==='Palvelut' &&
-      rawResult.handoff && !rawResult.answer && !rawResult.qualityFlag && !rawResult.sourceIds?.length) {
+      rawResult.handoff && !rawResult.qualityFlag && !rawResult.sourceIds?.length) {
     const published=await directlyVerifiedFaqAnswer(args.rows,originalQuestion,args.lang,{exact:true});
     if(published) rawResult=published;
   }

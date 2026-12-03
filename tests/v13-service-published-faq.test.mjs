@@ -32,3 +32,15 @@ test('language hints break ties without overriding stronger language evidence',(
   assert.equal(detectConversationLanguage('You receive written instructions after the visit.', 'fi'),'en');
   assert.equal(detectConversationLanguage('Palvelu on käytössä ja hinta on 49 euroa.', 'sv'),'fi');
 });
+
+test('an unsourced service referral cannot suppress an approved localized FAQ',async()=>{
+  for (const [lang,question,reply,phrase] of [
+    ['en','Do you carry out building work in historic schools?','We assess designated buildings after receiving the project drawings.','project drawings'],
+    ['sv','Gör ni byggarbete i historiska skolor?','Vi bedömer utpekade byggnader efter granskning av ritningarna.','granskning av ritningarna'],
+  ]) {
+    const data=await generateGroundedAnswer({companyName:'Fixture',rows:[{...row,title:question,answer:reply}],message:question,lang,disableAIFallback:true});
+    assert.equal(data.handoff,false,lang);
+    assert.ok(data.answer.includes(phrase),lang);
+    assert.deepEqual(data.sourceIds,['published']);
+  }
+});
