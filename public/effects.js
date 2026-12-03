@@ -480,7 +480,7 @@
   <div class="fx-smart-tiles" role="group" aria-label="${at('Aloita tästä','Börja här','Start here')}">
     <button type="button" class="fx-smart-tile" data-fx-smart-question="${at('Mitä paketit maksavat?','Vad kostar abonnemangen?','What do the plans cost?')}"><span class="fx-smart-tile-mark" aria-hidden="true">◈</span><strong>${at('Hinnat','Priser','Pricing')}</strong><small>${at('Vertaile paketteja','Jämför abonnemang','Compare plans')}</small></button>
     <button type="button" class="fx-smart-tile" data-fx-smart-question="${at('Mitä Respondo osaa?','Vad kan Respondo göra?','What can Respondo do?')}"><span class="fx-smart-tile-mark" aria-hidden="true">⌘</span><strong>${at('Ominaisuudet','Funktioner','Features')}</strong><small>${at('Tutustu palveluun','Utforska tjänsten','Explore capabilities')}</small></button>
-    <a class="fx-smart-tile" href="/assistant?lang=${uiLang}"><span class="fx-smart-tile-mark" aria-hidden="true">↗</span><strong>${at('Kokeile','Testa','Try it')}</strong><small>${at('Testaa itse','Testa själv','Try the demo')}</small></a>
+    <a class="fx-smart-tile" href="/yhteystiedot?intent=demo&lang=${uiLang}"><span class="fx-smart-tile-mark" aria-hidden="true">↗</span><strong>${at('Pyydä demo','Boka demo','Book a demo')}</strong><small>${at('Maksuton esittely','Kostnadsfri demo','Free demo')}</small></a>
   </div>
   <div class="fx-smart-guide" aria-label="${at('Sivuston pikalinkit','Snabblänkar på webbplatsen','Website shortcuts')}">
     <a href="/hinnat?lang=${uiLang}">${at('Hinnasto','Prislista','Plans')}</a>
