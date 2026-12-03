@@ -9,7 +9,7 @@ const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const string = (v, max=200) => typeof v==='string' ? v.trim().slice(0,max) : '';
 const outcomes=new Set(['monthly','yearly','lost']);
 const outcomeLabel={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};
-const nameKey=v=>string(v,200).normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
+export const nameKey=v=>string(v,200).normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
 const states = new Set(['reserved','no_answer','no_sale','callback','trial','sale','do_not_call']);
 const cookie = (req,key) => (req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(key+'='))?.slice(key.length+1)||'';
 const cookieOptions = {httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax'};
@@ -153,7 +153,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
       (SELECT count(*)::int FROM respondo_crm.companies) AS companies,
       (SELECT count(*)::int FROM respondo_crm.commissions WHERE ($1 OR seller_id=$2) AND state IN ('confirmed','paid')) AS sales,
       (SELECT coalesce(sum(cents),0)::bigint FROM respondo_crm.commissions WHERE ($1 OR seller_id=$2) AND state='confirmed') AS pending_cents,
-      (SELECT count(*)::int FROM respondo_crm.companies WHERE ($1 OR seller_id=$2) AND status='trial') AS trials,
+      (SELECT count(DISTINCT company_id)::int FROM respondo_crm.attributions WHERE ($1 OR seller_id=$2) AND subscription_status='trialing') AS trials,
       CASE WHEN $1 THEN (SELECT count(*)::int FROM respondo_crm.sellers WHERE active AND password_hash IS NOT NULL) ELSE NULL END AS active_sellers`,[req.sales.admin,req.sales.id]);
     res.json(data.rows[0]);
   });
@@ -209,7 +209,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
       await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-name:'||$1))",[key]);
       const existing=await c.query('SELECT id FROM respondo_crm.companies WHERE company_name_key=$1 LIMIT 1',[key]);
       if(existing.rowCount)return {rowCount:0,rows:[]};
-      const status=outcome==='lost'?'no_sale':outcome?'trial':'reserved';
+      const status=outcome==='lost'?'no_sale':outcome?'callback':'reserved';
       const r=await c.query(`INSERT INTO respondo_crm.companies(id,name,company_name_key,seller_id,status,reserved_until,ref_token,call_outcome,contacted_at)
       VALUES($1,$2,$3,$4,$5,CASE WHEN $6::text IS NULL THEN now()+interval '30 minutes' ELSE NULL END,$7,$6,CASE WHEN $6::text IS NULL THEN NULL ELSE now() END) RETURNING id`,[crypto.randomUUID(),name,key,req.sales.id,status,outcome||null,random()]);
       if(r.rowCount)await log(c,r.rows[0].id,actor(req),outcome||'reserved');
@@ -230,7 +230,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
     if(!outcomes.has(outcome))return err(res,400,'Valitse puhelun lopputulos.');
     const r=await transaction(pool,async c=>{
       const x=await c.query(`UPDATE respondo_crm.companies SET call_outcome=$1,contacted_at=now(),
-        status=CASE WHEN status='sale' THEN status WHEN $1='lost' THEN 'no_sale' ELSE 'trial' END,
+        status=CASE WHEN status='sale' THEN status WHEN $1='lost' THEN 'no_sale' WHEN status='trial' THEN 'trial' ELSE 'callback' END,
         reserved_until=NULL,updated_at=now()
       WHERE id=$2 AND ($3 OR seller_id=$4) AND status NOT IN ('sale','do_not_call') AND ($3 OR status<>'reserved' OR reserved_until>now()) RETURNING id`,[outcome,req.params.id,req.sales.admin,req.sales.id]);
       if(x.rowCount)await log(c,x.rows[0].id,actor(req),outcome);return x;
@@ -279,7 +279,7 @@ export async function salesCheckoutMetadata(req,client,businessId,plan,free) {
   const buyerName=nameKey(req.body?.companyName);
   await client.query("SELECT pg_advisory_xact_lock(hashtext('sales-business:'||$1))",[key]);
   const r=await client.query(`UPDATE respondo_crm.companies c SET business_id=$2,reserved_until=NULL,
-    status=CASE WHEN c.status='reserved' THEN 'trial' ELSE c.status END
+    status=CASE WHEN c.status='reserved' THEN 'callback' ELSE c.status END
     FROM respondo_crm.sellers s
     WHERE c.seller_id=s.id AND c.ref_token=$1 AND s.active AND c.status NOT IN ('do_not_call','sale')
     AND (c.status<>'reserved' OR c.reserved_until>now())
