@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
+import {discover,buildPlan,inspectCompanySite} from './sales-discovery.mjs';
 export const growthSql = `
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS link_clicks bigint NOT NULL DEFAULT 0;
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS last_link_click_at timestamptz;
@@ -57,7 +58,7 @@ export function prhCompanies(data,nameKey){
   return [{id,name,keys:[...new Set(names.map(n=>nameKey(n.name)).filter(Boolean))],website:safeWebsite(c.website?.url||''),industry:trim(c.mainBusinessLine?.type,20),registryStatus:trim(c.tradeRegisterStatus,20)}];
  });
 }
-export function mountGrowth(api,{pool,admin,nameKey}){
+export function mountGrowth(api,{pool,admin,nameKey,fetchPublicHtml}){
  const limit=rateLimit({windowMs:60000,limit:12,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>req.sales.id});
  api.get('/growth/overview',admin,async(req,res)=>{
   const summary=await pool.query(`SELECT
@@ -109,23 +110,16 @@ export function mountGrowth(api,{pool,admin,nameKey}){
   res.json({month,rows,totals});
  });
  api.get('/growth/search',limit,async(req,res)=>{
-  const location=trim(req.query.location,80),industry=trim(req.query.industry,80),name=trim(req.query.name,100);
-  const page=Number(req.query.page||1);
-  if(!(location||industry||name)||!Number.isInteger(page)||page<1||page>100)return err(res,400,'Anna hakuehto ja kelvollinen sivu.');
-  const params=new URLSearchParams({page:String(page)});
-  if(location)params.set('location',location);if(industry)params.set('mainBusinessLine',industry);if(name)params.set('name',name);
-  let data;
-  try{
-   const r=await fetch('https://avoindata.prh.fi/opendata-ytj-api/v3/companies?'+params,{signal:AbortSignal.timeout(10000),redirect:'error',headers:{accept:'application/json'}});
-   if(!r.ok)return err(res,502,'PRH:n yrityshaku ei ole juuri nyt käytettävissä.');
-   data=await r.json();
-  }catch{return err(res,502,'PRH:n yrityshaku ei ole juuri nyt käytettävissä.');}
-  const candidates=prhCompanies(data,nameKey);
-  const keys=candidates.flatMap(c=>c.keys),ids=candidates.map(c=>c.id);
-  const existing=await pool.query('SELECT company_name_key,business_id FROM respondo_crm.companies WHERE company_name_key=ANY($1::text[]) OR business_id=ANY($2::text[])',[keys,ids]);
-  const usedNames=new Set(existing.rows.map(c=>c.company_name_key)),usedIds=new Set(existing.rows.map(c=>c.business_id));
-  const results=candidates.filter(c=>!usedIds.has(c.id)&&!c.keys.some(k=>usedNames.has(k))).map(({keys,...c})=>c);
-  res.json({results,source:'PRH / YTJ, CC BY 4.0',total:Number(data.totalResults)||0,page});
+  try{buildPlan(req.query);const offset=Number(req.query.offset||0);if(!Number.isInteger(offset)||offset<0||offset>180)throw Error('Virheellinen hakusivu.');}
+  catch(e){return err(res,400,e.message);}
+  try{res.json(await discover({q:req.query,pool,parse:data=>prhCompanies(data,nameKey)}));}
+  catch(e){if(e.upstream)return err(res,502,e.message);throw e;}
+ });
+ api.get('/growth/search/:id/inspect',limit,async(req,res)=>{
+  if(!/^\d{7}-\d$/.test(req.params.id))return err(res,400,'Virheellinen Y-tunnus.');
+  const result=await inspectCompanySite(req.params.id,fetchPublicHtml);
+  if(result.error)return err(res,result.status,result.error);
+  res.json(result);
  });
  api.get('/growth/support',async(req,res)=>{
   const r=await pool.query(`SELECT t.id,t.subject,t.message,t.reply,t.closed,t.created_at,t.replied_at,s.name AS seller

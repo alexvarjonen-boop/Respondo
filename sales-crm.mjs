@@ -98,7 +98,7 @@ const transaction=async(pool,fn)=>{const c=await pool.connect();try{await c.quer
 const err=(res,status,error)=>res.status(status).json({error});
 const actor=req=>req.sales.admin?'admin':req.sales.id;
 const log=(c,id,who,status,notes='')=>c.query('INSERT INTO respondo_crm.history(company_id,actor,status,notes) VALUES($1,$2,$3,$4)',[id,who,status,notes]);
-export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
+export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublicHtml}) {
   if(!enabled()||!pool)return;
   const router=express.Router();
   const api=express.Router();
@@ -413,7 +413,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
       WHERE $1 OR p.seller_id=$2 ORDER BY p.confirmed_at DESC LIMIT 500`,[req.sales.admin,req.sales.id]);
     res.json(r.rows);
   });
-  mountGrowth(api,{pool,admin,nameKey});
+  mountGrowth(api,{pool,admin,nameKey,fetchPublicHtml});
   api.use((e,req,res,next)=>{console.error('Sales API failed',e?.code||e?.name);if(!res.headersSent)err(res,500,'Toiminto epäonnistui.');});
   app.use('/api/sales-crm',api);
 }
