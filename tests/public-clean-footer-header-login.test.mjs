@@ -75,15 +75,15 @@ test('general pricing replies show one localized monthly subscription and setup 
   }
 });
 
-test('explicit annual pricing keeps annual billing details; general monthly pricing does not',async()=>{
+test('explicit annual pricing gives the total and equivalent monthly amount',async()=>{
   const {respondoProductFaqMatch}=await import('../server.mjs');
   const monthly=respondoProductFaqMatch('Kuukausihinnat?', 'fi');
   assert.equal(monthly?.id,'respondo-faq-monthly-pricing');
   assert.match(monthly?.answer||'',/250 €\/kk/);
   const annual=respondoProductFaqMatch('Paljonko vuositilaus maksaa?', 'fi');
   assert.equal(annual?.id,'respondo-faq-annual-pricing');
-  assert.match(annual?.answer||'',/250 €\/kk/);
-  assert.match(annual?.answer||'',/Vuositilausta ei/);
+  assert.match(annual?.answer||'',/200 €\/kk/);
+  assert.match(annual?.answer||'',/2 400 €/);
   const css=read('effects.css');
   assert.match(css,/#respondo-site-chat \.fx-chat-bubble\.bot \{ white-space: pre-line!important; \}/);
   assert.match(index,/effects\.css\?v=20261109-firstparty-smart-assist-v1/);

@@ -94,8 +94,8 @@ test('legacy workspace codes remain while public pricing and demo use one subscr
 });
 
 test('homepage structured data publishes the single monthly subscription',()=>{
-  assert.ok(html.includes('"price":"250.00"'));
-  assert.equal((html.match(/"@type":"Offer"/g)||[]).length,1);
+  assert.ok(html.includes('"price":"250.00"'));assert.ok(html.includes('"price":"2400.00"'));
+  assert.equal((html.match(/"@type":"Offer"/g)||[]).length,2);
   for(const price of ['49.00','129.00','149.00','468.00','1428.00','1668.00','34.90','44.90','54.90'])assert.ok(!html.includes('"price":"'+price+'"'));
 });
 
