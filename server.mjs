@@ -12234,7 +12234,8 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
     try {
       await client.query('BEGIN');
       if (freeReferral) await consumeOwnerFreeCode(client, referralCode);
-      const salesMetadata = salesPartner ? {} : await salesCheckoutMetadata(req,client,businessId,normalizedPlan,freeReferral);
+      const salesMetadata = process.env.SALES_CRM_ENABLED === '1' && checkoutCountry.country === 'FI' && !salesPartner && !freeReferral
+        ? await salesCheckoutMetadata(req,client,businessId,normalizedPlan,freeReferral) : {};
 
       let referrer = null;
       if (referralCode && !freeReferral && !usFirstYearCampaign && !xmasCampaign) {
