@@ -72,6 +72,20 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
    const contactQuery=[c.name,c.city,'yhteystiedot puhelin'].filter(Boolean).join(' ');
    links.append(externalLink('Etsi yhteystiedot','https://www.google.com/search?q='+encodeURIComponent(contactQuery)),externalLink('YTJ-tiedot','https://tietopalvelu.ytj.fi/yritys/'+encodeURIComponent(c.id)));
    x.append(links);
+   if(c.website){
+    const details=node('div',undefined,'stack'),button=action('Tarkista verkkosivu ja yhteystiedot',async()=>{
+     button.disabled=true;details.replaceChildren(node('p','Tarkistetaan etusivu ja mahdollinen yhteystietosivu…','sub'));
+     try{
+      const data=await api('/growth/search/'+encodeURIComponent(c.id)+'/inspect');
+      details.replaceChildren(node('strong',data.reachable?'Verkkosivu vastasi':'Tarkistus ei onnistunut'),node('p',data.message,'sub'));
+      for(const p of data.phones||[]){const line=node('div',undefined,'row');line.append(node('span',p.value),externalLink('Lähde',p.source));details.append(line);}
+      for(const p of data.emails||[]){const line=node('div',undefined,'row');line.append(node('span',p.value),externalLink('Lähde',p.source));details.append(line);}
+      if(!(data.phones||[]).length&&!(data.emails||[]).length)details.append(node('p','Tarkistetuilta sivuilta ei löytynyt selkeitä puhelin- tai yleisiä sähköpostilinkkejä.','sub'));
+      for(const signal of data.signals||[])details.append(node('p',signal,'sub'));
+     }catch(e){details.replaceChildren(node('p',e.message,'sub'));}
+     finally{button.disabled=false;}
+    });x.append(button,details);
+   }
    x.append(action('Kopioi yrityksen nimi',async()=>{await navigator.clipboard.writeText(c.name);notice('Yrityksen nimi kopioitu. Tarkista tiedot ennen soittoa.');}));
    if(!getMe()?.admin)x.append(action('Varaa yritys',async()=>{
     if(!confirm('Varataanko '+c.name+' rekisteriin ennen yhteydenottoa? Tarkista ensin yrityksen henkilöllisyys ja mahdollinen markkinointikielto.'))return;
