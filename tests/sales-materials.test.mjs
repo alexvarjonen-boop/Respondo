@@ -9,13 +9,23 @@ test('sales playbook includes all six sections and navigable objections',()=>{
  assert.ok((materials.match(/<details>/g)||[]).length>=15);
  for(const phrase of ['250 €/kk','200 €/kk','2 400 €','50 €','100 €','7 päivän ilmainen kokeilu','markkinointikielto'])assert.ok(materials.includes(phrase),phrase);
  assert.match(html,/<button data-tab="materials"/);
- assert.ok(js.includes("['companies','commissions','materials','training','sellers']"));
+ assert.ok(js.includes("['companies','commissions','materials','training','sellers','settings']"));
 });
 
 test('training guide includes all six sections, voluntary self-check and correct payment guidance',()=>{
  const training=html.split('<section id="training"')[1].split('</section>')[0];
  for(const id of ['start','product','workflow','pay','ethics','practice']){assert.ok(training.includes('id="training-'+id+'"'));assert.ok(training.includes('href="#training-'+id+'"'));}
- for(const phrase of ['250 €/kk','2 400 €/vuosi','50 €','100 €','markkinointikielto','ei tallenneta eikä seurata','72 h'])assert.ok(training.includes(phrase),phrase);
+ for(const phrase of ['250 €/kk','2 400 €/vuosi','50 €','100 €','markkinointikielto','ei tallenneta eikä seurata'])assert.ok(training.includes(phrase),phrase);
  assert.equal((training.match(/<details>/g)||[]).length,6);
  assert.match(html,/<button data-tab="training"/);
+});
+
+test('account onboarding is only in the invitation form; seller settings are wired',()=>{
+ const training=html.split('<section id="training"')[1].split('</section>')[0];
+ const onboarding=html.split('<section id="onboarding"')[1].split('</section>')[0];
+ const settings=html.split('<section id="settings"')[1].split('</section>')[0];
+ assert.ok(!training.includes('Tunnukset ja sopimus'));
+ assert.ok(onboarding.includes('Tunnukset ja sopimus')&&onboarding.includes('72 h'));
+ for(const id of ['settingsName','settingsEmail','passwordChangeForm','terminationRequest','settingsLogout'])assert.ok(settings.includes('id="'+id+'"'));
+ assert.ok(js.includes("api('/me/password','POST'")&&js.includes("api('/me/termination','POST'"));
 });
