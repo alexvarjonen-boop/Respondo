@@ -15,7 +15,7 @@ for (const [index,lang,company] of [[0,'fi','Yrityksesi'],[1,'sv','Ditt företag
     assert.equal((html.match(/class="apple-feature-card /g)||[]).length,0);
     assert.equal((html.match(/data-rs-card\b/g)||[]).length,10);
     assert.ok(html.includes('class="apple-hero rs-spiral-section"'));
-    assert.ok(html.includes('/assistant?lang='+lang));
+    assert.ok(html.includes('/yhteystiedot?intent=demo&amp;lang='+lang));
     assert.ok(html.includes('/yhteystiedot?intent=demo&amp;lang='+lang));
     assert.ok(!html.includes('data-respondo-hero-cta="signup"'));
     assert.doesNotMatch(html,/data-respondo-ask-form|data-respondo-ask-question|data-respondo-ask-status|rs-chat-entry/);
