@@ -41,3 +41,11 @@ test('registry and training forbid repeat calls and remove reclaim UI',()=>{
  assert.doesNotMatch(js,/\/claim/);
  assert.match(js,/Ei uutta soittoa/);
 });
+
+test('spoken demo URL links to the Finnish demo form',()=>{
+ const html=readFileSync(new URL('../public/sales.html',import.meta.url),'utf8');
+ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
+ assert.ok(html.includes('href="https://respondoai.fi/demo"'));
+ assert.match(server,/app\.get\('\/demo',/);
+ assert.ok(server.includes("res.redirect(302,'/yhteystiedot?intent=demo&lang=fi')"));
+});
