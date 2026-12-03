@@ -611,7 +611,6 @@ async function renderIndexHtml(req) {
   const homepageFirstPaint = routePath === '/'
     ? '<div class="home-page apple-home-page"><main class="immersive-home premium-home">' +
       premiumHomeSections((fi, sv, en) => seo.lang === 'sv' ? sv : seo.lang === 'en' ? en : fi, seo.lang, FEATURE_COUNT) +
-      seoPricingMarkup(seo.lang) +
       '</main></div>'
     : null;
   html = html.replace('<div id="app"></div>', '<div id="app">' +

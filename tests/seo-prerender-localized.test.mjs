@@ -26,6 +26,7 @@ test('localized landing content and homepage cinematic hero are present without 
     assert.match(html, /<main class="immersive-home premium-home">/);
     assert.ok(html.includes('<h1 id="lp-title"><span>' + heading), 'missing localized cinematic hero for ' + url);
     assert.match(html, /class="lp-story-stage"/);
+    assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, url);
     assert.match(html, /intent=demo/);
     assert.match(html, /data-respondo-hero-cta="signup"/);
     assert.match(html, /class="lp-hero-chat lp-card"/);
