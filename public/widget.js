@@ -664,14 +664,14 @@
       '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
     );
 
-  function addMessage(text, who = 'bot') {
+  function addMessage(text, who = 'bot', remember = true) {
     const el = document.createElement('div');
     el.className = 'msg ' + who;
     if (who === 'bot') el.innerHTML = linkify(text);
     else el.textContent = text;
     chat.appendChild(el);
     chat.scrollTop = chat.scrollHeight;
-    rememberSessionMessage(text,who);
+    if (remember) rememberSessionMessage(text,who);
     return el;
   }
 
@@ -1788,25 +1788,30 @@
     pageContext.url = String(window.location.href || '').slice(0, 1000);
     pageContext.title = String(document.title || '').slice(0, 300);
     pageContext.path = String(window.location.pathname || '').slice(0, 500);
-    const voiceMessageLang = ['fi','sv','en'].includes(input.dataset.respondoVoiceLang) &&
-      message === input.value.trim() ? input.dataset.respondoVoiceLang : widgetLang;
+    const draft = input.value.trim() === message ? input.value : message;
+    const voiceDraftLang = message === input.value.trim() ? input.dataset.respondoVoiceLang : '';
+    const voiceMessageLang = ['fi','sv','en'].includes(voiceDraftLang) ? voiceDraftLang : widgetLang;
     delete input.dataset.respondoVoiceLang;
     cancelVoiceInput();
     showVoiceNote('');
     if (!voiceButton.hidden) voiceButton.disabled = true;
 
-    addMessage(message, 'user');
+    const outgoing = addMessage(message, 'user', false);
+    let answerReceived = false;
     input.value = '';
     input.disabled = true;
     const pending = addMessage('');
     pending.innerHTML = '<span class="typing-dots"><i></i><i></i><i></i></span>';
     chat.scrollTop = chat.scrollHeight;
 
+    const request = new AbortController();
+    const timeout = setTimeout(() => request.abort(), 30_000);
     try {
       const res = await fetch(
         serviceOrigin + '/api/public/' + encodeURIComponent(company) + '/chat',
         {
           method: 'POST',
+          signal: request.signal,
           mode: 'cors',
           credentials: 'omit',
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
@@ -1815,6 +1820,8 @@
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Chat failed');
+      answerReceived = true;
+      rememberSessionMessage(message,'user');
       const shownAnswer = data.answer || t('En löytänyt tähän varmaa vastausta.', 'I cannot find a reliable answer to this yet.');
       pending.innerHTML = linkify(shownAnswer);
       rememberSessionMessage(shownAnswer,'bot');
@@ -1875,6 +1882,13 @@
     } catch {
       // A network or server error is NOT a successful answer or a confirmed
       // lead. Give a retry path plus an optional consent-based contact form.
+      if (!answerReceived) {
+        outgoing.remove();
+        if (!input.value) {
+          input.value = draft;
+          if (voiceDraftLang) input.dataset.respondoVoiceLang = voiceDraftLang;
+        }
+      }
       pending.textContent = experienceText(
         'Vastaus ei nyt onnistunut. Voit yrittää uudelleen tai jättää yhteydenottopyynnön.',
         'Svaret kunde inte hämtas. Försök igen eller lämna en frivillig kontaktförfrågan.',
@@ -1883,6 +1897,7 @@
       rememberSessionMessage(pending.textContent,'bot');
       showLeadForm(message);
     } finally {
+      clearTimeout(timeout);
       input.disabled = false;
       if (!voiceButton.hidden) voiceButton.disabled = false;
       if(productSheet.hidden && restoreKeyboardFocus()) input.focus({preventScroll:true});

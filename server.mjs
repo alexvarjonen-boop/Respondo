@@ -14546,7 +14546,7 @@ app.post('/api/app/import-website/retest/:jobId', auth, ownerOnly, subscribed, a
       job.validation=before;
     }
     const kr=await q(
-      'SELECT id,category,title,answer,keywords,source_type,source_url,approved FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC LIMIT 10000',
+      'SELECT id,category,title,answer,keywords,source_type,source_url,approved,verified_at FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC LIMIT 10000',
       [tenant.id]
     );
     const rows=kr.rows;

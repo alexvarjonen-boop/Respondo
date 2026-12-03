@@ -15,7 +15,20 @@ const CATEGORY_SAMPLES = Object.freeze([
 const fold = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 const JUNK = /(?:cookie|evaste|all rights reserved|skip to content|javascript|localstorage|queryselector|add to cart|ostoskori|uutiskirje|newsletter)/i;
 const MAX_ROWS=10000;
-export function auditImportedKnowledge(rows=[], {businessType='auto'}={}) {
+const DAY_MS=86_400_000;
+const REVIEW_AFTER_DAYS=90;
+
+function verificationAge(rows, now) {
+  const age={reviewAfterDays:REVIEW_AFTER_DAYS,recent:0,reviewDue:0,unknown:0};
+  for(const row of rows) {
+    const verifiedAt=row.verified_at == null ? NaN : new Date(row.verified_at).getTime();
+    if(!Number.isFinite(verifiedAt) || verifiedAt>now) age.unknown++;
+    else if(now-verifiedAt>=REVIEW_AFTER_DAYS*DAY_MS) age.reviewDue++;
+    else age.recent++;
+  }
+  return age;
+}
+export function auditImportedKnowledge(rows=[], {businessType='auto', now=Date.now()}={}) {
   const cleanRows=(Array.isArray(rows)?rows:[]).slice(0,MAX_ROWS)
     .filter(r=>r && r.approved!==false && typeof r.answer==='string' && r.answer.trim() && typeof r.title==='string' && r.title.trim());
   const junkRows=cleanRows.filter(r=>JUNK.test(fold(r.title+' '+r.answer)));
@@ -51,7 +64,7 @@ export function auditImportedKnowledge(rows=[], {businessType='auto'}={}) {
   if(duplicateWarnings.length) warnings.push({type:'conflicting_duplicate_titles',titles:duplicateWarnings.slice(0,20)});
   return {
     version:1, type:commerce?'ecommerce':'services', totalRows:cleanRows.length,
-    usableRows:trusted.length, coveragePercent,
+    usableRows:trusted.length, coveragePercent, freshness:verificationAge(trusted,now),
     coverage:applicable.map(id=>({topic:id,found:bucket.get(id).length,available:bucket.get(id).length>0})),
     missing, warnings, scenarios,
     // 'scenarios' are a test plan, not an assertion that the chatbot passed.

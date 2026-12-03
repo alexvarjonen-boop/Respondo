@@ -2,7 +2,7 @@ name: Respondo production smoke
 
 on:
   push:
-    branches: [production-respondo-fi]
+    branches: [production-respondo-fi, feature/ollama-stable-release]
   workflow_dispatch:
 
 permissions:
