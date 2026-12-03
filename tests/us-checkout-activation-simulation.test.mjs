@@ -74,6 +74,11 @@ function harness({country='US',state='CA',taxStatus='active',subscriptionStatus=
     normalizeCheckoutPlan:x=>x,normalizeReferralCode:code=>String(code||'').trim().toUpperCase(),isFreeReferralCode:()=>false,
     US_FIRST_YEAR_CAMPAIGN_CODE:'US20YEAR',
     isUSFirstYearCampaign:code=>code==='US20YEAR',
+    isXmasCampaign:code=>code==='XMAS26',
+    validXmasCampaign:plan=>plan==='respondo_monthly',
+    xmasCheckoutDiscounts:enabled=>enabled?{discounts:[{promotion_code:'promo_test_xmas'}]}:{},
+    xmasCheckoutLineItem:async()=>({price:'price_test_respondo_monthly',quantity:1}),
+    XMAS_CAMPAIGN_CODE:'XMAS26',
     usFirstYearCheckoutDiscounts:enabled=>enabled?{discounts:[{promotion_code:'promo_1UaYwqV05brJ7mTPYIVaciD1'}]}:{},
     assertUSFirstYearCheckoutPrice:async item=>assert.ok(item.price?.startsWith('price_test_')),
     planAllowsReferral:()=>true,
@@ -244,7 +249,7 @@ test('a completed checkout cannot be auto-logged in again using the consumed ses
 });
 
 test('US20YEAR gives a 12-month campaign discount on both monthly and yearly checkout',async()=>{
-  for(const plan of ['respondo_monthly']){
+  for(const plan of ['respondo_monthly','respondo_yearly']){
     const h=harness();
     const result=await h.begin({referralCode:'US20YEAR',plan});
     assert.equal(result.statusCode,200,plan+' promotion signup should succeed');

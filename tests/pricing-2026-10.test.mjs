@@ -34,8 +34,8 @@ test('new annual subscriptions are available for each tier and save 120 euros pe
 });
 
 test('homepage structured data advertises one monthly price',()=>{
-  assert.equal((html.match(/"@type":"Offer"/g)||[]).length,1);
-  assert.ok(html.includes('"price":"250.00"'));
+  assert.equal((html.match(/"@type":"Offer"/g)||[]).length,2);
+  assert.ok(html.includes('"price":"250.00"'));assert.ok(html.includes('"price":"2400.00"'));
   assert.match(html,/"category":"monthly subscription"/);
 });
 

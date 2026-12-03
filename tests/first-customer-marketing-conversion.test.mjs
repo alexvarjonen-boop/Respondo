@@ -24,7 +24,7 @@ test('public pricing avoids legacy checkout while billing migration is pending',
   const app=read('app.js'),index=read('index.html'),css=read('demo-first-home.css');
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
   assert.match(pricing,/250/);assert.match(pricing,/200/);
-  assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/pricing-period-option/);
+  assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.match(pricing,/pricing-period-option/);assert.match(pricing,/data-yearly-monthly-price="200 €"/);assert.match(pricing,/2 400 €/);
   assert.match(index,/demo-first-home\.css/);
   assert.match(css,/focus-visible/);assert.doesNotMatch(css,/@keyframes|scroll-snap-type/);
 });
