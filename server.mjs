@@ -6055,7 +6055,7 @@ const checkoutLimiter = rateLimit({
   keyGenerator:req=>accountRateKey(req,'checkout'),
   message:{ error:'Liian monta tilausyritystä. Yritä hetken kuluttua uudelleen.' },
 });
-mountSales(app,{pool,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE});
+mountSales(app,{pool,stripe,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE});
 app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'));
 
 app.get('/robots.txt', (req,res) => {
