@@ -44,3 +44,14 @@ test('an unsourced service referral cannot suppress an approved localized FAQ',a
     assert.deepEqual(data.sourceIds,['published']);
   }
 });
+
+test('a standalone localized FAQ avoids remote search translation',async(t)=>{
+  const fetch=t.mock.method(globalThis,'fetch',async()=>{throw Error('offline');});
+  const question='Gör ni fasadarbete på gamla rådhus?';
+  const reply='Vi bedömer fasadarbete efter att ha läst ritningarna.';
+  const data=await generateGroundedAnswer({companyName:'Fixture',rows:[{...row,title:question,answer:reply}],
+    message:question,lang:'sv',disableAIFallback:true});
+  assert.equal(data.handoff,false);
+  assert.deepEqual(data.sourceIds,['published']);
+  assert.equal(fetch.mock.callCount(),0);
+});

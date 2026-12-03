@@ -7817,7 +7817,7 @@ async function directlyVerifiedServiceExplanation(rows,question,lang='fi'){
   return null;
 }
 
-async function directlyVerifiedFaqAnswer(rows, question, lang='fi', { exact=false }={}) {
+async function directlyVerifiedFaqAnswer(rows, question, lang='fi', { exact=false, allowTranslation=true }={}) {
   const stop=/^(?:mita|mika|miten|kuinka|voin|voiko|onko|teilla|teidan|meidan|se|tama|milloin|missa|mista|haluan|saanko|what|when|where|which|how|can|does|have|your|their|there|this|that|with|about|could|would|should|please|some|much|many|is|are|the|for|you|vad|vilken|hur|kan|har|jag|far|ert|era|och)$/;
   const keywords=(value)=>[...new Set(searchTokens(value)
     .filter(word=>word.length>=4 && !stop.test(word)))];
@@ -7891,6 +7891,7 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi', { exact=fals
     sourceIds:[],selected:[]
   };
   const answerLanguage=detectConversationLanguage(best.answer,lang);
+  if(answerLanguage!==lang && !allowTranslation) return null;
   const localized=answerLanguage===lang ? best.answer : await forceAnswerLanguage(best.answer,lang);
   if(!localized) return null;
   return {
@@ -8501,6 +8502,15 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   const retrievalInput=followupCanonical && followupKind!=='shipping_below'
     ? followupCanonical : cleanMessage;
   const retrievalQuery = contextualizeConversationQuery(retrievalInput, history);
+
+  // An exact, standalone published FAQ in the requested language can
+  // answer a question without a remote query translation. Known business
+  // intents and contextual follow-ups keep their existing resolution order.
+  if(responseLang!=='fi' && !queryTopic(retrievalQuery) &&
+      normalizeSearchText(retrievalQuery)===normalizeSearchText(originalMessage)) {
+    const published=await directlyVerifiedFaqAnswer(rows,originalMessage,responseLang,{exact:true,allowTranslation:false});
+    if(published) return published;
+  }
 
   // Translate only the search query into Finnish so Finnish knowledge bases can
   // be searched in Swedish/English without a paid model. If the free translator
