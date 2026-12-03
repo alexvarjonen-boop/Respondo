@@ -22,7 +22,7 @@ export function buildPlan(q){
  const location=text(q.location,80),industry=text(q.industry,80),name=text(q.name,100),segment=text(q.segment,30);
  const selected=segments[segment]?segment:aliases[fold(industry)]||'';
  const terms=selected?segments[selected].terms:industry?[industry]:[''];
- const locations=q.nearby==='1'&&regionCities[fold(location)]?regionCities[fold(location)]:[location];
+ const locations=!q.postcode&&q.nearby==='1'&&regionCities[fold(location)]?regionCities[fold(location)]:[location];
  const postcode=text(q.postcode,5),form=text(q.form,8);
  if(postcode&&!/^\d{5}$/.test(postcode))throw Error('Postinumero on viisinumeroinen.');
  if(form&&!['OY','OYJ','KY','AY','OK'].includes(form))throw Error('Virheellinen yritysmuoto.');
@@ -74,7 +74,13 @@ export async function discover({q,pool,parse,fetcher=fetch}){
  if(!Number.isInteger(offset)||offset<0||offset>180)throw Error('Virheellinen hakusivu.');
  const tasks=[];
  for(let page=1;page<=10;page++)for(const query of plan.queries)tasks.push({query,page});
- const batch=tasks.slice(offset,offset+3);
+ const batch=[];let cursor=offset;
+ while(cursor<tasks.length&&batch.length<3){
+  const task=tasks[cursor++];
+  const first=cache.get(new URLSearchParams({...task.query,page:'1'}).toString());
+  if(task.page>1&&first&&Date.now()-first.at<300000&&(task.page-1)*100>=Number(first.data.totalResults))continue;
+  batch.push(task);
+ }
  const answers=await Promise.allSettled(batch.map(async t=>{
   // PRH returns page 1 for out-of-range pages; consult first page before later requests.
   if(t.page>1){const first=await fetchPage(t.query,1,fetcher);if((t.page-1)*100>=Number(first.totalResults))return {companies:[],totalResults:0};}
@@ -91,11 +97,11 @@ export async function discover({q,pool,parse,fetcher=fetch}){
  const keys=candidates.flatMap(c=>c.keys),ids=candidates.map(c=>c.id),loose=candidates.flatMap(c=>c.keys.map(looseName)).filter(Boolean);
  const result=await pool.query(
  "SELECT company_name_key,business_id FROM respondo_crm.companies WHERE company_name_key=ANY($1::text[]) OR business_id=ANY($2::text[]) OR regexp_replace(regexp_replace(lower(translate(company_name_key,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g')=ANY($3::text[])",[keys,ids,loose]);
- const knownIds=new Set(result.rows.map(c=>c.business_id)),knownNames=new Set(result.rows.map(c=>looseName(c.company_name_key)).filter(Boolean));
- const fresh=candidates.filter(c=>!knownIds.has(c.id)&&!c.keys.some(k=>knownNames.has(looseName(k))));
+ const knownIds=new Set(result.rows.map(c=>c.business_id)),knownNames=new Set(result.rows.map(c=>looseName(c.company_name_key)).filter(Boolean)),knownExact=new Set(result.rows.map(c=>c.company_name_key));
+ const fresh=candidates.filter(c=>!knownIds.has(c.id)&&!c.keys.some(k=>knownExact.has(k)||knownNames.has(looseName(k))));
  const results=fresh.filter(c=>!plan.websiteOnly||c.website).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'fi')).map(({keys,...c})=>c);
  for(const c of results){if(c.website){if(recentSites.size>=1500)recentSites.delete(recentSites.keys().next().value);recentSites.set(c.id,{website:c.website,at:Date.now()});}}
- return {results,scanned,eligible,excluded:candidates.length-fresh.length,withoutWebsite:fresh.filter(c=>!c.website).length,partial:answers.some(x=>x.status==='rejected'),nextOffset:offset+batch.length<tasks.length?offset+batch.length:null,source:'PRH / YTJ, CC BY 4.0'};
+ return {results,scanned,eligible,excluded:candidates.length-fresh.length,withoutWebsite:fresh.filter(c=>!c.website).length,partial:answers.some(x=>x.status==='rejected'),nextOffset:cursor<tasks.length?cursor:null,source:'PRH / YTJ, CC BY 4.0'};
 }
 
 const websiteHost=u=>new URL(u).hostname.replace(/^www\./i,'').toLowerCase();
