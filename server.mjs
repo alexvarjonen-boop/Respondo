@@ -95,6 +95,7 @@ import {freeQualityScenarios,runFreeQualitySuite} from './respondo-free-quality-
 import {reliabilityOverview} from './respondo-reliability-lab.mjs';
 import {ensureScheduledQualitySchema,claimScheduledQualityRun,executeScheduledQualityRun,scheduledQualityOverview} from './respondo-scheduled-quality.mjs';
 import {ensureOwnerSalesSchema,ownerSalesOverview,recordOwnerSale,retractOwnerSale} from './respondo-sales-evidence.mjs';
+import {initSales,mountSales,salesCheckoutMetadata,salesStripeEvent} from './sales-crm.mjs';
 import {salesPartnerProgramActive,salesPartnerForCheckout,savePartnerCheckout,partnerCheckoutCompleted,partnerInvoicePaid,ensureSalesPartnerSchema,installSalesPartnerRoutes} from './sales-partners.mjs';
 import {capabilityHealthOverview} from './respondo-capability-health.mjs';
 import {listManualVersions,createManualVersion,restoreManualVersion} from './respondo-manual-versions.mjs';
@@ -9737,6 +9738,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
       await syncStripeSubscriptionState(event.data.object);
     }
 
+    await salesStripeEvent(pool,stripe,event);
     await finishStripeWebhookEvent(eventLock,event,'processed');
     eventLock=null;
     return res.json({ received: true });
@@ -9902,6 +9904,7 @@ app.get(/^\/opas(?:\/|$)/, (req,res) => {
   return res.status(410).type('text/plain').send('Tämä sivu on poistettu.');
 });
 
+mountSales(app,{pool,stripe,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE});
 app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'));
 
 // Alternate search wording gets a permanent redirect to the single canonical article.
@@ -12231,6 +12234,8 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
     try {
       await client.query('BEGIN');
       if (freeReferral) await consumeOwnerFreeCode(client, referralCode);
+      const salesMetadata = process.env.SALES_CRM_ENABLED === '1' && checkoutCountry.country === 'FI' && !salesPartner && !freeReferral
+        ? await salesCheckoutMetadata(req,client,businessId,normalizedPlan,freeReferral) : {};
 
       let referrer = null;
       if (referralCode && !freeReferral && !usFirstYearCampaign && !xmasCampaign) {
@@ -12351,6 +12356,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
           metadata: {
             user_id: id,
             ...(salesPartner ? {sales_partner_id:salesPartner.id} : {}),
+            ...salesMetadata,
             tenant_id: tenantId,
             plan: normalizedPlan,
             tax_country_policy: checkoutCountry.policyVersion,
@@ -12377,6 +12383,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
         metadata: {
           user_id: id,
             ...(salesPartner ? {sales_partner_id:salesPartner.id} : {}),
+            ...salesMetadata,
           tenant_id: tenantId,
           plan: normalizedPlan,
           tax_country_policy: checkoutCountry.policyVersion,
@@ -19302,6 +19309,7 @@ async function start() {
     await withRuntimeSchemaLock(() => ensureScheduledQualitySchema(pool));
     await withRuntimeSchemaLock(() => ensureOwnerSalesSchema(pool));
     await withRuntimeSchemaLock(() => ensureSalesPartnerSchema(pool));
+    await initSales(pool);
     await withRuntimeSchemaLock(() => ensureNativeMailBridgeSchema(pool));
     await withRuntimeSchemaLock(() => ensureNativeMailDeliverySchema(pool));
     await withRuntimeSchemaLock(() => ensureNativeMetaOutboundSchema(pool));

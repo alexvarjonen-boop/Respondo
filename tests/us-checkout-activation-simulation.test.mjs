@@ -16,7 +16,7 @@ const startCheckout=extract("app.post('/api/auth/start-checkout', checkoutLimite
 const checkoutSuccess=extract("app.get('/api/auth/checkout-success', async (req, res) => {","app.post('/api/auth/agent-login', loginLimiter, async (req,res) => {");
 const source=policies+'\n'+startCheckout+'\n'+checkoutSuccess;
 
-function harness({country='US',state='CA',taxStatus='active',subscriptionStatus='trialing'}={}) {
+function harness({country='US',state='CA',taxStatus='active',subscriptionStatus='trialing',salesCrm=false}={}) {
   const handlers=new Map(),activity={sql:[],createArgs:null,subscriptionCanceled:[],login:[],taxChecks:0,invoiceTemplate:null,checkoutUpdate:null};
   const stored={userId:null,tenantId:null,email:null,company:null};
   let ids=0,finished=null;
@@ -62,7 +62,8 @@ function harness({country='US',state='CA',taxStatus='active',subscriptionStatus=
   }
   const fakeClient={query,release(){}};
   const ctx={
-    process:{env:{NODE_ENV:'test'}},
+    process:{env:{NODE_ENV:'test',...(salesCrm?{SALES_CRM_ENABLED:'1'}:{})}},
+    salesCheckoutMetadata:async(req,client,businessId,plan,free)=>{activity.salesCrmLookups=(activity.salesCrmLookups||0)+1;return {sales_company_id:'lead-test',sales_seller_id:'seller-test'};},
     app:{
       post(path,...args){handlers.set('POST '+path,args.at(-1));},
       get(path,...args){handlers.set('GET '+path,args.at(-1));}
@@ -278,3 +279,17 @@ test('no campaign never opens Checkout generic promotion-code field',async()=>{
 });
 
  test('checkout rejects absent or obsolete DPA version before creating an account',async()=>{for(const dpaVersion of [null,'old']){const h=harness();const response=await h.begin({dpaVersion});assert.equal(response.statusCode,400);assert.equal(h.activity.createArgs,null);assert.equal(h.activity.sql.some(x=>x.sql.includes('INSERT INTO users(')),false);}});
+
+test('Finnish sales CRM attribution is copied to both Stripe metadata fields without changing prices',async()=>{
+ const h=harness({country:'FI',state:'',salesCrm:true});
+ const result=await h.begin({businessId:'1234567-1'});
+ assert.equal(result.statusCode,200);assert.equal(h.activity.salesCrmLookups,1);
+ assert.equal(h.activity.createArgs.metadata.sales_company_id,'lead-test');
+ assert.equal(h.activity.createArgs.subscription_data.metadata.sales_seller_id,'seller-test');
+ assert.equal(h.activity.createArgs.subscription_data.trial_period_days,7);
+});
+test('US checkout never calls Finnish sales CRM even when enabled',async()=>{
+ const h=harness({salesCrm:true});const result=await h.begin();
+ assert.equal(result.statusCode,200);assert.equal(h.activity.salesCrmLookups,undefined);
+ assert.equal(h.activity.createArgs.metadata.sales_company_id,undefined);
+});
