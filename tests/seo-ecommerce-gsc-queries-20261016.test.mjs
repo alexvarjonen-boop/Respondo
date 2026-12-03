@@ -19,7 +19,8 @@ test('ecommerce buyer-intent content is substantial, factual and localized',()=>
     assert.ok((html.match(/<h2>/g)||[]).length>=6,lang+' must answer real shopping questions');
     assert.ok(html.length>2900,lang+' must be substantial');
     const suffix=lang==='en'?'':'?lang='+lang;
-    for(const path of ['/shopify-chatbot','/monikielinen-chatbot','/hinnat','/yhteystiedot?intent=demo']){
+    assert.ok(html.includes('href="/yhteystiedot?intent=demo&amp;lang='+lang+'"'),lang+' localized demo request URL');
+    for(const path of ['/shopify-chatbot','/monikielinen-chatbot','/hinnat']){
       assert.ok(html.includes('href="'+path+suffix+'"'),lang+' related URL '+path);
     }
     assert.ok(customerServiceLandingMarkup(lang).includes('href="/verkkokauppa-chatbot'+suffix+'"'));
