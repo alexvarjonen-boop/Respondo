@@ -137,6 +137,15 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base}) {
   });
   const admin=(req,res,next)=>req.sales.admin?next():err(res,403,'Vain ylläpitäjälle.');
   api.get('/me',(req,res)=>res.json(req.sales));
+  api.get('/summary',async(req,res)=>{
+    const data=await pool.query(`SELECT
+      (SELECT count(*)::int FROM respondo_crm.companies) AS companies,
+      (SELECT count(*)::int FROM respondo_crm.commissions WHERE ($1 OR seller_id=$2) AND state IN ('confirmed','paid')) AS sales,
+      (SELECT coalesce(sum(cents),0)::bigint FROM respondo_crm.commissions WHERE ($1 OR seller_id=$2) AND state='confirmed') AS pending_cents,
+      (SELECT count(*)::int FROM respondo_crm.companies WHERE ($1 OR seller_id=$2) AND status='trial') AS trials,
+      CASE WHEN $1 THEN (SELECT count(*)::int FROM respondo_crm.sellers WHERE active AND password_hash IS NOT NULL) ELSE NULL END AS active_sellers`,[req.sales.admin,req.sales.id]);
+    res.json(data.rows[0]);
+  });
   api.get('/sellers',admin,async(req,res)=>{
     const r=await pool.query(`SELECT s.id,s.name,s.email,s.active,s.created_at,s.password_hash IS NOT NULL AS activated,
       (SELECT count(*)::int FROM respondo_crm.companies c WHERE c.seller_id=s.id AND c.status<>'reserved') AS contacts,
