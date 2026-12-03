@@ -222,7 +222,7 @@ const SEO_META = {
     '/ajanvaraus-chatbot': ['Ajanvaraus-chatbot yritykselle | Respondo AI', 'Ajanvaraus-chatbot vastaa asiakkaiden kysymyksiin, kerää ajanvarauspyyntöjä ja tukee kalenteripohjaisia asiakaspalveluprosesseja 24/7.'],
     '/autokorjaamo-chatbot': ['Chatbot autokorjaamolle – huolto ja ajanvaraus | Respondo AI', 'Autokorjaamon chatbot vastaa huolto-, rengas- ja palvelukysymyksiin korjaamon omilla tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta.'],
     '/lvi-chatbot': ['Chatbot LVI-yritykselle – putkityöt ja huolto | Respondo AI', 'LVI-yrityksen chatbot auttaa putki-, lämmitys- ja huoltopalvelujen kysymyksissä yrityksen hyväksymillä tiedoilla ja kerää yhteydenottopyyntöjä.'],
-    '/hinnat': ["AI-asiakaspalvelubotin hinnat yrityksille | Respondo AI", "Respondo AI maksaa 250 €/kk, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot."],
+    '/hinnat': ["AI-asiakaspalvelubotin hinnat yrityksille | Respondo AI", "Respondo AI maksaa 250 €/kk kuukausitilauksella tai 2 400 €/vuosi (200 €/kk) vuositilauksella, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot."],
     '/yhteystiedot': ['Yhteystiedot | Respondo AI', 'Ota yhteyttä Respondo AI:hin. Asiakaspalvelu, verkkosivujen chatbotin käyttöönotto ja yritysten tarjouspyynnöt.'],
     '/tietoturva': ['Tietoturva ja tietosuoja | Respondo AI', 'Näin Respondo suojaa yrityksen ja asiakkaiden tietoja, kirjautumisia, integraatioita ja palvelun käyttöä.'],
     '/yritystiedot': ['Yritystiedot | Respondo AI', 'Respondo AI on Movexan tarjoama palvelu. Viralliset yritys- ja yhteystiedot.'],
@@ -246,7 +246,7 @@ const SEO_META = {
     '/ajanvaraus-chatbot': ['Bokningschatbot för företag | Respondo AI', 'En bokningschatbot svarar på kundfrågor, samlar bokningsförfrågningar och stödjer kalenderbaserade kundserviceflöden dygnet runt.'],
     '/autokorjaamo-chatbot': ['Chatbot för bilverkstad | Respondo AI', 'Chatbot för bilverkstad besvarar frågor om service, däck och bokning med verkstadens egna godkända uppgifter och samlar kontaktförfrågningar.'],
     '/lvi-chatbot': ['Chatbot för VVS-företag | Respondo AI', 'Chatbot för VVS-företag svarar på frågor om rör, värme och service med företagets egna godkända uppgifter.'],
-    '/hinnat': ["Priser för AI-kundservicebot till företag | Respondo AI", "Respondo AI kostar 250 €/mån och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot."],
+    '/hinnat': ["Priser för AI-kundservicebot till företag | Respondo AI", "Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån) och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot."],
     '/yhteystiedot': ['Kontakt | Respondo AI', 'Kontakta Respondo AI om kundservicebot för företag, funktioner, priser och att komma igång.'],
     '/tietoturva': ['Datasäkerhet och integritet | Respondo AI', 'Så skyddar Respondo företags- och kunddata, inloggningar, integrationer och användningen av tjänsten.'],
     '/yritystiedot': ['Företagsuppgifter | Respondo AI', 'Respondo AI tillhandahålls av Movexa. Företagets officiella uppgifter och kontaktinformation.'],
@@ -270,7 +270,7 @@ const SEO_META = {
     '/ajanvaraus-chatbot': ['Booking Chatbot for Business | Respondo AI', 'A booking chatbot answers customer questions, captures booking requests and supports calendar-based customer-service workflows around the clock.'],
     '/autokorjaamo-chatbot': ['Chatbot for Auto Repair Shops | Respondo AI', 'An auto repair chatbot answers questions about services, tyres and bookings using garage-approved information and captures customer contact requests.'],
     '/lvi-chatbot': ['Chatbot for Plumbing and HVAC Companies | Respondo AI', 'A plumbing and HVAC chatbot answers service, heating and maintenance questions using company-approved information and captures enquiries.'],
-    '/hinnat': ["AI Customer Service Chatbot Pricing | Respondo AI", "Respondo AI costs €250/month and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot."],
+    '/hinnat': ["AI Customer Service Chatbot Pricing | Respondo AI", "Respondo AI costs €250/month or €2,400/year (€200/month equivalent) and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot."],
     '/yhteystiedot': ['Contact Respondo AI | Support and Sales', 'Contact Respondo AI about the business customer service chatbot, product information and getting started.'],
     '/tietoturva': ['Security and Privacy | Respondo AI', 'See how Respondo protects company and customer data, sign-ins, integrations and service usage.'],
     '/yritystiedot': ['Company Information | Respondo AI', 'Respondo AI is provided by Movexa. Official business and contact details.'],
@@ -403,7 +403,8 @@ function seoStructuredData(seo) {
         'Shopify and WooCommerce commerce workflows'
       ],
       offers:[
-        { '@type':'Offer', name:'Respondo AI', price:'250.00', priceCurrency:'EUR', url:SEO_CANONICAL_ORIGIN + '/hinnat' }
+        { '@type':'Offer', name:'Respondo AI monthly', price:'250.00', priceCurrency:'EUR', url:SEO_CANONICAL_ORIGIN + '/hinnat' },
+        { '@type':'Offer', name:'Respondo AI annual', price:'2400.00', priceCurrency:'EUR', url:SEO_CANONICAL_ORIGIN + '/hinnat' }
       ],
       publisher:{ '@id':SEO_CANONICAL_ORIGIN + '/#organization' },
     },
@@ -1614,6 +1615,7 @@ async function consumeOwnerFreeCode(_client, value) {
 
 const PLAN_DEFINITIONS = Object.freeze({
   respondo_monthly:{tier:'business',billing:'monthly',monthlyPrice:250,annualTotal:null,agentSeats:20,websiteImport:true,googleCalendar:true},
+  respondo_yearly:{tier:'business',billing:'yearly',monthlyPrice:200,annualTotal:2400,agentSeats:20,websiteImport:true,googleCalendar:true},
   basic_monthly:{tier:'basic',billing:'monthly',monthlyPrice:49,annualTotal:null,agentSeats:2,websiteImport:true,googleCalendar:false},
   basic_yearly:{tier:'basic',billing:'yearly',monthlyPrice:39,annualTotal:468,agentSeats:2,websiteImport:true,googleCalendar:false},
   advanced_monthly:{tier:'advanced',billing:'monthly',monthlyPrice:129,annualTotal:null,agentSeats:10,websiteImport:true,googleCalendar:true},
@@ -1685,6 +1687,7 @@ function stripePriceForPlan(value) {
     business_monthly:process.env.STRIPE_BUSINESS_MONTHLY_PRICE_ID,
     business_yearly:process.env.STRIPE_BUSINESS_YEARLY_PRICE_ID,
     respondo_monthly:process.env.STRIPE_RESPONDO_MONTHLY_PRICE_ID,
+    respondo_yearly:process.env.STRIPE_RESPONDO_YEARLY_PRICE_ID || 'price_1UibU9V05brJ7mTPJ8XNt6Me',
     owner_test:process.env.STRIPE_OWNER_TEST_PRICE_ID,
   };
   return map[plan] || '';
@@ -1694,8 +1697,8 @@ const NEW_MONTHLY_PRICE_CENTS = Object.freeze({ basic_monthly:4900, advanced_mon
 const NEW_YEARLY_PRICE_CENTS = Object.freeze({ basic_yearly:46800, advanced_yearly:142800, business_yearly:166800 });
 const NEW_MONTHLY_PRODUCT_NAMES = Object.freeze({ basic_monthly:'Respondo Advanced', advanced_monthly:'Respondo Premium', business_monthly:'Respondo Enterprise' });
 const NEW_YEARLY_PRODUCT_NAMES = Object.freeze({ basic_yearly:'Respondo Advanced', advanced_yearly:'Respondo Premium', business_yearly:'Respondo Enterprise' });
-const CURRENT_PRICE_CENTS = Object.freeze({ ...NEW_MONTHLY_PRICE_CENTS, ...NEW_YEARLY_PRICE_CENTS, respondo_monthly:25000 });
-const CURRENT_PRODUCT_NAMES = Object.freeze({ ...NEW_MONTHLY_PRODUCT_NAMES, ...NEW_YEARLY_PRODUCT_NAMES, respondo_monthly:'Respondo AI' });
+const CURRENT_PRICE_CENTS = Object.freeze({ ...NEW_MONTHLY_PRICE_CENTS, ...NEW_YEARLY_PRICE_CENTS, respondo_monthly:25000, respondo_yearly:240000 });
+const CURRENT_PRODUCT_NAMES = Object.freeze({ ...NEW_MONTHLY_PRODUCT_NAMES, ...NEW_YEARLY_PRODUCT_NAMES, respondo_monthly:'Respondo AI', respondo_yearly:'Respondo AI' });
 async function assertCurrentCheckoutPrice(plan, priceId) {
   if (!Object.hasOwn(CURRENT_PRICE_CENTS, plan)) return;
   if (!stripe || !priceId) throw Object.assign(new Error('Stripe plan is not configured.'),{publicStatus:503});
@@ -1840,6 +1843,7 @@ function planFromStripePriceId(priceId) {
   const id=String(priceId||'');
   const pairs=[
     ['respondo_monthly',process.env.STRIPE_RESPONDO_MONTHLY_PRICE_ID],
+    ['respondo_yearly',process.env.STRIPE_RESPONDO_YEARLY_PRICE_ID || 'price_1UibU9V05brJ7mTPJ8XNt6Me'],
     ['basic_monthly',process.env.STRIPE_BASIC_MONTHLY_PRICE_ID],
     ['basic_yearly',process.env.STRIPE_BASIC_YEARLY_PRICE_ID],
     ['advanced_monthly',process.env.STRIPE_ADVANCED_MONTHLY_PRICE_ID],
@@ -2351,14 +2355,14 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
   const language = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   const answer = (fi, sv, en) => language === 'sv' ? sv : language === 'en' ? en : fi;
   // Give the current single subscription price for monthly and general pricing questions.
-  const monthlyPlanList = answer("Respondo AI maksaa 250 €/kk, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot.", "Respondo AI kostar 250 €/mån och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot.", "Respondo AI costs €250/month and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot.");
+  const monthlyPlanList = answer("Respondo AI maksaa 250 €/kk kuukausitilauksella tai 2 400 €/vuosi (200 €/kk) vuositilauksella, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot.", "Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån) och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot.", "Respondo AI costs €250/month or €2,400/year (€200/month equivalent) and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot.");
 
   // Superlative price questions need the cheapest plan, not a generic
   // checkout link or an unsorted list of all plans.
   if (/\b(?:cheapest|least expensive|most affordable|lowest (?:price|cost)|halvin|halvimm\w*|edullisin|edullisimm\w*|billigast\w*|for\s*manligast\w*|billigaste)\b/.test(q)) {
     return {
       id:'respondo-faq-cheapest-pricing',
-      answer:answer("Respondo AI maksaa 250 €/kk, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot.", "Respondo AI kostar 250 €/mån och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot.", "Respondo AI costs €250/month and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot.")
+      answer:answer("Respondo AI maksaa 250 €/kk kuukausitilauksella tai 2 400 €/vuosi (200 €/kk) vuositilauksella, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot.", "Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån) och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot.", "Respondo AI costs €250/month or €2,400/year (€200/month equivalent) and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot.")
     };
   }
 
@@ -2459,7 +2463,7 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
   if (/(?:vuodessa|vuosihinta|vuositilaus|vuodeksi|ent[aä] vuodessa|yearly|annual|per year|a year|arspris|årspris|per ar|per år|arsabonnemang|årsabonnemang)/.test(q)) {
     return {
       id:'respondo-faq-annual-pricing',
-      answer:answer("Uusi tilaus laskutetaan kuukausittain 250 €/kk. Vuositilausta ei tällä hetkellä tarjota.", "Det nya abonnemanget faktureras månadsvis, 250 €/mån. Årsabonnemang erbjuds inte för närvarande.", "The new subscription is billed monthly at €250/month. Annual billing is not currently offered.")
+      answer:answer("Vuositilaus maksaa 2 400 € vuodessa (200 €/kk), säästö 600 € vuodessa verrattuna kuukausitilaukseen. Hinta sisältää ALV:n Suomessa.", "Årsabonnemang kostar 2 400 € per år (200 €/mån), en besparing på 600 € per år. Priset inkluderar moms i Finland.", "Annual billing costs €2,400 per year (€200/month), saving €600 annually compared with monthly billing. Includes VAT in Finland.")
     };
   }
 
@@ -12008,9 +12012,11 @@ app.get('/api/public/config', publicReadLimiter, async (req, res) => {
     sellerPostalAddress: String(process.env.RESPONDO_SELLER_POSTAL_ADDRESS || '').trim().slice(0,200),
     supportEmail: process.env.SUPPORT_EMAIL || 'info@respondoai.fi',
     trialDays: ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS,
-    monthlyNet: 49,
-    yearlyNet: 39,
+    monthlyNet: 250,
+    yearlyNet: 200,
+    yearlyTotal: 2400,
     plans:{
+      respondo:{name:'Respondo AI',monthly:250,yearlyMonthly:200,yearlyTotal:2400,agentSeats:20},
       basic:{name:'Advanced',monthly:49,yearlyMonthly:39,yearlyTotal:468,agentSeats:2},
       advanced:{name:'Premium',monthly:129,yearlyMonthly:119,yearlyTotal:1428,agentSeats:10},
       business:{name:'Enterprise',monthly:149,yearlyMonthly:139,yearlyTotal:1668,agentSeats:20},
@@ -12148,7 +12154,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
   }
   const email = cleanEmail(req.body.email);
   const normalizedPlan = normalizeCheckoutPlan(plan);
-  if (!['respondo_monthly','owner_test'].includes(normalizedPlan)) return res.status(409).json({error:'Pricing has changed. Please reload the order page to confirm the current price.'});
+  if (!['respondo_monthly','respondo_yearly','owner_test'].includes(normalizedPlan)) return res.status(409).json({error:'Pricing has changed. Please reload the order page to confirm the current price.'});
   const referralCode = normalizeReferralCode(req.body.referralCode);
   const freeReferral = isFreeReferralCode(referralCode);
   const usFirstYearCampaign = isUSFirstYearCampaign(referralCode);
@@ -13140,7 +13146,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
   const companyName=String(req.body?.companyName||'').replace(/[<>]/g,'').trim().slice(0,120);
   const businessId=String(req.body?.businessId||'').replace(/[<>]/g,'').trim().slice(0,40);
   const plan=normalizeCheckoutPlan(req.body?.plan);
-  if (plan !== 'respondo_monthly') return res.status(409).json({error:'Pricing has changed. Please reload the workspace form to confirm the current price.'});
+  if (!['respondo_monthly','respondo_yearly'].includes(plan)) return res.status(409).json({error:'Pricing has changed. Please reload the workspace form to confirm the current price.'});
   const referralCode=normalizeReferralCode(req.body?.referralCode);
   const freeReferral=isFreeReferralCode(referralCode);
   const usFirstYearCampaign=isUSFirstYearCampaign(referralCode);
@@ -16216,14 +16222,14 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
         const annual=/(?:vuos|annual|yearly|arsp|helars|per year)/.test(normalizeSearchText(message));
         answer=annual
           ? (detectedLang==='en'
-              ? 'With annual billing: Advanced €39/month, Premium €119/month and Enterprise €139/month. Choose your plan below.'
+              ? 'Annual billing: €2,400/year (€200/month), saving €600 per year. Choose your plan below.'
               : detectedLang==='sv'
-                ? 'Vid årsbetalning: Advanced 39 €/mån, Premium 119 €/mån och Enterprise 139 €/mån. Välj paket nedan.'
-                : 'Vuosilaskutuksella Advanced on 39 €/kk, Premium 119 €/kk ja Enterprise 139 €/kk. Valitse paketti alta.')
+                ? 'Årsbetalning: 2 400 €/år (200 €/mån), spara 600 €/år. Välj nedan.'
+                : 'Vuositilaus 2 400 €/vuosi (200 €/kk), säästä 600 €/vuosi. Valitse alta.')
           : (detectedLang==='en'
-              ? 'Advanced €49/month, Premium €129/month and Enterprise €149/month. Choose your plan using the button below.'
+              ? 'Respondo AI costs €250/month or €2,400/year (€200/month equivalent). Choose your billing period below.'
               : detectedLang==='sv'
-                ? 'Advanced kostar 49 €/mån, Premium 129 €/mån och Enterprise 149 €/mån. Välj paket via knappen nedan.'
+                ? 'Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån). Välj nedan.'
                 : 'Advanced maksaa 49 €/kk, Premium 129 €/kk ja Enterprise 149 €/kk. Valitse tilauspaketti alla olevasta painikkeesta.');
       }
     }
