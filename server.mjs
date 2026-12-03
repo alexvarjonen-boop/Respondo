@@ -1585,6 +1585,24 @@ async function assertUSFirstYearCheckoutPrice(lineItem) {
   if (!US_FIRST_YEAR_PRODUCT_IDS.has(productId))
     throw Object.assign(new Error('The selected Stripe plan is not eligible for this campaign.'),{publicStatus:503});
 }
+const XMAS_CAMPAIGN_CODE = 'XMAS26';
+const XMAS_PROMOTION_ID = 'promo_1UiZoCV05brJ7mTP3Sq8vwHU';
+const XMAS_MONTHLY_PRICE_ID = 'price_1UhVvHV05brJ7mTPfJOWc624';
+const XMAS_CAMPAIGN_EXPIRES_AT = Date.parse('2027-01-01T00:00:00+02:00');
+const isXmasCampaign = code => normalizeReferralCode(code) === XMAS_CAMPAIGN_CODE;
+function validXmasCampaign(plan) {
+  return plan === 'respondo_monthly' && Date.now() < XMAS_CAMPAIGN_EXPIRES_AT;
+}
+async function xmasCheckoutLineItem() {
+  await assertCurrentCheckoutPrice('respondo_monthly', XMAS_MONTHLY_PRICE_ID);
+  const price = await stripe.prices.retrieve(XMAS_MONTHLY_PRICE_ID);
+  if (!price.active || (typeof price.product === 'string' ? price.product : price.product?.id) !== 'prod_Vixqv8qI258b8k')
+    throw Object.assign(new Error('XMAS26 subscription price is unavailable.'), {publicStatus:503});
+  return {price:XMAS_MONTHLY_PRICE_ID,quantity:1};
+}
+function xmasCheckoutDiscounts(enabled) {
+  return enabled ? {discounts:[{promotion_code:XMAS_PROMOTION_ID}]} : {};
+}
 const FREE_REFERRAL_CODE = normalizeReferralCode(process.env.OWNER_FREE_CODE || '');
 const isFreeReferralCode = (value) => Boolean(FREE_REFERRAL_CODE) && normalizeReferralCode(value) === FREE_REFERRAL_CODE;
 
@@ -12134,6 +12152,8 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
   const referralCode = normalizeReferralCode(req.body.referralCode);
   const freeReferral = isFreeReferralCode(referralCode);
   const usFirstYearCampaign = isUSFirstYearCampaign(referralCode);
+  const xmasCampaign = isXmasCampaign(referralCode);
+  if (xmasCampaign && !validXmasCampaign(normalizedPlan)) return res.status(400).json({error:'XMAS26 is valid for Respondo monthly subscriptions until 31 December 2026.'});
   if (setupService && normalizedPlan === 'owner_test') return res.status(400).json({error:'Käyttöönottopalvelu on saatavilla vain normaalin maksullisen tilauksen yhteydessä.'});
   const checkoutCountry = checkoutCountryPolicy(req.body?.billingCountry,{state:req.body?.billingState,businessId});
   if (!checkoutCountry.ok) return res.status(422).json({ error:checkoutCountry.error });
@@ -12161,7 +12181,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
     return res.status(403).json({ error:'Vahvista sähköpostiosoitteesi ennen tilauksen aloittamista.' });
   }
 
-  if (referralCode && !freeReferral && !usFirstYearCampaign && !planAllowsReferral(normalizedPlan)) {
+  if (referralCode && !freeReferral && !usFirstYearCampaign && !xmasCampaign && !planAllowsReferral(normalizedPlan)) {
     return res.status(400).json({ error: 'Suosittelukoodi toimii vain kuukausitilauksessa.' });
   }
 
@@ -12179,7 +12199,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
 
     const checkoutLineItem = freeReferral
       ? (setupService ? ownerFreeSetupCheckoutLineItem(normalizedPlan) : null)
-      : await stripeCheckoutLineItem(normalizedPlan);
+      : (xmasCampaign ? await xmasCheckoutLineItem() : await stripeCheckoutLineItem(normalizedPlan));
     if(usFirstYearCampaign) await assertUSFirstYearCheckoutPrice(checkoutLineItem);
     const salesPartner = process.env.SALES_PARTNER_PROGRAM_ENABLED === '1' && !freeReferral ? await salesPartnerForCheckout(pool,req,JWT,normalizedPlan) : null;
 
@@ -12207,7 +12227,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
       if (freeReferral) await consumeOwnerFreeCode(client, referralCode);
 
       let referrer = null;
-      if (referralCode && !freeReferral && !usFirstYearCampaign) {
+      if (referralCode && !freeReferral && !usFirstYearCampaign && !xmasCampaign) {
         const ref = await client.query(
           `SELECT id,email,status,subscription_status,subscription_plan
              FROM users
@@ -12318,6 +12338,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
         customer_email: email,
         line_items:checkoutLineItems,
         ...usFirstYearCheckoutDiscounts(usFirstYearCampaign),
+        ...xmasCheckoutDiscounts(xmasCampaign),
         ...(checkoutNoticeMessage ? {custom_text:{submit:{message:checkoutNoticeMessage}}} : {}),
         subscription_data: {
           ...(normalizedPlan === 'owner_test' ? {} : assistedSetupCheckoutTrial(setupService)),
@@ -12334,7 +12355,8 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
             ...(setupService ? {setup_billing_mode:'after_handover',setup_trial_days:String(ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS)} : {}),
             ...(setupService ? { setup_website:setupWebsite,setup_image_token:setupImageToken,setup_greeting:setupGreeting } : {}),
             ...(usFirstYearCampaign ? {campaign_code:US_FIRST_YEAR_CAMPAIGN_CODE} : {}),
-            ...(!usFirstYearCampaign && referralCode ? {referral_code:referralCode} : {}),
+            ...(xmasCampaign ? {campaign_code:XMAS_CAMPAIGN_CODE} : {}),
+            ...(!usFirstYearCampaign && !xmasCampaign && referralCode ? {referral_code:referralCode} : {}),
             ...(freeReferral && setupService ? {owner_promo_zero_recurring:'1',owner_promo_zero_setup:'1'} : {}),
           },
         },
@@ -12359,7 +12381,8 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
             ...(setupService ? {setup_billing_mode:'after_handover',setup_trial_days:String(ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS)} : {}),
           ...(setupService ? { setup_website:setupWebsite,setup_image_token:setupImageToken,setup_greeting:setupGreeting } : {}),
           ...(usFirstYearCampaign ? {campaign_code:US_FIRST_YEAR_CAMPAIGN_CODE} : {}),
-            ...(!usFirstYearCampaign && referralCode ? {referral_code:referralCode} : {}),
+            ...(xmasCampaign ? {campaign_code:XMAS_CAMPAIGN_CODE} : {}),
+            ...(!usFirstYearCampaign && !xmasCampaign && referralCode ? {referral_code:referralCode} : {}),
             ...(freeReferral && setupService ? {owner_promo_zero_recurring:'1',owner_promo_zero_setup:'1'} : {}),
         },
       });
@@ -13121,6 +13144,8 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
   const referralCode=normalizeReferralCode(req.body?.referralCode);
   const freeReferral=isFreeReferralCode(referralCode);
   const usFirstYearCampaign=isUSFirstYearCampaign(referralCode);
+  const xmasCampaign=isXmasCampaign(referralCode);
+  if(xmasCampaign && !validXmasCampaign(plan)) return res.status(400).json({error:'XMAS26 is valid for Respondo monthly subscriptions until 31 December 2026.'});
   if(setupService && plan==='owner_test') return res.status(400).json({error:'Käyttöönottopalvelu on saatavilla vain normaalin maksullisen tilauksen yhteydessä.'});
   const checkoutCountry=checkoutCountryPolicy(req.body?.billingCountry,{state:req.body?.billingState,businessId});
   if(!checkoutCountry.ok) return res.status(422).json({error:checkoutCountry.error});
@@ -13131,7 +13156,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
 
   if(!companyName) return res.status(400).json({ error:'Anna yrityksen nimi.' });
   if(req.body?.acceptedTerms!==true || req.body?.dpaVersion!=='2026-11-30-v1') return res.status(400).json({ error:'Hyväksy ajantasaiset käyttöehdot ja henkilötietojen käsittelysopimus.' });
-  if(referralCode && !freeReferral && !usFirstYearCampaign && !planAllowsReferral(plan)) return res.status(400).json({ error:'Suosittelukoodi toimii vain kuukausitilauksessa.' });
+  if(referralCode && !freeReferral && !usFirstYearCampaign && !xmasCampaign && !planAllowsReferral(plan)) return res.status(400).json({ error:'Suosittelukoodi toimii vain kuukausitilauksessa.' });
   if((!freeReferral || setupService) && !stripe) return res.status(503).json({ error:'Stripe ei ole käytettävissä.' });
 
   try { await ensureUSStripeTaxReady(checkoutCountry.country); }
@@ -13139,7 +13164,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
   let checkoutLineItem=null;
   if (!freeReferral || setupService) {
     try {
-      checkoutLineItem=freeReferral ? ownerFreeSetupCheckoutLineItem(plan) : await stripeCheckoutLineItem(plan);
+      checkoutLineItem=freeReferral ? ownerFreeSetupCheckoutLineItem(plan) : (xmasCampaign ? await xmasCheckoutLineItem() : await stripeCheckoutLineItem(plan));
       if(usFirstYearCampaign) await assertUSFirstYearCheckoutPrice(checkoutLineItem);
     }
     catch(e) { console.error('Stripe checkout price validation failed:',e?.message); return res.status(503).json({error:'Tilauksen hintaa ei voitu vahvistaa. Yritä myöhemmin uudelleen.'}); }
@@ -13192,7 +13217,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
 
   let referrer=null;
   let existingReferralReservation=false;
-  if(referralCode && !freeReferral && !usFirstYearCampaign){
+  if(referralCode && !freeReferral && !usFirstYearCampaign && !xmasCampaign){
     const ref=await q(
       `SELECT id,email,status,subscription_status,subscription_plan
          FROM users
@@ -13261,6 +13286,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
       } : { customer_email:user.email }),
       line_items:checkoutLineItems,
         ...usFirstYearCheckoutDiscounts(usFirstYearCampaign),
+        ...xmasCheckoutDiscounts(xmasCampaign),
       ...(checkoutNoticeMessage ? {custom_text:{submit:{message:checkoutNoticeMessage}}} : {}),
       subscription_data:{
         ...assistedSetupCheckoutTrial(setupService),
@@ -13278,7 +13304,8 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
             ...(setupService ? {setup_billing_mode:'after_handover',setup_trial_days:String(ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS)} : {}),
           ...(setupService ? { setup_website:setupWebsite,setup_image_token:setupImageToken,setup_greeting:setupGreeting } : {}),
           ...(usFirstYearCampaign ? {campaign_code:US_FIRST_YEAR_CAMPAIGN_CODE} : {}),
-          ...(!usFirstYearCampaign && referralCode ? {referral_code:referralCode} : {}),
+            ...(xmasCampaign ? {campaign_code:XMAS_CAMPAIGN_CODE} : {}),
+          ...(!usFirstYearCampaign && !xmasCampaign && referralCode ? {referral_code:referralCode} : {}),
           ...(freeReferral && setupService ? {owner_promo_zero_recurring:'1',owner_promo_zero_setup:'1'} : {}),
         },
       },
@@ -13301,7 +13328,8 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
             ...(setupService ? {setup_billing_mode:'after_handover',setup_trial_days:String(ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS)} : {}),
         ...(setupService ? { setup_website:setupWebsite,setup_image_token:setupImageToken,setup_greeting:setupGreeting } : {}),
         ...(usFirstYearCampaign ? {campaign_code:US_FIRST_YEAR_CAMPAIGN_CODE} : {}),
-          ...(!usFirstYearCampaign && referralCode ? {referral_code:referralCode} : {}),
+            ...(xmasCampaign ? {campaign_code:XMAS_CAMPAIGN_CODE} : {}),
+          ...(!usFirstYearCampaign && !xmasCampaign && referralCode ? {referral_code:referralCode} : {}),
           ...(freeReferral && setupService ? {owner_promo_zero_recurring:'1',owner_promo_zero_setup:'1'} : {}),
       },
     });
