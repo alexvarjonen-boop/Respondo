@@ -118,3 +118,15 @@ test('accepts equivalent clock formatting and leaves model numbers unchecked',()
  assert.equal(checkCitedNumericalClaims({topic:'hours',answer:'Open from 9:00 to 17:00.',sourceRows}).status,'no_numeric_conflict_found');
  assert.equal(checkCitedNumericalClaims({topic:'pricing',answer:'Hinta tuotteelle M400 on pyynnöstä.',sourceRows}).status,'not_checked');
 });
+
+test('billing period is part of an explicit price claim in all supported languages',()=>{
+ const sourceRows=[{id:'p',answer:'Kuukausihinta 29,90 €/kk. Vuositilaus 358,80 €/vuosi.'}];
+ for(const answer of ['29,90 €/kk','€29.90 per month','29,90 € per månad','358,80 €/år']){
+   assert.equal(checkCitedNumericalClaims({topic:'pricing',answer,sourceRows}).status,'no_numeric_conflict_found',answer);
+ }
+ for(const answer of ['358,80 €/kk','€29.90 per year','29,90 € per år']){
+   const claim=checkCitedNumericalClaims({topic:'pricing',answer,sourceRows});
+   assert.equal(claim.status,'review',answer);
+   assert.ok(claim.values[0].cadence);
+ }
+});

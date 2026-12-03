@@ -3985,7 +3985,7 @@ function explicitServiceAreaQuestion(message) {
   const q=normalizeSearchText(message);
   return /^(?:missa\s+(?:(?:pain|kaikkialla)\s+)?(?:te\s+)?toimitte|milla\s+alueella\s+(?:te\s+)?(?:toimitte|palvelette)|milla\s+alueilla\s+(?:te\s+)?toimitte|mille\s+alueelle\s+(?:te\s+)?tulette|mika\s+(?:teidan\s+)?toimialue(?:enne)?|toimialue|palvelualue)$/.test(q)
     || /^(?:where\s+do\s+you\s+(?:operate|work|serve)|what(?:'s| is)\s+your\s+service\s+area|service\s+area)$/.test(q)
-    || /^(?:var\s+arbetar\s+ni|vilket\s+omrade\s+(?:arbetar|betjanar)\s+ni\s+i|verksamhetsomrade|serviceomrade)$/.test(q);
+    || /^(?:var\s+arbetar\s+ni|vilket\s+omrade\s+(?:arbetar|betjanar)\s+ni\s+i|vilket\s+ar\s+ert\s+(?:serviceomrade|verksamhetsomrade)|verksamhetsomrade|serviceomrade)$/.test(q);
 }
 
 function cleanServiceAreaValue(value) {
@@ -5925,6 +5925,7 @@ async function assertPublicHttpUrl(value) {
   const normalized = normalizeWebUrl(value, false);
   if (!normalized) throw new Error('Tarkista verkkosivun osoite ja yritä uudelleen.');
   const url = new URL(normalized);
+  if (url.username || url.password) throw new Error('Verkkosivua ei voi hakea.');
   const host = url.hostname.toLowerCase();
   if (host === 'localhost' || host.endsWith('.local')) throw new Error('Verkkosivua ei voi hakea.');
   if (net.isIP(host)) {
@@ -9542,6 +9543,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
     if (event.type === 'checkout.session.completed') {
       const session = event.data.object;
       if (!(await enforceCompletedCheckoutCountryPolicy(session))) {
+        await finishStripeWebhookEvent(eventLock,event,'processed');
         return res.json({ received:true, taxCountryBlocked:true });
       }
       if (process.env.SALES_PARTNER_PROGRAM_ENABLED === '1') await partnerCheckoutCompleted(pool,session);
@@ -9567,11 +9569,15 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
           target.user.stripe_subscription_id !== incomingSubscriptionId &&
           ['active','trialing'].includes(String(target.user.subscription_status || ''))
         ) {
-          try {
-            await stripe.subscriptions.cancel(incomingSubscriptionId);
-          } catch (duplicateCancelError) {
-            console.error('Duplicate signup subscription cancellation failed', duplicateCancelError);
+          if (!['canceled','incomplete_expired'].includes(subscriptionStatus)) {
+            try {
+              await stripe.subscriptions.cancel(incomingSubscriptionId);
+            } catch (duplicateCancelError) {
+              console.error('Duplicate signup subscription cancellation failed', duplicateCancelError);
+              throw duplicateCancelError;
+            }
           }
+          await finishStripeWebhookEvent(eventLock,event,'processed');
           return res.json({ received:true, duplicateCheckout:true });
         }
         if (incomingSubscriptionId) {
@@ -15253,10 +15259,23 @@ async function appendChatMessage({
   role, text, metadata = {},
 }) {
   const row = await q(
-    `INSERT INTO chat_messages(
-       id,tenant_id,thread_id,source_channel,external_contact_id,visitor_ref,role,message,metadata
-     ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)
-     RETURNING *`,
+    `WITH message AS (
+       INSERT INTO chat_messages(
+         id,tenant_id,thread_id,source_channel,external_contact_id,visitor_ref,role,message,metadata
+       )
+       SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb
+        WHERE $3::uuid IS NULL OR EXISTS (
+          SELECT 1 FROM chat_threads WHERE id=$3 AND tenant_id=$2
+        )
+       RETURNING *
+     ), touched_thread AS (
+       UPDATE chat_threads AS thread
+          SET last_activity_at=GREATEST(thread.last_activity_at,message.created_at),
+              updated_at=GREATEST(thread.updated_at,message.created_at)
+         FROM message
+        WHERE thread.id=message.thread_id AND thread.tenant_id=message.tenant_id
+     )
+     SELECT * FROM message`,
     [
       uid(),tenantId,threadId || null,String(sourceChannel || 'website').slice(0,40),
       String(externalContactId || visitorRef || '').slice(0,220) || null,
@@ -15265,9 +15284,7 @@ async function appendChatMessage({
       JSON.stringify(metadata || {}),
     ],
   );
-  if (threadId) {
-    await q('UPDATE chat_threads SET last_activity_at=NOW(),updated_at=NOW() WHERE id=$1 AND tenant_id=$2',[threadId,tenantId]);
-  }
+  if (!row.rowCount) throw new Error('Chat thread does not belong to the workspace');
   return row.rows[0];
 }
 
@@ -18985,6 +19002,7 @@ async function ensureRuntimeSchema() {
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS page_title TEXT");
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS source_channel TEXT NOT NULL DEFAULT 'website'");
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS external_contact_id TEXT");
+  await q('CREATE INDEX IF NOT EXISTS idx_conversations_tenant_visitor_created ON conversations(tenant_id,visitor_ref,created_at DESC) WHERE visitor_ref IS NOT NULL');
 
   await q(`CREATE TABLE IF NOT EXISTS site_visits (
     id UUID PRIMARY KEY,
