@@ -7817,7 +7817,7 @@ async function directlyVerifiedServiceExplanation(rows,question,lang='fi'){
   return null;
 }
 
-async function directlyVerifiedFaqAnswer(rows, question, lang='fi') {
+async function directlyVerifiedFaqAnswer(rows, question, lang='fi', { exact=false }={}) {
   const stop=/^(?:mita|mika|miten|kuinka|voin|voiko|onko|teilla|teidan|meidan|se|tama|milloin|missa|mista|haluan|saanko|what|when|where|which|how|can|does|have|your|their|there|this|that|with|about|could|would|should|please|some|much|many|is|are|the|for|you|vad|vilken|hur|kan|har|jag|far|ert|era|och)$/;
   const keywords=(value)=>[...new Set(searchTokens(value)
     .filter(word=>word.length>=4 && !stop.test(word)))];
@@ -7838,11 +7838,12 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi') {
     if(!looksLikeFaq || !/^https?:\/\//i.test(source) ||
        !['website','demo_import'].includes(String(row?.source_type||row?.sourceType||'')) ||
        !usableWebsiteRow(row)) continue;
+    if(exact && normalizeSearchText(title)!==normalizeSearchText(question)) continue;
     const titleTerms=keywords(title);
     // Cross-language matching never creates policy facts: the actual answer
     // still comes only from this merchant's approved FAQ row.
     const paraphrase=faqParaphraseEvidence(question,title) || faqTopicEvidence(question,title);
-    if(titleTerms.length<2 && !paraphrase)continue;
+    if(!exact && titleTerms.length<2 && !paraphrase)continue;
     const overlap=requested.filter(term=>titleTerms.some(word=>
       word===term || (word.length>=5 && term.length>=5 &&
         word.slice(0,5)===term.slice(0,5)) || nearKnowledgeToken(word,term)
@@ -7850,10 +7851,10 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi') {
     const coverage=requested.length ? overlap/requested.length : 0;
     const lexicalMatch=requested.length>=2 && titleTerms.length>=2 && overlap>=2 &&
       coverage>=0.67 && overlap/titleTerms.length>=0.5;
-    if(!lexicalMatch && !paraphrase)continue;
+    if(!exact && !lexicalMatch && !paraphrase)continue;
     const answer=cleanKnowledgeText(row.answer);
     if(!answer || answer.length>900 || importedKnowledgeJunk(answer))continue;
-    const score=lexicalMatch?coverage+(overlap/titleTerms.length)*0.4:paraphrase.score;
+    const score=exact ? 2 : lexicalMatch ? coverage+(overlap/titleTerms.length)*0.4 : paraphrase.score;
     const match={row,answer,score,concept:paraphrase?.concept||''};
     eligible.push(match);
     if(!best || score>best.score)best=match;
@@ -8565,6 +8566,8 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   }
 
   if (responseLang === 'fi' && /^(?:teetteko|pesetteko|leikkaatteko|maalaatteko|raivaatteko|puhdistatteko|huollatteko|asennatteko|korjaatteko|vietteko)\b/.test(normalized)) {
+    const published=await directlyVerifiedFaqAnswer(rows,originalMessage,responseLang,{exact:true});
+    if(published) return published;
     return {answer:'',handoff:true,confidence:0.2,intent:'Palvelut',sourceIds:[],selected:[]};
   }
 
