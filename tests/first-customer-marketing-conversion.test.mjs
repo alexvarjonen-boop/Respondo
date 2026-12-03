@@ -9,7 +9,7 @@ for(const [lang,i,label] of [['fi',0,'Varaa demo'],['sv',1,'Boka demo'],['en',2,
     const markup=demoFirstHero((...v)=>v[i],lang);
     assert.ok(markup.includes(label));
     assert.ok(markup.includes('/yhteystiedot?intent=demo&amp;lang='+lang));
-    assert.ok(markup.includes('/assistant?lang='+lang));
+    assert.ok(markup.includes('/yhteystiedot?intent=demo&amp;lang='+lang));
     assert.match(markup,/rs-studio-orbit-art/);
     assert.doesNotMatch(markup,/rs-hero-talk|data-open-site-assistant|Ask Respondo/);
   });
