@@ -49,7 +49,7 @@ test('index busts Safari assets, including both nested ES module imports',()=>{
      assert.ok(assetUrl.includes('-mobile-simplify-v9-retry-copy-reset-v4'),asset);
    } else assert.ok(assetUrl.endsWith('-mobile-simplify-v9'),asset);
  }
- assert.ok(read('app.js').includes('premium-home.js?v=20261203-production'));
+ assert.ok(read('app.js').includes('20261125-demo-first-v1'));
  assert.match(read('apple-home.js'),/demoFirstHero/);
  assert.equal(css.split('{').length,css.split('}').length);
 });
@@ -63,5 +63,5 @@ test('hero try-the-bot CTA reaches the public demo in each language',()=>{
     assert.ok(hero.includes('href="/assistant?lang='+lang+'"'));
     assert.ok(!hero.includes('href="#pricing"'));
   }
-  assert.ok(html.includes('demo-first-20261125-v1'));assert.ok(parent.includes('premium-home.js?v=20261203-production'));assert.match(child,/spiralHeroMarkup/);
+  assert.ok(html.includes('demo-first-20261125-v1'));assert.ok(parent.includes('20261125-demo-first-v1'));assert.match(child,/spiralHeroMarkup/);
 });

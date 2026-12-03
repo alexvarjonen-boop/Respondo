@@ -32,8 +32,8 @@ test('homepage SSR, client and asset integration',()=>{
   const server=fs.readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
   const app=fs.readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
   const index=fs.readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-  assert.ok(server.includes('premiumHomeSections((fi, sv, en)'));
-  assert.ok(app.includes('premiumHomeSections(appText,currentLang(),FEATURE_COUNT)}${pricingSection()}'));
+  assert.ok(server.includes('demoFirstHero((fi, sv, en)'));
+  assert.ok(app.includes('appleHomeMarkup(appText,currentLang(),FEATURE_COUNT,pricingSection())'));
   const nav=app.slice(app.indexOf('function nav()'),app.indexOf('function bindHomeHeroActions()'));
   assert.doesNotMatch(nav,/df-header-demo|intent=demo|Book a demo|Varaa demo|Boka demo/);
   assert.match(nav,/languageSwitch\(\)/);

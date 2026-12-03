@@ -41,21 +41,10 @@ other providers' data. Review the scope as the product expands.
    `openssl enc -d -aes-256-cbc -pbkdf2 -iter 250000 -in respondo-public.dump.enc -out respondo-public.dump -pass stdin`
 
    Enter the passphrase when prompted. Avoid storing it in shell history.
-3. Create an empty, isolated PostgreSQL 17 test database. Set
-   `RESTORE_TEST_DATABASE_URL` to that database. A new database normally
-   contains an empty `public` schema. The backup has a `CREATE SCHEMA public`
-   entry, so remove the default empty schema before restoring.
-
-   ```sh
-   psql --dbname "$RESTORE_TEST_DATABASE_URL" --set ON_ERROR_STOP=1 \
-     --command 'DROP SCHEMA IF EXISTS public;'
-   pg_restore --exit-on-error --no-owner --no-acl \
-     --dbname "$RESTORE_TEST_DATABASE_URL" respondo-public.dump
-   ```
-
-   PostgreSQL refuses the schema drop if it contains objects. Use a fresh
-   test database if that happens. Use the restore target only after checking
-   both command exit statuses.
+3. Restore to an **empty isolated Postgres 17 test database** with
+   `pg_restore --no-owner --no-acl --dbname "$RESTORE_TEST_DATABASE_URL" respondo-public.dump`.
+   Restoring to an existing schema can cause conflicts. Never point this
+   command at production without a separately reviewed recovery plan.
 4. Check user/tenant/knowledge row counts, foreign keys, and relevant login
    and bot QA behavior in that isolated environment.
 5. Securely delete decrypted temporary data when the test finishes.

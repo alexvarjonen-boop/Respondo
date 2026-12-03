@@ -17,7 +17,6 @@ const reasonMap=Object.freeze({
  unverified_missing_fact_response:'unsupported_answer',
  unexpected_source:'unsupported_answer',
  answer_without_verified_source:'unsupported_answer',
- unverified_source_reference:'unsupported_answer',
  handoff_despite_imported_evidence:'needless_handoff',
  answer_error:'answer_failure',
  empty_answer:'answer_failure',

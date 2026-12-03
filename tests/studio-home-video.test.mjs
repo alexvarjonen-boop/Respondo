@@ -41,7 +41,7 @@ test('reference aesthetic preserves official approved logo, real plans and first
   assert.match(file('spiral-hero.js'),/const arrow = '/);
   assert.ok(file('spiral-hero.js').includes(official));
   const app=file('app.js');
-  assert.match(app,/premiumHomeSections\(appText,currentLang\(\),FEATURE_COUNT\)\}\$\{pricingSection\(\)\}/);
+  assert.match(app,/appleHomeMarkup\(appText,currentLang\(\),FEATURE_COUNT,pricingSection\(\)\)/);
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
   assert.match(pricing,/250 €/);assert.match(pricing,/200 €/);
   assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/pricing-period-option/);
