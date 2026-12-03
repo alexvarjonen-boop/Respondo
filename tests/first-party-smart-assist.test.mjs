@@ -22,11 +22,11 @@ test('first-party site assistant offers real page navigation and conversational 
   for(const key of [
     "at('Hinnat','Priser','Pricing')",
     "at('Ominaisuudet','Funktioner','Features')",
-    "at('Kokeile','Testa','Try it')",
+    "at('Pyydä demo','Boka demo','Book a demo')",
     "at('Yhteystiedot','Kontakt','Contact')",
   ])assert.ok(effects.includes(key),key);
   assert.match(effects,/href="\/hinnat\?lang=\$\{uiLang\}"/);
-  assert.match(effects,/href="\/assistant\?lang=\$\{uiLang\}"/);
+  assert.match(effects,/href="\/yhteystiedot\?intent=demo&lang=\$\{uiLang\}"/);
   assert.match(effects,/href="\/yhteystiedot\?lang=\$\{uiLang\}"/);
   assert.match(effects,/\/funktioner':uiLang==='en'\?'\/features':'\/ominaisuudet'/);
   assert.match(effects,/data-fx-smart-question/);
