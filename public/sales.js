@@ -14,12 +14,36 @@ function cell(tr,...nodes){const td=el('td');for(const n of nodes)td.append(type
 async function run(fn){try{await fn();}catch(e){notice(e.message,true);}}
 function fillSelect(select,values){select.replaceChildren(...values.map(([value,text])=>{const o=el('option',text);o.value=value;return o;}))}
 fillSelect($('filter'),[['','Kaikki lopputulokset'],...Object.entries(outcomes)]);
-function showLogin(){me=null;summarySequence++;$('avatar').hidden=true;$('roleLabel').textContent='';$('login').hidden=false;$('app').hidden=true;$('activate').hidden=true;$('logout').hidden=true;$('who').textContent='';}
-async function initialize(){if(location.hash.startsWith('#invite=')){$('activate').hidden=false;return;}try{me=await api('/me');}catch(e){if(e.status===401||e.status===403){showLogin();return;}throw e;} $('login').hidden=true;$('activate').hidden=true;$('app').hidden=false;$('who').textContent=me.name;$('avatar').textContent=me.name.slice(0,1).toUpperCase();$('avatar').hidden=false;$('roleLabel').textContent=me.admin?'Ylläpitäjä':'Myyntikumppani';$('workspaceLabel').textContent=me.admin?'Ylläpitäjän näkymä':'Myyjän näkymä';$('logout').hidden=me.admin;$('adminTab').hidden=!me.admin;$('add').hidden=false;$('export').hidden=!me.admin;await Promise.all([loadCompanies(),loadSummary()]);}
+function showLogin(){me=null;summarySequence++;$('avatar').hidden=true;$('roleLabel').textContent='';$('login').hidden=false;$('app').hidden=true;$('activate').hidden=true;$('settingsName').textContent='';$('settingsEmail').textContent='';$('passwordChangeForm').reset();$('terminationStatus').textContent='';$('logout').hidden=true;$('who').textContent='';}
+async function initialize(){if(location.hash.startsWith('#invite=')){$('activate').hidden=false;return;}try{me=await api('/me');}catch(e){if(e.status===401||e.status===403){showLogin();return;}throw e;} $('login').hidden=true;$('activate').hidden=true;$('app').hidden=false;$('who').textContent=me.name;$('avatar').textContent=me.name.slice(0,1).toUpperCase();$('avatar').hidden=false;$('roleLabel').textContent=me.admin?'Ylläpitäjä':'Myyntikumppani';$('workspaceLabel').textContent=me.admin?'Ylläpitäjän näkymä':'Myyjän näkymä';$('logout').hidden=me.admin;$('adminTab').hidden=!me.admin;$('settingsTab').hidden=me.admin;for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab==='companies'));for(const id of ['companies','commissions','materials','training','sellers','settings'])$(id).hidden=id!=='companies';$('add').hidden=false;$('export').hidden=!me.admin;await Promise.all([loadCompanies(),loadSummary()]);}
 function formData(form){return Object.fromEntries(new FormData(form));}
 $('loginForm').onsubmit=e=>{e.preventDefault();run(async()=>{await api('/login','POST',formData(e.target));e.target.reset();notice();await initialize();});};
 $('activateForm').onsubmit=e=>{e.preventDefault();run(async()=>{const token=location.hash.slice(8);await api('/activate','POST',{token,password:formData(e.target).password});history.replaceState(null,'',location.pathname);e.target.reset();notice('Tunnus aktivoitu. Kirjaudu sisään.');showLogin();});};
 $('logout').onclick=()=>run(async()=>{await api('/logout','POST',{});showLogin();notice();});
+
+async function loadSettings(){
+ if(!me||me.admin)return;
+ const profile=await api('/me');
+ if(!me||me.admin||me.id!==profile.id)return;
+ $('settingsName').textContent=profile.name;
+ $('settingsEmail').textContent=profile.email;
+ $('terminationStatus').textContent=profile.termination_requested_at?'Irtisanomisilmoitus vastaanotettu '+date(profile.termination_requested_at):'';
+ $('terminationRequest').disabled=Boolean(profile.termination_requested_at);
+}
+$('settingsLogout').onclick=()=>$('logout').click();
+$('passwordChangeForm').onsubmit=e=>{e.preventDefault();run(async()=>{
+ if(!me||me.admin)return;
+ const f=e.target,b=f.querySelector('button'),v=formData(f);
+ if(v.newPassword!==v.confirmPassword)throw new Error('Uudet salasanat eivät täsmää.');
+ b.disabled=true;
+ try{await api('/me/password','POST',{currentPassword:v.currentPassword,newPassword:v.newPassword});f.reset();showLogin();notice('Salasana vaihdettu. Kirjaudu uudelleen.');}finally{b.disabled=false;}
+});};
+$('terminationRequest').onclick=()=>run(async()=>{
+ if(!me||me.admin||!confirm('Lähetetäänkö kirjallinen irtisanomisilmoitus? Ilmoitus tallennetaan ylläpitäjän käsiteltäväksi.'))return;
+ const b=$('terminationRequest');b.disabled=true;
+ try{await api('/me/termination','POST',{confirmed:true});await loadSettings();notice('Irtisanomisilmoitus on vastaanotettu.');}catch(e){b.disabled=false;throw e;}
+});
+
 async function copy(value){try{await navigator.clipboard.writeText(value);notice('Kopioitu.');}catch{notice('Kopioi tämä linkki: '+value);}}
 async function loadSummary(){
  const seq=++summarySequence;
@@ -125,9 +149,9 @@ function initializeOnboarding(){
   f.elements.billingMethod.onchange=()=>{f.elements.businessId.required=f.elements.billingMethod.value==='company';};
   f.onsubmit=e=>{e.preventDefault();run(async()=>{const b=f.querySelector('button[type="submit"]');b.disabled=true;try{await api('/onboarding/submit','POST',{...formData(f),token,privacyRead:f.elements.privacyRead.checked});f.reset();f.hidden=true;$('onboardingSuccess').hidden=false;notice();}finally{b.disabled=false;}});};
 }
-async function loadSellers(){await loadOnboarding();const sellers=await api('/sellers');$('sellerRows').replaceChildren(...sellers.map(s=>{const tr=el('tr');cell(tr,s.name);cell(tr,s.email);cell(tr,!s.active?'Suljettu':s.activated?'Aktiivinen':'Kutsuttu');cell(tr,String(s.contacts));cell(tr,String(s.sales));const td=cell(tr,action(s.active?'Sulje tunnus':'Avaa tunnus',async()=>{if(s.active&&!confirm('Suljetaanko myyjän käyttöoikeus?'))return;await api('/sellers/'+s.id,'PATCH',{active:!s.active});await loadSellers();await loadSummary();}));td.append(action('Muokkaa',()=>{const f=$('sellerEditForm');f.elements.id.value=s.id;f.elements.name.value=s.name;f.elements.email.value=s.email;$('sellerEditDialog').showModal();}));const remove=action('Poista',async()=>{if(!confirm('Poistetaanko myyjä '+s.name+' pysyvästi? Poisto onnistuu vain, jos myyjällä ei ole myyntihistoriaa.'))return;await api('/sellers/'+encodeURIComponent(s.id),'DELETE',{confirmed:true});await loadSellers();await loadSummary();notice('Myyjä poistettu.');});remove.classList.add('owner-danger');td.append(remove);if(s.active)td.append(action('Uusi kutsu',async()=>{if(!confirm('Luodaanko uusi kutsu ja mitätöidään vanha salasana sekä istunnot?'))return;const x=await api('/sellers/'+s.id+'/invite','POST',{});$('inviteLink').value=location.origin+x.invite;$('inviteBox').hidden=false;await loadSellers();}));return tr;}));emptyRow($('sellerRows'),6,'Ei vielä myyjiä','Luo ensimmäinen myyjätunnus yllä.');}
+async function loadSellers(){await loadOnboarding();const sellers=await api('/sellers');$('sellerRows').replaceChildren(...sellers.map(s=>{const tr=el('tr');cell(tr,s.name);cell(tr,s.email);cell(tr,(!s.active?'Suljettu':s.activated?'Aktiivinen':'Kutsuttu')+(s.termination_requested_at?' · Irtisanomisilmoitus '+date(s.termination_requested_at):''));cell(tr,String(s.contacts));cell(tr,String(s.sales));const td=cell(tr,action(s.active?'Sulje tunnus':'Avaa tunnus',async()=>{if(s.active&&!confirm('Suljetaanko myyjän käyttöoikeus?'))return;await api('/sellers/'+s.id,'PATCH',{active:!s.active});await loadSellers();await loadSummary();}));td.append(action('Muokkaa',()=>{const f=$('sellerEditForm');f.elements.id.value=s.id;f.elements.name.value=s.name;f.elements.email.value=s.email;$('sellerEditDialog').showModal();}));const remove=action('Poista',async()=>{if(!confirm('Poistetaanko myyjä '+s.name+' pysyvästi? Poisto onnistuu vain, jos myyjällä ei ole myyntihistoriaa.'))return;await api('/sellers/'+encodeURIComponent(s.id),'DELETE',{confirmed:true});await loadSellers();await loadSummary();notice('Myyjä poistettu.');});remove.classList.add('owner-danger');td.append(remove);if(s.active)td.append(action('Uusi kutsu',async()=>{if(!confirm('Luodaanko uusi kutsu ja mitätöidään vanha salasana sekä istunnot?'))return;const x=await api('/sellers/'+s.id+'/invite','POST',{});$('inviteLink').value=location.origin+x.invite;$('inviteBox').hidden=false;await loadSellers();}));return tr;}));emptyRow($('sellerRows'),6,'Ei vielä myyjiä','Luo ensimmäinen myyjätunnus yllä.');}
 $('sellerForm').onsubmit=e=>{e.preventDefault();run(async()=>{const result=await api('/sellers','POST',{...formData(e.target),agreementConfirmed:e.target.elements.agreementConfirmed.checked});$('inviteLink').value=location.origin+result.invite;$('inviteBox').hidden=false;e.target.reset();await loadSellers();await loadSummary();notice('Myyjätunnus luotu.');});};
 $('copyInvite').onclick=()=>run(()=>copy($('inviteLink').value));
-for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>run(async()=>{for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t===b));for(const id of ['companies','commissions','materials','training','sellers'])$(id).hidden=id!==b.dataset.tab;if(b.dataset.tab==='companies')await loadCompanies();if(b.dataset.tab==='commissions')await loadCommissions();if(b.dataset.tab==='sellers')await loadSellers();});
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>run(async()=>{for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t===b));for(const id of ['companies','commissions','materials','training','sellers','settings'])$(id).hidden=id!==b.dataset.tab;if(b.dataset.tab==='companies')await loadCompanies();if(b.dataset.tab==='commissions')await loadCommissions();if(b.dataset.tab==='sellers')await loadSellers();if(b.dataset.tab==='settings')await loadSettings();});
 setInterval(()=>{if(me&&!document.hidden)run(()=>Promise.all([loadSummary(),...(!$('companies').hidden?[loadCompanies()]:[])]));},15000);
 if(location.pathname.replace(/\/$/,'')==='/sales/onboarding')initializeOnboarding();else run(initialize);
