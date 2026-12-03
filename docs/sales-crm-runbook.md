@@ -11,7 +11,7 @@
 - Yksi juridinen yritys = yksi provisio. Toimipisteitä ei käsitellä erillisinä, jos Y-tunnus on sama.
 
 ## Aktivointi ja julkaisu
-1. Varmista, että tämä haara pohjautuu todella tuotannossa käytössä olevaan koodiin. Tarkista erityisesti hinnoittelu ja kokeilujakso: lähdehaarassa on vanhoja 3 päivän kokeilu- ja pakettiasetuksia, vaikka nykyinen liiketoimintavaatimus on 7 päivää ja 250 EUR/kk. Tämä PR ei muuta niitä.
+1. Tämä haara pohjautuu Railwayn aktiiviseen tuotantoversioon 799872e372fce0923774c49a674ec36e71036961. CRM käyttää omaa respondo_crm-skeemaa ja /api/sales-crm-reittejä, eikä korvaa vanhaa myyntikumppanijärjestelmää. Nykyinen 250 EUR/kk, 2400 EUR/vuosi ja kokeilujakso sekä käyttöönoton laskutus säilyvät. Vain todellinen positiivinen toistuvan tilauksen maksu oikeuttaa provisioon, ei pelkkä käyttöönotto. Vanhan kumppanikoodin ja CRM-linkin kaksoisprovisio on estetty.
 2. Aja npm run check ja npm test. Tee myös PostgreSQL- ja selainintegraatiotestit erillisessä ympäristössä.
 3. Tarkista, että OWNER_EMAIL on oikea omistajan sähköposti ja että asiakas- ja myyjäistunnot eivät anna toistensa oikeuksia.
 4. Aseta SALES_CRM_ENABLED=1 vasta hyväksytyssä ympäristössä. Muuttujan puuttuessa myynti-API:t ja provisiolaskenta ovat pois päältä.
