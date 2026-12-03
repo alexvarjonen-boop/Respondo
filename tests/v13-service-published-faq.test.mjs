@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateGroundedAnswer} from '../server.mjs';
+import {detectConversationLanguage,generateGroundedAnswer} from '../server.mjs';
 
 const message='Teettekö vanhojen kellotaulujen konservointia?';
 const answer='Arvioimme kellotaulujen konservointitarpeen kuvien perusteella.';
@@ -25,4 +25,10 @@ test('a different service, an unapproved fact and a contradicted FAQ retain hand
     assert.equal(result.handoff,true);
     assert.deepEqual(result.sourceIds,[]);
   }
+});
+
+test('language hints break ties without overriding stronger language evidence',()=>{
+  assert.equal(detectConversationLanguage('Information skickas före stängning.', 'sv'),'sv');
+  assert.equal(detectConversationLanguage('You receive written instructions after the visit.', 'fi'),'en');
+  assert.equal(detectConversationLanguage('Palvelu on käytössä ja hinta on 49 euroa.', 'sv'),'fi');
 });
