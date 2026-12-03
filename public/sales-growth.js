@@ -91,6 +91,7 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
     const b=node('button','Tallenna vastaus','primary');b.type='submit';f.append(a,label,b);
     f.onsubmit=e=>{e.preventDefault();run(async()=>{b.disabled=true;try{await api('/growth/support/'+encodeURIComponent(p.id),'PATCH',{reply:a.value,closed:check.checked});await support();notice('Tukipyyntö päivitetty.');}finally{b.disabled=false;}});};x.append(f);
    }
+   if(me.admin&&p.closed)x.append(action('Poista suljettu pyyntö',async()=>{if(!confirm('Poistetaanko tukipyyntö, jota ei enää tarvitse säilyttää?'))return;await api('/growth/support/'+encodeURIComponent(p.id),'DELETE',{confirmed:true});await support();}));
    box.append(x);
   }
   if(!r.length)box.append(node('p','Ei vielä tukipyyntöjä.','sub'));
@@ -102,7 +103,7 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
   fillSelect(sel,[['','Valitse myyjä'],...sellers.map(x=>[x.id,x.name])]);sel.value=old;
   f.hidden=!r.enabled;$('growthArchiveStatus').textContent=r.enabled?'PDF:t salataan palvelimella.':'Sopimusarkisto ei ole käytössä: palvelimen salausavain puuttuu.';
   const box=$('growthContractRows');box.replaceChildren(...r.rows.map(p=>{const x=node('article',undefined,'materials-card');x.append(node('h3',p.seller),node('p',p.filename+' · '+p.signed_on+' · '+Math.ceil(p.bytes/1000)+' kt'));
-   const a=node('a','Lataa PDF','secondary-link');a.href='/api/sales-crm/growth/contracts/'+encodeURIComponent(p.id)+'/download';x.append(a);return x;}));
+   const a=node('a','Lataa PDF','secondary-link');a.href='/api/sales-crm/growth/contracts/'+encodeURIComponent(p.id)+'/download';x.append(a,action('Poista',async()=>{if(!confirm('Poistetaanko sopimus pysyvästi? Varmista ensin, ettei lakisääteinen säilytysvelvoite tai oikeusvaade edellytä sitä.'))return;await api('/growth/contracts/'+encodeURIComponent(p.id),'DELETE',{confirmed:true});await contracts();}));return x;}));
   if(!r.rows.length)box.append(node('p','Ei arkistoituja sopimuksia.','sub'));
  }
  async function load(){
