@@ -21,6 +21,6 @@ test('the same pricing cards follow the product story without duplicate panels',
 
 test('the homepage renders the same pricing section as the dedicated pricing page', () => {
   const source = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(source, /appleHomeMarkup\(appText,currentLang\(\),FEATURE_COUNT,pricingSection\(\)\)/);
+  assert.match(source, /premiumHomeSections\(appText,currentLang\(\),FEATURE_COUNT\)\}\$\{pricingSection\(\)\}/);
   assert.match(source, /path === '\/hinnat'[\s\S]*?pricingSection\(\)/);
 });

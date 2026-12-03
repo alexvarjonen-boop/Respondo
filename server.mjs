@@ -129,7 +129,8 @@ import { SEO_INTENT_PATHS, seoIntentMeta, seoIntentMarkup } from './public/seo-i
 import { ecommerceCustomerServiceMeta, ecommerceCustomerServiceMarkup } from './public/ecommerce-customer-service.mjs';
 import { seoPricingMarkup } from './public/seo-pricing-ssr.mjs';
 import { spiralHeroMarkup } from './public/spiral-hero.js';
-import { demoFirstHero } from './public/apple-home.js';
+import { premiumHomeSections } from './public/premium-home.js';
+import { FEATURE_COUNT } from './public/features-data.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import helmet from 'helmet';
@@ -608,8 +609,8 @@ async function renderIndexHtml(req) {
   // In particular, never reintroduce the removed SEO explainer link wall via SSR.
   // The app replaces this pre-rendered scene after its JavaScript has loaded.
   const homepageFirstPaint = routePath === '/'
-    ? '<div class="home-page apple-home-page"><main class="immersive-home apple-home">' +
-      demoFirstHero((fi, sv, en) => seo.lang === 'sv' ? sv : seo.lang === 'en' ? en : fi, seo.lang) +
+    ? '<div class="home-page apple-home-page"><main class="immersive-home premium-home">' +
+      premiumHomeSections((fi, sv, en) => seo.lang === 'sv' ? sv : seo.lang === 'en' ? en : fi, seo.lang, FEATURE_COUNT) +
       '</main></div>'
     : null;
   html = html.replace('<div id="app"></div>', '<div id="app">' +
@@ -18538,7 +18539,7 @@ app.use(async (req, res, next) => {
       if (req.path === '/') {
         res.setHeader('CDN-Cache-Control', 'no-store');
         res.setHeader('Surrogate-Control', 'no-store');
-        res.setHeader('X-Respondo-Homepage', 'restore-orbit-20261125-v1');
+        res.setHeader('X-Respondo-Homepage', 'premium-story-20261203-v1');
       }
       res.status(seo.isKnown ? 200 : 404);
       res.setHeader('Link','<' + seo.canonical + '>; rel="canonical"');

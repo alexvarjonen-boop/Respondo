@@ -11,7 +11,7 @@ import { AI_TOPIC_PATHS, aiTopicMeta, aiTopicMarkup } from './ai-topic-pages.mjs
 import { SEO_INTENT_PATHS, seoIntentMeta, seoIntentMarkup } from './seo-intent-pages.mjs?v=20261016-intents-v1';
 import { ecommerceCustomerServiceMarkup } from './ecommerce-customer-service.mjs?v=20261016-gsc-en-fi-ecommerce-v1';
 import { FEATURE_GROUPS, FEATURE_COUNT, FEATURE_HIGHLIGHTS, featureAvailableForPublicPlan, publicPlanFeatureCount } from './features-data.js?v=20261031-plan-scoped-v1-verified-only-v1-booking-request-v2';
-import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-restored-20261201-week-trial-v1-20261202-dual-cta-orbit-cta-clean-v3';
+import { premiumHomeSections, initPremiumHomeMotion } from './premium-home.js?v=20261203-production';
 // Public site navigation is handled by the Respondo assistant; keep legal footer links.
 import { LEGAL_20261008, LEGAL_UPDATE_DATE, DPA_VERSION } from './legal-content.js?v=20261130-dpa-v1-week-trial-v1';
 import { chooseImportedContactEmail } from './import-email.mjs?v=20261001-v1';
@@ -2217,7 +2217,7 @@ function nav() {
 // First-party hero actions must remain navigable even if another effects layer
 // installs delegated navigation handlers. Modifier clicks preserve native behavior.
 function bindHomeHeroActions() {
-  document.querySelectorAll('.apple-home-page .apple-hero-actions a[data-respondo-hero-cta]').forEach((link) => {
+  document.querySelectorAll('.apple-home-page .lp-actions a[data-respondo-hero-cta]').forEach((link) => {
     if (link.dataset.respondoHeroBound === '1') return;
     link.dataset.respondoHeroBound = '1';
     link.addEventListener('click', (event) => {
@@ -3288,7 +3288,7 @@ async function home(){
   // Public homepage only; dashboard, subscription, contact and bot implementation are untouched.
   return `<div class="home-page apple-home-page">
     ${nav()}
-    <main class="immersive-home apple-home">${appleHomeMarkup(appText,currentLang(),FEATURE_COUNT,pricingSection())}</main>
+    <main class="immersive-home premium-home">${premiumHomeSections(appText,currentLang(),FEATURE_COUNT)}${pricingSection()}</main>
     ${footer()}
   </div>`;
 }
@@ -5564,7 +5564,6 @@ async function paymentSuccess() {
 function initImmersiveHomeMotion() {
   const root = document.querySelector('.immersive-home');
   if (!root) return;
-  if (root.classList.contains('apple-home')) return;
   if (root.classList.contains('premium-home')) { initPremiumHomeMotion(root); return; }
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

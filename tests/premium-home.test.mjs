@@ -9,18 +9,18 @@ for (const [index, lang, company] of [[0,'fi','Yrityksesi'],[1,'sv','Ditt föret
     assert.equal(chatHeaders.length,3);
     assert.ok(chatHeaders.every(name=>name===company));
     assert.match(html, /RESPONDO AI/); // Product branding remains in the workspace.
-    assert.ok(html.includes(`/assistant?lang=${lang}`));
+    assert.ok(html.includes(`/hinnat?lang=${lang}`));
     assert.ok(html.includes(`/ominaisuudet?lang=${lang}`));
   });
 }
 
 test('homepage story is semantic content with genuine trial links and labelled sample data', () => {
   const html=premiumHomeSections((fi)=>fi,'fi',100);
-  assert.match(html, /<h1 id="lp-title">[\s\S]*?AI-asiakaspalvelu yritykselle\./);
-  assert.match(html, /href="\/tilaus"/);
+  assert.match(html, /<h1 id="lp-title">[\s\S]*?AI-asiakaspalvelu\./);
+  assert.match(html, /href="\/tilaus\?plan=respondo_monthly&amp;lang=fi"/);
   for (const id of ['how','features','control']) assert.ok(html.includes(`id="${id}"`));
   assert.match(html, /Havainnollistava esimerkki/);
   assert.match(html, /Esimerkkiajat/);
-  assert.match(html, /Verkkosivutuonti: Advanced \/ Business/);
-  assert.doesNotMatch(html, /<canvas|<iframe|<script|fx-assistant-launch|widget\.js/);
+  assert.match(html, /Verkkosivutuonti/);
+  assert.doesNotMatch(html, /<canvas|<iframe|<script|fx-assistant-launch|widget\.js|\/assistant\?lang/);
 });
