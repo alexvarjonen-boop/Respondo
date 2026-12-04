@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS respondo_crm.commissions (
 ALTER TABLE respondo_crm.companies ALTER COLUMN business_id DROP NOT NULL;
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS call_outcome text CHECK(call_outcome IN ('monthly','yearly','lost'));
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS contacted_at timestamptz;
+ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS registry_archived_at timestamptz;
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS company_name_key text;
 UPDATE respondo_crm.companies SET company_name_key=lower(regexp_replace(btrim(name),'[[:space:]]+',' ','g')) WHERE company_name_key IS NULL;
 UPDATE respondo_crm.companies c SET call_outcome=CASE WHEN p.cents=10000 THEN 'yearly' ELSE 'monthly' END,contacted_at=coalesce(c.contacted_at,c.updated_at) FROM respondo_crm.commissions p WHERE p.company_id=c.id AND c.call_outcome IS NULL;
@@ -214,7 +215,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
 
   api.get('/summary',async(req,res)=>{
     const data=await pool.query(`SELECT
-      (SELECT count(*)::int FROM respondo_crm.companies) AS companies,
+      (SELECT count(*)::int FROM respondo_crm.companies WHERE NOT $1 OR registry_archived_at IS NULL OR status<>'do_not_call') AS companies,
       (SELECT count(*)::int FROM respondo_crm.commissions WHERE ($1 OR seller_id=$2) AND state IN ('confirmed','paid')) AS sales,
       (SELECT coalesce(sum(cents),0)::bigint FROM respondo_crm.commissions WHERE ($1 OR seller_id=$2) AND state='confirmed') AS pending_cents,
       (SELECT count(DISTINCT company_id)::int FROM respondo_crm.attributions WHERE ($1 OR seller_id=$2) AND subscription_status='trialing') AS trials,
@@ -270,6 +271,20 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
       const g=await ownerCompanyGuard(c,req.params.id);if(!g.row)return g;
       await c.query('DELETE FROM respondo_crm.history WHERE company_id=$1',[g.row.id]);
       await c.query('DELETE FROM respondo_crm.companies WHERE id=$1',[g.row.id]);
+      return {ok:true};
+    });
+    if(!result.ok)return err(res,result.status,result.error);
+    res.json(result);
+  });
+  // Archive only the visible registry entry. Never remove the contact prohibition or history.
+  api.post('/owner/companies/:id/archive',admin,async(req,res)=>{
+    const archived=req.body?.archived;
+    if(typeof archived!=='boolean'||req.body?.confirmed!==true)return err(res,400,'Vahvista arkistointi tai palautus.');
+    const result=await transaction(pool,async c=>{
+      const r=await c.query(`UPDATE respondo_crm.companies SET registry_archived_at=CASE WHEN $2 THEN coalesce(registry_archived_at,now()) ELSE NULL END
+        WHERE id=$1 AND status='do_not_call' RETURNING id`,[req.params.id,archived]);
+      if(!r.rowCount)return {status:409,error:'Vain markkinointikieltomerkinnän voi arkistoida tällä toiminnolla.'};
+      await log(c,req.params.id,'admin',archived?'registry_archived':'registry_restored','Markkinointikielto säilytetty.');
       return {ok:true};
     });
     if(!result.ok)return err(res,result.status,result.error);
@@ -331,7 +346,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   });
   api.get('/companies',async(req,res)=>{
     const q=string(req.query.q,200), filter=string(req.query.status,30);
-    const r=await pool.query(`SELECT c.id,c.business_id,c.name,c.city,c.website,c.seller_id,s.name AS seller,c.status,c.reserved_until,c.callback_at,c.updated_at,c.call_outcome,c.contacted_at,
+    const r=await pool.query(`SELECT c.id,c.business_id,c.name,c.city,c.website,c.seller_id,s.name AS seller,c.status,c.reserved_until,c.callback_at,c.updated_at,c.call_outcome,c.contacted_at,c.registry_archived_at,
       CASE WHEN $3 THEN (c.business_id IS NULL AND c.status NOT IN ('trial','sale','do_not_call')
         AND NOT EXISTS(SELECT 1 FROM respondo_crm.attributions a WHERE a.company_id=c.id)
         AND NOT EXISTS(SELECT 1 FROM respondo_crm.commissions p WHERE p.company_id=c.id)) ELSE false END AS owner_editable,
@@ -339,7 +354,8 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
       CASE WHEN c.seller_id=$4 AND c.status NOT IN ('sale','do_not_call') THEN c.ref_token ELSE NULL END AS ref_token
       FROM respondo_crm.companies c JOIN respondo_crm.sellers s ON s.id=c.seller_id
       WHERE ($1='' OR strpos(lower(c.name||' '||c.city||' '||coalesce(c.business_id,'')||' '||c.website),lower($1))>0)
-      AND ($2='' OR c.call_outcome=$2) ORDER BY c.updated_at DESC LIMIT 300`,[q,outcomes.has(filter)?filter:'',req.sales.admin,req.sales.id]);
+      AND ($2='' OR c.call_outcome=$2)
+      AND ($1<>'' OR NOT $3 OR c.registry_archived_at IS NULL OR c.status<>'do_not_call') ORDER BY c.updated_at DESC LIMIT 300`,[q,outcomes.has(filter)?filter:'',req.sales.admin,req.sales.id]);
     res.json(r.rows);
   });
   api.get('/export/companies.csv',admin,async(req,res)=>{

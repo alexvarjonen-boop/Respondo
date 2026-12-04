@@ -22,6 +22,7 @@ test('owner can correct and delete unlinked companies; sellers and protected rec
   if(sql.includes('WHERE company_name_key=$1 AND id<>$2'))return {rowCount:0,rows:[]};
   if(sql.includes('SELECT id FROM respondo_crm.sellers WHERE id=$1 FOR KEY SHARE'))return {rowCount:1,rows:[{id:'seller'}]};
   if(sql.includes('UPDATE respondo_crm.companies SET name=')){const r=records.get(args[6]);r.name=args[0];r.seller_id=args[2];r.call_outcome=args[3];return {rowCount:1,rows:[]};}
+  if(sql.includes('UPDATE respondo_crm.companies SET registry_archived_at=')){const r=records.get(args[0]);if(!r||r.status!=='do_not_call')return {rowCount:0,rows:[]};r.registry_archived_at=args[1]?'2026-12-04':null;return {rowCount:1,rows:[{id:r.id}]};}
   if(sql.includes('DELETE FROM respondo_crm.history')||sql.includes('INSERT INTO respondo_crm.history'))return {rowCount:1,rows:[]};
   if(sql.includes('DELETE FROM respondo_crm.companies'))return {rowCount:records.delete(args[0])?1:0,rows:[]};
   throw new Error('Unexpected query');
@@ -46,6 +47,16 @@ test('owner can correct and delete unlinked companies; sellers and protected rec
    assert.equal((await call('/companies/'+id,'DELETE',{confirmed:true},owner)).status,409);
    assert.equal((await call('/owner/companies/'+id,'PATCH',edit,owner)).status,409);
   }
+  assert.equal((await call('/owner/companies/blocked/archive','POST',{archived:true,confirmed:true},seller)).status,403);
+  assert.equal((await call('/owner/companies/blocked/archive','POST',{archived:true},owner)).status,400);
+  assert.equal((await call('/owner/companies/free/archive','POST',{archived:true,confirmed:true},owner)).status,409);
+  assert.equal((await call('/owner/companies/blocked/archive','POST',{archived:true,confirmed:true},owner)).status,200);
+  assert.ok(records.get('blocked').registry_archived_at);
+  assert.equal(records.get('blocked').status,'do_not_call');
+  assert.equal((await call('/companies/blocked','DELETE',{confirmed:true},owner)).status,409);
+  assert.equal((await call('/owner/companies/blocked/archive','POST',{archived:false,confirmed:true},owner)).status,200);
+  assert.equal(records.get('blocked').registry_archived_at,null);
+  assert.equal(records.get('blocked').status,'do_not_call');
   assert.equal((await call('/owner/companies/free','PATCH',edit,owner)).status,200);
   assert.equal(records.get('free').name,'Corrected');
   assert.equal((await call('/companies/free','DELETE',{confirmed:true},owner)).status,200);
@@ -61,4 +72,8 @@ test('owner administration dialogs are wired and hidden from seller actions',()=
  assert.match(html,/id="ownerEditDialog"/);assert.match(html,/id="sellerEditDialog"/);
  assert.match(js,/if\(me\.admin&&c\.owner_editable\)/);
  assert.ok(js.includes("'DELETE',{confirmed:true}"));
+ assert.ok(js.includes('Poista listalta'));
+ assert.match(js,/if\(me\.admin&&c\.status==='do_not_call'\)/);
+ const source=readFileSync(new URL('../sales-crm.mjs',import.meta.url),'utf8');
+ assert.ok(source.includes("$1<>'' OR NOT $3 OR c.registry_archived_at IS NULL"));
 });

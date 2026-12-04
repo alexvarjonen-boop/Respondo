@@ -1,6 +1,6 @@
 import {createGrowthUI} from './sales-growth.js?v=20261203-discovery-v2';
 const $=id=>document.getElementById(id);
-const labels={reserved:'Varattu',no_answer:'Ei vastannut',no_sale:'Ei kauppaa',callback:'Soita myöhemmin',trial:'Kokeilujakso / tilaus aloitettu',sale:'Maksettu kauppa',do_not_call:'Markkinointikielto'};
+const labels={reserved:'Varattu',no_answer:'Ei vastannut',no_sale:'Ei kauppaa',callback:'Soita myöhemmin',trial:'Kokeilujakso / tilaus aloitettu',sale:'Maksettu kauppa',do_not_call:'Markkinointikielto',registry_archived:'Arkistoitu',registry_restored:'Palautettu listalle'};
 const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};
 const callDate=v=>v?new Date(v).toLocaleDateString('fi-FI',{timeZone:'Europe/Helsinki'}):'–';
 const commissionStates={confirmed:'Vahvistettu',reversed:'Peruttu',review:'Tarkistettava',paid:'Maksettu myyjälle'};
@@ -78,7 +78,7 @@ async function loadCompanies(){
   const outcome=c.call_outcome;
   const statusText=outcomes[outcome]||(c.status==='reserved'?'Varattu pysyvästi':'Ei vielä kirjattu');
   const st=cell(tr,el('span',statusText,'pill '+(outcome||c.status)));
-  if(c.status==='do_not_call')st.append(el('div','Ei saa kontaktoida','sub'));
+  if(c.status==='do_not_call')st.append(el('div',c.registry_archived_at?'Arkistoitu · Ei saa kontaktoida':'Ei saa kontaktoida','sub'));
   else if(c.status==='sale')st.append(el('div','Maksu vahvistettu','sub'));
   else if(outcome==='monthly'||outcome==='yearly')st.append(el('div',c.status==='no_sale'?'Tilaus peruttu / ei maksua':'Provisio vahvistetaan maksusta','sub'));
   const actions=el('div',undefined,'registry-actions');
@@ -88,6 +88,11 @@ async function loadCompanies(){
     const remove=action('Poista',async()=>{if(!confirm('Poistetaanko yritys '+c.name+' ja sen kontaktointihistoria pysyvästi?'))return;await api('/companies/'+encodeURIComponent(c.id),'DELETE',{confirmed:true});await loadCompanies();await loadSummary();notice('Yritys poistettu.');});
     remove.classList.add('owner-danger');actions.append(remove);
   }else if(!me.admin&&mine&&!['sale','do_not_call'].includes(c.status))actions.append(action('Muokkaa',()=>edit(c)));
+  if(me.admin&&c.status==='do_not_call'){
+    const archived=Boolean(c.registry_archived_at);
+    const archive=action(archived?'Palauta listalle':'Poista listalta',async()=>{if(!confirm(archived?'Palautetaanko yritys näkyvälle listalle? Markkinointikielto säilyy.':'Arkistoidaanko yritys näkyvältä listalta? Markkinointikielto ja historia säilyvät. Löydät yrityksen edelleen haulla.'))return;await api('/owner/companies/'+encodeURIComponent(c.id)+'/archive','POST',{archived:!archived,confirmed:true});await loadCompanies();await loadSummary();notice(archived?'Yritys palautettu listalle.':'Yritys arkistoitu. Markkinointikielto säilyy.');});
+    if(!archived)archive.classList.add('owner-danger');actions.append(archive);
+  }
   if(me.admin)actions.append(action('Historia',async()=>{const entries=await api('/companies/'+encodeURIComponent(c.id)+'/history');const list=$('historyRows');list.replaceChildren(...entries.map(h=>el('p',date(h.at)+' · '+h.actor+' · '+(outcomes[h.status]||labels[h.status]||h.status)+(h.notes?' · '+h.notes:''))));if(!entries.length)list.append(el('p','Ei historiatietoja.'));$('historyDialog').showModal();}));
   if(mine&&c.ref_token&&!expired&&outcome!=='lost')actions.append(action('Tilauslinkki',()=>copy(location.origin+'/sales/ref/'+c.ref_token)));
   if((mine||me.admin)&&!['sale','do_not_call'].includes(c.status))actions.append(action('Älä kontaktoi',async()=>{if(!confirm('Merkitäänkö yritykselle pysyvä markkinointikielto?'))return;await api('/companies/'+c.id+'/opt-out','POST',{});await loadCompanies();await loadSummary();}));
