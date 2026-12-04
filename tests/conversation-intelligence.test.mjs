@@ -80,11 +80,15 @@ test('explicit correction replaces old subject instead of blindly concatenating 
   assert.match(result.answer,/199/);
 });
 
-test('repeat request can reuse the last grounded answer without new knowledge lookup',async()=>{
+test('repeat requests use the configured source policy',async()=>{
   const result=await generateGroundedAnswer({
     rows:[],message:'sano uudestaan',lang:'fi',
     history:[{question:'Mitä se maksaa?',answer:'Palvelu maksaa 79 €.'}]
   });
   assert.equal(result.handoff,false);
-  assert.equal(result.answer,'Palvelu maksaa 79 €.');
+  if (process.env.RESPONDO_FACT_GATE === '1') {
+    assert.match(result.answer,/minkä kohdan/);
+  } else {
+    assert.equal(result.answer,'Palvelu maksaa 79 €.');
+  }
 });

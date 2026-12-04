@@ -197,6 +197,12 @@ export function structuredBusinessFacts(html,pageUrl){
         if(typeof node.url==='string'&&node.url.trim()&&!official)return;
         const source=official||pageUrl;
         const branch=branchName(node,pageUrl);
+        if (process.env.RESPONDO_CRAWL_METADATA === '1' && (official || identity)) {
+          const email = typeof node.email === 'string' ? clean(node.email.replace(/^mailto:/i, '')) : '';
+          const phone = typeof node.telephone === 'string' ? clean(node.telephone.replace(/^tel:/i, '')) : '';
+          if (/^[\w.+%-]+@[\w.-]+\.[a-z]{2,12}$/i.test(email)) push('Yhteystiedot','Sähköposti',email,source,['email']);
+          if (/^\+?[\d ().-]{7,30}$/.test(phone) && /^\d{7,15}$/.test(phone.replace(/\D/g,''))) push('Yhteystiedot','Puhelinnumero',phone,source,['phone']);
+        }
         const schedule=scheduleFromSpecification(node.openingHoursSpecification)
           || scheduleFromString(node.openingHours);
         if(schedule)push('Aukioloajat',branch?'Aukioloajat: '+branch:'Aukioloajat',

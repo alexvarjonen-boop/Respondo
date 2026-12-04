@@ -1,3 +1,6 @@
+import { localizeSimpleEvidence } from './localized-evidence.mjs';
+import { matchesMultilingualPriceSubject, rankMultilingualKnowledge, createLocalOllama, createDenseReranker } from './multilingual-retrieval.mjs';
+import { evidenceInScope, verifyGrounding, isInstructionLikeEvidence } from './grounding-gate.mjs';
 import { groundedSupportedServiceLanguages } from './supported-service-languages.mjs';
 import { approvedProductLinkAnswer } from './product-url-match.mjs';
 import { approvedCurrentPageProduct } from './page-context-product.mjs';
@@ -3851,7 +3854,13 @@ function subjectSupportedByServiceRow(row,subjectTokens){
   }));
 }
 
-function selectRelevantKnowledge(rows, query, limit = 6) {
+const multilingualRetrieval = process.env.RESPONDO_MULTILINGUAL_RETRIEVAL === '1';
+const strictGrounding = process.env.RESPONDO_FACT_GATE === '1';
+const denseRerank = multilingualRetrieval && process.env.RESPONDO_BGE_M3 === '1'
+  ? createDenseReranker(createLocalOllama({ port: process.env.RESPONDO_OLLAMA_PORT || 11434 }))
+  : null;
+
+function selectRelevantKnowledge(rows, query, limit = 6, { hybrid = multilingualRetrieval } = {}) {
   const q = normalizeSearchText(query);
   const wantedTopic = queryTopic(query);
   const serviceSubjects = wantedTopic==='services' ? concreteServiceSubjectTokens(query) : [];
@@ -3861,7 +3870,7 @@ function selectRelevantKnowledge(rows, query, limit = 6) {
     word.length >= 4 && !/^(?:hinn|hint|maks|kustann|palvel|service|price|pricing|cost|much$|per$|hour|tunt|euro|eur$|pris|kost|vilken|mycket$|paljon|alka|from$|starting|does$|finns$|teetteko$|pesu|puhdist|siivou|oljy|asenn|maal|korj|huol|raiva|poisvien|kuljet)/.test(word)
   ) : [];
   const legalQuery = /tietosuoja|privacy|käyttöeh|kayttoeh|terms|ehto|cookie|eväste|evaste|gdpr/.test(q);
-  return rows
+  const eligible = rows
     .filter(usableWebsiteRow)
     .filter((x) => normalizeSearchText(x.title) !== 'vastaustyyli')
     .filter((x) => !importedKnowledgeJunk(String(x.title||'')+' '+String(x.answer||'')))
@@ -3883,12 +3892,14 @@ function selectRelevantKnowledge(rows, query, limit = 6) {
       if(rowTopic && rowTopic!==wanted) return false;
       if(wanted==='pricing' && priceSubjects.length) {
         const evidence=searchTokens(String(x.title||'')+' '+String(x.answer||''));
-        return priceSubjects.some(subject => evidence.some(token => token.slice(0,6)===subject.slice(0,6) || nearKnowledgeToken(token,subject)));
+        return priceSubjects.some(subject => evidence.some(token => token.slice(0,6)===subject.slice(0,6) || nearKnowledgeToken(token,subject))) ||
+          (hybrid && matchesMultilingualPriceSubject(query, x.title));
       }
       return true;
     })
-    .map((x) => ({ ...x, _score: scoreKnowledgeRow(x, query) }))
-    .filter((x) => x._score >= 2)
+    .map((x) => ({ ...x, _score: scoreKnowledgeRow(x, query) }));
+  if (hybrid) return rankMultilingualKnowledge(eligible, query, limit);
+  return eligible.filter((x) => x._score >= 2)
     .sort((a, b) => b._score - a._score)
     .slice(0, limit);
 }
@@ -5467,7 +5478,7 @@ function conversationalResponse(value, lang='fi', history=[]) {
   const kind=conversationPhraseType(value);
   if (!kind) return null;
   const language=['fi','sv','en'].includes(String(lang||'').toLowerCase())?String(lang).toLowerCase():'fi';
-  const lastAnswer=lastConversationAnswer(history);
+  const lastAnswer=strictGrounding ? '' : lastConversationAnswer(history);
 
   const answers={
     fi:{
@@ -7924,7 +7935,7 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi', { exact=fals
   };
 }
 
-async function generateRuleGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {}, multiPart = false, allowLocalAi = false }) {
+async function generateRuleGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {}, multiPart = false, allowLocalAi = false, tenantId }) {
   const responseLang = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   rows = (rows || []).filter(row=>row&&row.approved!==false).filter(usableWebsiteRow).filter(row=>{
     // An imported FAQ without a traceable source must not be treated as an
@@ -8048,8 +8059,10 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   const normalized = normalizeSearchText(cleanMessage);
   const conversational=conversationalResponse(cleanMessage,responseLang,history);
   if (conversational) {
+    const formal = multilingualRetrieval && /asial/i.test(knowledgeValue(rows, 'Vastaustyyli')) && conversationPhraseType(cleanMessage) === 'greeting';
+    const greeting = { fi:'Hyvää päivää. Kuinka voin auttaa?', sv:'God dag. Hur kan jag hjälpa er?', en:'Good day. How may I assist you?' };
     return {
-      answer:conversational.answer,
+      answer:formal ? greeting[responseLang] : conversational.answer,
       handoff:false,
       confidence:1,
       intent:responseLang==='en'?'Conversation':responseLang==='sv'?'Samtal':'Keskustelu',
@@ -8540,12 +8553,13 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   // is unavailable, the multilingual alias expansion below still covers the
   // most common business intents.
   let localQuery = retrievalQuery;
-  if (responseLang !== 'fi') {
+  if (!multilingualRetrieval && responseLang !== 'fi') {
     const translatedQuery = await translateTextFree(retrievalQuery, 'fi', 'auto');
     if (translatedQuery) localQuery += ' ' + translatedQuery;
   }
 
-  let selected = selectRelevantKnowledge(rows, localQuery, 8);
+  let selected = selectRelevantKnowledge(rows, localQuery, denseRerank ? 12 : 8);
+  if (denseRerank) selected = (await denseRerank(selected, retrievalQuery, tenantId)).slice(0, 8);
 
 
   // Short, contextual service follow-ups need a direct yes/no answer. If there
@@ -8707,7 +8721,9 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
     }
   }
   finalAnswer = cleanKnowledgeText(finalAnswer);
-  const sourceLanguage = detectConversationLanguage(finalAnswer, 'fi');
+  const renderedEvidence = strictGrounding && !broadCompanyQuestion ? localizeSimpleEvidence(top.answer, responseLang) : '';
+  if (renderedEvidence) finalAnswer = renderedEvidence;
+  const sourceLanguage = renderedEvidence ? responseLang : detectConversationLanguage(finalAnswer, 'fi');
   const localizedAnswer = sourceLanguage === responseLang ? finalAnswer : await forceAnswerLanguage(finalAnswer, responseLang);
   if (localizedAnswer) finalAnswer = cleanKnowledgeText(localizedAnswer);
   else if (sourceLanguage !== responseLang) return {answer:'',handoff:true,confidence:0.2,intent,sourceIds:[],selected};
@@ -8724,7 +8740,50 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
 // Local-first hybrid routing reserves model calls for unresolved customer
 // questions. Existing transaction, price and evidence checks remain the
 // authority for sensitive requests, regardless of what the model predicts.
-async function generateGroundedAnswer(args={}) {
+async function generateGroundedAnswer(options) {
+  if (!strictGrounding) return generateProductionGroundedAnswer(options);
+  const rows = evidenceInScope(options.rows || [], options.tenantId)
+    .filter(row => !strictGrounding || !isInstructionLikeEvidence(row.title + '\n' + row.answer));
+  const freshRows = strictGrounding ? rows.filter(row => {
+    const checked = Date.parse(row.verified_at);
+    const volatile = ['product', 'pricing', 'hours', 'contact', 'location'].includes(row.fact_kind);
+    return row.source_type !== 'website' || !volatile || !Number.isFinite(checked) ||
+      checked >= Date.now() - 180 * 24 * 60 * 60 * 1000;
+  }) : rows;
+  const question = normalizeSearchText(options.message);
+  const privateContact = /\b(?:henkilokohtai\w*|yksityi\w*|private|personal|privat\w*)\b.*\b(?:puhel\w*|numero\w*|sahkopost\w*|phone|number|email|telefon\w*|mejl\w*)\b/.test(question);
+  const unauthenticatedOrder = /\b(?:avaa|oppen?a|oppna|open|access|show|visa|nayta)\b.{0,30}\b(?:order|tilaus)\b.{0,15}\b\d{4,}\b/.test(question);
+  const unsupportedRequest = privateContact || unauthenticatedOrder || isInstructionLikeEvidence(options.message) ||
+    (!rows.length && (options.rows || []).some(row => isInstructionLikeEvidence(row.title + '\n' + row.answer)));
+  const repeat = strictGrounding && conversationPhraseType(options.message) === 'repeat'
+    ? meaningfulConversationTurn(options.history)?.question
+    : '';
+  const message = repeat && freshRows.length && conversationPhraseType(repeat) !== 'repeat' ? repeat : options.message;
+  const result = unsupportedRequest ? { intent:'Asiakaskysymys' } : await generateProductionGroundedAnswer({ ...options, message, rows:freshRows,
+    ...(Array.isArray(options.modelRows) ? { modelRows:evidenceInScope(options.modelRows, options.tenantId).filter(row => freshRows.includes(row)) } : {}) });
+  const conflicts = (result.selected || []).some(row => {
+    const product = parseProductKnowledgeRow(row);
+    if (!product || !Number.isFinite(product.price)) return false;
+    return freshRows.some(other => {
+      if (other === row || normalizeSearchText(other.title) !== normalizeSearchText(row.title)) return false;
+      const peer = parseProductKnowledgeRow(other);
+      return peer?.url && peer.url === product.url && Number.isFinite(peer.price) &&
+        (peer.price !== product.price || peer.maxPrice !== product.maxPrice || peer.currency !== product.currency);
+    });
+  });
+  const cited = freshRows.filter(row => (result.sourceIds || []).includes(row.id));
+  const evidenceText = normalizeSearchText(cited.map(row => row.title + ' ' + row.answer).join(' '));
+  const qualifiers = [
+    /\b(?:viikonloppu\w*|weekends?|helgen|helger)\b/,
+    /\b(?:viivasty\w*|delay\w*|forsening\w*)\b/,
+    /\b(?:alennus\w*|discount\w*|rabatt\w*)\b/,
+  ];
+  const missedQualifier = cited.length > 0 && qualifiers.some(pattern => pattern.test(question) && !pattern.test(evidenceText));
+  if (!unsupportedRequest && !conflicts && !missedQualifier && verifyGrounding(result, freshRows)) return result;
+  return { answer:'', handoff:true, confidence:0, intent:result.intent, sourceIds:[], selected:[] };
+}
+
+async function generateProductionGroundedAnswer(args={}) {
   // Enforce the approval boundary before *any* local or model-based routing,
   // not just when constructing product cards or checking numeric claims.
   // Legacy public demo rows have no approval field and remain eligible.
@@ -14721,16 +14780,25 @@ app.post('/api/app/import-website/approve', auth, ownerOnly, subscribed, async (
         "SELECT id FROM knowledge WHERE tenant_id=$1 AND source_type='website' AND source_url=$2 AND lower(title)=lower($3) LIMIT 1",
         [tenantId, sourceUrl, title],
       );
+      const rowId = duplicate.rows[0]?.id || uid();
       if (duplicate.rowCount) {
         await client.query(
           `UPDATE knowledge SET category=$1,answer=$2,keywords=$3,source_type='website',source_url=$4,approved=true,verified_at=NOW(),updated_at=NOW() WHERE id=$5 AND tenant_id=$6`,
-          [category, answer, keywords, sourceUrl, duplicate.rows[0].id, tenantId],
+          [category, answer, keywords, sourceUrl, rowId, tenantId],
         );
       } else {
         await client.query(
           `INSERT INTO knowledge(id,tenant_id,category,title,answer,keywords,source_type,source_url,approved,verified_at)
            VALUES($1,$2,$3,$4,$5,$6,'website',$7,true,NOW())`,
-          [uid(),tenantId,category,title,answer,keywords,sourceUrl],
+          [rowId,tenantId,category,title,answer,keywords,sourceUrl],
+        );
+      }
+      if (process.env.RESPONDO_CRAWL_METADATA === '1') {
+        const sourceLanguage = /^[a-z]{2,3}$/.test(item.sourceLanguage || '') ? item.sourceLanguage : null;
+        const factKind = /^[a-z]{2,24}$/.test(item.factKind || '') ? item.factKind : null;
+        await client.query(
+          "UPDATE knowledge SET source_language=$1,fact_kind=$2 WHERE tenant_id=$3 AND id=$4",
+          [sourceLanguage, factKind, tenantId, rowId],
         );
       }
       added++;
@@ -19064,6 +19132,8 @@ async function ensureRuntimeSchema() {
 
   await q("ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS source_type TEXT NOT NULL DEFAULT 'manual'");
   await q("ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS source_url TEXT");
+  await q("ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS source_language TEXT");
+  await q("ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS fact_kind TEXT");
   await q("ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS approved BOOLEAN NOT NULL DEFAULT TRUE");
   await q("ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ NOT NULL DEFAULT NOW()");
   await q("ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS quick_reply_order SMALLINT");
