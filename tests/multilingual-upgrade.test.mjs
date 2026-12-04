@@ -79,9 +79,9 @@ test('crawler retains language, headings, table context and JSON-LD fact provena
   assert.ok(candidates.some(row => row.factKind === 'hours' && row.sourceLanguage === 'sv' && row.sourceUrl === page));
   assert.ok(candidates.some(row => row.answer === 'hej@workshop.example'));
   const products = [
-    { '@type':'Product', name:'Sold out', offers:{ price:20, priceCurrency:'EUR', availability:'https://schema.org/OutOfStock' } },
-    { '@type':'Product', name:'Expired price', offers:{ price:20, priceCurrency:'EUR', priceValidUntil:'2000-01-01' } },
-    { '@type':'Product', name:'Mixed currency', offers:[{ price:20, priceCurrency:'EUR' }, { price:25, priceCurrency:'USD' }] },
+    { '@type':'Product', name:'Aster AX-41', url:'https://workshop.example/products/aster-ax-41', offers:{ price:20, priceCurrency:'EUR', availability:'https://schema.org/OutOfStock' } },
+    { '@type':'Product', name:'Nova NV-20', url:'https://workshop.example/products/nova-nv-20', offers:{ price:20, priceCurrency:'EUR', priceValidUntil:'2000-01-01' } },
+    { '@type':'Product', name:'Terra TR-7', url:'https://workshop.example/products/terra-tr-7', offers:[{ price:20, priceCurrency:'EUR' }, { price:25, priceCurrency:'USD' }] },
   ];
   const extracted = extractProducts(`<script type="application/ld+json">${JSON.stringify(products)}</script>`, page);
   assert.equal(extracted[0].availability, 'ei varastossa');
