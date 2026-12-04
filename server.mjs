@@ -8740,8 +8740,7 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
 // Local-first hybrid routing reserves model calls for unresolved customer
 // questions. Existing transaction, price and evidence checks remain the
 // authority for sensitive requests, regardless of what the model predicts.
-async function generateGroundedAnswer(options) {
-  if (!strictGrounding) return generateProductionGroundedAnswer(options);
+async function generateFactCheckedAnswer(options) {
   const rows = evidenceInScope(options.rows || [], options.tenantId)
     .filter(row => !strictGrounding || !isInstructionLikeEvidence(row.title + '\n' + row.answer));
   const freshRows = strictGrounding ? rows.filter(row => {
@@ -8759,8 +8758,8 @@ async function generateGroundedAnswer(options) {
     ? meaningfulConversationTurn(options.history)?.question
     : '';
   const message = repeat && freshRows.length && conversationPhraseType(repeat) !== 'repeat' ? repeat : options.message;
-  const result = unsupportedRequest ? { intent:'Asiakaskysymys' } : await generateProductionGroundedAnswer({ ...options, message, rows:freshRows,
-    ...(Array.isArray(options.modelRows) ? { modelRows:evidenceInScope(options.modelRows, options.tenantId).filter(row => freshRows.includes(row)) } : {}) });
+  const result = unsupportedRequest ? { intent:'Asiakaskysymys' } : await generateGroundedAnswer({ ...options, message, rows:freshRows,
+    ...(Array.isArray(options.modelRows) ? { modelRows:evidenceInScope(options.modelRows, options.tenantId).filter(row => freshRows.includes(row)) } : {}) }, true);
   const conflicts = (result.selected || []).some(row => {
     const product = parseProductKnowledgeRow(row);
     if (!product || !Number.isFinite(product.price)) return false;
@@ -8783,7 +8782,8 @@ async function generateGroundedAnswer(options) {
   return { answer:'', handoff:true, confidence:0, intent:result.intent, sourceIds:[], selected:[] };
 }
 
-async function generateProductionGroundedAnswer(args={}) {
+async function generateGroundedAnswer(args={}, factGateApplied=false) {
+  if (strictGrounding && !factGateApplied) return generateFactCheckedAnswer(args);
   // Enforce the approval boundary before *any* local or model-based routing,
   // not just when constructing product cards or checking numeric claims.
   // Legacy public demo rows have no approval field and remain eligible.
