@@ -1,10 +1,10 @@
 // Bounded, first-party PRH discovery. No invented contact data or external paid search.
 const text=(v,n=100)=>typeof v==='string'?v.trim().slice(0,n):'';
 export const segments={
- auto:{label:'Autoliikkeet ja korjaamot',terms:['4511','4520','4532'],why:'Autot, hinnat, huolto ja ajanvaraus'},
- retail:{label:'Verkkokauppa ja erikoiskauppa',terms:['4791','475','477'],why:'Tuote-, toimitus- ja palautuskysymykset'},
+ auto:{label:'Autoliikkeet ja korjaamot',terms:['9531','4781','4782','4511','4520','4532'],why:'Autot, hinnat, huolto ja ajanvaraus'},
+ retail:{label:'Verkkokauppa ja erikoiskauppa',terms:['475','477','474','471','476','4791'],why:'Tuote-, toimitus- ja palautuskysymykset'},
  moving:{label:'Muutto ja kuljetus',terms:['4942','4941'],why:'Tarjouspyynnöt, hinnat ja palvelualueet'},
- beauty:{label:'Kauneus ja hyvinvointi',terms:['9602','9604'],why:'Palvelut, hinnat ja ajanvaraus'},
+ beauty:{label:'Kauneus ja hyvinvointi',terms:['9621','9622','9623','9602','9604'],why:'Palvelut, hinnat ja ajanvaraus'},
  property:{label:'Kiinteistöt ja välitys',terms:['6831','6832','6820'],why:'Kohteet, yhteydenotot ja palvelut'},
  home:{label:'Remontti ja kotipalvelut',terms:['432','433','812'],why:'Palvelut, tarjouspyynnöt ja yhteystiedot'},
  hotel:{label:'Majoitus ja matkailu',terms:['551','552','791'],why:'Saatavuus, palvelut ja varauskysymykset'},
@@ -21,24 +21,28 @@ const regionCities={turku:['Turku','Kaarina','Raisio','Naantali','Lieto','Rusko'
 export function buildPlan(q){
  const location=text(q.location,80),industry=text(q.industry,80),name=text(q.name,100),segment=text(q.segment,30);
  const selected=segments[segment]?segment:aliases[fold(industry)]||'';
- const terms=selected?segments[selected].terms:industry?[industry]:[''];
+ // TOL 2025 is in active PRH records as TOIMI4; keep legacy codes as
+ // secondary searches for older records. Explicit old group inputs expand too.
+ const oldCodeMap={'4511':['4781','4511'],'4520':['9531','4520'],'45201':['9531','45201'],'4532':['4782','4532'],'9602':['9621','9622','9602'],'9604':['9623','9604']};
+ const terms=selected?segments[selected].terms:industry?(oldCodeMap[industry]||[industry]):[''];
  const locations=!q.postcode&&q.nearby==='1'&&regionCities[fold(location)]?regionCities[fold(location)]:[location];
  const postcode=text(q.postcode,5),form=text(q.form,8);
  if(postcode&&!/^\d{5}$/.test(postcode))throw Error('Postinumero on viisinumeroinen.');
  if(form&&!['OY','OYJ','KY','AY','OK'].includes(form))throw Error('Virheellinen yritysmuoto.');
  if(!location&&!industry&&!name&&!selected&&!postcode&&!form)throw Error('Valitse ainakin yksi hakuehto.');
  const queries=[];
- for(const term of terms)for(const city of locations){
+ for(const city of locations)for(const term of terms){
   const p={};if(city)p.location=city;if(term)p.mainBusinessLine=term;if(name)p.name=name;if(postcode)p.postCode=postcode;if(form)p.companyForm=form;
   queries.push(p);
  }
- return {queries:queries.slice(0,18),selected,websiteOnly:q.websiteOnly==='1'};
+ return {queries:queries.slice(0,36),selected,websiteOnly:q.websiteOnly==='1'};
 }
 export function enrichCompany(c,base){
  const address=(c.addresses||[]).find(a=>Number(a.type)===1)||(c.addresses||[])[0];
  const city=text((address?.postOffices||[]).find(p=>String(p.languageCode)==='1')?.city||(address?.postOffices||[])[0]?.city,80);
  const companyForm=(c.companyForms||[]).find(f=>Number(f.version)===1&&!f.endDate);
- const form=text(companyForm?.type,12);
+ const formCode=text(companyForm?.type,12);
+ const form=({'16':'OY','17':'OYJ','13':'KY','5':'AY','14':'OK','2':'AOY','10':'KOY','18':'SÄÄ'})[formCode]||formCode;
  const matching=Object.values(segments).find(s=>s.terms.some(t=>base.industry.startsWith(t)));
  const reasons=[];let score=0;
  if(base.website){score+=40;reasons.push('Ilmoitettu verkkosivu');}
@@ -69,9 +73,9 @@ async function fetchPage(query,page,fetcher){
 }
 // A cursor is a bounded query-task offset, not a PRH page number. Each task group
 // searches three independent PRH pages in parallel; the last page is never repeated.
-export async function discover({q,pool,parse,fetcher=fetch}){
+async function discoverBatch({q,pool,parse,fetcher=fetch}){
  const plan=buildPlan(q),offset=Number(q.offset||0);
- if(!Number.isInteger(offset)||offset<0||offset>180)throw Error('Virheellinen hakusivu.');
+ if(!Number.isInteger(offset)||offset<0||offset>360)throw Error('Virheellinen hakusivu.');
  const tasks=[];
  for(let page=1;page<=10;page++)for(const query of plan.queries)tasks.push({query,page});
  const batch=[];let cursor=offset;
@@ -103,6 +107,16 @@ export async function discover({q,pool,parse,fetcher=fetch}){
  const results=fresh.filter(c=>!plan.websiteOnly||c.website).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'fi')).map(({keys,...c})=>c);
  for(const c of results){if(c.website){if(recentSites.size>=1500)recentSites.delete(recentSites.keys().next().value);recentSites.set(c.id,{website:c.website,at:Date.now()});}}
  return {results,scanned,eligible,excluded:candidates.length-fresh.length,withoutWebsite:fresh.filter(c=>!c.website).length,partial:answers.some(x=>x.status==='rejected'),nextOffset:cursor<tasks.length?cursor:null,source:'PRH / YTJ, CC BY 4.0'};
+}
+
+// Automatically skip up to two additional empty batches within one request.
+export async function discover(options){
+ let result=await discoverBatch(options);
+ for(let i=0;i<2&&result.results.length===0&&result.nextOffset!==null;i++){
+  const next=await discoverBatch({...options,q:{...options.q,offset:String(result.nextOffset)}});
+  result={...next,scanned:result.scanned+next.scanned,eligible:result.eligible+next.eligible,excluded:result.excluded+next.excluded,withoutWebsite:result.withoutWebsite+next.withoutWebsite,partial:result.partial||next.partial};
+ }
+ return result;
 }
 
 const websiteHost=u=>new URL(u).hostname.replace(/^www\./i,'').toLowerCase();
