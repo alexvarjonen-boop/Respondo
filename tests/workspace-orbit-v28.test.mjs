@@ -21,7 +21,10 @@ test('sphere appears below the real bot test and uses exact homepage orbit eleme
   assert.match(css,/radial-gradient/);
 });
 test('native document scroll moves selected sphere chapter, no wheel interception',()=>{
-  assert.match(orbit,/const progress=\(pinned\|\|navigationFreeze\)\?currentIndex\/\(sections\.length-1\):clamp\(-rect\.top\/range,0,1\)/);
+  assert.match(orbit,/const progress=\(pinned\|\|navigationFreeze\)\?currentIndex\/\(sections\.length-1\):clamp\(\(stageTop-rect\.top\)\/range,0,1\)/);
+  assert.match(orbit,/const stageTop=owner\?\(parseFloat\(getComputedStyle\(stage\)\.top\)\|\|0\):0/);
+  assert.match(orbit,/if\(owner\)\{previousY=y;return;\}/);
+  assert.match(orbit,/if\(owner\|\|Math\.abs\(event\.deltaY\)<8\)return/);
   assert.match(orbit,/const position=progress\*\(sections\.length-1\)/);
   assert.match(orbit,/window\.addEventListener\('scroll',onPageScroll,\{passive:true\}\)/);
   assert.match(orbit,/requestAnimationFrame\(draw\)/);
@@ -55,4 +58,16 @@ test('iPhone visual sizing and reduced motion still preserve accessibility',()=>
   assert.match(index,/home-helix-v31-hero-try-bot-v32-chat-navigation-note-v34-mobile-scroll-guard-v35-mobile-pinned-v37-owner-subscribe-v38(?:-[^"<>]+)?"><\/script>/);
   assert.match(app,/workspace-continuation-v24\.js\?v=20261028-owner-subscribe-v38/);
   assert.match(workspace,/workspace-orbit-v28\.js\?v=20261028-mobile-pinned-v37/);
+});
+
+test('owner main menu uses the five-section sphere and all destinations have a return arrow',()=>{
+  assert.doesNotMatch(workspace,/<nav class="rs-workspace-nav"/);
+  assert.match(workspace,/<button type="button" class="rs-workspace-back-orbit"/);
+  assert.match(workspace,/returning\.hidden=selected==='overview'&&group==='all'/);
+  assert.match(workspace,/directory\.hidden=selected==='metrics'\|\|activeGroup==='all'/);
+  assert.match(workspace,/if\(activeGroup==='all'\)return/);
+  assert.match(workspace,/if\(id==='overview'\)\{\s*navigateOwner\('section\/overview'\)/);
+  assert.match(workspace,/\.rs-workspace-back-orbit'\)\?\.addEventListener\('click',\(\)=>\{\s*closeSearch\(\);\s*navigateOwner\('overview'\);\s*window\.scrollTo\(\{top:0,behavior:'instant'\}\)/);
+  assert.match(workspace,/const items=\['metrics','tools\/insights'\]/);
+  assert.match(workspace,/key==='section\/overview'\?'?\[/);
 });

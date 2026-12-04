@@ -1,4 +1,4 @@
-import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47';
+import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47-owner-five-orbit-v1';
 // A single dark workspace after the five-card setup.
 // Keep existing chat, scan and billing DOM nodes intact so their event handlers,
 // authenticated API calls and tenant isolation are not replaced by demo stubs.
@@ -47,10 +47,15 @@ function ensureWorkspace(demo) {
         </div>`}
       </div>
     </header>
-    ${demo?'':`<nav class="rs-workspace-nav" aria-label="${choose('Hallintapaneelin osiot','Kontrollpanelens avsnitt','Dashboard sections')}">
-      ${[['all',['Yleisnäkymä','Översikt','Overview']],...workspaceGroups].map(([id,names])=>
-        `<button type="button" data-workspace-group="${id}">${choose(...names)}</button>`).join('')}
-    </nav>`}
+    ${demo?'':`<div class="rs-workspace-return" hidden>
+      <button type="button" class="rs-workspace-back-orbit" aria-label="${choose('Takaisin päävalikkoon','Tillbaka till huvudmenyn','Back to main menu')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>${choose('Takaisin','Tillbaka','Back')}</span></button>
+    </div>
+    <div class="rs-workspace-location" hidden>
+      <button type="button" class="rs-workspace-parent"></button>
+      <span class="rs-workspace-location-separator" aria-hidden="true">/</span>
+      <label class="rs-workspace-section-label" for="rsWorkspaceSectionSelect">${choose('Osion toiminto','Funktion i avsnittet','Section feature')}</label>
+      <select id="rsWorkspaceSectionSelect" aria-label="${choose('Siirry osion toimintoon','Gå till funktion','Go to feature')}"></select>
+    </div>`}
     <div class="respondo-workspace-content">
       <div data-workspace-page="bot">
         <div class="respondo-workspace-bot-topline">
@@ -59,6 +64,7 @@ function ensureWorkspace(demo) {
         </div>
         <h1>${choose('Kokeile bottiasi.','Testa din bot.','Try your bot.')}</h1>
         ${demo?`<p class="respondo-workspace-subtitle">${choose('Kirjoita kysymys alla olevaan keskusteluun. Voit testata bottia samalla, kun verkkosivun tietoja haetaan.','Skriv en fråga i chatten nedan. Du kan testa botten medan webbplatsen skannas.','Ask a question below. You can test your bot while your website is being scanned.')}</p>`:''}
+        ${demo?'':`<details class="rs-hybrid-preview" hidden><summary><span>${choose('Hybriditekoäly','Hybrid-AI','Hybrid AI')}</span><span class="rs-hybrid-state" aria-live="polite"></span></summary><div class="rs-hybrid-controls"></div></details><p id="rsHybridRuntime" role="status" aria-live="polite"></p>`}
         <div class="respondo-workspace-chat-card"><div id="respondoWorkspaceChatHost"></div></div>
         <div class="respondo-workspace-scan" role="status" aria-live="polite"><i aria-hidden="true"></i><div><b id="respondoWorkspaceScanStatus">${choose('Botti valmis kokeiltavaksi','Botten är redo att testas','Bot ready to try')}</b><br><span id="respondoWorkspaceScanDetail"></span></div></div>
         ${demo ? `<div class="respondo-workspace-owner-cta" aria-label="${choose('Tilaa Respondo yrityksellesi','Beställ Respondo till ditt företag','Get Respondo for your business')}">
@@ -90,7 +96,7 @@ function ensureWorkspace(demo) {
   return workspace;
 }
 
-export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
+export function activateRespondoWorkspace({demo=false, view='bot', autoReview=false}={}) {
   const shell=$('.dashboard-premium-shell');
   const workspace=ensureWorkspace(demo);
   if(!shell || !workspace) return false;
@@ -127,6 +133,42 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
   shell.classList.remove('guided-setup-active');
   shell.classList.add('respondo-workspace-active');
   workspace.hidden=false;
+  if(autoReview&&!demo){workspace.dataset.autoReview='1';workspace.dataset.onboardingImport='1';}
+  // Preserve the actual owner consent control and its existing API handler.
+  // Move it out of the old hidden profile form instead of cloning it.
+  if(!demo){
+    const panel=workspace.querySelector('.rs-hybrid-preview');
+    const control=$('#tenantLocalAi');
+    const consentLabel=control?.closest('label');
+    const statusNode=$('#tenantLocalAiStatus');
+    if(panel&&control&&consentLabel&&statusNode){
+      const host=panel.querySelector('.rs-hybrid-controls');
+      if(!host.contains(control)){
+        const explanation=consentLabel.nextElementSibling;
+        host.append(consentLabel);
+        if(explanation?.classList.contains('field-hint')&&explanation!==statusNode)host.append(explanation);
+        host.append(statusNode);
+      }
+      const runtime=workspace.querySelector('#rsHybridRuntime');
+      if(runtime&&!panel.contains(runtime))host.append(runtime);
+      panel.hidden=true;
+      const sync=()=>{
+        const label=panel.querySelector('.rs-hybrid-state');
+        label.textContent=control.disabled
+          ? translateStatus('Tallennetaan…','Sparar…','Saving…')
+          : control.dataset.hybridMode==='off'?translateStatus('Pois käytöstä','Avstängd','Off'):control.checked?translateStatus('Laajennettu','Utökad','Extended'):translateStatus('Automaattinen','Automatisk','Automatic');
+      };
+      function translateStatus(fi,sv,en){return workspace.dataset.lang==='fi'?fi:workspace.dataset.lang==='sv'?sv:en;}
+      if(!panel.dataset.bound){
+        panel.dataset.bound='1';
+        control.addEventListener('change',sync);
+        const observer=new MutationObserver(sync);
+        observer.observe(control,{attributes:true,attributeFilter:['disabled','checked','data-hybrid-mode']});
+        observer.observe(statusNode,{subtree:true,childList:true,characterData:true});
+      }
+      sync();
+    }
+  }
   const status=$('#respondoWorkspaceScanStatus');
   const detail=$('#respondoWorkspaceScanDetail');
   const review=$('#websiteImportReview');
@@ -135,11 +177,25 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
   const progressLabel=$('#websiteImportProgressLabel');
   const progressPercent=$('#websiteImportProgressPercent');
   const importButton=$('#importWebsite');
+  const botPage=workspace.querySelector('[data-workspace-page="bot"]');
+  const chatCard=botPage?.querySelector('.respondo-workspace-chat-card');
+  const botHeading=botPage?.querySelector('h1');
 
 
   const storage=$('#respondoWorkspaceModules');
   const card=$('#respondoWorkspaceCardBody');
   const translate=(fi,sv,en)=>workspace.dataset.lang==='fi'?fi:workspace.dataset.lang==='sv'?sv:en;
+  const retryImport=document.createElement('button');
+  retryImport.type='button';retryImport.className='respondo-workspace-review-link';retryImport.hidden=true;
+  retryImport.textContent=translate('Yritä tiedonhakua uudelleen','Försök hämta uppgifterna igen','Retry website scan');
+  if(!demo&&botPage&&!botPage.querySelector('[data-onboarding-retry]')){retryImport.dataset.onboardingRetry='1';botPage.append(retryImport);retryImport.addEventListener('click',()=>{if(importButton&&!importButton.disabled){workspace.dataset.autoReview='1';retryImport.hidden=true;importButton.click();}});}
+  const syncOnboardingPreview=()=>{
+    const pending=workspace.dataset.onboardingImport==='1';
+    if(chatCard)chatCard.hidden=pending;
+    if(botHeading)botHeading.textContent=pending?translate('Haetaan yrityksesi tietoja','Hämtar företagets uppgifter','Preparing your company knowledge'):translate('Kokeile bottiasi.','Testa din bot.','Try your bot.');
+  };
+  syncOnboardingPreview();
+  if(autoReview&&status)status.textContent=translate('Valmistellaan verkkosivuhakua…','Förbereder webbplatssökning…','Preparing website scan…');
   const safe=(value)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let selected='bot';
   let activeGroup='all';
@@ -224,6 +280,9 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
   // Only the selected module may leave storage. Explicit inline display wins
   // against the old high-specificity dashboard CSS on iOS Safari.
   const park=()=>{
+    const hybridPanel=workspace.querySelector('.rs-hybrid-preview');
+    const botPage=workspace.querySelector('[data-workspace-page="bot"]');
+    if(hybridPanel&&botPage){hybridPanel.hidden=true;if(!botPage.contains(hybridPanel))botPage.append(hybridPanel);}
     if(activePanel){
       // Restore nested panels with their original visibility. Hiding them
       // would make the next navigation mistake them for plan-locked panels.
@@ -329,6 +388,8 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
       '<button type="button" class="rs-secondary-button" data-workspace-nav="bot">'+safe(translate('Kokeile bottia','Testa botten','Try the bot'))+' →</button></div>'+
       '<p id="rsSimpleSettingsMessage" role="status" aria-live="polite"></p></form>';
     const form=$('#rsSimpleSettingsForm');
+    const hybridPanel=workspace.querySelector('.rs-hybrid-preview');
+    if(!demo&&scope==='setup'&&hybridPanel&&hybridPanel.querySelector('#tenantLocalAi')){card.append(hybridPanel);hybridPanel.hidden=false;}
     const syncAvatar=()=>{
       const value=String(original.elements.botAvatar?.value||'robot-1');
       const preview=$('#rsAvatarPreview');
@@ -450,13 +511,9 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
     workspaceGroups.find(([, ,views])=>views.includes(view))?.[0];
   function updateGroupNavigation(){
     const group=selected==='overview'?activeGroup:selected==='metrics'?'all':workspace.dataset.nativeGroup||groupFor(selected,currentTab);
-    const navigation=workspace.querySelector('.rs-workspace-nav');
-    if(!navigation)return;
-    navigation.hidden=selected==='overview'&&activeGroup==='all';
-    navigation.querySelectorAll('[data-workspace-group]').forEach(button=>{
-      if(button.dataset.workspaceGroup===group)button.setAttribute('aria-current','true');
-      else button.removeAttribute('aria-current');
-    });
+    const returning=workspace.querySelector('.rs-workspace-return');
+    if(returning)returning.hidden=selected==='overview'&&group==='all';
+    workspace.dataset.orbitLanding=String(selected==='overview'&&group==='all');
   }
   // Do not show connector tabs simply because the server rendered their
   // forms. The configured, tenant-accessible provider probe must succeed.
@@ -590,7 +647,7 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
   const hashKey=()=>location.hash.startsWith(hashPrefix)?location.hash.slice(hashPrefix.length):'';
   const entryForHash=()=>byKey.get(hashKey());
   const isAvailable=entry=>!entry[2]||moduleTabAvailable(entry[2]);
-  const openGroup=key=>workspaceGroups.find(([id])=>key==='section/'+id);
+  const openGroup=key=>key==='section/overview'?['overview',['Yleisnäkymä','Översikt','Overview']]:workspaceGroups.find(([id])=>key==='section/'+id);
 
   function focusOwnerPage(){
     const title=workspace.querySelector('[data-workspace-page]:not([hidden]) h1');
@@ -630,7 +687,35 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
       activeGroup=openGroup(key)?.[0]||'all';
       selectView('overview');
     }
+    updateOwnerLocation();
     if(moveFocus)focusOwnerPage();
+  }
+
+  function updateOwnerLocation(){
+    if(demo)return;
+    const locationBar=workspace.querySelector('.rs-workspace-location');
+    if(!locationBar)return;
+    const entry=entryForHash();
+    const group=entry?(entry[5]||groupFor(entry[1],entry[2])):(workspace.dataset.nativeGroup||groupFor(selected,currentTab));
+    const section=workspaceGroups.find(([id])=>id===group);
+    locationBar.hidden=!section||selected==='overview'||selected==='metrics';
+    if(locationBar.hidden)return;
+    const parent=locationBar.querySelector('.rs-workspace-parent');
+    const select=locationBar.querySelector('select');
+    parent.textContent=translate(...section[1]);
+    parent.dataset.workspaceParent=section[0];
+    const currentKey=entry?keyFor(entry):'';
+    const selectedKey=currentKey||keyFor(catalog.find(item=>item[1]===selected&&(!currentTab||item[2]===currentTab))||['',selected,currentTab]);
+    const options=catalog.filter(item=>(item[5]||groupFor(item[1],item[2]))===group && (isAvailable(item)||keyFor(item)===selectedKey));
+    select.replaceChildren();
+    for(const item of options){
+      const option=document.createElement('option');
+      option.value=keyFor(item);
+      option.textContent=translate(...item[0]);
+      option.disabled=!isAvailable(item);
+      select.appendChild(option);
+    }
+    if(options.some(item=>keyFor(item)===selectedKey))select.value=selectedKey;
   }
 
   function navigateOwner(key){
@@ -661,23 +746,39 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
   function renderDirectory(){
     const list=workspace.querySelector('.rs-workspace-directory');
     list.replaceChildren();
-    if(activeGroup==='all'){
-      const items=[...workspaceGroups.map(([id,names])=>['section/'+id,names]),
-        ['metrics',['Tilastot','Statistik','Statistics']]];
-      for(const [key,names] of items){
-        const button=document.createElement('button');
-        button.type='button';
-        button.className='rs-feature-finder-item rs-directory-section';
-        button.textContent=translate(...names);
-        button.addEventListener('click',()=>navigateOwner(key));
-        list.appendChild(button);
+    if(activeGroup==='all')return;
+    if(activeGroup==='overview'){
+      // Overview is a destination reached from the sphere, not a second
+      // set of main navigation buttons. Keep existing metrics and shortcuts.
+      const items=['metrics','tools/insights'];
+      for(const key of items){
+        const entry=byKey.get(key);
+        if(entry&&isAvailable(entry))list.appendChild(makeItem(entry));
       }
       return;
     }
-    for(const entry of catalog){
-      if((entry[5]||groupFor(entry[1],entry[2]))===activeGroup && isAvailable(entry)){
-        list.appendChild(makeItem(entry));
-      }
+    const everyday={
+      bot:['bot','knowledge','setup','install','unanswered'],
+      customers:['conversations','live-inbox','leads','tools/contacts'],
+      sales:['actions2','quote-engine','tools/calendar','tools/tasks'],
+      settings:['settings','billing','workspaces','account-security']
+    }[activeGroup]||[];
+    const entries=catalog.filter(entry=>(entry[5]||groupFor(entry[1],entry[2]))===activeGroup && isAvailable(entry));
+    for(const key of everyday){
+      const entry=entries.find(item=>keyFor(item)===key);
+      if(entry)list.appendChild(makeItem(entry));
+    }
+    const more=entries.filter(item=>!everyday.includes(keyFor(item)));
+    if(more.length){
+      const disclosure=document.createElement('details');
+      disclosure.className='rs-directory-more';
+      const summary=document.createElement('summary');
+      summary.textContent=translate('Lisää toimintoja','Fler funktioner','More tools')+' ('+more.length+')';
+      const extra=document.createElement('div');
+      extra.className='rs-directory-more-list';
+      more.forEach(item=>extra.appendChild(makeItem(item)));
+      disclosure.append(summary,extra);
+      list.appendChild(disclosure);
     }
   }
 
@@ -739,6 +840,7 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
     currentAvatarObserver=null;
     selected=Object.hasOwn(pages,next)?next:demo?'bot':'overview';
     workspace.dataset.currentView=selected;
+    orbit?.show?.(!demo&&selected==='overview'&&activeGroup==='all');
     delete workspace.dataset.nativePage;
     delete workspace.dataset.nativeGroup;
     orbit?.sync(selected);
@@ -764,8 +866,8 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
         const names=workspaceGroups.find(([id])=>id===activeGroup)?.[1];
         const title=workspace.querySelector('[data-workspace-page="overview"] h1');
         const directory=workspace.querySelector('.rs-workspace-directory');
-        title.textContent=selected==='metrics'?pages.metrics:names?translate(...names):pages.overview;
-        directory.hidden=selected==='metrics';
+        title.textContent=selected==='metrics'?pages.metrics:activeGroup==='all'?translate('Työtila','Arbetsyta','Workspace'):names?translate(...names):pages.overview;
+        directory.hidden=selected==='metrics'||activeGroup==='all';
         metricsHost.hidden=selected!=='metrics';
         const outcomes=workspace.querySelector('.rs-metrics-link');
         outcomes.hidden=selected!=='metrics';
@@ -860,6 +962,17 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
 
   if(!workspace.dataset.initialized){
     workspace.dataset.initialized='1';
+    if(!demo){
+      workspace.querySelector('.rs-workspace-back-orbit')?.addEventListener('click',()=>{
+        closeSearch();
+        navigateOwner('overview');
+        window.scrollTo({top:0,behavior:'instant'});
+        workspace.querySelector('#rsOrbitOpen')?.focus({preventScroll:true});
+      });
+      workspace.querySelector('.rs-workspace-parent')?.addEventListener('click',event=>navigateOwner('section/'+event.currentTarget.dataset.workspaceParent));
+      workspace.querySelector('#rsWorkspaceSectionSelect')?.addEventListener('change',event=>navigateOwner(event.currentTarget.value));
+      workspace.addEventListener('respondo:provider-availability',updateOwnerLocation);
+    }
     workspace.addEventListener('respondo:provider-availability',refreshProviderTabs);
     workspace.addEventListener('click',(event)=>{
       const groupButton=event.target.closest?.('[data-workspace-group]');
@@ -901,11 +1014,27 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
       };
       window.addEventListener('hashchange',onHistory);
     }
+    document.addEventListener('respondo:website-knowledge-approved',()=>{
+      if(!workspace.isConnected||workspace.dataset.onboardingImport!=='1')return;
+      delete workspace.dataset.onboardingImport;delete workspace.dataset.autoReview;retryImport.hidden=true;
+      syncOnboardingPreview();
+      if(status)status.textContent=translate('Botti valmis kokeiltavaksi','Botten är redo att testas','Bot ready to try');
+      if(detail)detail.textContent='';
+      navigateOwner('bot');
+    });
     const updateScan=()=>{
       if(!status)return;
       const fail=error?.style.display!=='none' ? (error?.textContent?.trim()||''):'';
       const info=review?.textContent?.trim()||'';
       const running=Boolean(importButton?.disabled);
+      const pending=workspace.dataset.onboardingImport==='1';
+      if(workspace.dataset.autoReview==='1'&&fail){delete workspace.dataset.autoReview;}
+      if(pending&&!running&&(fail||(info&&!review?.querySelector('.website-import-candidate')))){retryImport.hidden=false;}
+      else if(running)retryImport.hidden=true;
+      if(workspace.dataset.autoReview==='1'&&info&&!fail&&review?.querySelector('.website-import-candidate')){
+        delete workspace.dataset.autoReview;
+        if(workspace.dataset.currentView==='bot')navigateOwner('imported-information');
+      }
       if(fail){
         status.textContent=translate('Tietojen haku epäonnistui','Hämtningen misslyckades','Website scan failed');
         if(detail)detail.textContent=fail;
@@ -914,17 +1043,25 @@ export function activateRespondoWorkspace({demo=false, view='bot'}={}) {
         if(detail)detail.textContent=progressPercent?.textContent?.trim()||'';
       }else if(info){
         status.textContent=translate('Verkkosivun haku valmis','Webbplatssökningen är klar','Website scan complete');
-        if(detail)detail.textContent=demo?translate('Kysy botilta mitä vain.','Fråga botten vad du vill.','Ask your bot a question.'):translate('Tarkista löydetyt tiedot asetuksissa.','Granska uppgifterna i inställningarna.','Review imported information in settings.');
+        if(detail)detail.textContent=demo?translate('Kysy botilta mitä vain.','Fråga botten vad du vill.','Ask your bot a question.'):translate('Hyväksy löydetyt tiedot tietopohjaan ennen testaamista.','Godkänn uppgifterna i kunskapsbasen före testning.','Approve imported information in the knowledge base before testing.');
       }
     };
     importButton?.addEventListener('click',()=>{if(status)status.textContent=translate('Haetaan tietoja…','Hämtar uppgifter…','Scanning website…');setTimeout(updateScan,50);},{capture:true});
-    for(const node of [review,error,progress])if(node)new MutationObserver(updateScan).observe(node,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style']});
+    for(const node of [review,error,progress,importButton])if(node)new MutationObserver(updateScan).observe(node,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','disabled']});
     updateScan();
   }
 
   if(demo)orbit=createWorkspaceOrbit({workspace,navigate:selectView,translate});
+  else orbit=createWorkspaceOrbit({workspace,translate,owner:true,navigate(id){
+    if(id==='overview'){
+      navigateOwner('section/overview');
+      return;
+    }
+    const group=id==='automation'?'sales':id;
+    navigateOwner('section/'+group);
+  }});
   if(!demo && hashKey())showOwnerRoute(entryForHash(),false);
-  else selectView(view);
+  else {selectView(view);if(!demo)updateOwnerLocation();}
   // OAuth redirects and deep links must land on the requested module rather
   // than leaving the permanently bot-first workspace at the top of the page.
   const initialSection=new URLSearchParams(location.search).get('section');

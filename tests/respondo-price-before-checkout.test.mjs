@@ -20,7 +20,7 @@ const priceCases=[
   ['Paljonko Respondo maksaa?','fi','respondo-faq-pricing',/250 €\/kk/],
   ['Vilket är ert billigaste abonnemang?','sv','respondo-faq-cheapest-pricing',/250 €\/mån/],
   ['Vad kostar Respondo?','sv','respondo-faq-pricing',/250 €\/mån/],
-  ['How much does annual billing cost?','en','respondo-faq-annual-pricing',/Annual billing is not currently offered/],
+  ['How much does annual billing cost?','en','respondo-faq-annual-pricing',/€2,400 per year \(€200\/month\)/],
   ['How much does monthly billing cost?','en','respondo-faq-monthly-pricing',/€250\/month/],
 ];
 

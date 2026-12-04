@@ -440,7 +440,7 @@ const guides = {
         ],
         [
           "Voiko asiakaspalvelubottia kokeilla maksutta?",
-          "Respondo AI:n nykyisiin paketteihin sisältyy kolmen päivän maksuton kokeilu. Tarkista kokeilun ja tilauksen ehdot tilausnäkymästä."
+          "Respondo AI:n nykyisiin paketteihin sisältyy seitsemän päivän maksuton kokeilu. Tarkista kokeilun ja tilauksen ehdot tilausnäkymästä."
         ],
         [
           "Onko halvin chatbot aina paras?",
@@ -492,7 +492,7 @@ const guides = {
         ],
         [
           "Finns det en gratis provperiod?",
-          "Respondo AI erbjuder för närvarande tre dagars gratis provperiod i sina paket. Kontrollera aktuella villkor vid beställningen."
+          "Respondo AI erbjuder för närvarande sju dagars gratis provperiod i sina paket. Kontrollera aktuella villkor vid beställningen."
         ],
         [
           "Är den billigaste chatboten alltid bäst?",
@@ -544,7 +544,7 @@ const guides = {
         ],
         [
           "Is there a free chatbot trial?",
-          "Respondo AI currently includes a three-day free trial. Check the latest trial and subscription terms at checkout."
+          "Respondo AI currently includes a seven-day free trial. Check the latest trial and subscription terms at checkout."
         ],
         [
           "Is the cheapest AI chatbot necessarily the best choice?",
@@ -663,15 +663,15 @@ Object.assign(guides,{
 });
 guides['/guides/ai-chatbot-pricing'].fi.sections.push([
   'Valinnainen käyttöönottopalvelu ja kokonaiskustannus',
-  'Respondo AI:n valinnainen käyttöönottopalvelu maksaa erikseen 200 € kertaluonteisesti. Se ei sisälly kuukausi- tai vuosipaketin ilmoitettuun hintaan, ellei tilauksessa oleva alennus muuta tätä. Vertaile aina toistuvia maksuja, kertaluonteista käyttöönottoa ja mahdollisia ulkoisten integraatioiden kustannuksia. Kolmen päivän kokeilun alkaminen riippuu käyttöönottopalvelun valinnasta; tarkista tarkat ehdot ennen tilausta.'
+  'Respondo AI:n valinnainen käyttöönottopalvelu maksaa erikseen 200 € kertaluonteisesti. Se ei sisälly kuukausi- tai vuosipaketin ilmoitettuun hintaan, ellei tilauksessa oleva alennus muuta tätä. Vertaile aina toistuvia maksuja, kertaluonteista käyttöönottoa ja mahdollisia ulkoisten integraatioiden kustannuksia. Seitsemän päivän kokeilun alkaminen riippuu käyttöönottopalvelun valinnasta; tarkista tarkat ehdot ennen tilausta.'
 ]);
 guides['/guides/ai-chatbot-pricing'].sv.sections.push([
   'Valfri installation och total kostnad',
-  'Respondo AI erbjuder en valfri installationstjänst som kostar 200 € separat som engångsavgift, om inte en godkänd rabatt påverkar priset. Jämför löpande avgifter, installation och eventuella tredjepartskostnader. Starten för den tre dagar långa provperioden beror på installationsvalet; kontrollera gällande villkor vid beställning.'
+  'Respondo AI erbjuder en valfri installationstjänst som kostar 200 € separat som engångsavgift, om inte en godkänd rabatt påverkar priset. Jämför löpande avgifter, installation och eventuella tredjepartskostnader. Starten för den sju dagar långa provperioden beror på installationsvalet; kontrollera gällande villkor vid beställning.'
 ]);
 guides['/guides/ai-chatbot-pricing'].en.sections.push([
   'Optional assisted setup and total cost',
-  'Respondo AI offers optional assisted setup for a separate one-time €200 charge unless an applied discount changes it. Compare recurring fees, setup and any third-party integration costs. The three-day trial start depends on whether assisted setup is selected; check the current checkout terms before ordering.'
+  'Respondo AI offers optional assisted setup for a separate one-time €200 charge unless an applied discount changes it. Compare recurring fees, setup and any third-party integration costs. The seven-day trial start depends on whether assisted setup is selected; check the current checkout terms before ordering.'
 ]);
 
 // Smart Quote Engine: safeguards reflect the verified server-side calculator.
@@ -762,7 +762,7 @@ Object.assign(guides,{
         ['5. Företag och bot – grunduppgifter','Redigera företagsuppgifter, webbplats, botnamn, ikon och kontaktuppgifter där inställningarna finns. Granska importerade webbplatsuppgifter innan botten använder dem.'],
         ['6. Svar – kunskapsbas och saknade svar','Redigera godkända fakta och manuella frågor och svar. Kontrollera Saknade svar när en kundfråga inte kunde besvaras och testa alternativa formuleringar på olika språk.'],
         ['7. Funktioner – automationer','Här finns tillgängliga åtgärder och arbetsflöden, exempelvis offert- och bokningsfunktioner. Funktionerna beror på plan och konfiguration. Ett chattsvar i sig är ingen boknings- eller betalningsbekräftelse.'],
-        ['8. Installation – lägg botten på webbplatsen','Hitta installationsanvisningar och inbäddningskod. Testa botten efter installation på dator och mobil samt kontrollera språk och utseende.'],
+        ['8. Installation – lägg botten på webbplatsen','Hitta installationsanvisningar och inbäddningskod. Boka demo efter installation på dator och mobil samt kontrollera språk och utseende.'],
         ['9. Integrationer – API, webbutik, kalender och Stripe','Flikarna omfattar API och webhooks, webbutiker, kalender och Stripe när de är tillgängliga. Externa konton, behörigheter och inställningar kan krävas. Kontrollera systemets status innan en order eller bokning uppges vara bekräftad.'],
         ['10. Fakturering – abonnemang och betalningar','Visa företagets abonnemang och faktureringsinställningar. Ändringar och uppsägning av Stripe-abonnemang görs via faktureringshanteringen. Villkor för separat installation och provperiod finns i användarvillkoren.'],
         ['11. Inställningar – arbetsytans alternativ','Granska allmänna inställningar, behörigheter och konfigurerade funktioner för företagskontot. Vissa inställningar kan flyttas när tjänsten utvecklas.'],
@@ -833,6 +833,6 @@ export function globalResourcesMarkup(path,lang='fi') {
   const pricingCta = path === '/guides/ai-chatbot-pricing'
     ? '<a class="global-guide-pricing-action" href="'+pathWithLang('/hinnat',L)+'">'+['Vertaile Respondon paketteja','Jämför Respondos abonnemang','Compare Respondo plans'][i]+' →</a>'
     : '';
-  return '<main class="global-guide-main"><div class="container global-guide-article"><nav class="global-guide-crumb"><a href="'+pathWithLang('/guides',L)+'">'+['Kaikki oppaat','Alla guider','All guides'][i]+'</a><span> / </span><span>'+['Opas','Guide','Guide'][i]+'</span></nav><header class="global-guide-hero"><span class="global-guide-kicker">RESPONDO AI · '+infoLabel(L)+'</span><h1>'+quote(source.title)+'</h1><p>'+quote(source.subtitle)+'</p></header><div class="global-guide-prose">'+articleSections+'<section class="global-guide-section"><h2>'+['Usein kysytyt kysymykset','Vanliga frågor','Frequently asked questions'][i]+'</h2>'+faqs+'</section><div class="global-guide-next"><h2>'+['Jatka lukemista','Läs vidare','Continue reading'][i]+'</h2>'+other+'</div>'+scorecardLinks+scorecard+'<div class="global-guide-cta"><h2>'+['Kokeile, miten botti vastaa','Prova hur botten svarar','See how a chatbot answers'][i]+'</h2><p>'+['Respondo AI perustaa vastauksensa yrityksen hyväksymiin tietoihin ja voi ohjata epävarmat asiat ihmiselle.','Respondo AI använder företagets godkända uppgifter och kan lämna osäkra frågor vidare till en medarbetare.','Respondo AI uses company-approved information and can hand uncertain questions to a person.'][i]+'</p><a href="'+pathWithLang('/assistant',L)+'">'+['Testaa bottia','Testa botten','Try the demo'][i]+' →</a>'+pricingCta+'</div><p class="global-guide-footer-notice">'+['Maksulliset tilaukset saatavilla toistaiseksi vain suomalaisille yrityksille.','Betalda abonnemang är tills vidare endast tillgängliga för finska företag.','Paid subscriptions are currently available only to Finnish businesses.'][i]+'</p></div></div></main>';
+  return '<main class="global-guide-main"><div class="container global-guide-article"><nav class="global-guide-crumb"><a href="'+pathWithLang('/guides',L)+'">'+['Kaikki oppaat','Alla guider','All guides'][i]+'</a><span> / </span><span>'+['Opas','Guide','Guide'][i]+'</span></nav><header class="global-guide-hero"><span class="global-guide-kicker">RESPONDO AI · '+infoLabel(L)+'</span><h1>'+quote(source.title)+'</h1><p>'+quote(source.subtitle)+'</p></header><div class="global-guide-prose">'+articleSections+'<section class="global-guide-section"><h2>'+['Usein kysytyt kysymykset','Vanliga frågor','Frequently asked questions'][i]+'</h2>'+faqs+'</section><div class="global-guide-next"><h2>'+['Jatka lukemista','Läs vidare','Continue reading'][i]+'</h2>'+other+'</div>'+scorecardLinks+scorecard+'<div class="global-guide-cta"><h2>'+['Kokeile, miten botti vastaa','Prova hur botten svarar','See how a chatbot answers'][i]+'</h2><p>'+['Respondo AI perustaa vastauksensa yrityksen hyväksymiin tietoihin ja voi ohjata epävarmat asiat ihmiselle.','Respondo AI använder företagets godkända uppgifter och kan lämna osäkra frågor vidare till en medarbetare.','Respondo AI uses company-approved information and can hand uncertain questions to a person.'][i]+'</p><a href="'+('/yhteystiedot?intent=demo&lang='+L)+'">'+['Pyydä demo','Boka demo','Book a demo'][i]+' →</a>'+pricingCta+'</div><p class="global-guide-footer-notice">'+['Maksulliset tilaukset saatavilla toistaiseksi vain suomalaisille yrityksille.','Betalda abonnemang är tills vidare endast tillgängliga för finska företag.','Paid subscriptions are currently available only to Finnish businesses.'][i]+'</p></div></div></main>';
 }
 function infoLabel(lang){return lang==='en'?'GUIDE':lang==='sv'?'GUIDE':'OPAS';}

@@ -29,10 +29,10 @@ test('v15 keeps a separate reading lane on tall iPhones and small devices', () =
   assert.equal(css.split('{').length,css.split('}').length);
 });
 test('v15 keeps the same localized hero, ten chapters and verified pricing contracts', () => {
-  for (const [lang,i,cta] of [['fi',0,'Kokeile bottia'],['sv',1,'Testa botten'],['en',2,'Try the bot']]) {
+  for (const [lang,i,cta] of [['fi',0,'Pyydä demo'],['sv',1,'Boka demo'],['en',2,'Book a demo']]) {
     const markup = spiralHeroMarkup((...items)=>items[i],lang);
     assert.ok(markup.includes(cta));
-    assert.ok(markup.includes('href="/assistant?lang='+lang+'"'));
+    assert.ok(markup.includes('href="/yhteystiedot?intent=demo&lang='+lang+'"'));
     assert.equal((markup.match(/data-rs-card\b/g)||[]).length,10);
     assert.equal((markup.match(/data-rs-icon(?=\s)/g)||[]).length,10);
     assert.doesNotMatch(markup,/Ask Respondo|Kysy Respondolta|Fråga Respondo|\+52 %/);
@@ -43,7 +43,7 @@ test('v15 keeps the same localized hero, ten chapters and verified pricing contr
   const app = read('app.js');
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
   assert.match(pricing,/250 €/);assert.match(pricing,/200 €/);
-  assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/pricing-period-option/);
+  assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.match(pricing,/pricing-period-option/);assert.match(pricing,/data-yearly-monthly-price="200 €"/);assert.match(pricing,/2 400 €/);
   assert.match(html,/home-finish-v13\.css\?v=20261028-observatory-balance-v15[^\/\"]*/);
   assert.ok(html.indexOf('/home-finish-v13.css')>html.indexOf('/home-polish-v11.css'));
 });

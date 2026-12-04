@@ -2168,7 +2168,7 @@ body:before{opacity:.012}
 .hero-marquee>div{color:transparent;font-size:0}
 .hero-marquee span{display:none}
 .hero-marquee>div:after{
-  content:"Knowledge base   •   24/7 answers   •   No guessing   •   3-day free trial";
+  content:"Knowledge base   •   24/7 answers   •   No guessing   •   7-day free trial";
   font-size:12px;color:#79736e;letter-spacing:.06em;text-transform:uppercase;
   padding:10px 16px;border-radius:999px;background:#fff;border:1px solid #e7e2dc;
 }

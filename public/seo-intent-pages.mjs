@@ -467,12 +467,12 @@ export function seoIntentMarkup(path,lang='fi') {
   const faqLabel={fi:'Usein kysytyt kysymykset',sv:'Vanliga frågor',en:'Frequently asked questions'}[L];
   const relatedLabel={fi:'Tutustu aiheeseen lisää',sv:'Fördjupa dig i ämnet',en:'Explore related topics'}[L];
   const priceLabel={fi:'Vertaile hintoja',sv:'Jämför priser',en:'Compare plans'}[L];
-  const demoLabel={fi:'Kokeile bottia',sv:'Testa botten',en:'Try the bot'}[L];
+  const demoLabel={fi:'Pyydä demo',sv:'Boka demo',en:'Book a demo'}[L];
   const notice={fi:'Maksulliset Respondo AI -tilaukset ovat toistaiseksi saatavilla Suomessa.',sv:'Betalda Respondo AI-abonnemang finns tills vidare tillgängliga i Finland.',en:'Paid Respondo AI subscriptions are currently available in Finland.'}[L];
   const links=SEO_INTENT_RELATED.filter(([url])=>url!==path).map(([url,names])=>'<a href="'+esc(href(url,L))+'">'+esc(names[L])+' →</a>').join('');
   return '<main class="ai-topic-page"><section class="seo-landing-hero"><div class="container seo-landing-hero-inner">'+
     '<span class="section-kicker">RESPONDO AI · '+esc({fi:'KÄYTÄNNÖN RATKAISUT',sv:'PRAKTISKA LÖSNINGAR',en:'PRACTICAL SOLUTIONS'}[L])+'</span><h1>'+esc(p.heading)+'</h1><p>'+esc(p.lead)+'</p>'+
-    '<div class="seo-landing-actions"><a class="btn ink" href="'+esc(href('/assistant',L))+'">'+demoLabel+'</a><a class="btn ghost" href="'+esc(href('/hinnat',L))+'">'+priceLabel+'</a></div></div></section>'+
+    '<div class="seo-landing-actions"><a class="btn ink" href="'+esc(('/yhteystiedot?intent=demo&lang='+L))+'">'+demoLabel+'</a><a class="btn ghost" href="'+esc(href('/hinnat',L))+'">'+priceLabel+'</a></div></div></section>'+
     '<section class="section ai-topic-body"><div class="container ai-topic-prose">'+sections+'</div></section>'+
     '<section class="section ai-topic-faq-area"><div class="container ai-topic-prose"><h2>'+faqLabel+'</h2>'+questions+'</div></section>'+
     '<section class="section seo-landing-closing"><div class="container"><div class="seo-landing-closing-card"><h2>'+relatedLabel+'</h2><div class="ai-topic-links">'+links+'</div><p class="ai-topic-notice">'+notice+'</p></div></div></section></main>';

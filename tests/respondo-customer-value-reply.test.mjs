@@ -50,7 +50,7 @@ for(const [question,lang,required] of questions){
     assert.doesNotMatch(reply.answer,/website import scans|verkkosivujen tietojen tuonti|crawl/i);
     const actions=respondoSiteNavigationActions(question,lang,reply.id,'https://respondoai.fi');
     const paths=actions.map(a=>new URL(a.url).pathname);
-    assert.ok(paths.includes('/assistant'),'must provide a genuine Try Bot action');
+    assert.ok(actions.some(a=>new URL(a.url).pathname==='/yhteystiedot'&&new URL(a.url).searchParams.get('intent')==='demo'),'must provide a genuine demo request action');
     assert.ok(paths.includes(lang==='en'?'/features':lang==='sv'?'/funktioner':'/ominaisuudet'),
       'must provide a first-party features action');
   });

@@ -37,7 +37,7 @@ test('last stylesheet wins over the old layered blue hero without changing its m
   assert.match(css,/filter:none!important/);
   assert.match(css,/\.rs-first-order-link:hover\{/);
   assert.match(css,/\.rs-first-order-link:focus-visible\{/);
-  assert.match(hero,/href="\/assistant\?lang=\$\{lang\}"/);
+  assert.match(hero,/href="\/yhteystiedot\?intent=demo&lang=\$\{lang\}"/);
   assert.match(hero,/rs-spiral-section/);
 });
 
@@ -70,7 +70,7 @@ test('calculator, features, pricing and footer have consistent high-contrast sur
 test('prices, checkout routes and billing-period behavior remain unchanged',()=>{
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
   assert.match(pricing,/250 €/);assert.match(pricing,/200 €/);
-  assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/pricing-period-option/);
+  assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.match(pricing,/pricing-period-option/);assert.match(pricing,/data-yearly-monthly-price="200 €"/);assert.match(pricing,/2 400 €/);
   assert.match(app,/return `<div class="home-page apple-home-page"/);
   assert.match(css,/\.rs-first-order-link[\s\S]*?pointer-events:auto!important/);
 });

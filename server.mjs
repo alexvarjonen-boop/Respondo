@@ -7,7 +7,7 @@ import {mainioCustomerVoice,mainioServiceAreaVoice} from './mainio-customer-voic
 import {mainioPublicFactAnswer,mainioPublicWebsiteEvidence} from './mainio-public-fact-answer.mjs';
 import {mainioVerifiedHandoverAnswer} from './mainio-handover-guards.mjs';
 import {isMainioPublicDemoWebsite} from './mainio-public-demo-identity.mjs';
-import {mainioPublicKnowledgeWithOfficialFacts} from './mainio-official-public-facts.mjs';
+import {mainioPublicKnowledgeWithOfficialFacts,mainioServiceBenefitAnswer} from './mainio-official-public-facts.mjs';
 import { MAINIO_TENANT_ID, MAINIO_QUOTE_URL, isMainioMovingTenant, mainioBookingStatusQuestion, mainioBookingStatusReply, mainioInquiryActions, mainioMovingOrderIntent, mainioMovingIntakeQuestion, mainioMovingConsentQuestion, mainioMovingConsentReply, mainioMovingRouteIntent, mainioRecognizedDomesticRoute, mainioIsSmallTalk, mainioConversationContextQuestion, validateMainioMove, mainioMoveDetails } from './mainio-moving-intake.mjs';
 import { COMPLIMENTARY_ENTERPRISE_PLAN, validateManagedAccountInput, createManagedCredentials, managedPlaceholderEmail } from './managed-accounts.mjs';
 import { brandedEmailHtml } from './email-branding.mjs';
@@ -36,7 +36,7 @@ import { retailPolicySampleUrls } from './retail-policy-samples.mjs';
 import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, usableWebsiteRow, parseProductKnowledgeRow, extractProducts, decodeHtml, isConcreteServiceLabel } from './website-knowledge.mjs';
 import {normalizedCrawlUrl,crawlUrlKey,customerPageScore,crawlPageLinks,sitemapEntries,selectSitemapPages} from './website-crawl-discovery.mjs';
 import { firecrawlEnabled, firecrawlMaxPages, maySpendOneFirecrawlCredit, fetchFirecrawlRenderedHtml } from './firecrawl-fallback.mjs';
-import { assistedSetupCheckoutTrial, holdAssistedSetupBilling, releaseAssistedSetupBilling, assistedSetupBillingMode } from './assisted-setup-billing.mjs';
+import { assistedSetupCheckoutTrial, holdAssistedSetupBilling, releaseAssistedSetupBilling, assistedSetupBillingMode, ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS } from './assisted-setup-billing.mjs';
 import { serviceOverviewQuestion, verifiedServiceOverview } from './service-overview.mjs';
 import { buildRespondoFaqRows } from './respondo-faq.mjs';
 import { isRespondoCapabilityQuestion, isRespondoCustomerValueQuestion } from './respondo-capability-intent.mjs';
@@ -57,6 +57,7 @@ import {faqParaphraseEvidence} from './faq-paraphrase-evidence.mjs';
 import {faqTopicEvidence,faqAnswersMateriallyConflict} from './faq-topic-evidence.mjs';
 import {tryGroundedAIResponse} from './grounded-ai-fallback.mjs';
 import {tryConversationalAIResponse,interpretConversationalQuestion,conversationalAIEnabled,conversationalQuestionSafe} from './conversational-ai.mjs';
+import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenantLocalAiQuestionSafe,tenantLocalAiHistory,reserveTenantLocalAi,tenantPublicHybridEnabled,publicServiceCompositionQuestion,publicServiceBenefitQuestion,LOCAL_AI_DISABLED_VERSION} from './tenant-local-ai-policy.mjs';
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
@@ -94,6 +95,7 @@ import {freeQualityScenarios,runFreeQualitySuite} from './respondo-free-quality-
 import {reliabilityOverview} from './respondo-reliability-lab.mjs';
 import {ensureScheduledQualitySchema,claimScheduledQualityRun,executeScheduledQualityRun,scheduledQualityOverview} from './respondo-scheduled-quality.mjs';
 import {ensureOwnerSalesSchema,ownerSalesOverview,recordOwnerSale,retractOwnerSale} from './respondo-sales-evidence.mjs';
+import {initSales,mountSales,salesCheckoutMetadata,salesStripeEvent} from './sales-crm.mjs';
 import {salesPartnerProgramActive,salesPartnerForCheckout,savePartnerCheckout,partnerCheckoutCompleted,partnerInvoicePaid,ensureSalesPartnerSchema,installSalesPartnerRoutes} from './sales-partners.mjs';
 import {capabilityHealthOverview} from './respondo-capability-health.mjs';
 import {listManualVersions,createManualVersion,restoreManualVersion} from './respondo-manual-versions.mjs';
@@ -109,6 +111,7 @@ import { nativeTaskOverview,createManualNativeTask,updateNativeTask } from './na
 import { suggestBotRemediations } from './bot-remediations.mjs';
 import { compareBotValidationRuns } from './bot-retest-comparison.mjs';
 import { installInternalVaultRoutes, ensureInternalVaultSchema } from './internal-vault.mjs';
+import { localAiBridge } from './local-ai-bridge.mjs';
 import express from 'express';
 import path from 'path';
 import fs from 'fs/promises';
@@ -206,7 +209,7 @@ const SEO_APP_PATHS = new Set([
 
 const SEO_META = {
   fi: {
-    '/': ['Respondo AI | AI-asiakaspalvelubotti yrityksille', 'Respondo AI vastaa verkkosivusi asiakkaiden kysymyksiin 24/7 yrityksesi tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta. Kokeile 3 päivää maksutta.'],
+    '/': ['Respondo AI | AI-asiakaspalvelubotti yrityksille', 'Respondo AI vastaa verkkosivusi asiakkaiden kysymyksiin 24/7 yrityksesi tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta. Kokeile 7 päivää maksutta.'],
     '/ominaisuudet': ['AI-asiakaspalvelubotin ominaisuudet | Respondo AI', 'Tutustu Respondon ominaisuuksiin: verkkosivubotti, yrityksen oma tietopohja, yhteydenotot, ajanvaraus, keskustelut ja asiakaspalvelun hallinta yhdessä paikassa.'],
     '/kenelle-sopii': ['Kenelle Respondo AI sopii? | Toimialat ja käyttökohteet','Respondo AI sopii autokorjaamoille, LVI-yrityksille, verkkokaupoille sekä asiakaspalvelun ja ajanvarauksen tueksi. Tutustu ratkaisuihin.'],
     '/guides': ['AI-asiakaspalvelun oppaat | Respondo AI','Käytännön oppaita AI-asiakaspalveluboteista ja yrityksen verkkosivun tietopohjan rakentamisesta.'],
@@ -220,7 +223,7 @@ const SEO_META = {
     '/ajanvaraus-chatbot': ['Ajanvaraus-chatbot yritykselle | Respondo AI', 'Ajanvaraus-chatbot vastaa asiakkaiden kysymyksiin, kerää ajanvarauspyyntöjä ja tukee kalenteripohjaisia asiakaspalveluprosesseja 24/7.'],
     '/autokorjaamo-chatbot': ['Chatbot autokorjaamolle – huolto ja ajanvaraus | Respondo AI', 'Autokorjaamon chatbot vastaa huolto-, rengas- ja palvelukysymyksiin korjaamon omilla tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta.'],
     '/lvi-chatbot': ['Chatbot LVI-yritykselle – putkityöt ja huolto | Respondo AI', 'LVI-yrityksen chatbot auttaa putki-, lämmitys- ja huoltopalvelujen kysymyksissä yrityksen hyväksymillä tiedoilla ja kerää yhteydenottopyyntöjä.'],
-    '/hinnat': ["AI-asiakaspalvelubotin hinnat yrityksille | Respondo AI", "Respondo AI maksaa 250 €/kk, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot."],
+    '/hinnat': ["AI-asiakaspalvelubotin hinnat yrityksille | Respondo AI", "Respondo AI maksaa 250 €/kk kuukausitilauksella tai 2 400 €/vuosi (200 €/kk) vuositilauksella, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot."],
     '/yhteystiedot': ['Yhteystiedot | Respondo AI', 'Ota yhteyttä Respondo AI:hin. Asiakaspalvelu, verkkosivujen chatbotin käyttöönotto ja yritysten tarjouspyynnöt.'],
     '/tietoturva': ['Tietoturva ja tietosuoja | Respondo AI', 'Näin Respondo suojaa yrityksen ja asiakkaiden tietoja, kirjautumisia, integraatioita ja palvelun käyttöä.'],
     '/yritystiedot': ['Yritystiedot | Respondo AI', 'Respondo AI on Movexan tarjoama palvelu. Viralliset yritys- ja yhteystiedot.'],
@@ -230,7 +233,7 @@ const SEO_META = {
     '/dpa': ['Tietojenkäsittely | Respondo AI', 'Tietoa henkilötietojen käsittelystä, kun Respondo toimii yritysasiakkaan henkilötietojen käsittelijänä.'],
   },
   sv: {
-    '/': ['Respondo AI | AI-kundservicebot för företag', 'Respondo AI svarar på webbplatsens kundfrågor dygnet runt med företagets egna uppgifter, samlar kontaktförfrågningar och stöder bokningar. Prova gratis i 3 dagar.'],
+    '/': ['Respondo AI | AI-kundservicebot för företag', 'Respondo AI svarar på webbplatsens kundfrågor dygnet runt med företagets egna uppgifter, samlar kontaktförfrågningar och stöder bokningar. Prova gratis i 7 dagar.'],
     '/ominaisuudet': ['Funktioner för AI-kundservicebot | Respondo AI', 'Se Respondos funktioner för kundservice, kunskapsbas, kontaktförfrågningar, bokningar och kunddialoger.'],
     '/kenelle-sopii': ['Vem passar Respondo AI för? | Branscher och användning','Respondo AI passar bilverkstäder, VVS-företag och webbutiker och hjälper till med kundservice och bokningsförfrågningar. Upptäck lösningarna.'],
     '/guides': ['Guider till AI-kundservice | Respondo AI','Praktiska guider om AI-kundservice, webbplatsbotar och pålitliga kunskapsbaser.'],
@@ -244,7 +247,7 @@ const SEO_META = {
     '/ajanvaraus-chatbot': ['Bokningschatbot för företag | Respondo AI', 'En bokningschatbot svarar på kundfrågor, samlar bokningsförfrågningar och stödjer kalenderbaserade kundserviceflöden dygnet runt.'],
     '/autokorjaamo-chatbot': ['Chatbot för bilverkstad | Respondo AI', 'Chatbot för bilverkstad besvarar frågor om service, däck och bokning med verkstadens egna godkända uppgifter och samlar kontaktförfrågningar.'],
     '/lvi-chatbot': ['Chatbot för VVS-företag | Respondo AI', 'Chatbot för VVS-företag svarar på frågor om rör, värme och service med företagets egna godkända uppgifter.'],
-    '/hinnat': ["Priser för AI-kundservicebot till företag | Respondo AI", "Respondo AI kostar 250 €/mån och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot."],
+    '/hinnat': ["Priser för AI-kundservicebot till företag | Respondo AI", "Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån) och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot."],
     '/yhteystiedot': ['Kontakt | Respondo AI', 'Kontakta Respondo AI om kundservicebot för företag, funktioner, priser och att komma igång.'],
     '/tietoturva': ['Datasäkerhet och integritet | Respondo AI', 'Så skyddar Respondo företags- och kunddata, inloggningar, integrationer och användningen av tjänsten.'],
     '/yritystiedot': ['Företagsuppgifter | Respondo AI', 'Respondo AI tillhandahålls av Movexa. Företagets officiella uppgifter och kontaktinformation.'],
@@ -254,7 +257,7 @@ const SEO_META = {
     '/dpa': ['Databehandling | Respondo AI', 'Information om personuppgiftsbehandling när Respondo fungerar som personuppgiftsbiträde för företagskunden.'],
   },
   en: {
-    '/': ['Respondo AI | AI Customer Service Bot for Businesses', 'Respondo AI answers website customer questions 24/7 using company-approved information, captures contact requests and supports bookings. Try it free for 3 days.'],
+    '/': ['Respondo AI | AI Customer Service Bot for Businesses', 'Respondo AI answers website customer questions 24/7 using company-approved information, captures contact requests and supports bookings. Try it free for 7 days.'],
     '/ominaisuudet': ['AI Customer Service Bot Features | Respondo AI', 'Explore Respondo features for customer service, your knowledge base, contact requests, bookings and customer conversations.'],
     '/kenelle-sopii': ['Who Is Respondo AI For? | Industries and Use Cases','Respondo AI supports auto repair shops, plumbing and HVAC companies, ecommerce stores, customer support and booking enquiries.'],
     '/guides': ['AI Customer Support Guides | Respondo AI','Independent practical guides to website AI chatbots, customer service automation, human handoff and reliable business knowledge.'],
@@ -268,7 +271,7 @@ const SEO_META = {
     '/ajanvaraus-chatbot': ['Booking Chatbot for Business | Respondo AI', 'A booking chatbot answers customer questions, captures booking requests and supports calendar-based customer-service workflows around the clock.'],
     '/autokorjaamo-chatbot': ['Chatbot for Auto Repair Shops | Respondo AI', 'An auto repair chatbot answers questions about services, tyres and bookings using garage-approved information and captures customer contact requests.'],
     '/lvi-chatbot': ['Chatbot for Plumbing and HVAC Companies | Respondo AI', 'A plumbing and HVAC chatbot answers service, heating and maintenance questions using company-approved information and captures enquiries.'],
-    '/hinnat': ["AI Customer Service Chatbot Pricing | Respondo AI", "Respondo AI costs €250/month and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot."],
+    '/hinnat': ["AI Customer Service Chatbot Pricing | Respondo AI", "Respondo AI costs €250/month or €2,400/year (€200/month equivalent) and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot."],
     '/yhteystiedot': ['Contact Respondo AI | Support and Sales', 'Contact Respondo AI about the business customer service chatbot, product information and getting started.'],
     '/tietoturva': ['Security and Privacy | Respondo AI', 'See how Respondo protects company and customer data, sign-ins, integrations and service usage.'],
     '/yritystiedot': ['Company Information | Respondo AI', 'Respondo AI is provided by Movexa. Official business and contact details.'],
@@ -401,7 +404,8 @@ function seoStructuredData(seo) {
         'Shopify and WooCommerce commerce workflows'
       ],
       offers:[
-        { '@type':'Offer', name:'Respondo AI', price:'250.00', priceCurrency:'EUR', url:SEO_CANONICAL_ORIGIN + '/hinnat' }
+        { '@type':'Offer', name:'Respondo AI monthly', price:'250.00', priceCurrency:'EUR', url:SEO_CANONICAL_ORIGIN + '/hinnat' },
+        { '@type':'Offer', name:'Respondo AI annual', price:'2400.00', priceCurrency:'EUR', url:SEO_CANONICAL_ORIGIN + '/hinnat' }
       ],
       publisher:{ '@id':SEO_CANONICAL_ORIGIN + '/#organization' },
     },
@@ -510,19 +514,19 @@ function seoNoScriptMarkup(seo, rawPath) {
   if (GLOBAL_GUIDE_PATHS.includes(rawPath)) return '<noscript>' + globalResourcesMarkup(rawPath,seo.lang) + '</noscript>';
   const featurePage=['/ominaisuudet','/features','/funktioner'].includes(rawPath);
   if (featurePage) {
-    if (seo.lang === 'sv') return '<noscript><main><h1>AI-kundservicebot för företag</h1><p>Respondo AI automatiserar kundservice på företagets webbplats med företagets egna godkända uppgifter.</p><ul><li>Kunskapsbas</li><li>Webbplatsimport</li><li>Kontakt- och offertförfrågningar</li><li>Bokningsstöd</li><li>Mänsklig övertagning</li></ul><p><a href="/tilaus">Prova gratis i 3 dagar</a></p></main></noscript>';
-    if (seo.lang === 'en') return '<noscript><main><h1>AI customer service bot for businesses</h1><p>Respondo AI automates customer service on business websites using company-approved information.</p><ul><li>Knowledge base</li><li>Website information import</li><li>Contact and quote requests</li><li>Booking support</li><li>Human takeover</li></ul><p><a href="/tilaus">Try free for 3 days</a></p></main></noscript>';
-    return '<noscript><main><h1>AI-asiakaspalvelubotti yrityksille</h1><p>Respondo AI automatisoi verkkosivujen asiakaspalvelua yrityksen omilla hyväksytyillä tiedoilla.</p><ul><li>Tietopohja</li><li>Verkkosivun tietojen tuonti</li><li>Yhteydenotto- ja tarjouspyynnöt</li><li>Ajanvarauksen tuki</li><li>Keskustelun siirto ihmiselle</li></ul><p><a href="/tilaus">Kokeile 3 päivää maksutta</a></p></main></noscript>';
+    if (seo.lang === 'sv') return '<noscript><main><h1>AI-kundservicebot för företag</h1><p>Respondo AI automatiserar kundservice på företagets webbplats med företagets egna godkända uppgifter.</p><ul><li>Kunskapsbas</li><li>Webbplatsimport</li><li>Kontakt- och offertförfrågningar</li><li>Bokningsstöd</li><li>Mänsklig övertagning</li></ul><p><a href="/tilaus">Prova gratis i 7 dagar</a></p></main></noscript>';
+    if (seo.lang === 'en') return '<noscript><main><h1>AI customer service bot for businesses</h1><p>Respondo AI automates customer service on business websites using company-approved information.</p><ul><li>Knowledge base</li><li>Website information import</li><li>Contact and quote requests</li><li>Booking support</li><li>Human takeover</li></ul><p><a href="/tilaus">Try free for 7 days</a></p></main></noscript>';
+    return '<noscript><main><h1>AI-asiakaspalvelubotti yrityksille</h1><p>Respondo AI automatisoi verkkosivujen asiakaspalvelua yrityksen omilla hyväksytyillä tiedoilla.</p><ul><li>Tietopohja</li><li>Verkkosivun tietojen tuonti</li><li>Yhteydenotto- ja tarjouspyynnöt</li><li>Ajanvarauksen tuki</li><li>Keskustelun siirto ihmiselle</li></ul><p><a href="/tilaus">Kokeile 7 päivää maksutta</a></p></main></noscript>';
   }
   if (rawPath === '/asiakaspalvelubotti') {
-    if (seo.lang === 'sv') return '<noscript><main><h1>Kundservicebot för företag 24/7</h1><p>Respondo AI svarar på återkommande kundfrågor på företagets webbplats med företagets egna godkända uppgifter. Kunden kan fråga med egna ord om till exempel tjänster, priser, öppettider och kontaktvägar.</p><h2>Automatiserad kundservice med mänsklig överlämning</h2><p>När information saknas kan kunden lämna kontaktuppgifter eller konversationen gå vidare till en människa.</p><p><a href="/funktioner">Se alla funktioner</a> · <a href="/tilaus">Prova gratis i 3 dagar</a></p></main></noscript>';
-    if (seo.lang === 'en') return '<noscript><main><h1>Customer service bot for businesses 24/7</h1><p>Respondo AI answers recurring customer questions on a business website using company-approved information. Visitors can ask in their own words about services, prices, opening hours and contact options.</p><h2>Automated support with human handoff</h2><p>When information is missing, the customer can leave contact details or the conversation can move to a person.</p><p><a href="/features">See all features</a> · <a href="/tilaus">Try free for 3 days</a></p></main></noscript>';
-    return '<noscript><main><h1>Asiakaspalvelubotti yritykselle 24/7</h1><p>Respondo AI vastaa yrityksen verkkosivulla toistuviin asiakaskysymyksiin yrityksen omilla hyväksytyillä tiedoilla. Asiakas voi kysyä omin sanoin esimerkiksi palveluista, hinnoista, aukioloajoista ja yhteydenotosta.</p><h2>Automaattinen asiakaspalvelu ja siirto ihmiselle</h2><p>Jos tieto puuttuu, asiakas voi jättää yhteystietonsa tai keskustelu voidaan siirtää ihmiselle.</p><p><a href="/ominaisuudet">Katso kaikki ominaisuudet</a> · <a href="/tilaus">Kokeile 3 päivää maksutta</a></p></main></noscript>';
+    if (seo.lang === 'sv') return '<noscript><main><h1>Kundservicebot för företag 24/7</h1><p>Respondo AI svarar på återkommande kundfrågor på företagets webbplats med företagets egna godkända uppgifter. Kunden kan fråga med egna ord om till exempel tjänster, priser, öppettider och kontaktvägar.</p><h2>Automatiserad kundservice med mänsklig överlämning</h2><p>När information saknas kan kunden lämna kontaktuppgifter eller konversationen gå vidare till en människa.</p><p><a href="/funktioner">Se alla funktioner</a> · <a href="/tilaus">Prova gratis i 7 dagar</a></p></main></noscript>';
+    if (seo.lang === 'en') return '<noscript><main><h1>Customer service bot for businesses 24/7</h1><p>Respondo AI answers recurring customer questions on a business website using company-approved information. Visitors can ask in their own words about services, prices, opening hours and contact options.</p><h2>Automated support with human handoff</h2><p>When information is missing, the customer can leave contact details or the conversation can move to a person.</p><p><a href="/features">See all features</a> · <a href="/tilaus">Try free for 7 days</a></p></main></noscript>';
+    return '<noscript><main><h1>Asiakaspalvelubotti yritykselle 24/7</h1><p>Respondo AI vastaa yrityksen verkkosivulla toistuviin asiakaskysymyksiin yrityksen omilla hyväksytyillä tiedoilla. Asiakas voi kysyä omin sanoin esimerkiksi palveluista, hinnoista, aukioloajoista ja yhteydenotosta.</p><h2>Automaattinen asiakaspalvelu ja siirto ihmiselle</h2><p>Jos tieto puuttuu, asiakas voi jättää yhteystietonsa tai keskustelu voidaan siirtää ihmiselle.</p><p><a href="/ominaisuudet">Katso kaikki ominaisuudet</a> · <a href="/tilaus">Kokeile 7 päivää maksutta</a></p></main></noscript>';
   }
   if (rawPath === '/verkkokauppa-chatbot') {
-    if (seo.lang === 'sv') return '<noscript><main><h1>Chatbot för webbutik</h1><p>Respondo AI kan använda webbutikens godkända information för att hjälpa kunder med produkter, priser, leveranser, returer och kontaktfrågor.</p><h2>Snabbare svar före köp</h2><p>Relevant produkt- och köpinformation kan visas i samma konversation utan att kunden behöver vänta på manuell kundservice.</p><p><a href="/shopify-chatbot?lang=sv">Guide till Shopify-chatbot</a> · <a href="/funktioner">Se funktionerna</a> · <a href="/tilaus">Prova gratis i 3 dagar</a></p></main></noscript>';
-    if (seo.lang === 'en') return '<noscript><main><h1>Ecommerce chatbot for online stores</h1><p>Respondo AI can use approved store information to help shoppers with products, prices, shipping, returns and contact questions.</p><h2>Faster answers before purchase</h2><p>Relevant product and purchase information can be surfaced in the same conversation without waiting for manual support.</p><p><a href="/shopify-chatbot?lang=en">Shopify chatbot setup guide</a> · <a href="/features">See features</a> · <a href="/tilaus">Try free for 3 days</a></p></main></noscript>';
-    return '<noscript><main><h1>Chatbot verkkokauppaan</h1><p>Respondo AI voi käyttää verkkokaupan hyväksyttyjä tietoja ja auttaa asiakkaita tuotteisiin, hintoihin, toimituksiin, palautuksiin ja yhteydenottoon liittyvissä kysymyksissä.</p><h2>Nopeammat vastaukset ennen ostoa</h2><p>Olennainen tuote- ja ostotieto voidaan näyttää samassa keskustelussa ilman manuaalisen asiakaspalvelun odottamista.</p><p><a href="/shopify-chatbot">Shopify-chatbot: asennus ja tuotekysymykset</a> · <a href="/ominaisuudet">Katso ominaisuudet</a> · <a href="/tilaus">Kokeile 3 päivää maksutta</a></p></main></noscript>';
+    if (seo.lang === 'sv') return '<noscript><main><h1>Chatbot för webbutik</h1><p>Respondo AI kan använda webbutikens godkända information för att hjälpa kunder med produkter, priser, leveranser, returer och kontaktfrågor.</p><h2>Snabbare svar före köp</h2><p>Relevant produkt- och köpinformation kan visas i samma konversation utan att kunden behöver vänta på manuell kundservice.</p><p><a href="/shopify-chatbot?lang=sv">Guide till Shopify-chatbot</a> · <a href="/funktioner">Se funktionerna</a> · <a href="/tilaus">Prova gratis i 7 dagar</a></p></main></noscript>';
+    if (seo.lang === 'en') return '<noscript><main><h1>Ecommerce chatbot for online stores</h1><p>Respondo AI can use approved store information to help shoppers with products, prices, shipping, returns and contact questions.</p><h2>Faster answers before purchase</h2><p>Relevant product and purchase information can be surfaced in the same conversation without waiting for manual support.</p><p><a href="/shopify-chatbot?lang=en">Shopify chatbot setup guide</a> · <a href="/features">See features</a> · <a href="/tilaus">Try free for 7 days</a></p></main></noscript>';
+    return '<noscript><main><h1>Chatbot verkkokauppaan</h1><p>Respondo AI voi käyttää verkkokaupan hyväksyttyjä tietoja ja auttaa asiakkaita tuotteisiin, hintoihin, toimituksiin, palautuksiin ja yhteydenottoon liittyvissä kysymyksissä.</p><h2>Nopeammat vastaukset ennen ostoa</h2><p>Olennainen tuote- ja ostotieto voidaan näyttää samassa keskustelussa ilman manuaalisen asiakaspalvelun odottamista.</p><p><a href="/shopify-chatbot">Shopify-chatbot: asennus ja tuotekysymykset</a> · <a href="/ominaisuudet">Katso ominaisuudet</a> · <a href="/tilaus">Kokeile 7 päivää maksutta</a></p></main></noscript>';
   }
   if (rawPath === '/autokorjaamo-chatbot') {
     if (seo.lang === 'sv') return '<noscript><main><h1>Chatbot för bilverkstad</h1><p>Respondo AI svarar på frågor om däckbyte, underhåll, bromsar, priser och bokningsförfrågningar med verkstadens egna godkända uppgifter.</p><h2>Servicefrågor och kontaktförfrågningar</h2><p>Botten hittar inte på priser eller lovar arbeten som verkstaden inte erbjuder. Vid behov kan kunden lämna kontaktuppgifter för uppföljning.</p><a href="/funktioner">Funktioner</a> · <a href="/tilaus">Prova gratis</a></main></noscript>';
@@ -535,9 +539,9 @@ function seoNoScriptMarkup(seo, rawPath) {
     return '<noscript><main><h1>Chatbot LVI-yritykselle</h1><p>Respondo AI vastaa putki-, lämmitys- ja huoltotöitä, toimialueita, aukioloaikoja ja yhteystietoja koskeviin kysymyksiin LVI-yrityksen omilla hyväksytyillä tiedoilla.</p><h2>Yhteydenotot ilman arvailua</h2><p>Kiireellisestä päivystyksestä kerrotaan vain, jos yritys on ilmoittanut siitä. Teknistä asiantuntijaa vaativa kysymys ohjataan jatkokäsittelyyn.</p><a href="/ominaisuudet">Ominaisuudet</a> · <a href="/tilaus">Aloita kokeilu</a></main></noscript>';
   }
   if (rawPath === '/ajanvaraus-chatbot') {
-    if (seo.lang === 'sv') return '<noscript><main><h1>Bokningschatbot för företag</h1><p>Respondo AI kan hjälpa webbplatsbesökaren att gå från en fråga till en bokningsförfrågan och visa tillgängliga tider när företaget har konfigurerat dem.</p><h2>Från kundfråga till bokning</h2><p>Kunden kan först få svar och sedan fortsätta till bokning eller mänsklig kundservice när det behövs.</p><p><a href="/funktioner">Se funktionerna</a> · <a href="/tilaus">Prova gratis i 3 dagar</a></p></main></noscript>';
-    if (seo.lang === 'en') return '<noscript><main><h1>Booking chatbot for businesses</h1><p>Respondo AI can help a website visitor move from a question to a booking request and show available times when the business has configured them.</p><h2>From customer question to booking</h2><p>The customer can get an answer first and then continue to booking or human support when needed.</p><p><a href="/features">See features</a> · <a href="/tilaus">Try free for 3 days</a></p></main></noscript>';
-    return '<noscript><main><h1>Ajanvaraus-chatbot yritykselle</h1><p>Respondo AI voi auttaa verkkosivuasiakasta siirtymään kysymyksestä ajanvarauspyyntöön ja näyttää vapaita aikoja, kun yritys on määrittänyt ne palveluun.</p><h2>Asiakaskysymyksestä ajanvaraukseen</h2><p>Asiakas voi saada ensin vastauksen ja jatkaa sen jälkeen ajanvaraukseen tai ihmisen asiakaspalveluun tarvittaessa.</p><p><a href="/ominaisuudet">Katso ominaisuudet</a> · <a href="/tilaus">Kokeile 3 päivää maksutta</a></p></main></noscript>';
+    if (seo.lang === 'sv') return '<noscript><main><h1>Bokningschatbot för företag</h1><p>Respondo AI kan hjälpa webbplatsbesökaren att gå från en fråga till en bokningsförfrågan och visa tillgängliga tider när företaget har konfigurerat dem.</p><h2>Från kundfråga till bokning</h2><p>Kunden kan först få svar och sedan fortsätta till bokning eller mänsklig kundservice när det behövs.</p><p><a href="/funktioner">Se funktionerna</a> · <a href="/tilaus">Prova gratis i 7 dagar</a></p></main></noscript>';
+    if (seo.lang === 'en') return '<noscript><main><h1>Booking chatbot for businesses</h1><p>Respondo AI can help a website visitor move from a question to a booking request and show available times when the business has configured them.</p><h2>From customer question to booking</h2><p>The customer can get an answer first and then continue to booking or human support when needed.</p><p><a href="/features">See features</a> · <a href="/tilaus">Try free for 7 days</a></p></main></noscript>';
+    return '<noscript><main><h1>Ajanvaraus-chatbot yritykselle</h1><p>Respondo AI voi auttaa verkkosivuasiakasta siirtymään kysymyksestä ajanvarauspyyntöön ja näyttää vapaita aikoja, kun yritys on määrittänyt ne palveluun.</p><h2>Asiakaskysymyksestä ajanvaraukseen</h2><p>Asiakas voi saada ensin vastauksen ja jatkaa sen jälkeen ajanvaraukseen tai ihmisen asiakaspalveluun tarvittaessa.</p><p><a href="/ominaisuudet">Katso ominaisuudet</a> · <a href="/tilaus">Kokeile 7 päivää maksutta</a></p></main></noscript>';
   }
   if (rawPath === '/') {
     if (seo.lang === 'sv') return '<noscript><main><h1>AI-kundservicebot för företag 24/7</h1><p>Respondo AI svarar på kundfrågor med företagets egna uppgifter, samlar kontaktförfrågningar och stöder bokningar.</p><p>Respondo AI 250 €/mån.</p><p><a href="/funktioner">Se funktionerna</a></p></main></noscript>';
@@ -743,10 +747,10 @@ function assistedSetupCheckoutNotice(lang='fi', ownerFree=false) {
       ? 'Your personal promotion code makes both setup and the subscription €0. No charge is due now or after handover.'
       : 'Henkilökohtaisella kampanjakoodillasi käyttöönottopalvelu ja tilauspaketti maksavat molemmat 0 €. Veloitusta ei tehdä nyt eikä luovutuksen jälkeen.';
   const note=ownerFree ? freeNote : lang==='sv'
-    ? 'Installationstjänsten på 200 € betalas nu. Abonnemanget debiteras först efter att vi personligen levererat inloggningsuppgifterna och bekräftat överlämningen. Därefter börjar en gratis provperiod på 3 dagar.'
+    ? 'Installationstjänsten på 200 € betalas nu. Abonnemanget debiteras först efter att vi personligen levererat inloggningsuppgifterna och bekräftat överlämningen. Därefter börjar en gratis provperiod på 7 dagar.'
     : lang==='en'
-      ? 'The €200 setup fee is payable now. Subscription charges are held until we personally deliver your login details and confirm handover, followed by a 3-day free trial.'
-      : '200 €:n käyttöönottopalvelu veloitetaan nyt. Tilauspaketin laskutus on keskeytetty, kunnes toimitamme kirjautumistiedot henkilökohtaisesti ja vahvistamme luovutuksen. Tämän jälkeen alkaa 3 päivän maksuton kokeilu.';
+      ? 'The €200 setup fee is payable now. Subscription charges are held until we personally deliver your login details and confirm handover, followed by a 7-day free trial.'
+      : '200 €:n käyttöönottopalvelu veloitetaan nyt. Tilauspaketin laskutus on keskeytetty, kunnes toimitamme kirjautumistiedot henkilökohtaisesti ja vahvistamme luovutuksen. Tämän jälkeen alkaa 7 päivän maksuton kokeilu.';
   return note;
 }
 if (process.env.NODE_ENV === 'production') {
@@ -1583,6 +1587,24 @@ async function assertUSFirstYearCheckoutPrice(lineItem) {
   if (!US_FIRST_YEAR_PRODUCT_IDS.has(productId))
     throw Object.assign(new Error('The selected Stripe plan is not eligible for this campaign.'),{publicStatus:503});
 }
+const XMAS_CAMPAIGN_CODE = 'XMAS26';
+const XMAS_PROMOTION_ID = 'promo_1UiZoCV05brJ7mTP3Sq8vwHU';
+const XMAS_MONTHLY_PRICE_ID = 'price_1UhVvHV05brJ7mTPfJOWc624';
+const XMAS_CAMPAIGN_EXPIRES_AT = Date.parse('2027-01-01T00:00:00+02:00');
+const isXmasCampaign = code => normalizeReferralCode(code) === XMAS_CAMPAIGN_CODE;
+function validXmasCampaign(plan) {
+  return plan === 'respondo_monthly' && Date.now() < XMAS_CAMPAIGN_EXPIRES_AT;
+}
+async function xmasCheckoutLineItem() {
+  await assertCurrentCheckoutPrice('respondo_monthly', XMAS_MONTHLY_PRICE_ID);
+  const price = await stripe.prices.retrieve(XMAS_MONTHLY_PRICE_ID);
+  if (!price.active || (typeof price.product === 'string' ? price.product : price.product?.id) !== 'prod_Vixqv8qI258b8k')
+    throw Object.assign(new Error('XMAS26 subscription price is unavailable.'), {publicStatus:503});
+  return {price:XMAS_MONTHLY_PRICE_ID,quantity:1};
+}
+function xmasCheckoutDiscounts(enabled) {
+  return enabled ? {discounts:[{promotion_code:XMAS_PROMOTION_ID}]} : {};
+}
 const FREE_REFERRAL_CODE = normalizeReferralCode(process.env.OWNER_FREE_CODE || '');
 const isFreeReferralCode = (value) => Boolean(FREE_REFERRAL_CODE) && normalizeReferralCode(value) === FREE_REFERRAL_CODE;
 
@@ -1594,6 +1616,7 @@ async function consumeOwnerFreeCode(_client, value) {
 
 const PLAN_DEFINITIONS = Object.freeze({
   respondo_monthly:{tier:'business',billing:'monthly',monthlyPrice:250,annualTotal:null,agentSeats:20,websiteImport:true,googleCalendar:true},
+  respondo_yearly:{tier:'business',billing:'yearly',monthlyPrice:200,annualTotal:2400,agentSeats:20,websiteImport:true,googleCalendar:true},
   basic_monthly:{tier:'basic',billing:'monthly',monthlyPrice:49,annualTotal:null,agentSeats:2,websiteImport:true,googleCalendar:false},
   basic_yearly:{tier:'basic',billing:'yearly',monthlyPrice:39,annualTotal:468,agentSeats:2,websiteImport:true,googleCalendar:false},
   advanced_monthly:{tier:'advanced',billing:'monthly',monthlyPrice:129,annualTotal:null,agentSeats:10,websiteImport:true,googleCalendar:true},
@@ -1665,6 +1688,7 @@ function stripePriceForPlan(value) {
     business_monthly:process.env.STRIPE_BUSINESS_MONTHLY_PRICE_ID,
     business_yearly:process.env.STRIPE_BUSINESS_YEARLY_PRICE_ID,
     respondo_monthly:process.env.STRIPE_RESPONDO_MONTHLY_PRICE_ID,
+    respondo_yearly:process.env.STRIPE_RESPONDO_YEARLY_PRICE_ID || 'price_1UibU9V05brJ7mTPJ8XNt6Me',
     owner_test:process.env.STRIPE_OWNER_TEST_PRICE_ID,
   };
   return map[plan] || '';
@@ -1674,8 +1698,8 @@ const NEW_MONTHLY_PRICE_CENTS = Object.freeze({ basic_monthly:4900, advanced_mon
 const NEW_YEARLY_PRICE_CENTS = Object.freeze({ basic_yearly:46800, advanced_yearly:142800, business_yearly:166800 });
 const NEW_MONTHLY_PRODUCT_NAMES = Object.freeze({ basic_monthly:'Respondo Advanced', advanced_monthly:'Respondo Premium', business_monthly:'Respondo Enterprise' });
 const NEW_YEARLY_PRODUCT_NAMES = Object.freeze({ basic_yearly:'Respondo Advanced', advanced_yearly:'Respondo Premium', business_yearly:'Respondo Enterprise' });
-const CURRENT_PRICE_CENTS = Object.freeze({ ...NEW_MONTHLY_PRICE_CENTS, ...NEW_YEARLY_PRICE_CENTS, respondo_monthly:25000 });
-const CURRENT_PRODUCT_NAMES = Object.freeze({ ...NEW_MONTHLY_PRODUCT_NAMES, ...NEW_YEARLY_PRODUCT_NAMES, respondo_monthly:'Respondo AI' });
+const CURRENT_PRICE_CENTS = Object.freeze({ ...NEW_MONTHLY_PRICE_CENTS, ...NEW_YEARLY_PRICE_CENTS, respondo_monthly:25000, respondo_yearly:240000 });
+const CURRENT_PRODUCT_NAMES = Object.freeze({ ...NEW_MONTHLY_PRODUCT_NAMES, ...NEW_YEARLY_PRODUCT_NAMES, respondo_monthly:'Respondo AI', respondo_yearly:'Respondo AI' });
 async function assertCurrentCheckoutPrice(plan, priceId) {
   if (!Object.hasOwn(CURRENT_PRICE_CENTS, plan)) return;
   if (!stripe || !priceId) throw Object.assign(new Error('Stripe plan is not configured.'),{publicStatus:503});
@@ -1820,6 +1844,7 @@ function planFromStripePriceId(priceId) {
   const id=String(priceId||'');
   const pairs=[
     ['respondo_monthly',process.env.STRIPE_RESPONDO_MONTHLY_PRICE_ID],
+    ['respondo_yearly',process.env.STRIPE_RESPONDO_YEARLY_PRICE_ID || 'price_1UibU9V05brJ7mTPJ8XNt6Me'],
     ['basic_monthly',process.env.STRIPE_BASIC_MONTHLY_PRICE_ID],
     ['basic_yearly',process.env.STRIPE_BASIC_YEARLY_PRICE_ID],
     ['advanced_monthly',process.env.STRIPE_ADVANCED_MONTHLY_PRICE_ID],
@@ -2331,14 +2356,14 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
   const language = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   const answer = (fi, sv, en) => language === 'sv' ? sv : language === 'en' ? en : fi;
   // Give the current single subscription price for monthly and general pricing questions.
-  const monthlyPlanList = answer("Respondo AI maksaa 250 €/kk, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot.", "Respondo AI kostar 250 €/mån och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot.", "Respondo AI costs €250/month and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot.");
+  const monthlyPlanList = answer("Respondo AI maksaa 250 €/kk kuukausitilauksella tai 2 400 €/vuosi (200 €/kk) vuositilauksella, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot.", "Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån) och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot.", "Respondo AI costs €250/month or €2,400/year (€200/month equivalent) and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot.");
 
   // Superlative price questions need the cheapest plan, not a generic
   // checkout link or an unsorted list of all plans.
   if (/\b(?:cheapest|least expensive|most affordable|lowest (?:price|cost)|halvin|halvimm\w*|edullisin|edullisimm\w*|billigast\w*|for\s*manligast\w*|billigaste)\b/.test(q)) {
     return {
       id:'respondo-faq-cheapest-pricing',
-      answer:answer("Respondo AI maksaa 250 €/kk, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot.", "Respondo AI kostar 250 €/mån och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot.", "Respondo AI costs €250/month and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot.")
+      answer:answer("Respondo AI maksaa 250 €/kk kuukausitilauksella tai 2 400 €/vuosi (200 €/kk) vuositilauksella, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot.", "Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån) och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot.", "Respondo AI costs €250/month or €2,400/year (€200/month equivalent) and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot.")
     };
   }
 
@@ -2439,7 +2464,7 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
   if (/(?:vuodessa|vuosihinta|vuositilaus|vuodeksi|ent[aä] vuodessa|yearly|annual|per year|a year|arspris|årspris|per ar|per år|arsabonnemang|årsabonnemang)/.test(q)) {
     return {
       id:'respondo-faq-annual-pricing',
-      answer:answer("Uusi tilaus laskutetaan kuukausittain 250 €/kk. Vuositilausta ei tällä hetkellä tarjota.", "Det nya abonnemanget faktureras månadsvis, 250 €/mån. Årsabonnemang erbjuds inte för närvarande.", "The new subscription is billed monthly at €250/month. Annual billing is not currently offered.")
+      answer:answer("Vuositilaus maksaa 2 400 € vuodessa (200 €/kk), säästö 600 € vuodessa verrattuna kuukausitilaukseen. Hinta sisältää ALV:n Suomessa.", "Årsabonnemang kostar 2 400 € per år (200 €/mån), en besparing på 600 € per år. Priset inkluderar moms i Finland.", "Annual billing costs €2,400 per year (€200/month), saving €600 annually compared with monthly billing. Includes VAT in Finland.")
     };
   }
 
@@ -2493,10 +2518,10 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
     };
   }
 
-  if (/(?:3 paivan|3 päivän|kolmen paivan|free trial|trial|gratis prov|provperiod|kokeilu).*(?:toim|maks|veloitet|peru|cancel|works|cost|charge|funger|kostar)?|(?:kokeilu|trial|provperiod)/.test(q)) {
+  if (/(?:(?:3|7) paivan|(?:3|7) päivän|kolmen paivan|seitseman paivan|free trial|trial|gratis prov|provperiod|kokeilu).*(?:toim|maks|veloitet|peru|cancel|works|cost|charge|funger|kostar)?|(?:kokeilu|trial|provperiod)/.test(q)) {
     return {
       id:'respondo-faq-trial',
-      answer:answer("Voit aloittaa tilauksen osoitteessa respondoai.fi/tilaus. Tilausmaksua ei veloiteta 3 päivän kokeilun aikana; valinnainen käyttöönotto maksaa 200 €.", "Starta abonnemanget på respondoai.fi/tilaus. Ingen abonnemangsavgift under provperioden på 3 dagar; valfri installation kostar 200 €.", "Start at respondoai.fi/tilaus. No subscription charge during the 3-day trial; optional assisted setup costs €200.")
+      answer:answer("Voit aloittaa tilauksen osoitteessa respondoai.fi/tilaus. Tilausmaksua ei veloiteta 7 päivän kokeilun aikana; valinnainen käyttöönotto maksaa 200 €.", "Starta abonnemanget på respondoai.fi/tilaus. Ingen abonnemangsavgift under provperioden på 7 dagar; valfri installation kostar 200 €.", "Start at respondoai.fi/tilaus. No subscription charge during the 7-day trial; optional assisted setup costs €200.")
     };
   }
 
@@ -2608,8 +2633,23 @@ function knowledgeTopic(value) {
   if(/usein kysytyt|faq/.test(t)) return 'faq';
   return '';
 }
+// A dissatisfaction or change-of-mind question is after-sales policy,
+// not product discovery. Require both a dissatisfaction cue and a product
+// reference or a conditional question; do not capture negative preferences
+// in ordinary recommendations (e.g. "I don't like black, show me blue").
+function implicitReturnQuestion(value) {
+  const q=normalizeSearchText(value);
+  if(!q || /\b(?:suosittele|nayta|etsi|recommend|show me|find me|visa mig|rekommendera|hitta)\b/.test(q))return false;
+  return /\b(?:mita jos|ent[aä] jos|mites jos|miten jos|jos)\s+(?:(?:mina|ma|mie)\s+)?(?:en|ei)\s+(?:tykkaa|pid[aä]|ole tyytyvainen|halua(?:kaan)?|tarvitsekaan)\b/.test(q)
+    || /\b(?:en tykkaa|en pid[aä]|en ole tyytyvainen|tulin katumap[aä][aä]lle|muutin mieleni|tulin toisiin aatoksiin)\b.*\b(?:tuotte\w*|ostokse\w*|tilaukse\w*|putter\w*|siita|siihen)\b/.test(q)
+    || /\b(?:what if|what happens if|if)\s+i\s+(?:don t like|dont like|do not like|am not happy|m not happy|am not satisfied|change my mind|don t want it|dont want it|do not want it)\b/.test(q)
+    || /\b(?:i changed my mind|i regret (?:my|the) purchase)\b/.test(q)
+    || /\b(?:vad (?:om|h[aä]nder om)|om)\s+jag\s+(?:inte gillar|inte tycker om|inte ar nojd|angrar mig|andrar mig)\b/.test(q)
+    || /\b(?:jag angrar (?:mig|kopet)|jag ar inte nojd med (?:produkten|kopet|varan))\b/.test(q);
+}
 function queryTopic(query) {
   const q=normalizeSearchText(query);
+  if(implicitReturnQuestion(q))return 'returns';
   const explicitContact=explicitContactQuestion(q);
   if(explicitContact) return 'contact';
   if(explicitBusinessLocationQuestion(q)) return 'stores';
@@ -2988,6 +3028,35 @@ function broadProductQuestion(value) {
     || /\bwhat\s+(?:can\s+i\s+buy\s+from\s+you|do\s+you\s+(?:carry|stock)|items\s+do\s+you\s+have)\b/.test(q)
     || /\bvad\s+(?:kan\s+jag\s+kopa\s+hos\s+er|har\s+ni\s+att\s+salja)\b/.test(q);
 }
+// Distinguish ordinary discovery from a request for a list or exact retail facts.
+function conversationalCatalogQuestion(value) {
+  const q=normalizeSearchText(value);
+  return /^(?:(?:hei|moikka|hello|hi|hej)\s+)?(?:mita (?:te )?(?:teette|myytte|tarjoatte)|mita (?:kaikkea )?teilta (?:saa|loytyy)|mita (?:tuotteita|kaikkea) (?:teilla on|myytte)|kerro (?:yrityksestanne|teista|valikoimastanne)|what do you (?:do|sell|offer)|what products do you (?:sell|offer|have)|tell me about (?:your company|your store|your business)|vad (?:gor|saljer|erbjuder) ni|vilka produkter saljer ni|beratta om (?:er|ert foretag))(?:\s+(?:kiitos|please|tack))?$/.test(q);
+}
+function explicitCatalogList(value) {
+  return /\b(?:listaa|luettele|lista|list|enumerate|lista upp|rakna upp)\b/.test(normalizeSearchText(value));
+}
+function naturalCatalogOverview(labels, lang='fi', type='') {
+  const names=labels.map(label=>String(label||'').trim()).filter(Boolean);
+  if(!names.length)return '';
+  const join=(items)=>items.length<2?items[0]:items.slice(0,-1).join(', ')+(lang==='en'?' and ':lang==='sv'?' och ':' ja ')+items.at(-1);
+  const knownFi={'Putterit':'puttereita','Mailansuojat':'mailansuojia','Gripit':'grippejä','Pyyhkeet':'pyyhkeitä','Golfpallot':'golfpalloja','Golfbägit':'golfbägejä','Vaatteet':'vaatteita','Päähineet':'päähineitä','Kengät':'kenkiä','Hanskat':'hanskoja','Lahjakortit':'lahjakortteja'};
+  const custom=names.filter(name=>['Personointi ja kustomointi','Personalisering','Personalization'].includes(name));
+  const ordinary=names.filter(name=>!custom.includes(name));
+  let answer='';
+  if(ordinary.length){
+    if(lang==='fi'&&ordinary.every(name=>knownFi[name])){
+      answer=(type==='golfvarusteita'?'Myymme golfvarusteita, kuten ':'Myymme esimerkiksi ')+join(ordinary.map(name=>knownFi[name]))+'.';
+    }else if(lang==='fi'){
+      answer='Valikoimaamme kuuluvat esimerkiksi '+join(ordinary)+'.';
+    }else{
+      const localized=ordinary.map(name=>/^(?:Putters|Headcovers|Grips|Towels|Golf balls|Golf bags|Apparel|Headwear|Shoes|Gloves|Gift cards|Grepp|Handdukar|Golfbollar|Golfbagar|Kläder|Huvudbonader|Skor|Handskar|Presentkort)$/.test(name)?name.toLowerCase():name);
+      answer=(lang==='en'?'We sell '+(type&&type!=='products'?type+', such as ':'items such as '):'Vi säljer '+(type&&type!=='produkter'?type+', som ':'bland annat '))+join(localized)+'.';
+    }
+  }
+  if(custom.length)answer+=(answer?' ':'')+(lang==='en'?'We also offer personalization.':lang==='sv'?'Vi erbjuder även personalisering.':'Tarjoamme myös personointia ja kustomointia.');
+  return answer;
+}
 function broadProductCategory(product, lang='fi') {
   const text=normalizeSearchText([product?.productType,product?.name].filter(Boolean).join(' '));
   const labels=[
@@ -3185,7 +3254,7 @@ function directProductAnswer(rows,message,lang='fi',history=[]) {
   const sizeAsk=/\b(?:koko\w*|koissa|koossa|size\w*|sizing|storlek\w*)\b/.test(q);
   const materialAsk=/\b(?:materia\w*|material\w*|made of|made from)\b/.test(q);
   const specAsk=/\b(?:mitta\w*|mitat|dimension\w*|paino\w*|weight\w*|pituu\w*|length\w*|levey\w*|width\w*|korkeu\w*|height\w*)\b/.test(q);
-  const generalSellAsk=broadProductQuestion(message);
+  const generalSellAsk=broadProductQuestion(message) || /^(?:(?:listaa|luettele) (?:kaikki )?(?:tuotteet|tuoteryhmat|valikoima)|list (?:all )?(?:your )?(?:products|product categories)|(?:lista|rakna upp) (?:alla )?(?:era )?(?:produkter|produktkategorier))$/.test(q);
   const listAsk=generalSellAsk || /(?:mita|mitä|mitka|mitkä|what|which|vilka).*(?:tuot|product|putter|maila|sortiment|valikoim)|(?:tuotteita|products|puttereita|putters).*(?:teilla|teillä|have|har)/.test(q)
     || (tokens.length>0 && /\b(?:nayta|esittele|etsi|hae|loytyyko|nayttakaa|show|find|search|browse|visa|hitta|sok)\b/.test(q))
     || (!priceAsk && !stockAsk && !colorAsk && !sizeAsk && !materialAsk && !specAsk && tokens.length>0 && candidates[0]?._match>=6 && /\b(?:mita|mitka|millaisia|onko|loytyyko|saako|finns|har ni|do you have|which|what)\b/.test(q))
@@ -3383,26 +3452,20 @@ function directProductAnswer(rows,message,lang='fi',history=[]) {
       }).slice(0,8);
       let answer='';
       if(groups.length){
-        const bullets=groups.map((group)=>'• '+group.label).join('\n');
-        answer=lang==='en'
-          ? 'Our selection includes, for example:\n'+bullets+'\nYou can see the full, up-to-date range in our online store.'
-          : lang==='sv'
-            ? 'I vårt sortiment finns bland annat:\n'+bullets+'\nDu hittar hela det aktuella sortimentet i vår webbutik.'
-            : 'Valikoimastamme löytyy muun muassa:\n'+bullets+'\nNäet koko ajantasaisen valikoiman verkkokaupastamme.';
+        if(explicitCatalogList(message)){
+          const bullets=groups.map((group)=>'• '+group.label).join('\n');
+          answer=(lang==='en'?'Our selection includes:':lang==='sv'?'I vårt sortiment finns:':'Valikoimastamme löytyy:')+'\n'+bullets;
+        }else answer=naturalCatalogOverview(groups.map(group=>group.label),lang,broadProductStoreType(products,lang));
       }else{
         const names=[...new Set(products.map(product=>String(product.name||'').trim()).filter(Boolean))].slice(0,5);
         if(!names.length) return null;
-        answer=lang==='en'
-          ? 'Our selection includes, for example: '+names.join(', ')+'. You can see the full selection in our online store.'
-          :lang==='sv'
-            ? 'I vårt sortiment finns bland annat '+names.join(', ')+'. Du hittar hela sortimentet i vår webbutik.'
-            : 'Valikoimastamme löytyy esimerkiksi '+names.join(', ')+'. Näet koko valikoiman verkkokaupastamme.';
+        answer=naturalCatalogOverview(names,lang);
       }
       // Source rows are proof; don't render several arbitrary product cards or
       // four misleading product buttons for an entire-store question.
       return {
         answer,handoff:false,confidence:0.96,intent:'Tuotteet',
-        sourceIds:groups.flatMap(group=>group.rows.map(row=>row?.id).filter(Boolean)).slice(0,24),
+        sourceIds:(groups.length?groups.flatMap(group=>group.rows.map(row=>row?.id).filter(Boolean)):products.slice(0,5).map(product=>product.row?.id).filter(Boolean)).slice(0,24),
         // One-product shops can show that one real product card. Multiple
         // products should be summarized by category, never shown arbitrarily.
         selected:products.length===1?[products[0].row].filter(Boolean):[]
@@ -3614,7 +3677,7 @@ function expandSearchConcepts(value) {
 
 function genericCompanyQuestion(value) {
   const q=normalizeSearchText(value);
-  return /kerro.*(?:yrityks|teist)|mita teette|mita tarjoatte|mita myytte|mita teilta saa|millainen yritys|what do you do|what do you offer|what do you sell|tell me about|what kind of (?:company|business)|vad gor ni|vad erbjuder ni|vad saljer ni|beratta om/.test(q);
+  return publicServiceBenefitQuestion(value) || /kerro.*(?:yrityks|teist)|mita teette|mita tarjoatte|mita myytte|mita teilta saa|millainen yritys|what do you do|what do you offer|what do you sell|tell me about|what kind of (?:company|business)|vad gor ni|vad erbjuder ni|vad saljer ni|beratta om/.test(q);
 }
 
 // Respond with one grounded service description instead of stitching together
@@ -3944,7 +4007,7 @@ function explicitServiceAreaQuestion(message) {
   const q=normalizeSearchText(message);
   return /^(?:missa\s+(?:(?:pain|kaikkialla)\s+)?(?:te\s+)?toimitte|milla\s+alueella\s+(?:te\s+)?(?:toimitte|palvelette)|milla\s+alueilla\s+(?:te\s+)?toimitte|mille\s+alueelle\s+(?:te\s+)?tulette|mika\s+(?:teidan\s+)?toimialue(?:enne)?|toimialue|palvelualue)$/.test(q)
     || /^(?:where\s+do\s+you\s+(?:operate|work|serve)|what(?:'s| is)\s+your\s+service\s+area|service\s+area)$/.test(q)
-    || /^(?:var\s+arbetar\s+ni|vilket\s+omrade\s+(?:arbetar|betjanar)\s+ni\s+i|verksamhetsomrade|serviceomrade)$/.test(q);
+    || /^(?:var\s+arbetar\s+ni|vilket\s+omrade\s+(?:arbetar|betjanar)\s+ni\s+i|vilket\s+ar\s+ert\s+(?:serviceomrade|verksamhetsomrade)|verksamhetsomrade|serviceomrade)$/.test(q);
 }
 
 function cleanServiceAreaValue(value) {
@@ -5162,7 +5225,7 @@ function directWarrantyAnswer(rows,message,lang='fi') {
 
 function directReturnPolicyAnswer(rows,message,lang='fi') {
   const q=normalizeSearchText(message);
-  if(!/palaut|return|refund|retur|aterbetal|återbetal|exchange/.test(q) && !exchangeWord.test(q)) return null;
+  if(!implicitReturnQuestion(q) && !/palaut|return|refund|retur|aterbetal|återbetal|exchange/.test(q) && !exchangeWord.test(q)) return null;
 
   const candidates=(rows||[])
     .filter(usableWebsiteRow)
@@ -5702,7 +5765,8 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
   const email = verifiedContactValue(rows, 'Sähköposti')?.value || '';
   const contactPage=verifiedContactPage(rows);
   const requestedContact=explicitContactQuestion(message);
-  const catalogUrl=(!isOrderTrackingQuestion(message)&&(broadProductQuestion(message)||ecommerceOrderQuestion(message)))?productCatalogDestination(rows):'';
+  const returnIntent=queryTopic(message)==='returns';
+  const catalogUrl=(!returnIntent&&!isOrderTrackingQuestion(message)&&(broadProductQuestion(message)||ecommerceOrderQuestion(message)))?productCatalogDestination(rows):'';
   const actions = [];
   const push = (action) => {
     if(action?.url){
@@ -5722,7 +5786,7 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
 
   // Retrieval candidates cannot become recommendations after a handoff or
   // in response to an unrelated order tracking question.
-  if (!handoff && !isOrderTrackingQuestion(message) && !broadProductQuestion(message)) {
+  if (!handoff && !returnIntent && !isOrderTrackingQuestion(message) && !broadProductQuestion(message)) {
     for (const row of Array.isArray(selected) ? selected : []) {
       if(!row||row.approved===false)continue;
       const canonical=(rows||[]).find(candidate=>candidate?.approved!==false&&(candidate===row||(candidate.id!=null&&String(candidate.id)===String(row.id)&&candidate.title===row.title&&candidate.answer===row.answer&&String(candidate.source_url||candidate.sourceUrl||'')===String(row.source_url||row.sourceUrl||''))));
@@ -5883,6 +5947,7 @@ async function assertPublicHttpUrl(value) {
   const normalized = normalizeWebUrl(value, false);
   if (!normalized) throw new Error('Tarkista verkkosivun osoite ja yritä uudelleen.');
   const url = new URL(normalized);
+  if (url.username || url.password) throw new Error('Verkkosivua ei voi hakea.');
   const host = url.hostname.toLowerCase();
   if (host === 'localhost' || host.endsWith('.local')) throw new Error('Verkkosivua ei voi hakea.');
   if (net.isIP(host)) {
@@ -7775,7 +7840,7 @@ async function directlyVerifiedServiceExplanation(rows,question,lang='fi'){
   return null;
 }
 
-async function directlyVerifiedFaqAnswer(rows, question, lang='fi') {
+async function directlyVerifiedFaqAnswer(rows, question, lang='fi', { exact=false, allowTranslation=true }={}) {
   const stop=/^(?:mita|mika|miten|kuinka|voin|voiko|onko|teilla|teidan|meidan|se|tama|milloin|missa|mista|haluan|saanko|what|when|where|which|how|can|does|have|your|their|there|this|that|with|about|could|would|should|please|some|much|many|is|are|the|for|you|vad|vilken|hur|kan|har|jag|far|ert|era|och)$/;
   const keywords=(value)=>[...new Set(searchTokens(value)
     .filter(word=>word.length>=4 && !stop.test(word)))];
@@ -7796,11 +7861,12 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi') {
     if(!looksLikeFaq || !/^https?:\/\//i.test(source) ||
        !['website','demo_import'].includes(String(row?.source_type||row?.sourceType||'')) ||
        !usableWebsiteRow(row)) continue;
+    if(exact && normalizeSearchText(title)!==normalizeSearchText(question)) continue;
     const titleTerms=keywords(title);
     // Cross-language matching never creates policy facts: the actual answer
     // still comes only from this merchant's approved FAQ row.
     const paraphrase=faqParaphraseEvidence(question,title) || faqTopicEvidence(question,title);
-    if(titleTerms.length<2 && !paraphrase)continue;
+    if(!exact && titleTerms.length<2 && !paraphrase)continue;
     const overlap=requested.filter(term=>titleTerms.some(word=>
       word===term || (word.length>=5 && term.length>=5 &&
         word.slice(0,5)===term.slice(0,5)) || nearKnowledgeToken(word,term)
@@ -7808,10 +7874,10 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi') {
     const coverage=requested.length ? overlap/requested.length : 0;
     const lexicalMatch=requested.length>=2 && titleTerms.length>=2 && overlap>=2 &&
       coverage>=0.67 && overlap/titleTerms.length>=0.5;
-    if(!lexicalMatch && !paraphrase)continue;
+    if(!exact && !lexicalMatch && !paraphrase)continue;
     const answer=cleanKnowledgeText(row.answer);
     if(!answer || answer.length>900 || importedKnowledgeJunk(answer))continue;
-    const score=lexicalMatch?coverage+(overlap/titleTerms.length)*0.4:paraphrase.score;
+    const score=exact ? 2 : lexicalMatch ? coverage+(overlap/titleTerms.length)*0.4 : paraphrase.score;
     const match={row,answer,score,concept:paraphrase?.concept||''};
     eligible.push(match);
     if(!best || score>best.score)best=match;
@@ -7848,6 +7914,7 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi') {
     sourceIds:[],selected:[]
   };
   const answerLanguage=detectConversationLanguage(best.answer,lang);
+  if(answerLanguage!==lang && !allowTranslation) return null;
   const localized=answerLanguage===lang ? best.answer : await forceAnswerLanguage(best.answer,lang);
   if(!localized) return null;
   return {
@@ -7857,7 +7924,7 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi') {
   };
 }
 
-async function generateRuleGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {}, multiPart = false }) {
+async function generateRuleGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {}, multiPart = false, allowLocalAi = false }) {
   const responseLang = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   rows = (rows || []).filter(row=>row&&row.approved!==false).filter(usableWebsiteRow).filter(row=>{
     // An imported FAQ without a traceable source must not be treated as an
@@ -7874,6 +7941,12 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   // original visitor message untouched in chat storage and analytics.
   const originalMessage = String(message || '').trim();
   const cleanMessage = interpretCustomerQuestion(originalMessage,responseLang).text;
+  if(implicitReturnQuestion(originalMessage)||implicitReturnQuestion(cleanMessage)){
+    const policy=directReturnPolicyAnswer(rows,originalMessage,responseLang)||directReturnPolicyAnswer(rows,cleanMessage,responseLang);
+    if(policy)return policy;
+    const answer=responseLang==='en'?'I couldn’t confirm the return conditions for a change of mind. Please check our return policy or contact us before ordering.':responseLang==='sv'?'Jag kunde inte bekräfta vilka returvillkor som gäller om du ångrar dig. Kontrollera våra returvillkor eller kontakta oss.':'En löytänyt varmistettua tietoa palautusehdoista, jos muutat mielesi. Tarkista palautusehtomme tai kysy meiltä ennen tilaamista.';
+    return {answer,handoff:false,confidence:0.3,intent:'Palautukset',sourceIds:[],selected:[]};
+  }
   history = (Array.isArray(history)?history:[]).map(turn => ({
     ...turn,
     question:interpretCustomerQuestion(String(turn?.question||''),responseLang).text
@@ -8453,6 +8526,15 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
     ? followupCanonical : cleanMessage;
   const retrievalQuery = contextualizeConversationQuery(retrievalInput, history);
 
+  // An exact, standalone published FAQ in the requested language can
+  // answer a question without a remote query translation. Known business
+  // intents and contextual follow-ups keep their existing resolution order.
+  if(responseLang!=='fi' && !queryTopic(retrievalQuery) &&
+      normalizeSearchText(retrievalQuery)===normalizeSearchText(originalMessage)) {
+    const published=await directlyVerifiedFaqAnswer(rows,originalMessage,responseLang,{exact:true,allowTranslation:false});
+    if(published) return published;
+  }
+
   // Translate only the search query into Finnish so Finnish knowledge bases can
   // be searched in Swedish/English without a paid model. If the free translator
   // is unavailable, the multilingual alias expansion below still covers the
@@ -8567,8 +8649,27 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
     return { answer: '', handoff: true, confidence: 0.2, intent, sourceIds: [], selected: [] };
   }
 
-  const top = selected[0];
   const minimumScore = broadCompanyQuestion ? 0 : (intent === 'Asiakaskysymys' ? 5 : 8);
+  if (allowLocalAi && process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT === 'true'
+      && !multiPart && !broadCompanyQuestion && intent === 'Asiakaskysymys'
+      && !queryTopic(localQuery) && !history.length && selected.length > 1
+      && conversationalQuestionSafe(originalMessage)
+      && selected[0].source_type === 'respondo_seed'
+      && Number(selected[0]._score || 0) >= minimumScore) {
+    const bestScore = Number(selected[0]._score);
+    const topic = knowledgeRowTopic(selected[0]);
+    const candidates = selected.filter(row => row.source_type === 'respondo_seed'
+      && Number(row._score) === bestScore && knowledgeRowTopic(row) === topic).slice(0, 4);
+    if (candidates.length > 1) {
+      const index = await localAiBridge.choose(originalMessage, candidates.map(row =>
+        String(row.title || '') + ': ' + String(row.answer || '')));
+      if (Number.isInteger(index) && index > 0 && candidates[index]) {
+        const picked = candidates[index];
+        selected = [picked, ...selected.filter(row => row !== picked)];
+      }
+    }
+  }
+  const top = selected[0];
   if (Number(top._score || 0) < minimumScore) {
     return { answer:'', handoff:true, confidence:0.3, intent, sourceIds:[], selected };
   }
@@ -8630,13 +8731,45 @@ async function generateGroundedAnswer(args={}) {
   args={...args,rows:(Array.isArray(args.rows)?args.rows:[]).filter(row=>row&&row.approved!==false),
     ...(Array.isArray(args.modelRows)?{modelRows:args.modelRows.filter(row=>row&&row.approved!==false)}:{})};
   const originalQuestion=String(args.message||'');
+  // Preview-only diagnostics: no prompts, credentials, source contents or IDs.
+  const trace=args.previewHybridTrace;
+  const noteHybrid=reason=>{if(trace)trace.reason=reason;};
   const protectedTopics=new Set(['pricing','delivery','returns','stores','hours',
     'contact','booking','payment','warranty','products','quote','sizing']);
-  const lexicalProtected=protectedTopics.has(queryTopic(originalQuestion));
+  const catalogOverview=conversationalCatalogQuestion(originalQuestion);
+  const lexicalProtected=protectedTopics.has(queryTopic(originalQuestion)) && !(catalogOverview && queryTopic(originalQuestion)==='products');
+  // Owner-operated Mac: first-party public knowledge, or explicitly approved
+  // tenant IDs with public website knowledge only. Never pass private manual facts.
+  // The installed widget supplies this consent from its server-resolved tenant.
+  // Environment allowlists cannot override a workspace owner's opt-out.
+  const localTenantApproved=args.localTenantConsent===true && Boolean(args.tenantId) && tenantLocalAiQuestionSafe(originalQuestion);
+  const publicCompositionOnly=args.allowLocalAi!==true && !localTenantApproved && args.localPublicComposition===true && Boolean(args.tenantId);
+  const localScope=args.allowLocalAi===true || localTenantApproved || (publicCompositionOnly && (genericCompanyQuestion(originalQuestion)||catalogOverview));
+  const localEnv={...process.env,RESPONDO_LOCAL_AI_PROVIDER:'1',
+    RESPONDO_LOCAL_AI_FIRST_PARTY:args.allowLocalAi===true?'1':'0',
+    RESPONDO_CONVERSATIONAL_AI_INCLUDE_MANUAL:'0'};
+  const mayUseLocal=args.disableAIFallback!==true && !args.multiPart && localScope &&
+    process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT==='true' && localAiBridge.modelReady() &&
+    !lexicalProtected && conversationalQuestionSafe(originalQuestion);
+  if(trace){
+    trace.online=localAiBridge.modelReady();
+    trace.pilotEnabled=process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT==='true';
+    trace.reason=args.disableAIFallback===true||args.multiPart?'disabled_for_request':
+      !localScope?'not_eligible':!trace.pilotEnabled?'pilot_disabled':
+      !trace.online?'worker_offline':lexicalProtected?'protected_topic':'rules_first';
+  }
   const mayUseModel=args.disableAIFallback!==true && !args.multiPart &&
     conversationalAIEnabled() && !lexicalProtected && conversationalQuestionSafe(originalQuestion);
   // The local engine runs first. No external calls for ordinary verified replies.
-  let rawResult=await generateRuleGroundedAnswer(args);
+  const benefitOverview=publicServiceBenefitQuestion(originalQuestion) && !lexicalProtected;
+  let rawResult=await generateRuleGroundedAnswer({...args,allowLocalAi:false,
+    ...(benefitOverview?{message:publicServiceCompositionQuestion(args.lang)}:{})});
+  if(benefitOverview && !rawResult?.qualityFlag && args.verifiedServiceFallback?.sourceIds?.length)rawResult=args.verifiedServiceFallback;
+  if(!lexicalProtected && !args.multiPart && rawResult?.intent==='Palvelut' &&
+      rawResult.handoff && !rawResult.qualityFlag && !rawResult.sourceIds?.length) {
+    const published=await directlyVerifiedFaqAnswer(args.rows,originalQuestion,args.lang,{exact:true});
+    if(published) rawResult=published;
+  }
 
   // Final answer boundary: older, higher-priority service-price handlers may
   // still return an entire multi-service pricing paragraph. Re-scope once
@@ -8674,17 +8807,66 @@ async function generateGroundedAnswer(args={}) {
   const retailChecked=verifyRetailAnswer(rawResult,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily);
   const result=guardCitedNumericFacts(retailChecked,args.rows);
   // A detected factual conflict must not be overridden by AI fallback.
+  if(result!==rawResult)noteHybrid('fact_guard');
   if(result!==rawResult)return result;
   const sensitiveIntent=/hinta|maksu|varaus|tilau|tarjous|toimitus|palaut|takuu|aukiolo|yhteys|saatavuus|stock|refund|order|booking|price/i;
   // On the explicitly approved Cloudflare route, use grounded composition
   // for difficult questions and substantial conversational replies.
   // Never rewrite transactional/protected facts or override quality guards.
+  const localContextual=/\b(?:enta|mites|mitenkas|tarkoitin|eikun|what about|how about|i mean|och da|jag menar)\b/.test(normalized);
+  const localComplex=localContextual || originalQuestion.trim().split(/\s+/).length>=12;
+  // A verified, non-transactional service overview can still sound robotic.
+  // Use the local model for its composition as well as for unresolved intents.
+  // Only consented, tenant-scoped public facts may reach that model.
+  const catalogOverviewRewrite=catalogOverview && result?.intent==='Tuotteet' && !result?.handoff && !result?.qualityFlag && Boolean(result?.sourceIds?.length);
+  const serviceOverviewRewrite=!catalogOverviewRewrite && genericCompanyQuestion(originalQuestion) &&
+    !result?.handoff && !result?.qualityFlag && Boolean(result?.sourceIds?.length) &&
+    Boolean(String(result?.answer||'').trim()) && !lexicalProtected;
+  const localNeedsReasoning=needsHybridReasoning(result) || serviceOverviewRewrite || catalogOverviewRewrite ||
+    (localContextual && Number(result?.confidence||0)<0.9);
+  if(mayUseLocal && localNeedsReasoning && !result?.qualityFlag && !sensitiveIntent.test(String(result?.intent||'')) &&
+      (!publicCompositionOnly || serviceOverviewRewrite || catalogOverviewRewrite) && !conversationPhraseType(originalQuestion) &&
+      !/tarkennus|clarification|keskustelu|conversation|samtal/i.test(String(result?.intent||''))) {
+    // Limit generation to safe public facts from this workspace; preserve every
+    // existing rule, numeric, retail and handoff safeguard when the Mac is busy.
+    const available=Array.isArray(args.modelRows)?args.modelRows:args.rows;
+    const publicRows=args.allowLocalAi===true
+      ? (available||[]).filter(row=>row.approved!==false&&(row.source_type==='website'||row.source_type==='respondo_seed'))
+      : publicTenantLocalAiRows(available,args.tenantId);
+    // Recheck immediately before dispatch; no wait or queue for a busy Mac.
+    const serviceRows=serviceOverviewRewrite?publicRows.filter(row=>knowledgeRowTopic(row)==='services'):publicRows;
+    // In default public-only mode do not send a customer's actual words or
+    // prior turns; pass only approved public service evidence and a fixed prompt.
+    const catalogRows=catalogOverviewRewrite?publicRows.filter(row=>citedIds.has(String(row.id))):[];
+    const compositionRows=catalogOverviewRewrite?catalogRows:publicCompositionOnly?serviceRows:(serviceRows.length?serviceRows:publicRows);
+    if(!compositionRows.length){noteHybrid('no_public_evidence');return result;}
+    if(args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId)){noteHybrid('tenant_rate_limit');return result;}
+    noteHybrid('model_requested');
+    const semantic=await tryConversationalAIResponse({
+      question:publicCompositionOnly?(catalogOverviewRewrite?(args.lang==='en'?'What do you sell?':args.lang==='sv'?'Vad säljer ni?':'Mitä myytte?'):publicServiceCompositionQuestion(args.lang,benefitOverview)):message,rows:compositionRows,
+      rankingQuestion:message,serviceOverview:serviceOverviewRewrite,
+      history:publicCompositionOnly?[]:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
+      plan:catalogOverviewRewrite?{kind:'business',searchQueries:['tuotteet valikoima products sortiment']}:serviceOverviewRewrite?{kind:'business',searchQueries:['palvelut palvelumme services tjänster']}:null,
+      diagnostics:trace,
+      env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex||serviceOverviewRewrite?'deep':'fast'}
+    });
+    if(semantic && semantic.sourceIds?.length) {
+      const checked=guardCitedNumericFacts(verifyRetailAnswer(semantic,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily),args.rows);
+      if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length)noteHybrid('ollama_answer');
+      if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length)return checked;
+      noteHybrid('model_fact_guard');
+    }else {
+      noteHybrid('model_unavailable_or_rejected');
+      if(trace&&(trace.model||trace.bridge))noteHybrid(trace.model||trace.bridge);
+    }
+    return result;
+  }
   const cloudflare=process.env.RESPONDO_CLOUDFLARE_AI_ENABLED==='1';
   const conversationKind=conversationPhraseType(originalQuestion);
   const contextualQuestion=/\b(?:enta|mites|mitenkas|tarkoitin|eikun|what about|how about|i mean|och da|jag menar)\b/.test(normalized);
   const flexibleReply=cloudflare && !conversationKind && !result?.qualityFlag &&
     !/tarkennus|clarification|keskustelu|conversation|samtal/i.test(String(result?.intent||'')) &&
-    (contextualQuestion||originalQuestion.trim().split(/\s+/).length>=6) &&
+    (serviceOverviewRewrite||contextualQuestion||originalQuestion.trim().split(/\s+/).length>=6) &&
     Array.isArray(result?.sourceIds) && result.sourceIds.length>0;
   if(mayUseModel && (needsHybridReasoning(result)||flexibleReply) &&
       !sensitiveIntent.test(String(result?.intent||''))) {
@@ -9399,6 +9581,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
     if (event.type === 'checkout.session.completed') {
       const session = event.data.object;
       if (!(await enforceCompletedCheckoutCountryPolicy(session))) {
+        await finishStripeWebhookEvent(eventLock,event,'processed');
         return res.json({ received:true, taxCountryBlocked:true });
       }
       if (process.env.SALES_PARTNER_PROGRAM_ENABLED === '1') await partnerCheckoutCompleted(pool,session);
@@ -9424,11 +9607,15 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
           target.user.stripe_subscription_id !== incomingSubscriptionId &&
           ['active','trialing'].includes(String(target.user.subscription_status || ''))
         ) {
-          try {
-            await stripe.subscriptions.cancel(incomingSubscriptionId);
-          } catch (duplicateCancelError) {
-            console.error('Duplicate signup subscription cancellation failed', duplicateCancelError);
+          if (!['canceled','incomplete_expired'].includes(subscriptionStatus)) {
+            try {
+              await stripe.subscriptions.cancel(incomingSubscriptionId);
+            } catch (duplicateCancelError) {
+              console.error('Duplicate signup subscription cancellation failed', duplicateCancelError);
+              throw duplicateCancelError;
+            }
           }
+          await finishStripeWebhookEvent(eventLock,event,'processed');
           return res.json({ received:true, duplicateCheckout:true });
         }
         if (incomingSubscriptionId) {
@@ -9551,6 +9738,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
       await syncStripeSubscriptionState(event.data.object);
     }
 
+    await salesStripeEvent(pool,stripe,event);
     await finishStripeWebhookEvent(eventLock,event,'processed');
     eventLock=null;
     return res.json({ received: true });
@@ -9667,6 +9855,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use(express.text({ type: 'text/plain', limit: '20kb' }));
 installSalesPartnerRoutes(app,{db:pool,customerAuth:auth,ownerOnly:ownerTrafficOnly,secret:JWT,base:BASE,stripe});
 app.use(rateLimit({ windowMs:60000, limit:600, standardHeaders:true, legacyHeaders:false, keyGenerator:req=>publicRateKey(req,'global') }));
+localAiBridge.register(app);
 installInternalVaultRoutes(app, {
   auth,
   q,
@@ -9715,6 +9904,7 @@ app.get(/^\/opas(?:\/|$)/, (req,res) => {
   return res.status(410).type('text/plain').send('Tämä sivu on poistettu.');
 });
 
+mountSales(app,{pool,stripe,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE,fetchPublicHtml});
 app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'));
 
 // Alternate search wording gets a permanent redirect to the single canonical article.
@@ -9828,13 +10018,26 @@ app.get('/llms.txt', (req,res) => {
     '- Advanced: EUR 49/month',
     '- Premium: EUR 129/month',
     '- Enterprise: EUR 149/month',
-    '- A 3-day free trial is offered on the public website.',
+    '- A 7-day free trial is offered on the public website.',
     '',
     'For current product claims, pricing and policies, use the canonical public pages above as the source of truth.',
     ''
   ].join('\n');
   res.setHeader('Cache-Control','public, max-age=3600');
   res.type('text/plain').send(text);
+});
+
+// Retire the public self-service demo; keep the authenticated workspace unchanged.
+app.get('/assistant', (req,res) => {
+  const lang=['fi','sv','en'].includes(req.query.lang)?req.query.lang:'en';
+  res.setHeader('Cache-Control','no-store');
+  return res.redirect(302,'/yhteystiedot?intent=demo&lang='+lang);
+});
+
+// Short spoken URL for the Finnish demo request form.
+app.get('/demo', (req,res) => {
+  res.setHeader('Cache-Control','no-store');
+  return res.redirect(302,'/yhteystiedot?intent=demo&lang=fi');
 });
 
 // Explicitly retire the former media-kit URLs. HTTP 410 asks search engines to remove them.
@@ -11521,7 +11724,7 @@ app.get('/llms.txt', (req, res) => {
 - Advanced: 49 EUR/month.
 - Premium: 129 EUR/month.
 - Enterprise: 149 EUR/month.
-- Free trial: 3 days.
+- Free trial: 7 days.
 
 ## Official sources
 - Homepage: https://respondoai.fi/
@@ -11552,7 +11755,7 @@ Plans:
 - Advanced 49 EUR/month: core website bot, customer-managed Q&A knowledge, booking support and 2 customer-service seats.
 - Premium 129 EUR/month: Advanced features plus Google Calendar, website information import and 10 customer-service seats.
 - Enterprise 149 EUR/month: all current product features and 20 customer-service seats.
-A 3-day free trial is available.
+A 7-day free trial is available.
 
 Official URLs:
 https://respondoai.fi/
@@ -11824,10 +12027,12 @@ app.get('/api/public/config', publicReadLimiter, async (req, res) => {
     // Optional publicly displayed business mailing address. Do not populate from private payment/KYC data.
     sellerPostalAddress: String(process.env.RESPONDO_SELLER_POSTAL_ADDRESS || '').trim().slice(0,200),
     supportEmail: process.env.SUPPORT_EMAIL || 'info@respondoai.fi',
-    trialDays: 3,
-    monthlyNet: 49,
-    yearlyNet: 39,
+    trialDays: ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS,
+    monthlyNet: 250,
+    yearlyNet: 200,
+    yearlyTotal: 2400,
     plans:{
+      respondo:{name:'Respondo AI',monthly:250,yearlyMonthly:200,yearlyTotal:2400,agentSeats:20},
       basic:{name:'Advanced',monthly:49,yearlyMonthly:39,yearlyTotal:468,agentSeats:2},
       advanced:{name:'Premium',monthly:129,yearlyMonthly:119,yearlyTotal:1428,agentSeats:10},
       business:{name:'Enterprise',monthly:149,yearlyMonthly:139,yearlyTotal:1668,agentSeats:20},
@@ -11965,10 +12170,12 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
   }
   const email = cleanEmail(req.body.email);
   const normalizedPlan = normalizeCheckoutPlan(plan);
-  if (!['respondo_monthly','owner_test'].includes(normalizedPlan)) return res.status(409).json({error:'Pricing has changed. Please reload the order page to confirm the current price.'});
+  if (!['respondo_monthly','respondo_yearly','owner_test'].includes(normalizedPlan)) return res.status(409).json({error:'Pricing has changed. Please reload the order page to confirm the current price.'});
   const referralCode = normalizeReferralCode(req.body.referralCode);
   const freeReferral = isFreeReferralCode(referralCode);
   const usFirstYearCampaign = isUSFirstYearCampaign(referralCode);
+  const xmasCampaign = isXmasCampaign(referralCode);
+  if (xmasCampaign && !validXmasCampaign(normalizedPlan)) return res.status(400).json({error:'XMAS26 is valid for Respondo monthly subscriptions until 31 December 2026.'});
   if (setupService && normalizedPlan === 'owner_test') return res.status(400).json({error:'Käyttöönottopalvelu on saatavilla vain normaalin maksullisen tilauksen yhteydessä.'});
   const checkoutCountry = checkoutCountryPolicy(req.body?.billingCountry,{state:req.body?.billingState,businessId});
   if (!checkoutCountry.ok) return res.status(422).json({ error:checkoutCountry.error });
@@ -11996,7 +12203,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
     return res.status(403).json({ error:'Vahvista sähköpostiosoitteesi ennen tilauksen aloittamista.' });
   }
 
-  if (referralCode && !freeReferral && !usFirstYearCampaign && !planAllowsReferral(normalizedPlan)) {
+  if (referralCode && !freeReferral && !usFirstYearCampaign && !xmasCampaign && !planAllowsReferral(normalizedPlan)) {
     return res.status(400).json({ error: 'Suosittelukoodi toimii vain kuukausitilauksessa.' });
   }
 
@@ -12014,7 +12221,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
 
     const checkoutLineItem = freeReferral
       ? (setupService ? ownerFreeSetupCheckoutLineItem(normalizedPlan) : null)
-      : await stripeCheckoutLineItem(normalizedPlan);
+      : (xmasCampaign ? await xmasCheckoutLineItem() : await stripeCheckoutLineItem(normalizedPlan));
     if(usFirstYearCampaign) await assertUSFirstYearCheckoutPrice(checkoutLineItem);
     const salesPartner = process.env.SALES_PARTNER_PROGRAM_ENABLED === '1' && !freeReferral ? await salesPartnerForCheckout(pool,req,JWT,normalizedPlan) : null;
 
@@ -12040,9 +12247,11 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
     try {
       await client.query('BEGIN');
       if (freeReferral) await consumeOwnerFreeCode(client, referralCode);
+      const salesMetadata = process.env.SALES_CRM_ENABLED === '1' && checkoutCountry.country === 'FI' && !salesPartner && !freeReferral
+        ? await salesCheckoutMetadata(req,client,businessId,normalizedPlan,freeReferral) : {};
 
       let referrer = null;
-      if (referralCode && !freeReferral && !usFirstYearCampaign) {
+      if (referralCode && !freeReferral && !usFirstYearCampaign && !xmasCampaign) {
         const ref = await client.query(
           `SELECT id,email,status,subscription_status,subscription_plan
              FROM users
@@ -12153,12 +12362,14 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
         customer_email: email,
         line_items:checkoutLineItems,
         ...usFirstYearCheckoutDiscounts(usFirstYearCampaign),
+        ...xmasCheckoutDiscounts(xmasCampaign),
         ...(checkoutNoticeMessage ? {custom_text:{submit:{message:checkoutNoticeMessage}}} : {}),
         subscription_data: {
           ...(normalizedPlan === 'owner_test' ? {} : assistedSetupCheckoutTrial(setupService)),
           metadata: {
             user_id: id,
             ...(salesPartner ? {sales_partner_id:salesPartner.id} : {}),
+            ...salesMetadata,
             tenant_id: tenantId,
             plan: normalizedPlan,
             tax_country_policy: checkoutCountry.policyVersion,
@@ -12166,10 +12377,11 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
             ...(checkoutCountry.state?{billing_state:checkoutCountry.state}:{}),
             business_purchase: '1',
             setup_service:setupService ? '1' : '0',
-            ...(setupService ? {setup_billing_mode:'after_handover'} : {}),
+            ...(setupService ? {setup_billing_mode:'after_handover',setup_trial_days:String(ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS)} : {}),
             ...(setupService ? { setup_website:setupWebsite,setup_image_token:setupImageToken,setup_greeting:setupGreeting } : {}),
             ...(usFirstYearCampaign ? {campaign_code:US_FIRST_YEAR_CAMPAIGN_CODE} : {}),
-            ...(!usFirstYearCampaign && referralCode ? {referral_code:referralCode} : {}),
+            ...(xmasCampaign ? {campaign_code:XMAS_CAMPAIGN_CODE} : {}),
+            ...(!usFirstYearCampaign && !xmasCampaign && referralCode ? {referral_code:referralCode} : {}),
             ...(freeReferral && setupService ? {owner_promo_zero_recurring:'1',owner_promo_zero_setup:'1'} : {}),
           },
         },
@@ -12184,6 +12396,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
         metadata: {
           user_id: id,
             ...(salesPartner ? {sales_partner_id:salesPartner.id} : {}),
+            ...salesMetadata,
           tenant_id: tenantId,
           plan: normalizedPlan,
           tax_country_policy: checkoutCountry.policyVersion,
@@ -12191,10 +12404,11 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
             ...(checkoutCountry.state?{billing_state:checkoutCountry.state}:{}),
           business_purchase: '1',
           setup_service:setupService ? '1' : '0',
-            ...(setupService ? {setup_billing_mode:'after_handover'} : {}),
+            ...(setupService ? {setup_billing_mode:'after_handover',setup_trial_days:String(ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS)} : {}),
           ...(setupService ? { setup_website:setupWebsite,setup_image_token:setupImageToken,setup_greeting:setupGreeting } : {}),
           ...(usFirstYearCampaign ? {campaign_code:US_FIRST_YEAR_CAMPAIGN_CODE} : {}),
-            ...(!usFirstYearCampaign && referralCode ? {referral_code:referralCode} : {}),
+            ...(xmasCampaign ? {campaign_code:XMAS_CAMPAIGN_CODE} : {}),
+            ...(!usFirstYearCampaign && !xmasCampaign && referralCode ? {referral_code:referralCode} : {}),
             ...(freeReferral && setupService ? {owner_promo_zero_recurring:'1',owner_promo_zero_setup:'1'} : {}),
         },
       });
@@ -12952,10 +13166,12 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
   const companyName=String(req.body?.companyName||'').replace(/[<>]/g,'').trim().slice(0,120);
   const businessId=String(req.body?.businessId||'').replace(/[<>]/g,'').trim().slice(0,40);
   const plan=normalizeCheckoutPlan(req.body?.plan);
-  if (plan !== 'respondo_monthly') return res.status(409).json({error:'Pricing has changed. Please reload the workspace form to confirm the current price.'});
+  if (!['respondo_monthly','respondo_yearly'].includes(plan)) return res.status(409).json({error:'Pricing has changed. Please reload the workspace form to confirm the current price.'});
   const referralCode=normalizeReferralCode(req.body?.referralCode);
   const freeReferral=isFreeReferralCode(referralCode);
   const usFirstYearCampaign=isUSFirstYearCampaign(referralCode);
+  const xmasCampaign=isXmasCampaign(referralCode);
+  if(xmasCampaign && !validXmasCampaign(plan)) return res.status(400).json({error:'XMAS26 is valid for Respondo monthly subscriptions until 31 December 2026.'});
   if(setupService && plan==='owner_test') return res.status(400).json({error:'Käyttöönottopalvelu on saatavilla vain normaalin maksullisen tilauksen yhteydessä.'});
   const checkoutCountry=checkoutCountryPolicy(req.body?.billingCountry,{state:req.body?.billingState,businessId});
   if(!checkoutCountry.ok) return res.status(422).json({error:checkoutCountry.error});
@@ -12966,7 +13182,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
 
   if(!companyName) return res.status(400).json({ error:'Anna yrityksen nimi.' });
   if(req.body?.acceptedTerms!==true || req.body?.dpaVersion!=='2026-11-30-v1') return res.status(400).json({ error:'Hyväksy ajantasaiset käyttöehdot ja henkilötietojen käsittelysopimus.' });
-  if(referralCode && !freeReferral && !usFirstYearCampaign && !planAllowsReferral(plan)) return res.status(400).json({ error:'Suosittelukoodi toimii vain kuukausitilauksessa.' });
+  if(referralCode && !freeReferral && !usFirstYearCampaign && !xmasCampaign && !planAllowsReferral(plan)) return res.status(400).json({ error:'Suosittelukoodi toimii vain kuukausitilauksessa.' });
   if((!freeReferral || setupService) && !stripe) return res.status(503).json({ error:'Stripe ei ole käytettävissä.' });
 
   try { await ensureUSStripeTaxReady(checkoutCountry.country); }
@@ -12974,7 +13190,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
   let checkoutLineItem=null;
   if (!freeReferral || setupService) {
     try {
-      checkoutLineItem=freeReferral ? ownerFreeSetupCheckoutLineItem(plan) : await stripeCheckoutLineItem(plan);
+      checkoutLineItem=freeReferral ? ownerFreeSetupCheckoutLineItem(plan) : (xmasCampaign ? await xmasCheckoutLineItem() : await stripeCheckoutLineItem(plan));
       if(usFirstYearCampaign) await assertUSFirstYearCheckoutPrice(checkoutLineItem);
     }
     catch(e) { console.error('Stripe checkout price validation failed:',e?.message); return res.status(503).json({error:'Tilauksen hintaa ei voitu vahvistaa. Yritä myöhemmin uudelleen.'}); }
@@ -13027,7 +13243,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
 
   let referrer=null;
   let existingReferralReservation=false;
-  if(referralCode && !freeReferral && !usFirstYearCampaign){
+  if(referralCode && !freeReferral && !usFirstYearCampaign && !xmasCampaign){
     const ref=await q(
       `SELECT id,email,status,subscription_status,subscription_plan
          FROM users
@@ -13096,6 +13312,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
       } : { customer_email:user.email }),
       line_items:checkoutLineItems,
         ...usFirstYearCheckoutDiscounts(usFirstYearCampaign),
+        ...xmasCheckoutDiscounts(xmasCampaign),
       ...(checkoutNoticeMessage ? {custom_text:{submit:{message:checkoutNoticeMessage}}} : {}),
       subscription_data:{
         ...assistedSetupCheckoutTrial(setupService),
@@ -13110,10 +13327,11 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
           ...(checkoutCountry.state?{billing_state:checkoutCountry.state}:{}),
           business_purchase:'1',
           setup_service:setupService ? '1' : '0',
-            ...(setupService ? {setup_billing_mode:'after_handover'} : {}),
+            ...(setupService ? {setup_billing_mode:'after_handover',setup_trial_days:String(ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS)} : {}),
           ...(setupService ? { setup_website:setupWebsite,setup_image_token:setupImageToken,setup_greeting:setupGreeting } : {}),
           ...(usFirstYearCampaign ? {campaign_code:US_FIRST_YEAR_CAMPAIGN_CODE} : {}),
-          ...(!usFirstYearCampaign && referralCode ? {referral_code:referralCode} : {}),
+            ...(xmasCampaign ? {campaign_code:XMAS_CAMPAIGN_CODE} : {}),
+          ...(!usFirstYearCampaign && !xmasCampaign && referralCode ? {referral_code:referralCode} : {}),
           ...(freeReferral && setupService ? {owner_promo_zero_recurring:'1',owner_promo_zero_setup:'1'} : {}),
         },
       },
@@ -13133,10 +13351,11 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
           ...(checkoutCountry.state?{billing_state:checkoutCountry.state}:{}),
         business_purchase:'1',
         setup_service:setupService ? '1' : '0',
-            ...(setupService ? {setup_billing_mode:'after_handover'} : {}),
+            ...(setupService ? {setup_billing_mode:'after_handover',setup_trial_days:String(ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS)} : {}),
         ...(setupService ? { setup_website:setupWebsite,setup_image_token:setupImageToken,setup_greeting:setupGreeting } : {}),
         ...(usFirstYearCampaign ? {campaign_code:US_FIRST_YEAR_CAMPAIGN_CODE} : {}),
-          ...(!usFirstYearCampaign && referralCode ? {referral_code:referralCode} : {}),
+            ...(xmasCampaign ? {campaign_code:XMAS_CAMPAIGN_CODE} : {}),
+          ...(!usFirstYearCampaign && !xmasCampaign && referralCode ? {referral_code:referralCode} : {}),
           ...(freeReferral && setupService ? {owner_promo_zero_recurring:'1',owner_promo_zero_setup:'1'} : {}),
       },
     });
@@ -13427,7 +13646,7 @@ app.post('/api/app/internal/setup-service-requests/:id/credentials', auth, owner
 
 // Owner confirms the customer has personally received their login details.
 // For new paid setup purchases, the recurring Stripe charge is held while work
-// is pending; this confirmation starts a fresh three-day trial. Old purchases
+// is pending; this confirmation starts a fresh seven-day trial. Old purchases
 // retain their pre-existing billing schedule (no retroactive change).
 app.post('/api/app/internal/setup-service-requests/:id/handover', auth, ownerTrafficOnly, loginLimiter, async (req,res) => {
   res.set('Cache-Control','private, no-store');
@@ -14184,6 +14403,29 @@ app.post('/api/app/import-website/auto-refresh',auth,ownerOnly,subscribed,async(
     return res.json({ok:true,enabled:r.rows[0].auto_refresh_enabled});
   }catch(e){console.error('Refresh settings write failed',e);return res.status(500).json({error:'Päivitysasetuksia ei voitu tallentaa.'});}
 });
+// Read-only owner-visible worker status, independent of the consent setting.
+app.get('/api/app/local-ai/status',auth,ownerOnly,subscribed,(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  res.json({online:localAiBridge.modelReady(),pilotEnabled:process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT==='true'});
+});
+// Explicit, versioned workspace-owner authorization for Mac-hosted AI.
+app.post('/api/app/local-ai/settings',auth,ownerOnly,subscribed,async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  const input=localAiConsentRequest(req.body);
+  if(!input)return res.status(400).json({error:'Invalid AI setting or consent version'});
+  const publicOnly=req.body?.mode==='public' && input.enabled===false;
+  try{
+    const r=await q(
+      `UPDATE tenants SET local_ai_consent_version=$1,
+          local_ai_accepted_at=CASE WHEN $1::text='owner-mac-public-v1' THEN NOW() ELSE NULL END
+        WHERE owner_user_id=$2 AND id=active_tenant_for_user($2) AND id::text=$3
+        RETURNING id,local_ai_consent_version,local_ai_accepted_at`,
+      [input.enabled?input.version:publicOnly?null:LOCAL_AI_DISABLED_VERSION,req.user.sub,input.tenantId]);
+    if(!r.rowCount)return res.status(404).json({error:'Workspace not found'});
+    return res.json({ok:true,enabled:tenantLocalAiEnabled(r.rows[0]),publicEnabled:tenantPublicHybridEnabled(r.rows[0]),online:localAiBridge.modelReady()});
+  }catch(error){console.error('Local AI settings failed',error?.name||'error');return res.status(503).json({error:'Unable to save AI setting'});}
+});
+
 // Owner-reviewed website changes. Scheduled imports never overwrite approved facts.
 app.get('/api/app/import-website/refresh-reviews',auth,ownerOnly,subscribed,async(req,res)=>{
   res.set('Cache-Control','private, no-store');
@@ -14374,7 +14616,7 @@ app.post('/api/app/import-website/retest/:jobId', auth, ownerOnly, subscribed, a
       job.validation=before;
     }
     const kr=await q(
-      'SELECT id,category,title,answer,keywords,source_type,source_url,approved FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC LIMIT 10000',
+      'SELECT id,category,title,answer,keywords,source_type,source_url,approved,verified_at FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC LIMIT 10000',
       [tenant.id]
     );
     const rows=kr.rows;
@@ -15042,8 +15284,8 @@ function detectConversationLanguage(text, hinted='') {
   if (!words.length) return hint || 'fi';
   const sets={
     fi:new Set(['ja','on','ei','mitä','mikä','missä','milloin','voiko','voin','haluan','tarvitsen','apua','kiitos','moi','hei','minä','sinä','teillä','hinta','maksaa','ajan','varata','varaus','auki','aukiolo','kuinka','kauan','kauanko','toimitus','toimitusaika','kestää','onko','saako','paljonko','takuu','takuuta','takuun','löytyykö','myytte','myyttekö','myymme','myydä','valikoima','tuotteita','tuotteet','tuote','putterit']),
-    sv:new Set(['och','är','inte','vad','vilken','var','när','kan','jag','vill','behöver','hjälp','tack','hej','ni','pris','kostar','boka','bokning','öppet','öppettider','hur','länge','leverans','leveranstid','har','finns','får','gäller','ingår','det','den','dem','ett','med','hos','för','säljer','köpa','köper','garantin','garantitid','reklamation']),
-    en:new Set(['and','is','are','not','what','which','where','when','can','could','i','you','want','need','help','thanks','thank','hello','hi','price','cost','book','booking','open','hours','how','long','does','do','delivery','shipping','take','have','has','warranty','warranties','send','sent','message','messages','there','the','products','your','our','us','email','contact','reach','write','to'])
+    sv:new Set(['och','är','inte','vad','vilken','var','när','kan','jag','vill','behöver','hjälp','tack','hej','ni','pris','kostar','boka','bokning','öppet','öppettider','hur','länge','leverans','leveranstid','har','finns','får','gäller','ingår','det','den','dem','ett','med','hos','för','före','efter','utan','säljer','köpa','köper','garantin','garantitid','reklamation']),
+    en:new Set(['and','is','are','not','what','which','where','when','can','could','i','you','want','need','help','thanks','thank','hello','hi','price','cost','book','booking','open','hours','how','long','does','do','delivery','shipping','take','have','has','warranty','warranties','send','sent','message','messages','there','the','products','your','our','us','email','contact','reach','write','to','we','after','before','from','without'])
   };
   const score={fi:0,sv:0,en:0};
   for(const w of words) for(const lang of ['fi','sv','en']) if(sets[lang].has(w)) score[lang]++;
@@ -15056,7 +15298,8 @@ function detectConversationLanguage(text, hinted='') {
   // when a short question was sent from a Finnish-language storefront.
   if(words.some(w=>w.length>=6 && /(?:arna|erna|orna)$/.test(w))) score.sv+=1;
   const best=Object.entries(score).sort((a,b)=>b[1]-a[1])[0];
-  return best[1]>0 ? best[0] : (hint || 'fi');
+  if (hint && score[hint]===best[1]) return hint;
+  return best[1]>0 ? best[0] : 'fi';
 }
 
 async function getOrCreateThread(tenantId, sourceChannel, externalContactId, visitorRef = null) {
@@ -15086,10 +15329,23 @@ async function appendChatMessage({
   role, text, metadata = {},
 }) {
   const row = await q(
-    `INSERT INTO chat_messages(
-       id,tenant_id,thread_id,source_channel,external_contact_id,visitor_ref,role,message,metadata
-     ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb)
-     RETURNING *`,
+    `WITH message AS (
+       INSERT INTO chat_messages(
+         id,tenant_id,thread_id,source_channel,external_contact_id,visitor_ref,role,message,metadata
+       )
+       SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb
+        WHERE $3::uuid IS NULL OR EXISTS (
+          SELECT 1 FROM chat_threads WHERE id=$3 AND tenant_id=$2
+        )
+       RETURNING *
+     ), touched_thread AS (
+       UPDATE chat_threads AS thread
+          SET last_activity_at=GREATEST(thread.last_activity_at,message.created_at),
+              updated_at=GREATEST(thread.updated_at,message.created_at)
+         FROM message
+        WHERE thread.id=message.thread_id AND thread.tenant_id=message.tenant_id
+     )
+     SELECT * FROM message`,
     [
       uid(),tenantId,threadId || null,String(sourceChannel || 'website').slice(0,40),
       String(externalContactId || visitorRef || '').slice(0,220) || null,
@@ -15098,9 +15354,7 @@ async function appendChatMessage({
       JSON.stringify(metadata || {}),
     ],
   );
-  if (threadId) {
-    await q('UPDATE chat_threads SET last_activity_at=NOW(),updated_at=NOW() WHERE id=$1 AND tenant_id=$2',[threadId,tenantId]);
-  }
+  if (!row.rowCount) throw new Error('Chat thread does not belong to the workspace');
   return row.rows[0];
 }
 
@@ -15690,7 +15944,10 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     let previewIsFirstPartyRespondo = false;
     let previewMainioTenant = false;
     let previewModelTenantId='';
+    let previewLocalTenantConsent=false;
+    let previewPublicHybrid=false;
     let previewModelRows=[];
+    const previewHybridTrace={reason:'verified_direct_route'};
     if (body.dashboardPreview === true && (isPublicDemo || demoImportId)) {
       return res.status(400).json({error:'Virheellinen esikatselupyyntö.'});
     }
@@ -15703,7 +15960,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
         if (token) {
           const session = jwt.verify(token, JWT, {algorithms:['HS256']});
           const tr = await q(
-            'SELECT id,name,slug,website FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',
+            'SELECT id,name,slug,website,local_ai_consent_version,local_ai_accepted_at FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',
             [session.sub],
           );
           if (!tr.rowCount && body.dashboardPreview === true) {
@@ -15713,13 +15970,18 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
             previewIsFirstPartyRespondo=isFirstPartyRespondoTenant(tr.rows[0]);
             previewMainioTenant=isMainioMovingTenant(tr.rows[0]);
             const kr = await q(
-              'SELECT id,category,title,answer,keywords,source_type,source_url FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC,created_at DESC LIMIT 1000',
+              'SELECT id,tenant_id,approved,category,title,answer,keywords,source_type,source_url FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC,created_at DESC LIMIT 1000',
               [tr.rows[0].id],
             );
             rows = [...kr.rows, ...rows].slice(0, 1100);
             // Only a server-resolved owner's workspace may spend model quota.
             // Browser-submitted preview/profile facts are never sent externally.
-            if(body.dashboardPreview===true){previewModelTenantId=String(tr.rows[0].id);previewModelRows=kr.rows.map(row=>({...row,approved:true}));}
+            if(body.dashboardPreview===true){
+              previewModelTenantId=String(tr.rows[0].id);
+              previewLocalTenantConsent=tenantLocalAiEnabled(tr.rows[0]);
+              previewPublicHybrid=tenantPublicHybridEnabled(tr.rows[0]);
+              previewModelRows=kr.rows.map(row=>({...row,approved:true}));
+            }
           }
         }
       } catch (error) {
@@ -15794,7 +16056,8 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     // in the installed widget, while this preview links to Mainio's verified form.
     const mainioGuardPreview=(previewMainioTenant||publicMainioDemo)
       ? mainioVerifiedHandoverAnswer(mainioPreviewRows,message,detectedLang,mainioPreviousContextQuestion) : null;
-    const mainioInterpretation=(previewMainioTenant||publicMainioDemo) && !mainioIsSmallTalk(message)
+    const mainioBenefitPreview=(previewMainioTenant||publicMainioDemo) && publicServiceBenefitQuestion(message);
+    const mainioInterpretation=(previewMainioTenant||publicMainioDemo) && !mainioBenefitPreview && !mainioIsSmallTalk(message)
       ? (interpretMainioLocalIntent(message,mainioPreviousContextQuestion) ||
          (previewMainioTenant ? await classifyMainioSemanticIntent({
            message,lang:detectedLang,previousCustomerQuestion:mainioPreviousContextQuestion
@@ -15819,8 +16082,13 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       : await generateGroundedAnswer({
           companyName: String(profile.companyName || 'yrityksen').slice(0, 120),
           tenantId:previewModelTenantId,
+          allowLocalAi:Boolean(previewModelTenantId)&&previewIsFirstPartyRespondo,
+          localTenantConsent:previewLocalTenantConsent,
+          localPublicComposition:previewPublicHybrid,
+          previewHybridTrace:previewModelTenantId?previewHybridTrace:undefined,
           modelRows:previewModelRows,
-          rows,
+          rows:mainioBenefitPreview?mainioPreviewRows:rows,
+          verifiedServiceFallback:mainioBenefitPreview?mainioServiceBenefitAnswer(mainioPreviewRows,detectedLang):null,
           message,
           history,
           lang:detectedLang,
@@ -15974,14 +16242,14 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
         const annual=/(?:vuos|annual|yearly|arsp|helars|per year)/.test(normalizeSearchText(message));
         answer=annual
           ? (detectedLang==='en'
-              ? 'With annual billing: Advanced €39/month, Premium €119/month and Enterprise €139/month. Choose your plan below.'
+              ? 'Annual billing: €2,400/year (€200/month), saving €600 per year. Choose your plan below.'
               : detectedLang==='sv'
-                ? 'Vid årsbetalning: Advanced 39 €/mån, Premium 119 €/mån och Enterprise 139 €/mån. Välj paket nedan.'
-                : 'Vuosilaskutuksella Advanced on 39 €/kk, Premium 119 €/kk ja Enterprise 139 €/kk. Valitse paketti alta.')
+                ? 'Årsbetalning: 2 400 €/år (200 €/mån), spara 600 €/år. Välj nedan.'
+                : 'Vuositilaus 2 400 €/vuosi (200 €/kk), säästä 600 €/vuosi. Valitse alta.')
           : (detectedLang==='en'
-              ? 'Advanced €49/month, Premium €129/month and Enterprise €149/month. Choose your plan using the button below.'
+              ? 'Respondo AI costs €250/month or €2,400/year (€200/month equivalent). Choose your billing period below.'
               : detectedLang==='sv'
-                ? 'Advanced kostar 49 €/mån, Premium 129 €/mån och Enterprise 149 €/mån. Välj paket via knappen nedan.'
+                ? 'Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån). Välj nedan.'
                 : 'Advanced maksaa 49 €/kk, Premium 129 €/kk ja Enterprise 149 €/kk. Valitse tilauspaketti alla olevasta painikkeesta.');
       }
     }
@@ -16016,6 +16284,10 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       products:await hydratedProductCards(result),
       branchChoices:result.branchChoices||[],
       canLeaveContact: Boolean(handoff),
+      ...(body.dashboardPreview===true&&previewModelTenantId?{hybridStatus:{
+        engine:result.intent==='Keskusteleva AI (Ollama)'?'ollama':result.intent==='Keskusteleva AI'?'other_model':'rules',
+        online:localAiBridge.modelReady(),pilotEnabled:process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT==='true',reason:previewHybridTrace.reason
+      }}:{}),
       language:detectedLang,
     });
   } catch (e) {
@@ -16545,6 +16817,7 @@ app.post('/api/public/respondo-assistant/chat', demoChatLimiter, async (req,res)
           message,
           history,
           lang:detectedLang,
+          allowLocalAi:true,
           pageContext:body.pageContext&&typeof body.pageContext==='object'?body.pageContext:{},
         });
 
@@ -16773,7 +17046,8 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       ? mainioBookingStatusReply(detectedLang):null;
     const mainioGuardWidget=mainioTenant
       ? mainioVerifiedHandoverAnswer(mainioWidgetRows,message,detectedLang,mainioPreviousContextQuestion) : null;
-    const mainioInterpretation=mainioTenant && !mainioIsSmallTalk(message)
+    const mainioBenefitWidget=mainioTenant && publicServiceBenefitQuestion(message);
+    const mainioInterpretation=mainioTenant && !mainioBenefitWidget && !mainioIsSmallTalk(message)
       ? (interpretMainioLocalIntent(message,mainioPreviousContextQuestion) ||
          await classifyMainioSemanticIntent({
            message,lang:detectedLang,previousCustomerQuestion:mainioPreviousContextQuestion
@@ -16817,7 +17091,12 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
         }
       : await generateGroundedAnswer({
           tenantId:String(t.id),companyName: t.name,
-          rows: safeKnowledgeRows,
+          allowLocalAi:isFirstPartyRespondoTenant(t),
+          localTenantConsent:tenantLocalAiEnabled(t),
+          localPublicComposition:tenantPublicHybridEnabled(t),
+          modelRows:safeKnowledgeRows,
+          rows: mainioBenefitWidget?mainioWidgetRows:safeKnowledgeRows,
+          verifiedServiceFallback:mainioBenefitWidget?mainioServiceBenefitAnswer(mainioWidgetRows,detectedLang):null,
           message,
           history,
           lang: detectedLang,
@@ -18741,6 +19020,8 @@ async function ensureRuntimeSchema() {
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_leads_tenant_created ON leads(tenant_id, created_at DESC)');
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS average_lead_value NUMERIC(12,2) NOT NULL DEFAULT 0");
+  await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS local_ai_consent_version TEXT");
+  await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS local_ai_accepted_at TIMESTAMPTZ");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS auto_refresh_enabled BOOLEAN NOT NULL DEFAULT FALSE");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS last_refresh_attempt_at TIMESTAMPTZ");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS last_refreshed_at TIMESTAMPTZ");
@@ -18791,6 +19072,7 @@ async function ensureRuntimeSchema() {
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS page_title TEXT");
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS source_channel TEXT NOT NULL DEFAULT 'website'");
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS external_contact_id TEXT");
+  await q('CREATE INDEX IF NOT EXISTS idx_conversations_tenant_visitor_created ON conversations(tenant_id,visitor_ref,created_at DESC) WHERE visitor_ref IS NOT NULL');
 
   await q(`CREATE TABLE IF NOT EXISTS site_visits (
     id UUID PRIMARY KEY,
@@ -19040,6 +19322,7 @@ async function start() {
     await withRuntimeSchemaLock(() => ensureScheduledQualitySchema(pool));
     await withRuntimeSchemaLock(() => ensureOwnerSalesSchema(pool));
     await withRuntimeSchemaLock(() => ensureSalesPartnerSchema(pool));
+    await initSales(pool);
     await withRuntimeSchemaLock(() => ensureNativeMailBridgeSchema(pool));
     await withRuntimeSchemaLock(() => ensureNativeMailDeliverySchema(pool));
     await withRuntimeSchemaLock(() => ensureNativeMetaOutboundSchema(pool));
@@ -19123,6 +19406,6 @@ async function start() {
   }
 }
 
-export { isGoogleSitesWebsite, googleSitesIframeHost, googleSitesFrameForRequest, googleSitesInstallAuthorized, widgetOriginAllowed, splitIndependentCustomerQuestions, verifiedProductCards, hasVerifiedPartialAnswer, app, websiteKnowledgeCandidates, extractFreeWebsiteProfile, selectRelevantKnowledge, conciseKnowledgeAnswer, specificServiceConfirmation, generateGroundedAnswer, chatActions, queryTopic, fetchPublicHtml, fetchWebsiteBundle, buildProfileKnowledge, detectConversationLanguage, respondoProductFaqMatch, intentForMessage, resolveIntentForMessage };
+export { conversationalCatalogQuestion, naturalCatalogOverview, isGoogleSitesWebsite, googleSitesIframeHost, googleSitesFrameForRequest, googleSitesInstallAuthorized, widgetOriginAllowed, splitIndependentCustomerQuestions, verifiedProductCards, hasVerifiedPartialAnswer, app, websiteKnowledgeCandidates, extractFreeWebsiteProfile, selectRelevantKnowledge, conciseKnowledgeAnswer, specificServiceConfirmation, generateGroundedAnswer, chatActions, queryTopic, fetchPublicHtml, fetchWebsiteBundle, buildProfileKnowledge, detectConversationLanguage, respondoProductFaqMatch, intentForMessage, resolveIntentForMessage };
 if (process.env.NODE_ENV !== 'test') start();
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  conversationalAIEnabled,conversationalFacts,conversationalHistory,generalKnowledgeQuestion,
+  conversationalAIEnabled,conversationalFacts,isUsefulServiceSentence,conversationalHistory,generalKnowledgeQuestion,
   tryConversationalAIResponse,interpretConversationalQuestion,validatedConversationalPlan,resetConversationalAIBudgetForTests
 } from '../conversational-ai.mjs';
 
@@ -306,4 +306,19 @@ test('Cloudflare valid grounded replies remain tied to tenant evidence',async()=
     fetchImpl:async()=>completion(valid)});
   assert.equal(result?.answer,valid.answer);
   assert.deepEqual(result?.sourceIds,['service-1']);
+});
+
+test('local service overview prefers explanatory evidence over directory labels',()=>{
+  const base={...website,category:'Palvelut'};
+  const rows=[
+    {...base,id:'label',title:'Palvelut: Kalusteasennukset',answer:'Kalusteasennukset'},
+    {...base,id:'label2',title:'Palvelut: Yritysmuutot',answer:'Yritysmuutot'},
+    {...base,id:'description',title:'Pakkaus- ja kantoapu',answer:'Autamme tavaroiden kantamisessa ja tarvittaessa myös niiden pakkaamisessa.'}
+  ];
+  const selected=conversationalFacts(rows,'Miten muuttopalvelunne auttaa?',{RESPONDO_LOCAL_AI_PROVIDER:'1'},['palvelut'],true);
+  assert.equal(selected[0].row.id,'description');
+  assert.equal(isUsefulServiceSentence('Kalusteasennukset, Yritysmuutot ja Välivarastointi'),false);
+  assert.equal(isUsefulServiceSentence('Autamme tavaroiden kantamisessa ja tarvittaessa myös niiden pakkaamisessa.'),true);
+  assert.equal(isUsefulServiceSentence('We help with carrying and packing your belongings.'),true);
+  assert.equal(isUsefulServiceSentence('Vi hjälper till att bära och packa dina saker.'),true);
 });

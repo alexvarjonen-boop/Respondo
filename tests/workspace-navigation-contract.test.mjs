@@ -15,14 +15,18 @@ function block(source,after,before){
  return source.slice(start+after.length,end);
 }
 
-test('all twelve orbit buttons have real workspace pages and click handlers',()=>{
- const orbitList=block(orbit,'  const sections=[','  ];');
+test('owner and demo orbit buttons have real workspace pages and click handlers',()=>{
+ const [ownerList,orbitList]=block(orbit,'  const sections=owner?[','  ];').split(']:[');
+ const ownerIds=[...ownerList.matchAll(/\{id:'([^']+)'/g)].map(x=>x[1]);
+ assert.deepEqual(ownerIds,['overview','bot','customers','automation','settings']);
+ assert.match(workspace,/owner:true,navigate\(id\)/);
+ assert.match(workspace,/navigateOwner\('section\/'\+group\)/);
  const pages=block(workspace,'  const pages={','  const tabs={');
  const ids=[...orbitList.matchAll(/\{id:'([^']+)'/g)].map(x=>x[1]);
  const pageIds=new Set([...pages.matchAll(/^\s+([a-z]+):translate\(/gm)].map(x=>x[1]));
  assert.equal(ids.length,12);
  assert.equal(new Set(ids).size,12);
- for(const id of ids)assert(pageIds.has(id),'missing page '+id);
+ for(const id of [...ids,...ownerIds])assert(pageIds.has(id),'missing page '+id);
  assert.match(orbit,/data-workspace-target/);
  assert.match(workspace,/navigateOwner\(group==='all'\?'overview':'section\/'\+group\)/);
  assert.match(workspace,/orbit=createWorkspaceOrbit\(\{workspace,navigate:selectView,translate\}\)/);
