@@ -95,6 +95,8 @@ CREATE TABLE IF NOT EXISTS knowledge (
   keywords TEXT[] NOT NULL DEFAULT '{}',
   source_type TEXT NOT NULL DEFAULT 'manual',
   source_url TEXT,
+  source_language TEXT,
+  fact_kind TEXT,
   approved BOOLEAN NOT NULL DEFAULT TRUE,
   verified_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   quick_reply_order SMALLINT,

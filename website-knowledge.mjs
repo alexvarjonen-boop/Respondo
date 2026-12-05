@@ -234,6 +234,8 @@ function productOffers(value) {
     if (Array.isArray(offer)) { offer.forEach(walk); return; }
     if (typeof offer !== 'object') return;
     if (Array.isArray(offer.offers)) offer.offers.forEach(walk);
+    if (process.env.RESPONDO_CRAWL_METADATA === '1' && /^\d{4}-\d{2}-\d{2}$/.test(offer.priceValidUntil || '') &&
+      offer.priceValidUntil < new Date().toISOString().slice(0, 10)) return;
     const currency=clean(offer.priceCurrency || offer.currency || '');
     const price=productNumber(offer.price ?? offer.lowPrice ?? offer.minPrice ?? offer.priceSpecification?.price);
     const maxPrice=productNumber(offer.highPrice ?? offer.maxPrice ?? offer.priceSpecification?.maxPrice ?? offer.price);
@@ -250,7 +252,8 @@ function productFromStructuredNode(node, pageUrl) {
   if (!name) return null;
   const variants=Array.isArray(node.hasVariant)?node.hasVariant.filter((item)=>item&&typeof item==='object'):[];
   const offers=productOffers([node.offers,...variants.map((variant)=>variant.offers)]);
-  const prices=offers.flatMap((offer)=>[offer.price,offer.maxPrice]).filter((value)=>Number.isFinite(value));
+  const currencies = new Set(offers.filter(offer => Number.isFinite(offer.price) || Number.isFinite(offer.maxPrice)).map(offer => offer.currency.toUpperCase()).filter(Boolean));
+  const prices=process.env.RESPONDO_CRAWL_METADATA === '1' && currencies.size > 1 ? [] : offers.flatMap((offer)=>[offer.price,offer.maxPrice]).filter(Number.isFinite);
   const price=prices.length?Math.min(...prices):null;
   const maxPrice=prices.length?Math.max(...prices):price;
   const currency=offers.find((offer)=>offer.currency)?.currency || clean(node.priceCurrency || '');
@@ -681,11 +684,13 @@ export function extractBusinessDocument(html, url) {
   const structuredFacts = structuredBusinessFacts(html,url);
   const storeAvailabilityFacts = extractStoreAvailability(html,url);
   const blocks = [], links = [];
+  const headingLevels = [];
+  const language = String(attrs(String(html).match(/<html\b[^>]*>/i)?.[0] || '').lang || '').toLowerCase().split(/[-_]/)[0];
   const stack = [];
   let buffer = '', heading = '', suppressedHeading = false;
   const flush = () => {
     const text = clean(decodeHtml(buffer)); buffer = '';
-    if (text && !suppressedHeading) blocks.push({text, heading});
+    if (text && !suppressedHeading) blocks.push({text, heading, headingPath:headingLevels.filter(Boolean)});
   };
   // Strip raw-text elements first, so code containing '<' cannot corrupt parsing.
   const source = String(html || '').replace(/<!--[^]*?-->/g,'').replace(/<(script|style|noscript|svg|template)\b[^>]*>[^]*?<\/\1\s*>/gi,'');
@@ -733,6 +738,11 @@ export function extractBusinessDocument(html, url) {
       const node = stack[i];
       if (/^(?:h[1-6]|summary)$/.test(tag) && !node.skip) {
         heading = clean(decodeHtml(node.text));
+        if (/^h[1-6]$/.test(tag)) {
+          const level = Number(tag[1]);
+          headingLevels.length = level;
+          headingLevels[level - 1] = heading;
+        }
         suppressedHeading = review.test(norm(heading)) || junk.test(norm(heading));
       }
       if (tag === 'td' || tag === 'th') {
@@ -768,8 +778,8 @@ export function extractBusinessDocument(html, url) {
               return header+': '+value;
             }).join('; ');
             blocks.push({text:label+': '+detail,heading:label,verifiedPriceTable:true});
-          }else if(texts.length>1)blocks.push({text:texts.join(': '),heading});
-        }else if(texts.length>1)blocks.push({text:texts.join(': '),heading});
+          }else if(texts.length>1)blocks.push({text:texts.join(': '),heading,headingPath:headingLevels.filter(Boolean)});
+        }else if(texts.length>1)blocks.push({text:texts.join(': '),heading,headingPath:headingLevels.filter(Boolean)});
       }
       if (tag === 'a' && !node.skip && node.href) links.push({url:node.href, label:clean(decodeHtml(node.text)), context:heading});
       // Contact builders often render "email + street address" inline with no
@@ -810,7 +820,7 @@ export function extractBusinessDocument(html, url) {
     if (!/^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(tag) && !/\/\s*>$/.test(token)) stack.push({tag,skip,href,text:'',cells:tag === 'tr' ? [] : undefined,span:Math.max(Number(a.colspan||1),Number(a.rowspan||1)),priceHeaders:null,outerHeading:heading,outerSuppressed:suppressedHeading});
   }
   flush();
-  return {url, blocks, links, products, faqPairs, servicePairs, specPairs, structuredFacts, storeAvailabilityFacts, shippingThresholdFacts, contactForm:hasContactForm(html), text:blocks.map(x=>x.text).join('\n')};
+  return {url, language, blocks, links, products, faqPairs, servicePairs, specPairs, structuredFacts, storeAvailabilityFacts, shippingThresholdFacts, contactForm:hasContactForm(html), text:blocks.map(x=>x.text).join('\n')};
 }
 
 export function businessFactKind(text, context = '') {
@@ -1039,12 +1049,16 @@ export function essentialWebsiteCandidates(bundle) {
   const templateProductCount=rawCatalogProducts.length-usableCatalogProducts.length;
   const catalogLooksLikeTemplate=rawCatalogProducts.length>=3 && templateProductCount>=2 && templateProductCount>=usableCatalogProducts.length;
   const hasCatalogProducts=usableCatalogProducts.length>0;
+  const sourceLanguages = new Map((bundle?.pageDocuments || []).map(doc => [doc.url, doc.language]));
+  const metadata = (kind, sourceUrl) => process.env.RESPONDO_CRAWL_METADATA === '1'
+    ? { factKind:kind, sourceLanguage:sourceLanguages.get(sourceUrl) || null }
+    : {};
   const add = (kind,title,answer,sourceUrl) => {
     const text = clean(answer), key = kind+':'+(kind==='faq'?norm(title)+':':'')+norm(text);
     if (!text || seen.has(key) || containsKnowledgeInstructionAttack(text)) return;
     seen.add(key);
     const uniqueTitle = ['services','pricing'].includes(kind) ? title + ': ' + text.slice(0,110) : title;
-    out.push({category:labels[kind], title:uniqueTitle, answer:text, keywords:keywords[kind], sourceUrl});
+    out.push({category:labels[kind], title:uniqueTitle, answer:text, keywords:keywords[kind], sourceUrl, ...metadata(kind, sourceUrl)});
   };
   const addProduct = (product, fallbackUrl = '') => {
     if (!product?.name || templateDemoProduct(product) ||
@@ -1060,6 +1074,7 @@ export function essentialWebsiteCandidates(bundle) {
       answer:productKnowledgeAnswer({...product,url:sourceUrl}).slice(0,1600),
       keywords:productKeywords(product),
       sourceUrl,
+      ...metadata('product', sourceUrl),
     });
   };
 
@@ -1126,7 +1141,8 @@ export function essentialWebsiteCandidates(bundle) {
       const key='structured|'+norm(category)+'|'+norm(title)+'|'+norm(sourceUrl)+'|'+norm(answer);
       if(seen.has(key))continue;
       seen.add(key);
-      const candidate={category,title,answer,keywords:Array.isArray(fact.keywords)?fact.keywords.slice(0,16):[],sourceUrl};
+      const candidate={category,title,answer,keywords:Array.isArray(fact.keywords)?fact.keywords.slice(0,16):[],sourceUrl,
+        ...metadata(businessFactKind(answer, title) || (category === 'Aukioloajat' ? 'hours' : 'contact'),doc.url)};
       if(category==='Aukioloajat') out.unshift(candidate);
       else out.push(candidate);
     }
