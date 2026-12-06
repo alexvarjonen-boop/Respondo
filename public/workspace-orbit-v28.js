@@ -151,9 +151,10 @@ export function createWorkspaceOrbit({workspace,navigate,translate,owner=false})
     }
     const stageTop=owner?(parseFloat(getComputedStyle(stage).top)||0):0;
     const range=Math.max(1,rect.height-(owner?stage.offsetHeight:viewport));
-    const progress=(pinned||navigationFreeze)?currentIndex/(sections.length-1):clamp((stageTop-rect.top)/range,0,1);
+    const gestureControlled=owner&&phone();
+    const progress=(pinned||navigationFreeze||gestureControlled)?currentIndex/(sections.length-1):clamp((stageTop-rect.top)/range,0,1);
     const position=progress*(sections.length-1);
-    if(!pinned && !navigationFreeze)selectIndex(Math.round(position));
+    if(!pinned && !navigationFreeze && !gestureControlled)selectIndex(Math.round(position));
     // Share the homepage's native-scroll optical choreography, even in the
     // pinned iPhone mode (one finger swipe advances one chapter).
     // Only viewport-scaled transforms are updated: there is no timer loop.
@@ -234,6 +235,12 @@ export function createWorkspaceOrbit({workspace,navigate,translate,owner=false})
     previousY=dest;
   }
   function moveSection(direction){
+    // The owner menu is a standalone selector, not a document scroll track.
+    if(owner&&phone()){
+      selectIndex((currentIndex+direction+sections.length)%sections.length);
+      schedule();
+      return;
+    }
     const next=nextWorkspaceOrbitChapter(currentIndex,direction,sections.length);
     if(next<0)return exitSphere(direction);
     selectIndex(next);
@@ -282,16 +289,21 @@ export function createWorkspaceOrbit({workspace,navigate,translate,owner=false})
   window.addEventListener('resize',schedule,{passive:true});
   reduced.addEventListener?.('change',schedule);
   window.addEventListener('pagehide',releasePin,{once:true});
+  const capturesTouch=()=>pinned||(owner&&phone()&&!workspace.hidden&&!orb.hidden);
   let startTouch=null;
   stage.addEventListener('touchstart',(event)=>{
-    if(!pinned || event.touches.length!==1){startTouch=null;return;}
+    if(!capturesTouch() || event.touches.length!==1){startTouch=null;return;}
     startTouch={x:event.touches[0].clientX,y:event.touches[0].clientY};
   },{passive:true});
   stage.addEventListener('touchmove',(event)=>{
-    if(pinned && startTouch && event.cancelable)event.preventDefault();
+    if(event.touches.length!==1){startTouch=null;return;}
+    if(capturesTouch() && startTouch && event.cancelable){
+      const finger=event.touches[0];
+      if(!owner || Math.abs(finger.clientY-startTouch.y)>6 || Math.abs(finger.clientX-startTouch.x)>6)event.preventDefault();
+    }
   },{passive:false});
   stage.addEventListener('touchend',(event)=>{
-    if(!pinned || !startTouch)return;
+    if(!capturesTouch() || !startTouch)return;
     const finger=event.changedTouches[0];
     const dx=finger.clientX-startTouch.x,dy=finger.clientY-startTouch.y;
     startTouch=null;
@@ -302,8 +314,16 @@ export function createWorkspaceOrbit({workspace,navigate,translate,owner=false})
   stage.addEventListener('touchcancel',()=>{startTouch=null;},{passive:true});
   let lastWheel=0;
   stage.addEventListener('wheel',(event)=>{
-    if(owner||Math.abs(event.deltaY)<8)return;
+    if(Math.abs(event.deltaY)<8||event.ctrlKey)return;
     const now=performance.now();
+    if(owner){
+      if(!phone()||orb.hidden||workspace.hidden)return;
+      if(event.cancelable)event.preventDefault();
+      if(now-lastWheel<450)return;
+      lastWheel=now;
+      moveSection(event.deltaY>0?1:-1);
+      return;
+    }
     if(!pinned && !phone()){
       if(now<wrapCooldownUntil && allowWorkspaceOrbitWrap(workspace.dataset.currentView)){
         if(event.cancelable)event.preventDefault();
@@ -361,6 +381,7 @@ export function createWorkspaceOrbit({workspace,navigate,translate,owner=false})
   });
   function showOwnerSelection(){
     if(!owner||orb.hidden)return;
+    if(phone()){schedule();return;}
     const top=(parseFloat(getComputedStyle(stage).top)||0);
     const range=Math.max(0,orb.offsetHeight-stage.offsetHeight);
     window.scrollTo({top:window.scrollY+orb.getBoundingClientRect().top-top+range*currentIndex/(sections.length-1),behavior:'instant'});
