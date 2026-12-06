@@ -72,3 +72,49 @@ export function scoreBusinessFit(facts={}) {
   return {score:verified.reduce((sum,key)=>sum+weights[key],0),verified,unknown,
     knownSignals:Object.keys(weights).length-unknown.length,method:'verified_business_signals'};
 }
+
+
+// Compare complete tenant-scoped rolling week aggregates, not sampled chat rows.
+export function weeklyBusinessReport(row={}){
+  const current=count(row.last7),previous=count(row.previous7);
+  const automated=Math.min(current,count(row.answered7));
+  const handoffs=Math.min(current,count(row.handoffs7));
+  return {periodDays:7,conversations:current,previousConversations:previous,
+    automated,handoffs,nonHandoffRatePercent:rate(automated,current),
+    conversationChangePercent:previous?Math.round((current-previous)*1000/previous)/10:null,
+    actualRevenueVerified:false};
+}
+
+// A prospect briefing is a set of hypotheses for a salesperson to verify,
+// not claims about the target's actual demand, support gaps, or performance.
+export function buildProspectBrief(inspection={}){
+  if(inspection.reachable!==true||inspection.redirected===true) return null;
+  let url;
+  try {url=new URL(inspection.source);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)return null;}catch{return null;}
+  const signals=new Set(Array.isArray(inspection.signals)?inspection.signals:[]);
+  const evidence=[];
+  const add=(code,observed,question,demoQuestion,example)=>evidence.push({code,observed,question,demoQuestion,example});
+  if(signals.has('Mahdollinen verkkokauppa'))add('commerce','Sivulla on verkkokauppaan viittaavaa tekniikkaa.',
+    'Kuinka paljon teille tulee kysymyksiä tuotteista, toimituksista tai palautuksista?',
+    'Miten tuotteen palauttaminen onnistuu?','Tarkistaisin palautusehdot hyväksytystä tietopohjasta ennen vastaamista.');
+  if(signals.has('Ajanvaraukseen liittyvää sisältöä'))add('booking','Sivulla on ajanvaraukseen liittyvää sisältöä.',
+    'Tuleeko teille paljon ajanvaraukseen liittyviä kysymyksiä?',
+    'Onko ensi viikolla vapaita aikoja?','Tarkistaisin vapaat ajat yhdistetystä kalenterista, jos ajanvaraus on otettu käyttöön.');
+  if(signals.has('Tarjouspyyntöihin liittyvää sisältöä'))add('quote','Sivulla on tarjouspyyntöihin liittyvää sisältöä.',
+    'Mitä tietoja yleensä tarvitsette asiakkaalta ennen tarjousta?',
+    'Voinko saada tarjouksen?','Keräisin yrityksen määrittelemät tarvittavat tiedot ja välittäisin tarjouspyynnön.');
+  if(signals.has('Tunnetun chat-palvelun tekninen viite'))add('existing_chat','Sivulla on tunnettuun chat-palveluun viittaavaa tekniikkaa.',
+    'Onko nykyinen chat käytössä ja miten se palvelee ruuhka-aikoina?',
+    'Voinko keskustella asiakaspalvelijan kanssa?','Tarvittaessa ohjaisin asian ihmiselle yrityksen asetusten mukaisesti.');
+  if(!evidence.length)add('general','Verkkosivu vastasi tarkistukseen.',
+    'Mitä kysymyksiä asiakkaanne toistuvasti esittävät?',
+    'Mitä palveluita tarjoatte?','Vastaisin yrityksen hyväksymien palvelutietojen perusteella.');
+  const fit=scoreBusinessFit({verifiedWebsite:true,
+    ...(signals.has('Mahdollinen verkkokauppa')?{onlineStore:true}:{}),
+    ...(signals.has('Tarjouspyyntöihin liittyvää sisältöä')?{contactOrQuoteForm:true}:{})});
+  // Content signals do not verify checkout or a working form; keep these
+  // hypotheses separate from verified numerical fit inputs.
+  return {source:url.href,fit:scoreBusinessFit({verifiedWebsite:true}),observations:evidence,
+    candidateSignals:fit.verified.filter(x=>x!=='verifiedWebsite'),
+    illustrativeOnly:true,fullDemo:false};
+}

@@ -82,6 +82,15 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
       for(const p of data.emails||[]){const line=node('div',undefined,'row');line.append(node('span',p.value),externalLink('Lähde',p.source));details.append(line);}
       if(!(data.phones||[]).length&&!(data.emails||[]).length)details.append(node('p','Tarkistetuilta sivuilta ei löytynyt selkeitä puhelin- tai yleisiä sähköpostilinkkejä.','sub'));
       for(const signal of data.signals||[])details.append(node('p',signal,'sub'));
+      const brief=data.prospectBrief;
+      if(brief?.illustrativeOnly && Array.isArray(brief.observations)){
+       details.append(node('h3','Yrityskohtainen myyntivalmennus'),node('p','Tarkista tarve asiakkaalta. Nämä ovat harjoitusesimerkkejä, eivät yrityksen vahvistettuja vastauksia.','sub'));
+       for(const item of brief.observations){
+        details.append(node('strong',item.observed),node('p','Kysy: '+item.question),node('p','Harjoittele: '+item.demoQuestion,'sub'),node('p','Mallivastaus: '+item.example,'sub'));
+       }
+       const demo=new URL('/yhteystiedot',location.origin);demo.searchParams.set('intent','demo');demo.searchParams.set('lang','fi');
+       details.append(externalLink('Pyydä oikea yrityskohtainen demo',demo.href));
+      }
      }catch(e){details.replaceChildren(node('p',e.message,'sub'));}
      finally{button.disabled=false;}
     });x.append(button,details);

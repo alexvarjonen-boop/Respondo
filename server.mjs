@@ -1,4 +1,4 @@
-import { summarizeBusinessSignals } from './business-intelligence.mjs';
+import { summarizeBusinessSignals, weeklyBusinessReport } from './business-intelligence.mjs';
 import { groundedSupportedServiceLanguages } from './supported-service-languages.mjs';
 import { approvedProductLinkAnswer } from './product-url-match.mjs';
 import { approvedCurrentPageProduct } from './page-context-product.mjs';
@@ -13923,6 +13923,9 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
               count(*) FILTER(WHERE handoff=false)::int answered,
               count(*) FILTER(WHERE handoff=true)::int handoffs,
               count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '7 days')::int last7,
+              count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '14 days' AND created_at < NOW() - INTERVAL '7 days')::int previous7,
+              count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '7 days' AND handoff=false)::int answered7,
+              count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '7 days' AND handoff=true)::int handoffs7,
               count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '30 days')::int last30
          FROM conversations WHERE tenant_id=$1`,
       [tenant.id],
@@ -14097,7 +14100,7 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       knowledge: k.rows,
       unanswered: dashboardUnanswered,
       recentConversations: recent.rows,
-      businessIntelligence: summarizeBusinessSignals({conversations:recent.rows,stats:a,knowledgeStats:truthStats.rows[0]}),
+      businessIntelligence: {...summarizeBusinessSignals({conversations:recent.rows,stats:a,knowledgeStats:truthStats.rows[0]}),weekly:weeklyBusinessReport(a)},
       daily: daily.rows,
       gaps: dashboardGaps,
       leads: leads.rows,
