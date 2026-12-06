@@ -14411,7 +14411,7 @@ app.post('/api/app/import-website/auto-refresh',auth,ownerOnly,subscribed,async(
 // Read-only owner-visible worker status, independent of the consent setting.
 app.get('/api/app/local-ai/status',auth,ownerOnly,subscribed,(req,res)=>{
   res.set('Cache-Control','private, no-store');
-  res.json({online:localAiBridge.modelReady(),pilotEnabled:process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT==='true'});
+  res.json({...localAiBridge.status(),pilotEnabled:process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT==='true'});
 });
 // Explicit, versioned workspace-owner authorization for Mac-hosted AI.
 app.post('/api/app/local-ai/settings',auth,ownerOnly,subscribed,async(req,res)=>{
