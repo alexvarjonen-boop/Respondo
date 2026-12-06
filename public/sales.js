@@ -1,4 +1,4 @@
-import {createGrowthUI} from './sales-growth.js?v=20261203-discovery-v2';
+import {createGrowthUI} from './sales-growth.js?v=20261207-intelligence-v2';
 const $=id=>document.getElementById(id);
 const labels={reserved:'Varattu',no_answer:'Ei vastannut',no_sale:'Ei kauppaa',callback:'Soita myöhemmin',trial:'Kokeilujakso / tilaus aloitettu',sale:'Maksettu kauppa',do_not_call:'Markkinointikielto',registry_archived:'Arkistoitu',registry_restored:'Palautettu listalle'};
 const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};

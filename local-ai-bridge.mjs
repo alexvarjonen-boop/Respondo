@@ -9,11 +9,20 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
   let lastPoll = -Infinity;
   let protocol = 1;
   let pending = null;
+  // Process-local circuit breaker: never queue a failing worker's requests.
+  let consecutiveGenerationFailures = 0;
+  let retryAfter = -Infinity;
+  const cooldownMs = 30000;
+  const coolingDown = () => now() < retryAfter;
   const authorized = header => enabled && typeof header === 'string' && timingSafeEqual(digest(header), digest('Bearer ' + token));
   const complete = (job, value) => {
     if (pending !== job) return;
     if(job.diagnostics && !job.diagnostics.bridge)job.diagnostics.bridge=value?'worker_reply':'worker_empty_reply';
     pending = null;
+    if(job.kind==='generate' && !job.cancelled){
+      if(value!==null){consecutiveGenerationFailures=0;retryAfter=-Infinity;}
+      else if(++consecutiveGenerationFailures>=3){retryAfter=now()+cooldownMs;consecutiveGenerationFailures=0;}
+    }
     clearTimeout(job.timer);
     if (job.signal && job.onAbort) job.signal.removeEventListener('abort',job.onAbort);
     job.resolve(value);
@@ -81,8 +90,8 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
     return enabled && protocol >= 2 && now() - lastPoll <= 4500;
   }
   async function generate(messages, schema, signal, tier = 'fast', diagnostics) {
-    if (!modelReady() || pending || signal?.aborted) {
-      if(diagnostics)diagnostics.bridge=!modelReady()?'worker_offline':pending?'worker_busy':'worker_timeout';
+    if (!modelReady() || pending || signal?.aborted || coolingDown()) {
+      if(diagnostics)diagnostics.bridge=!modelReady()?'worker_offline':pending?'worker_busy':signal?.aborted?'worker_timeout':'worker_cooldown';
       return null;
     }
     if (!Array.isArray(messages) || messages.length !== 2 ||
@@ -99,12 +108,13 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
       const expire=()=>{if(diagnostics)diagnostics.bridge=job.claimed?'worker_timeout':'worker_not_claimed';complete(job,null);};
       job.timer = setTimeout(expire,budgetMs);
       if (signal) {
-        job.onAbort = expire;
+        job.onAbort = ()=>{job.cancelled=true;expire();};
         signal.addEventListener('abort',job.onAbort,{once:true});
         if(signal.aborted)job.onAbort();
       }
     });
   }
-  return { register, choose, generate, modelReady };
+  const status=()=>({online:modelReady(),busy:Boolean(pending),coolingDown:coolingDown(),retryInMs:coolingDown()?Math.max(0,retryAfter-now()):0});
+  return { register, choose, generate, modelReady, status };
 }
 export const localAiBridge = createLocalAiBridge();
