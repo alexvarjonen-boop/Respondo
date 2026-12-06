@@ -20,11 +20,12 @@ test('sphere appears below the real bot test and uses exact homepage orbit eleme
   assert.match(css,/repeating-conic-gradient/);
   assert.match(css,/radial-gradient/);
 });
-test('native document scroll moves selected sphere chapter, no wheel interception',()=>{
-  assert.match(orbit,/const progress=\(pinned\|\|navigationFreeze\)\?currentIndex\/\(sections\.length-1\):clamp\(\(stageTop-rect\.top\)\/range,0,1\)/);
+test('desktop owner uses native document scrolling; mobile owner captures orbit gestures',()=>{
+  assert.match(orbit,/const progress=\(pinned\|\|navigationFreeze\|\|gestureControlled\)\?currentIndex\/\(sections\.length-1\):clamp\(\(stageTop-rect\.top\)\/range,0,1\)/);
   assert.match(orbit,/const stageTop=owner\?\(parseFloat\(getComputedStyle\(stage\)\.top\)\|\|0\):0/);
   assert.match(orbit,/if\(owner\)\{previousY=y;return;\}/);
-  assert.match(orbit,/if\(owner\|\|Math\.abs\(event\.deltaY\)<8\)return/);
+  assert.match(orbit,/if\(Math\.abs\(event\.deltaY\)<8\|\|event\.ctrlKey\)return/);
+  assert.match(orbit,/if\(owner\)\{\s*if\(!phone\(\)\|\|orb.hidden\|\|workspace.hidden\)return/);
   assert.match(orbit,/const position=progress\*\(sections\.length-1\)/);
   assert.match(orbit,/window\.addEventListener\('scroll',onPageScroll,\{passive:true\}\)/);
   assert.match(orbit,/requestAnimationFrame\(draw\)/);

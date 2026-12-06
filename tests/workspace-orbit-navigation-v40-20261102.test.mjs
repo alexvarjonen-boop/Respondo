@@ -47,8 +47,8 @@ test('the existing visual orbit remains while icon hit testing and focus are ena
 test('clicking any icon keeps its correct chapter highlighted during panel smooth scroll',()=>{
   assert.match(sphere,/let navigationFreeze=false/);
   assert.match(sphere,/navigationFreeze=true;[\s\S]{0,300}selectIndex\(index\)/);
-  assert.match(sphere,/const progress=\(pinned\|\|navigationFreeze\)\?currentIndex\/\(sections\.length-1\)/);
-  assert.match(sphere,/if\(!pinned && !navigationFreeze\)selectIndex\(Math\.round\(position\)\)/);
+  assert.match(sphere,/const progress=\(pinned\|\|navigationFreeze\|\|gestureControlled\)\?currentIndex\/\(sections\.length-1\)/);
+  assert.match(sphere,/if\(!pinned && !navigationFreeze && !gestureControlled\)selectIndex\(Math\.round\(position\)\)/);
   assert.match(sphere,/navigationFreeze=false;[\s\S]{0,100}return/);
   assert.match(account,/workspace-orbit-v28\.js\?v=[^'"]*selected-state-v45/);
   assert.match(app,/workspace-continuation-v24\.js\?v=[^'"]*selected-state-v45/);
