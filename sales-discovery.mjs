@@ -1,3 +1,4 @@
+import { buildSalesDemo } from './sales-demo-preview.mjs';
 import { buildProspectBrief } from './business-intelligence.mjs';
 // Bounded, first-party PRH discovery. No invented contact data or external paid search.
 const text=(v,n=100)=>typeof v==='string'?v.trim().slice(0,n):'';
@@ -176,6 +177,7 @@ export async function inspectCompanySite(id,fetchPublicHtml){
    }catch{}
    const value={reachable:true,source:final,sources,phones:phones.slice(0,6),emails:emails.slice(0,6),signals:[...signals],message:'Julkisilta sivuilta löydetyt linkit. Varmista, että ne kuuluvat oikealle yritykselle; chat-viitteen puuttuminen ei todista chatbotin puuttumista.'};
    value.prospectBrief=buildProspectBrief(value);
+   value.demoPreview=buildSalesDemo(home.html,value);
    if(inspections.size>=150)inspections.delete(inspections.keys().next().value);
    inspections.set(key,{at:Date.now(),value});return value;
   }catch{return {reachable:false,phones:[],emails:[],signals:[],message:'Sivua ei voitu tarkistaa. Se voi olla estetty, hidas tai tilapäisesti poissa käytöstä.'};}

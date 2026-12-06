@@ -27,3 +27,16 @@ test('holdout validates the entire fixture before executing and suppresses raw e
   assert.deepEqual(report.failures,[{id:'fixture-en',failures:['answer_error']}]);
   assert.doesNotMatch(JSON.stringify(report),/private fixture content|Synthetic question/);
 });
+
+test('bounded parallel holdout keeps results ordered and isolates fixture objects',async()=>{
+ const cases=['fi','sv','en'].map(fixture);
+ let active=0,peak=0;
+ const result=await evaluateHoldout(cases,async input=>{
+  active++;peak=Math.max(peak,active);input.rows[0].id='changed';
+  await new Promise(resolve=>setTimeout(resolve,10));
+  active--;return {answer:'49 €',sourceIds:['one']};
+ },{concurrency:2});
+ assert.equal(peak,2);assert.equal(result.passed,3);assert.equal(result.concurrency,2);
+ assert.equal(cases[0].rows[0].id,'one');
+ await assert.rejects(evaluateHoldout(cases,()=>({}),{concurrency:9}),/Concurrency/);
+});

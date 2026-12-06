@@ -17,3 +17,6 @@ Remaining acceptance gates:
 - Sales discovery: source-linked website observations, targeted discovery questions and illustrative practice answers. Public demo route remains retired; actual demo request is linked. No new crawler or financial rule changes.
 - Hybrid reliability: three consecutive failed generation jobs trigger a 30-second process-local cooldown; client cancellation does not count. Existing verified deterministic answer remains the fallback. No new infrastructure or paid API.
 - Existing production already has scheduled synthetic quality tests, source repair and approval, website refresh review, owner sales reconciliation, and weekly report endpoints. Retain them. A fully interactive prospect-specific bot, new seller commission rules, emailed reports, and production load/accuracy measurements are not delivered by this patch.
+
+## Next iteration
+Seller-only demo preview uses the existing bounded pinned homepage fetch; interactive prompts show public metadata/contact links and explicitly unknown prices/availability. It is not a full chatbot or public demo. Holdout CLI accepts a concurrency argument 1–8; it tests synthetic cases with model fallback disabled and reports wall-clock time and p95. This is a local rule-engine benchmark, not a production or Ollama performance claim.

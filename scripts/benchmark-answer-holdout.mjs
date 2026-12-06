@@ -41,9 +41,14 @@ function percentile95(values) {
   return sorted.length ? Math.round(sorted[Math.ceil(sorted.length * .95)-1] * 100) / 100 : null;
 }
 
-export async function evaluateHoldout(cases, answerQuestion) {
-  const results = [];
-  for (const item of validateCases(cases)) {
+export async function evaluateHoldout(cases, answerQuestion, {concurrency=1}={}) {
+  if(!Number.isInteger(concurrency)||concurrency<1||concurrency>8)throw new TypeError('Concurrency must be 1–8');
+  const validated=validateCases(cases);
+  const results = new Array(validated.length);
+  let next=0;
+  async function worker(){
+   while(next<validated.length){
+    const index=next++,item=validated[index];
     const start = performance.now();
     const failures = [];
     try {
@@ -63,15 +68,19 @@ export async function evaluateHoldout(cases, answerQuestion) {
     } catch {
       failures.push('answer_error');
     }
-    results.push({id:item.id,lang:item.lang,kind:item.kind,latencyMs:performance.now()-start,failures});
+    results[index]={id:item.id,lang:item.lang,kind:item.kind,latencyMs:performance.now()-start,failures};
+   }
   }
+  const batchStart=performance.now();
+  await Promise.all(Array.from({length:Math.min(concurrency,validated.length)},()=>worker()));
+  const durationMs=Math.round((performance.now()-batchStart)*100)/100;
   const summarize = items => ({
     tested:items.length, passed:items.filter(item => !item.failures.length).length,
     p95Ms:percentile95(items.map(item => item.latencyMs)),
   });
   const by = (field, values) => Object.fromEntries(values.map(value => [value,summarize(results.filter(item => item[field] === value))]));
   return {
-    ...summarize(results), byLanguage:by('lang',['fi','sv','en']), byKind:by('kind',['fact','complex']),
+    ...summarize(results), concurrency, durationMs, byLanguage:by('lang',['fi','sv','en']), byKind:by('kind',['fact','complex']),
     failures:results.filter(item => item.failures.length).map(({id,failures}) => ({id,failures})),
   };
 }
@@ -83,7 +92,8 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     }
     const cases = validateCases(JSON.parse(await readFile(process.argv[2], 'utf8')));
     const { generateGroundedAnswer } = await import('../server.mjs');
-    const report = await evaluateHoldout(cases,generateGroundedAnswer);
+    const concurrency=process.argv[3]===undefined?1:Number(process.argv[3]);
+    const report = await evaluateHoldout(cases,input=>generateGroundedAnswer({...input,disableAIFallback:true}),{concurrency});
     process.stdout.write(JSON.stringify(report,null,2)+'\n');
     if (report.passed !== report.tested) process.exitCode = 1;
   } catch (error) {

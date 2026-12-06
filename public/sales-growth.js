@@ -82,6 +82,21 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
       for(const p of data.emails||[]){const line=node('div',undefined,'row');line.append(node('span',p.value),externalLink('Lähde',p.source));details.append(line);}
       if(!(data.phones||[]).length&&!(data.emails||[]).length)details.append(node('p','Tarkistetuilta sivuilta ei löytynyt selkeitä puhelin- tai yleisiä sähköpostilinkkejä.','sub'));
       for(const signal of data.signals||[])details.append(node('p',signal,'sub'));
+      const sample=data.demoPreview;
+      if(sample?.limitedPreview && Array.isArray(sample.items)){
+       const demoPanel=node('div',undefined,'materials-card');
+       demoPanel.append(node('h3','Yrityskohtainen demoesikatselu: '+sample.title),node('p','Tämä on rajattu julkisen sivun esikatselu, ei käyttöön otettu botti.','sub'));
+       const answer=node('div',undefined,'stack');answer.setAttribute('aria-live','polite');
+       const choices=node('div',undefined,'row');
+       for(const item of sample.items){
+        const choice=action(item.question,async()=>{
+         answer.replaceChildren(node('strong',item.question),node('p',item.answer));
+         if(item.source)answer.append(externalLink('Vastauksen lähde',item.source));
+        });
+        choices.append(choice);
+       }
+       demoPanel.append(choices,answer);details.append(demoPanel);
+      }
       const brief=data.prospectBrief;
       if(brief?.illustrativeOnly && Array.isArray(brief.observations)){
        details.append(node('h3','Yrityskohtainen myyntivalmennus'),node('p','Tarkista tarve asiakkaalta. Nämä ovat harjoitusesimerkkejä, eivät yrityksen vahvistettuja vastauksia.','sub'));
