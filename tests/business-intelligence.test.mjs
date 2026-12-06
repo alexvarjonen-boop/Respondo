@@ -26,3 +26,21 @@ test('fit scoring preserves unknowns and rejects truthy strings',()=>{
   const x=scoreBusinessFit({verifiedWebsite:true,onlineStore:'yes',publicPricing:false});
   assert.equal(x.score,20);assert.ok(x.unknown.includes('onlineStore'));assert.equal(x.knownSignals,2);
 });
+
+import {weeklyBusinessReport,buildProspectBrief} from '../business-intelligence.mjs';
+test('rolling week report uses full counts and does not invent changes',()=>{
+  assert.deepEqual(weeklyBusinessReport({last7:20,previous7:10,answered7:15,handoffs7:5}),{periodDays:7,conversations:20,previousConversations:10,automated:15,handoffs:5,nonHandoffRatePercent:75,conversationChangePercent:100,actualRevenueVerified:false});
+  assert.equal(weeklyBusinessReport().conversationChangePercent,null);
+});
+test('prospect briefing never creates unverified factual answers',()=>{
+ const brief=buildProspectBrief({reachable:true,source:'https://example.com/',signals:['Mahdollinen verkkokauppa','Ajanvaraukseen liittyvää sisältöä']});
+ assert.equal(brief.fullDemo,false);assert.equal(brief.fit.score,20);assert.equal(brief.observations.length,2);
+ assert.equal(brief.illustrativeOnly,true);
+ assert.equal(buildProspectBrief({reachable:true,redirected:true,source:'https://example.com/'}),null);
+ assert.equal(buildProspectBrief({reachable:true,source:'javascript:alert(1)'}),null);
+});
+test('missing chat evidence never becomes a claim about missing chat',()=>{
+ const b=buildProspectBrief({reachable:true,source:'https://example.com/',signals:[]});
+ assert.equal(b.observations[0].code,'general');
+ assert.ok(b.fit.unknown.includes('verifiedSupportGap'));
+});
