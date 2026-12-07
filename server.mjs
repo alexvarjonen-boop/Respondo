@@ -1,6 +1,6 @@
 import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, usableWebsiteRow, parseProductKnowledgeRow, decodeHtml, isConcreteServiceLabel, sitemapPageLocations, isCrawlContentUrl } from './website-knowledge.mjs';
 import { buildRespondoFaqRows } from './respondo-faq.mjs';
-import { salesTurn } from './sales-conversation.mjs';
+import { salesTurn, planLocalSalesFields } from './sales-conversation.mjs';
 import { decodeWebsiteResponse } from './website-response.mjs';
 import { matchVerifiedSpecialistService } from './service-semantics.mjs';
 import { auditImportedKnowledge } from './knowledge-readiness.mjs';
@@ -10371,6 +10371,34 @@ async function deliverSalesLeadNotification(tenant,lead){
   }catch{return 'failed';}
 }
 
+// Durable notification queue: claim with a DB lease, retry transient failures without duplicating mail.
+let salesMaintenanceRunning=false;
+async function runSalesMaintenance(){
+  if(salesMaintenanceRunning)return;
+  salesMaintenanceRunning=true;
+  try{
+    await q("DELETE FROM sales_photos WHERE lead_id IS NULL AND created_at<NOW()-INTERVAL '24 hours'");
+    await q("UPDATE chat_threads SET sales_flow=NULL WHERE sales_flow IS NOT NULL AND COALESCE(sales_flow->>'expires','0') ~ '^[0-9]+$' AND (sales_flow->>'expires')::numeric < EXTRACT(EPOCH FROM NOW())*1000");
+    if(!process.env.RESEND_API_KEY)return;
+    const batch=await q(`WITH due AS (
+      SELECT l.id FROM leads l JOIN tenants t ON t.id=l.tenant_id
+       WHERE l.notification_status IN ('pending','failed','not_configured','sending')
+         AND l.notification_attempts<6 AND l.notification_next_at<=NOW()
+         AND l.created_at>NOW()-INTERVAL '24 hours' AND t.active=true
+       ORDER BY l.notification_next_at LIMIT 10 FOR UPDATE OF l SKIP LOCKED
+      ) UPDATE leads l SET notification_status='sending',notification_attempts=l.notification_attempts+1,
+        notification_next_at=NOW()+INTERVAL '5 minutes'
+        FROM due,tenants t WHERE l.id=due.id AND t.id=l.tenant_id
+        RETURNING l.id,l.tenant_id,l.notification_attempts,t.owner_user_id`);
+    for(const lead of batch.rows){
+      let delivery='failed';
+      try{delivery=await deliverSalesLeadNotification({owner_user_id:lead.owner_user_id},lead);}catch{}
+      await q("UPDATE leads SET notification_status=$1,notification_next_at=NOW()+INTERVAL '5 minutes' * notification_attempts WHERE id=$2 AND tenant_id=$3 AND notification_attempts=$4",[delivery,lead.id,lead.tenant_id,lead.notification_attempts]);
+    }
+  }catch(e){console.error('Sales maintenance failed',String(e?.message||e).slice(0,160));}
+  finally{salesMaintenanceRunning=false;}
+}
+
 async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pageContext, knowledgeRows) {
   const client=await pool.connect();
   try {
@@ -10383,8 +10411,11 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
       return null;
     }
     const previous=locked.rows[0].sales_flow;
-    const turn=salesTurn({state:previous,message,lang,
-      context:tenant.name,knowledge:(knowledgeRows||[]).slice(0,100).map(row=>[row.title,row.content,row.answer,row.value].filter(Boolean).join(' ').slice(0,600)),newId:uid()});
+    const knowledge=(knowledgeRows||[]).slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
+    const turn=salesTurn({state:previous,message,lang,context:tenant.name,knowledge,newId:uid()});
+    if(turn?.state?.phase==='offer' && turn.state.id!==previous?.id){
+      turn.state=await planLocalSalesFields({state:turn.state,knowledge:knowledge.slice(0,30),endpoint:process.env.SALES_OLLAMA_URL,model:process.env.SALES_OLLAMA_MODEL});
+    }
     if(previous?.phase==='collect' && previous.fields?.[previous.index]==='photos' && turn?.state?.index>previous.index){
       const count=await client.query('SELECT count(*)::int AS n FROM sales_photos WHERE tenant_id=$1 AND flow_id=$2 AND lead_id IS NULL',[tenant.id,previous.id]);
       if(count.rows[0].n>0) turn.state.values.photos=String(count.rows[0].n)+' photo(s) attached';
@@ -10394,7 +10425,7 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
       const email=lead.contact.includes('@')?cleanEmail(lead.contact):null;
       const phone=email?null:lead.contact;
       await client.query(
-        "INSERT INTO leads(id,tenant_id,visitor_ref,name,email,phone,message,status) VALUES($1,$2,$3,$4,$5,$6,$7,'new') ON CONFLICT(id) DO NOTHING",
+        "INSERT INTO leads(id,tenant_id,visitor_ref,name,email,phone,message,status,notification_status) VALUES($1,$2,$3,$4,$5,$6,$7,'new','pending') ON CONFLICT(id) DO NOTHING",
         [lead.id,tenant.id,thread.visitor_ref||null,lead.name,email,phone,lead.message]);
       await client.query('UPDATE sales_photos SET lead_id=$1 WHERE tenant_id=$2 AND flow_id=$1 AND thread_id=$3',[lead.id,tenant.id,thread.id]);
     }
@@ -10404,12 +10435,6 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
     }
     if(previous?.id && (!turn?.state || turn.state.id!==previous.id || previous.expires<=Date.now())) await client.query('DELETE FROM sales_photos WHERE tenant_id=$1 AND flow_id=$2 AND lead_id IS NULL',[tenant.id,previous.id]);
     await client.query('COMMIT');
-    if(turn?.lead){
-      try{
-        const delivery=await deliverSalesLeadNotification(tenant,turn.lead);
-        await q('UPDATE leads SET notification_status=$1 WHERE id=$2 AND tenant_id=$3',[delivery,turn.lead.id,tenant.id]);
-      }catch{ /* The lead is already committed and available in the dashboard. */ }
-    }
     return turn;
   } catch(error){
     await client.query('ROLLBACK').catch(()=>{});
@@ -12050,7 +12075,10 @@ async function ensureRuntimeSchema() {
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_leads_tenant_created ON leads(tenant_id, created_at DESC)');
-  await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS notification_status TEXT NOT NULL DEFAULT 'pending'");
+  await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS notification_status TEXT NOT NULL DEFAULT 'not_applicable'");
+  await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS notification_attempts INTEGER NOT NULL DEFAULT 0");
+  await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS notification_next_at TIMESTAMPTZ NOT NULL DEFAULT NOW()");
+  await q("CREATE INDEX IF NOT EXISTS idx_leads_notification_due ON leads(notification_next_at) WHERE notification_status IN ('pending','failed','not_configured','sending')");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS average_lead_value NUMERIC(12,2) NOT NULL DEFAULT 0");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS bot_name TEXT NOT NULL DEFAULT 'RESPONDO AI'");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS bot_avatar TEXT NOT NULL DEFAULT 'robot-1'");
@@ -12278,6 +12306,9 @@ async function start() {
     }
   }
   app.listen(PORT, () => console.log(`RESPONDO AI listening on ${PORT}`));
+  const salesMaintenanceTimer=setInterval(()=>void runSalesMaintenance(),60_000);
+  salesMaintenanceTimer.unref();
+  void runSalesMaintenance();
 }
 
 export { verifiedProductCards, app, websiteKnowledgeCandidates, extractFreeWebsiteProfile, selectRelevantKnowledge, conciseKnowledgeAnswer, specificServiceConfirmation, generateGroundedAnswer, chatActions, queryTopic, fetchPublicHtml, respondoProductFaqMatch, intentForMessage, resolveIntentForMessage, detectConversationLanguage };
