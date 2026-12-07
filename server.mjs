@@ -1,5 +1,6 @@
 import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, usableWebsiteRow, parseProductKnowledgeRow, decodeHtml, isConcreteServiceLabel, sitemapPageLocations, isCrawlContentUrl } from './website-knowledge.mjs';
 import { buildRespondoFaqRows } from './respondo-faq.mjs';
+import { salesTurn } from './sales-conversation.mjs';
 import { decodeWebsiteResponse } from './website-response.mjs';
 import { matchVerifiedSpecialistService } from './service-semantics.mjs';
 import { auditImportedKnowledge } from './knowledge-readiness.mjs';
@@ -10351,6 +10352,41 @@ app.post('/api/public/respondo-assistant/chat', demoChatLimiter, async (req,res)
 });
 
 
+// Serialize visitor sales flows and commit confirmed leads atomically.
+async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pageContext) {
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const locked=await client.query(
+      'SELECT sales_flow,mode FROM chat_threads WHERE id=$1 AND tenant_id=$2 FOR UPDATE',
+      [thread.id,tenant.id]);
+    if(!locked.rowCount || locked.rows[0].mode!=='ai'){
+      await client.query('ROLLBACK');
+      return null;
+    }
+    const previous=locked.rows[0].sales_flow;
+    const turn=salesTurn({state:previous,message,lang,
+      context:[tenant.name,pageContext?.title].filter(Boolean).join(' '),newId:uid()});
+    if(turn?.lead){
+      const lead=turn.lead;
+      const email=lead.contact.includes('@')?cleanEmail(lead.contact):null;
+      const phone=email?null:lead.contact;
+      await client.query(
+        "INSERT INTO leads(id,tenant_id,visitor_ref,name,email,phone,message,status) VALUES($1,$2,$3,$4,$5,$6,$7,'new') ON CONFLICT(id) DO NOTHING",
+        [lead.id,tenant.id,thread.visitor_ref||null,lead.name,email,phone,lead.message]);
+    }
+    if(turn || (previous && previous.expires<=Date.now())){
+      await client.query('UPDATE chat_threads SET sales_flow=$1::jsonb,updated_at=NOW() WHERE id=$2 AND tenant_id=$3',
+        [turn?.state?JSON.stringify(turn.state):null,thread.id,tenant.id]);
+    }
+    await client.query('COMMIT');
+    return turn;
+  } catch(error){
+    await client.query('ROLLBACK').catch(()=>{});
+    throw error;
+  } finally {client.release();}
+}
+
 app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
   let requestLang = 'fi';
   try {
@@ -10436,7 +10472,12 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     const firstPartyFaq = firstPartyRespondo
       ? respondoProductFaqMatch(message, detectedLang, history)
       : null;
-    const result = firstPartyFaq
+    const sales = thread && !firstPartyRespondo
+      ? await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext)
+      : null;
+    const result = sales?.answer
+      ? {answer:sales.answer,handoff:false,confidence:1,intent:'Sales qualification',sourceIds:[],selected:[]}
+      : firstPartyFaq
       ? {
           answer:firstPartyFaq.answer,
           handoff:false,
@@ -10473,8 +10514,12 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
         ? answer : noAnswer;
     }
 
+    if(sales?.append){
+      answer=[answer,sales.append].filter(Boolean).join('\n\n');
+      handoff=false;
+    }
     const actionRows = firstPartyRespondo ? safeKnowledgeRows : kr.rows;
-    let actions = chatActions(actionRows, message, handoff, responseLang, result.selected);
+    let actions = sales && !sales.pass ? [] : chatActions(actionRows, message, handoff, responseLang, result.selected);
     const publicPlanAccess = planEntitlements(t.subscription_plan);
     if (!publicPlanAccess.allCurrentFeatures) {
       actions = actions.filter((action) => action?.type !== 'order_status');
@@ -10496,7 +10541,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       await appendChatMessage({
         tenantId:t.id,threadId:thread.id,sourceChannel:'website',
         externalContactId:visitorRef,visitorRef,role:'assistant',text:answer,
-        metadata:{ handoff,intent:result.intent,verified:!handoff },
+        metadata:{ handoff,intent:result.intent,verified:!handoff && !sales },
       });
     }
     await q(
@@ -10517,10 +10562,10 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       confidence: handoff ? Math.min(result.confidence, 0.35) : result.confidence,
       intent: result.intent,
       sourceIds: result.sourceIds,
-      verified: !handoff && Array.isArray(result.sourceIds) && result.sourceIds.length > 0,
+      verified: !sales && !handoff && Array.isArray(result.sourceIds) && result.sourceIds.length > 0,
       actions,
-      products:verifiedProductCards(result),
-      canLeaveContact: handoff,
+      products:sales && !sales.pass ? [] : verifiedProductCards(result),
+      canLeaveContact: handoff && !sales,
     });
   } catch (e) {
     console.error('Chat failed', e);
@@ -12050,6 +12095,7 @@ async function ensureRuntimeSchema() {
     UNIQUE(tenant_id,source_channel,external_contact_id)
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_chat_threads_tenant_activity ON chat_threads(tenant_id,last_activity_at DESC)');
+  await q('ALTER TABLE chat_threads ADD COLUMN IF NOT EXISTS sales_flow JSONB');
   await q(`CREATE TABLE IF NOT EXISTS password_reset_tokens (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
