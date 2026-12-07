@@ -775,6 +775,39 @@
     if (open && ready) setTimeout(() => input.focus(), 50);
   });
 
+  function showSalesPhotoUpload(flowId) {
+    chat.querySelectorAll('.sales-photo-box').forEach(el=>el.remove());
+    if(!flowId)return;
+    const box=document.createElement('div');box.className='leadbox sales-photo-box';
+    const title=document.createElement('b');title.textContent=widgetLang==='sv'?'Bifoga bilder':widgetLang==='en'?'Attach photos':'Liitä kuvia';
+    const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp';picker.multiple=true;
+    const status=document.createElement('small');status.setAttribute('role','status');
+    const next=document.createElement('button');next.type='button';next.textContent=widgetLang==='sv'?'Fortsätt utan fler bilder':widgetLang==='en'?'Continue without more photos':'Jatka ilman lisäkuvia';
+    let count=0;
+    next.addEventListener('click',()=>sendMessage(widgetLang==='sv'?'Hoppa över':widgetLang==='en'?'Skip':'Ohita'));
+    picker.addEventListener('change',async()=>{
+      picker.disabled=true;next.disabled=true;
+      try{
+        for(const file of Array.from(picker.files).slice(0,3-count)){
+          if(file.size>15*1024*1024)throw Error('size');
+          const bitmap=await createImageBitmap(file);
+          const canvas=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));
+          canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+          const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+          let jpeg='';
+          for(const quality of [.82,.65,.45,.25]){jpeg=canvas.toDataURL('image/jpeg',quality).split(',')[1];if(jpeg.length<=666000)break;}
+          if(jpeg.length>666000)throw Error('size');
+          const response=await fetch(serviceOrigin+'/api/public/'+encodeURIComponent(company)+'/sales-photo',{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({jpeg,flowId,visitorRef,widgetToken:token})});
+          const data=await response.json();if(!response.ok||!data.ok)throw Error('upload');
+          count=data.count;
+          status.textContent=count+(widgetLang==='sv'?' bild(er) bifogade':widgetLang==='en'?' photo(s) attached':' kuvaa liitetty');
+        }
+      }catch{status.textContent=widgetLang==='sv'?'Uppladdningen misslyckades. Försök igen.':widgetLang==='en'?'Upload failed. Please try again.':'Kuvan lähetys epäonnistui. Yritä uudelleen.';}
+      finally{picker.value='';picker.disabled=count>=3;next.disabled=false;}
+    });
+    box.append(title,picker,status,next);chat.append(box);chat.scrollTop=chat.scrollHeight;
+  }
+
   async function sendMessage(rawMessage) {
     const message = String(rawMessage || '').trim();
     if (!message || !ready) return;
@@ -806,6 +839,7 @@
         note.innerHTML = '<span>✓</span> ' + t('Varmennettu yrityksen tiedoista', 'Verified from company information');
         chat.appendChild(note);
       }
+      showSalesPhotoUpload(data.salesPhotoFlow);
       const hasProducts=renderProducts(data.products || []);
       renderActions((data.actions || []).filter((action)=>!hasProducts || action?.type!=='product'), message);
       if ((data.canLeaveContact || data.handoff) && !data.humanTakeover) showLeadForm(message);
