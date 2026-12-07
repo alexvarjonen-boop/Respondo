@@ -10,6 +10,7 @@ import { ensureZendeskSchema } from './zendesk-oauth.mjs';
 import { ensureQualityRepairSchema } from './quality-source-repair.mjs';
 import { ensureNativeInboxSchema } from './native-inbox.mjs';
 import { ensureCustomerMemorySchema } from './customer-thread-memory.mjs';
+import { ensureFollowupSchema } from './request-followup-automation.mjs';
 import { ensureNativeCalendarSchema } from './native-calendar.mjs';
 import { ensureConversationFeedbackSchema } from './conversation-feedback.mjs';
 import { ensureBookingNoticesSchema } from './booking-customer-notices.mjs';
@@ -133,6 +134,7 @@ async function initializeCrmConnectors() {
     await ensureBookingNoticesSchema(pool);
     await ensureWebsiteRefreshReviewSchema(pool);
     await ensureNativeTaskSchema(pool);
+    await ensureFollowupSchema(pool);
     await ensureGrowthOperationsSchema(pool);
     await ensureManualVersionSchema(pool);
   } finally {await pool.end();}
