@@ -113,7 +113,7 @@ export function mountGrowth(api,{pool,admin,nameKey,fetchPublicHtml}){
   try{buildPlan(req.query);const offset=Number(req.query.offset||0);if(!Number.isInteger(offset)||offset<0||offset>360)throw Error('Virheellinen hakusivu.');const siteOffset=Number(req.query.siteOffset||0);if(!Number.isInteger(siteOffset)||siteOffset<0||siteOffset>300)throw Error('Virheellinen verkkosivuhakusivu.');}
   catch(e){return err(res,400,e.message);}
   try{res.json(await (req.query.agency==='1'?discoverAgency({q:req.query,pool,parse:data=>prhCompanies(data,nameKey),fetchPublicHtml}):discover({q:{...req.query,websiteOnly:'1'},pool,parse:data=>prhCompanies(data,nameKey)})));}
-  catch(e){if(e.upstream)return err(res,502,e.message);throw e;}
+  catch(e){if(e.upstream)return err(res,502,e.message);if(e.invalidIndustry)return err(res,400,e.message);throw e;}
  });
  api.post('/growth/search/availability',limit,async(req,res)=>{
   const candidates=req.body?.candidates;
