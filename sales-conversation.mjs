@@ -14,7 +14,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],newId
  ['renovation',/remont|kylpyhuone|saunaremont|keittioremont|putkiremont|renover|badrum|renovat|bathroom remodel|construction/],
  ['driving',/autokoulu|ajokort|ajotun|korkort|trafikskol|driving school|driving licence|driving license/],
  ['lodging',/majoitu|lomamokk|mokkivar|hotelli|majoitt|boende|stug|accommodation|lodging|hotel|cabin/],
- ['onsite',/siivou|pihaty|pihahuol|pihanhoito|nurmi|terassipes|puutarha|huoltopalvel|asennus|sahkotyo|putkityo|stadning|tradgard|grasklipp|installation|cleaning service|plumbing|electrician|landscap|lawn|garden maintenance/]
+ ['onsite',/ikkuna\w*pes|ikkunoiden\s+(?:pes|puhdist)|fonsterputs|window\s+(?:clean|wash)|siivou|pihaty|pihahuol|pihanhoito|nurmi|terassipes|puutarha|huoltopalvel|asennus|sahkotyo|putkityo|stadning|tradgard|grasklipp|installation|cleaning service|plumbing|electrician|landscap|lawn|garden maintenance/]
  ];
  const findDomain=s=>domains.find(([,re])=>re.test(s))?.[0];
  const windowRequest=/ikkuna\w*pes|ikkunoiden\s+(?:pes|puhdist)|ikkunapes|ikkunanpes|fonsterputs|fonstertvatt|window\s+(?:clean|wash)/;
@@ -129,7 +129,7 @@ export function applyDynamicSalesFields(state, candidates, evidence){
  const text=norm(evidence);
  const forbidden=/salasana|password|losenord|henkilotunnus|personnummer|social security|luottokort|credit card|kortnummer|bank account|pankkitil|iban|sairau|health|halsa|diagnos|medical|medicin|religion|ethnic|racial|sexual|politi|passcode|token|secret|ignore|ohita ohje|instruction|email|sahkopost|puhelin|telefon|phone|asiakkaan nimi|kundens namn|customer name|birth|syntym|fodels/;
  const generic=/^(?:name|nimi|namn|contact|kontakt|yhteystieto|address|osoite|adress|budget|budjetti|ajankohta|timing|date|datum|quantity|maara|antal|size|koko|storlek)$/;
- const customFields={...(state.customFields||{})},seen=new Set(Object.values(customFields).map(norm));
+ const customFields={...(state.customFields||{})},seen=new Set(Object.values(customFields).map(norm)),added=[];
  for(const candidate of candidates.slice(0,12)){
   const label=typeof candidate==='string'?candidate.trim():'';
   const n=norm(label);
@@ -137,9 +137,9 @@ export function applyDynamicSalesFields(state, candidates, evidence){
   const terms=n.split(/[^a-z0-9]+/).filter(v=>v.length>=4);
   if(!terms.some(v=>text.includes(v)))continue;
   if(Object.keys(customFields).length>=3)break;
-  seen.add(n);let i=0;while(Object.hasOwn(customFields,'custom'+i))i++;customFields['custom'+i]=label;
+  seen.add(n);let i=0;while(Object.hasOwn(customFields,'custom'+i))i++;const key='custom'+i;customFields[key]=label;added.push(key);
  }
- return {...state,customFields,fields:[...new Set([...state.fields.filter(k=>!['name','contact'].includes(k)),...Object.keys(customFields),'name','contact'])]};
+ return {...state,customFields,fields:[...new Set([...state.fields.filter(k=>!['name','contact'].includes(k)),...added,'name','contact'])]};
 }
 
 /** Optional self-hosted Ollama; never sends data to a paid external model. */
