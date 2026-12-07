@@ -16941,8 +16941,16 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
     const previous=locked.rows[0].sales_flow;
     const knowledge=(knowledgeRows||[]).slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
     const turn=salesTurn({state:previous,message,lang,context:tenant.name,knowledge,newId:uid()});
-    if(tenantLocalAiEnabled(tenant) && turn?.state?.phase==='offer' && turn.state.id!==previous?.id){
+    const previousField=previous?.phase==='collect'?previous.fields?.[previous.index]:null;
+    const mayReplan=turn?.state?.phase==='collect' && previousField &&
+      ['scope','size','quantity','specification','detail','windowCount','windowSides','windowAccess','licence','guests'].includes(previousField) &&
+      turn.state.index>previous.index;
+    if(tenantLocalAiEnabled(tenant) && ((turn?.state?.phase==='offer' && turn.state.id!==previous?.id)||mayReplan)){
       turn.state=await planLocalSalesFields({state:turn.state,knowledge:knowledge.slice(0,30),endpoint:process.env.SALES_OLLAMA_URL,model:process.env.SALES_OLLAMA_MODEL});
+      if(mayReplan){
+        const revised=salesTurn({state:turn.state,lang,preview:true});
+        if(revised?.answer)turn.answer=revised.answer;
+      }
     }
     if(previous?.phase==='collect' && previous.fields?.[previous.index]==='photos' && turn?.state?.index>previous.index){
       const count=await client.query('SELECT count(*)::int AS n FROM sales_photos WHERE tenant_id=$1 AND flow_id=$2 AND lead_id IS NULL',[tenant.id,previous.id]);
