@@ -6,7 +6,7 @@ const TENANT='e6139f85-2222-4e56-b12f-d106c88cc172';
 
 test('CRM wins are company-marked status, never inferred payment or revenue',()=>{
   const summary=summarizeConversionData(
-    [{channel:'website',engaged:20,converted:5}],
+    [{channel:'website',engaged:20,converted:5,commercial_converted:3}],
     [{channel:'website',request_type:'booking',submitted:7,confirmed_bookings:2,paid_quotes:0},
      {channel:'instagram',request_type:'quote',submitted:4,confirmed_bookings:0,paid_quotes:1}],
     [{total:9}],
@@ -14,6 +14,8 @@ test('CRM wins are company-marked status, never inferred payment or revenue',()=
   );
   assert.equal(summary.engagedVisitors,20);
   assert.equal(summary.actionRatePercent,25);
+  assert.equal(summary.commercialSubmittingVisitors,3);
+  assert.equal(summary.commercialRatePercent,15);
   assert.equal(summary.submittedRequests,11);
   assert.equal(summary.confirmedBookings,2);
   assert.equal(summary.bookingRequests,7);
@@ -35,7 +37,7 @@ test('confirmation counts require explicit approval or an actually booked slot',
   const seen=[];
   const db={query:async(sql,params)=>{
     seen.push({sql,params});
-    if(sql.includes('WITH engaged AS'))return {rows:[{channel:'website',engaged:3,converted:1}]};
+    if(sql.includes('WITH engaged AS'))return {rows:[{channel:'website',engaged:3,converted:1,commercial_converted:1}]};
     if(sql.includes('FROM action_requests a'))return {rows:[{channel:'email',request_type:'booking',submitted:2,confirmed_bookings:1,paid_quotes:0}]};
     if(sql.includes('FROM respondo_native_contacts'))return {rows:[{stage:'won',total:1}]};
     return {rows:[{total:2}]};
@@ -46,6 +48,10 @@ test('confirmation counts require explicit approval or an actually booked slot',
   assert.equal(report.summary.byChannel.find(row=>row.channel==='email').confirmedBookings,1);
   assert.equal(report.summary.crmWonContacts,1);
   assert.equal(seen.length,4);
+  assert.equal(report.summary.commercialSubmittingVisitors,1);
+  const visitorQuery=seen.find(x=>x.sql.includes('WITH engaged AS')).sql;
+  assert.match(visitorQuery,/last_commercial_at>=e.first_message_at/);
+  assert.match(visitorQuery,/request_type IN \('quote','booking','callback'\)/);
   assert.ok(seen.every(x=>x.params[0]===TENANT&&x.params[1]===7));
   const bookingQuery=seen.find(x=>x.sql.includes('FROM action_requests a')).sql;
   assert.match(bookingQuery,/respondo_native_calendar_events/);
@@ -67,4 +73,10 @@ test('untrusted CRM status or invalid counts cannot inflate metrics',()=>{
   assert.equal(s.crmStages.new,2);
   assert.equal(s.crmStages['won; DROP TABLE'],undefined);
   assert.equal(s.bookingConfirmationRatePercent,null);
+});
+
+test('commercial conversions cannot exceed submitted visitor count',()=>{
+ const report=summarizeConversionData([{channel:'website',engaged:4,converted:2,commercial_converted:5}]);
+ assert.equal(report.commercialSubmittingVisitors,2);
+ assert.equal(report.commercialRatePercent,50);
 });
