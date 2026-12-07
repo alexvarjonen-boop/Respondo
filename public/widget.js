@@ -564,6 +564,54 @@
 
   let token = '';
   let ready = false;
+  let widgetCampaign=null;
+  // Optional first-party promotional updates: consent is scoped to this
+  // merchant and browser, never to the contact form or other websites.
+  const campaignConsentKey='respondo-promo-consent-v1:'+encodeURIComponent(serviceOrigin)+':'+encodeURIComponent(company);
+  const campaignPanel=document.createElement('section');
+  campaignPanel.hidden=true;
+  campaignPanel.style.cssText='padding:8px 12px;font-size:12px;line-height:1.45;flex-shrink:0';
+  status.insertAdjacentElement('afterend',campaignPanel);
+  function renderWidgetCampaign(){
+    if(!ready||!panel.classList.contains('open'))return;
+    let consent=null;
+    try{
+      consent=JSON.parse(localStorage.getItem(campaignConsentKey)||'null');
+      if(!consent||!Number.isFinite(consent.at)||consent.at>Date.now()||Date.now()-consent.at>90*86400000){
+        if(consent)localStorage.removeItem(campaignConsentKey);
+        consent=null;
+      }
+    }catch{campaignPanel.hidden=true;return;}
+    const valid=widgetCampaign&&typeof widgetCampaign.id==='string'&&Date.parse(widgetCampaign.endsAt)>Date.now();
+    campaignPanel.replaceChildren();
+    campaignPanel.hidden=!valid&&!consent;
+    if(campaignPanel.hidden)return;
+    const toggle=document.createElement('button');toggle.type='button';
+    toggle.style.cssText='font:inherit;text-decoration:underline;border:0;background:transparent;color:inherit;padding:2px;cursor:pointer;text-align:left';
+    toggle.textContent=consent
+      ?experienceText('Peruuta tarjousviestit','Avsluta erbjudanden','Opt out of offers')
+      :experienceText('Salli tulevat tarjoukset tässä chatissa (90 pv)','Tillåt framtida erbjudanden i chatten (90 d)','Allow future offers in this chat (90 days)');
+    toggle.addEventListener('click',()=>{
+      try{
+        if(consent)localStorage.removeItem(campaignConsentKey);
+        else localStorage.setItem(campaignConsentKey,JSON.stringify({at:Date.now(),lastId:null,lastShownAt:0}));
+        renderWidgetCampaign();
+      }catch{campaignPanel.hidden=true;}
+    });
+    if(valid&&consent&&Date.now()-consent.at>=86400000&&consent.lastId!==widgetCampaign.id&&Date.now()-(Number(consent.lastShownAt)||0)>=86400000){
+      const message=widgetCampaign.messages?.[widgetLang];
+      if(typeof message==='string'&&message.length<=280){
+        try{
+          localStorage.setItem(campaignConsentKey,JSON.stringify({...consent,lastId:widgetCampaign.id,lastShownAt:Date.now()}));
+          const label=document.createElement('strong');
+          label.textContent=experienceText('Yrityksen tarjous','Företagets erbjudande','Offer from the business');
+          const body=document.createElement('div');body.textContent=message;
+          campaignPanel.append(label,body);
+        }catch{}
+      }
+    }
+    campaignPanel.appendChild(toggle);
+  }
   let visitorRef = '';
   let livePollAfter = '';
   let livePollTimer = null;
@@ -1678,6 +1726,7 @@
       if (!res.ok) throw new Error('Widget not allowed');
       const data = await res.json();
       token = data.token;
+      widgetCampaign=data.followupCampaign||null;
       quoteDistanceRequired = data.quoteDistanceRequired === true;
       if (Number.isSafeInteger(data.imageTextMaxBytes) && data.imageTextMaxBytes > 0) {
         imageTextMaxBytes = data.imageTextMaxBytes;
@@ -1712,6 +1761,7 @@
       addMessage(data.greeting || t('Hei! Miten voin auttaa?', 'Hi! How can I help?'));
       restoreSessionTranscript();
       renderExperienceHome();
+      renderWidgetCampaign();
       startLivePolling();
     } catch {
       ready = false;
@@ -1842,6 +1892,7 @@
     if (!open) closeProductSheet(false);
     if (open && ready) {
       renderExperienceHome();
+      renderWidgetCampaign();
       if (restoreKeyboardFocus()) setTimeout(() => input.focus({preventScroll:true}), 50);
     }
   });
