@@ -7,11 +7,13 @@ test('every existing company state blocks duplicate reservations and claim, even
  const original=process.env.SALES_CRM_ENABLED;process.env.SALES_CRM_ENABLED='1';
  const states=['reserved','no_answer','no_sale','callback','trial','sale','do_not_call'];
  const records=new Map(states.map(status=>[status+' oy',{id:status,status,reserved_until:'2020-01-01'}]));
+ const exclusions=new Set();
  let inserts=0,claims=0;
  const query=async(sql,args=[])=>{
   if(['BEGIN','COMMIT','ROLLBACK'].includes(sql)||sql.includes('pg_advisory_xact_lock'))return {rows:[],rowCount:0};
   if(sql.includes('FROM respondo_crm.sessions x'))return {rowCount:1,rows:[{id:'seller',name:'Seller',email:'seller@example.com'}]};
-  if(sql.includes('SELECT id FROM respondo_crm.companies WHERE company_name_key=$1')){const r=records.get(args[0]);return {rowCount:r?1:0,rows:r?[r]:[]};}
+  if(sql.includes('SELECT 1 FROM respondo_crm.contact_exclusions')){const r=records.get(args[2]);const blocked=args[0].some(k=>exclusions.has(k));return {rowCount:r||blocked?1:0,rows:r?[r]:blocked?[{}]:[]};}
+  if(sql.includes('INSERT INTO respondo_crm.contact_exclusions')){for(const key of args[0])exclusions.add(key);return {rowCount:1,rows:[]};}
   if(sql.includes('INSERT INTO respondo_crm.companies')){assert.match(sql,/VALUES\(\$1,\$2,\$3,\$4,\$5,NULL,/);inserts++;records.set(args[2],{id:args[0],status:args[4]});return {rowCount:1,rows:[{id:args[0]}]};}
   if(sql.includes('INSERT INTO respondo_crm.history'))return {rowCount:1,rows:[]};
   if(sql.includes('UPDATE respondo_crm.companies SET seller_id=')){claims++;throw Error('Claim must not update a company');}
@@ -30,6 +32,8 @@ test('every existing company state blocks duplicate reservations and claim, even
   }
   assert.equal((await post('/companies',{name:'New Oy',outcome:''})).status,201);
   assert.equal((await post('/companies',{name:'New Oy',outcome:''})).status,409);
+  records.delete('new oy');
+  assert.equal((await post('/companies',{name:'New AB',outcome:''})).status,409,'permanent normalized exclusion survives deletion');
   assert.equal(inserts,1);assert.equal(claims,0);
  }finally{await new Promise(resolve=>server.close(resolve));if(original===undefined)delete process.env.SALES_CRM_ENABLED;else process.env.SALES_CRM_ENABLED=original;}
 });
