@@ -35,6 +35,11 @@ export function credibleServiceName(value) {
     .replace(/\\(?:n|r|t)/gi,' ').replace(/^[\s\u2022*•✓–—-]+|[\s.!,;:]+$/g,'')
     .replace(/\s+/g,' ').trim();
   if(!raw || raw.length>78 || raw.split(/\s+/).length>7) return '';
+  // A service card heading can also be a marketing slogan. A service word
+  // inside it does not make the entire heading an offering.
+  const normalized=fold(raw);
+  if(/(?:ilman\s+(?:turhaa|vaivaa|huolta|stressia)|turhaa\s+saatoa|yhdesta\s+paikasta|helposti\s+ja|hyva\s+mieli|hyva\s+piha|alkaa\s+yhdesta|without\s+(?:the\s+)?(?:hassle|stress|worry)|all\s+in\s+one\s+place|utan\s+(?:krangel|stress|bekymmer)|pa\s+ett\s+stalle)/.test(normalized))return '';
+
   if(generic.test(raw) || staff.test(raw) || pastEvent.test(raw) || salesNoise.test(raw) || reportFormat.test(raw)) return '';
   if(!isConcreteServiceLabel(raw)) return '';
   // No bare corporate references, page headings or job roles in a customer list.
@@ -118,7 +123,7 @@ function profileNames(row) {
 
 export function verifiedServiceOverview(rows, { lang='fi', limit=7, companyName='' }={}) {
   const candidates=[];
-  const entries=Array.isArray(rows)?rows:[];
+  const entries=(Array.isArray(rows)?rows:[]).filter(row=>row&&row.approved!==false);
   for(const row of entries){
     const category=fold(row?.category||'');
     const title=String(row?.title||'').trim();
