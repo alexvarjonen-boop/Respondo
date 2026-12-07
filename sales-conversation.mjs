@@ -1,4 +1,4 @@
-export function salesTurn({state,message,lang='fi',context='',knowledge=[],newId,now=Date.now(),preview=false}){
+export function salesTurn({state,message,lang='fi',context='',knowledge=[],history=[],newId,now=Date.now(),preview=false}){
  const raw=String(message||'').trim().slice(0,1200), norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const m=norm(raw), active=state&&state.expires>now&&state.phase!=='done';
  const L=active?state.lang:(['fi','sv','en'].includes(lang)?lang:'fi');
@@ -74,7 +74,24 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],newId
  const confirm=s=>tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+tr('Saanko lähettää nämä tiedot yrityksen myyntitiimille yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till företagets säljteam för kontakt? Svara ja eller nej.','May I send these details to the company’s sales team so they can contact you? Reply yes or no.');
  const done=tr('Kiitos! Pyyntösi ja antamasi tiedot on tallennettu yritykselle. Tämä ei vielä vahvista hintaa tai varausta.','Tack! Din förfrågan och dina uppgifter har sparats åt företaget. Priset eller bokningen är ännu inte bekräftad.','Thank you! Your request and details have been saved for the company. This does not yet confirm a price or booking.');
  const stopped=tr('Selvä, en lähetä tarjouspyyntöä. Voit kysyä minulta muutakin.','Okej, jag skickar ingen förfrågan. Du kan fråga mig om något annat.','Understood, I won’t send a request. Feel free to ask anything else.');
+ // A short time-only follow-up can refer to the immediately preceding service inquiry.
+ // Require matching approved company knowledge; never infer actual availability.
+ const timeOnly=/^(?:(?:saisko|saako|onnistuuko|ent[aä]|for|on|how about|what about|kan det bli|funkar)\s+)?(?:(?:t[äa]n[äa][äa]n|huomen(?:na|nelle|na aamulla|na illalla)|ylihuomen(?:na|nelle)|ensi viik(?:olla|olle)|(?:ensi )?(?:maanantai|tiistai|keskiviikko|torstai|perjantai|lauantai|sunnuntai)(?:na|lle|ksi|n)?|tana iltana|tanaan|tomorrow|today|tonight|next week|(?:next )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|i morgon|imorgon|idag|i dag|ikvall|nasta vecka|(?:nasta )?(?:mandag|tisdag|onsdag|torsdag|fredag|lordag|sondag)|\d{1,2}\.\d{1,2}\.(?:\d{4})?))(?:\s+(?:klo|kl|at)\s+\d{1,2}(?::\d{2})?)?[?!.\s]*$/i.test(m);
+ const prior=Array.isArray(history)?history.at(-1):null;
+ const priorQuestion=String(prior?.question||'').trim().slice(0,300);
+ const priorAnswer=norm(prior?.answer||'');
+ const priorDomain=findDomain(norm(priorQuestion));
+ const words=norm(priorQuestion).match(/[a-z]{5,}/g)||[];
+ const companyEvidence=norm(knowledge.join(' ').slice(0,24000));
+ const matchedService=words.some(word=>{const stem=word.slice(0,Math.min(word.length,8));return stem.length>=5&&priorAnswer.includes(stem)&&companyEvidence.includes(stem)&&Boolean(findDomain(stem));});
+ const timingContinuation=timeOnly&&priorQuestion&&!prior?.handoff&&!support.test(norm(priorQuestion))&&['onsite','moving','renovation'].includes(priorDomain)&&matchedService;
  if(preview)return active&&state.phase==='collect'?{state,answer:prompt(state)}:null;
+ if(timingContinuation&&(!active||state.phase==='offer')){
+   const request=priorQuestion;
+   const pending=planFor(priorDomain,request).filter(key=>!['scope','timing'].includes(key));
+   const next={id:active?state.id:newId,lang:L,phase:'collect',domain:priorDomain,fields:['scope','timing',...pending,'name','contact'],index:2,values:{...(active?state.values:{}),scope:request,timing:raw.replace(/[?!.]+$/,'')},initial:request,expires:now+24*60*60*1000};
+   return {state:next,answer:tr('En voi vielä vahvistaa vapaita aikoja, mutta voin valmistella kyselyn yritykselle. ','Jag kan inte bekräfta lediga tider ännu, men jag kan förbereda en förfrågan till företaget. ','I can’t confirm availability yet, but I can prepare a request for the company. ')+prompt(next)};
+ }
  if(!active){
   if(state?.phase==='done'&&state.expires>now&&yes)return {answer:done,state};
   if(!raw||support.test(m)||(!explicit.test(m)&&!(purchase.test(m)&&(findDomain(m)||findDomain(norm(context))||findDomain(evidence)||/\b(tarvitsen|tarvitsisimme|haluaisin|haluan ostaa|etsin|suunnittelen|i need|i want to buy|i would like|looking for|jag behover|vi behover|jag vill)\s+\S/.test(m)))))return null;
