@@ -67,6 +67,7 @@ import {storeAvailabilityAnswer,catalogStockAnswer} from './store-availability.m
 import {liveInventoryTarget,readLiveInventory} from './live-inventory.mjs';
 import {customerThreadMemory,setCustomerThreadLink} from './customer-thread-memory.mjs';
 import {followupSettings,saveFollowupSettings,enqueueDueRequestFollowups} from './request-followup-automation.mjs';
+import {widgetCampaignSettings,saveWidgetCampaign,publicWidgetCampaign} from './widget-followup-campaign.mjs';
 import { mediaCandidates, documentCandidateLimits, mediaTextFromBytes, documentAsPage, importCoverage } from './web-document-import.mjs';
 import { CHAT_IMAGE_BODY_LIMIT, CHAT_IMAGE_MAX_BYTES, createChatImageTextReader } from './chat-image-text.mjs';
 import { createChatImageObjectDetector } from './chat-image-objects.mjs';
@@ -11095,6 +11096,8 @@ app.post('/api/app/native/calendar/events/:id/cancel',
     return {...result,notification};
   }));
 /* Internal follow-ups live only in Respondo: never send paid/external alerts. */
+app.get('/api/app/native/tasks/campaign',auth,ownerOnly,subscribed,nativeEndpoint(id=>widgetCampaignSettings(pool,id)));
+app.put('/api/app/native/tasks/campaign',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveWidgetCampaign(pool,id,req.body||{})));
 app.get('/api/app/native/tasks/followup',auth,ownerOnly,subscribed,nativeEndpoint(id=>followupSettings(pool,id)));
 app.put('/api/app/native/tasks/followup',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveFollowupSettings(pool,id,req.body||{})));
 app.get('/api/app/native/tasks',auth,ownerOnly,subscribed,nativeEndpoint(
@@ -15733,8 +15736,10 @@ app.get('/api/public/:slug/widget-token', publicReadLimiter, async (req, res) =>
     void recordWidgetActivation(pool,tenant.id,origin.hostname).catch(error=>
       console.error('Widget activation monitoring unavailable',error?.name||'error'));
 
+    const followupCampaign=await publicWidgetCampaign(pool,tenant.id).catch(()=>null);
     return res.json({
       token,
+      ...(followupCampaign?{followupCampaign}:{}),
       name: tenant.bot_name || 'RESPONDO AI',
       avatar: tenant.bot_avatar || 'robot-1',
       greeting,
