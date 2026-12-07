@@ -196,7 +196,8 @@ test('booking serializes the slot before the final Google Calendar conflict chec
 });
 
 test('booking slot and action request commit atomically and Calendar creation is retry-safe', () => {
-  const bookingStart=server.indexOf("if (type === 'booking')");
+  const actionRoute=server.indexOf("app.post('/api/public/:slug/action-request'");
+  const bookingStart=server.indexOf("if (type === 'booking')",actionRoute);
   const bookingEnd=server.indexOf("if (!actionInserted)",bookingStart);
   assert.ok(bookingStart>=0 && bookingEnd>bookingStart);
   const block=server.slice(bookingStart,bookingEnd);
