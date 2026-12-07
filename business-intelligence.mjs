@@ -1,14 +1,14 @@
 // Deterministic, dependency-free intelligence primitives. No external API or persistence.
 // Input must be scoped to the authenticated tenant by the caller.
 const rules = {
-  purchase: /\b(?:buy|purchase|order|subscribe|köpa|beställa|prenumerera|osta\w*|tila\w*|hanki\w*)\b/iu,
-  pricing: /\b(?:price|pricing|cost|quote|pris|kostnad|offert|hint\w*|maksa\w*|tarjou\w*)\b/iu,
+  purchase: /\b(?:buy|purchase|order|subscribe|köpa|beställa|prenumerera|osta\w*|tilaa\w*|tilat\w*|tilais\w*|hanki\w*|hankki\w*)\b/iu,
+  pricing: /\b(?:price|pricing|cost|quote|how much|estimate|pris|kostnad|offert|vad kostar|hur mycket|hint\w*|maksa\w*|tarjou\w*)\b/iu,
   comparison: /\b(?:compare|difference|versus|jämför\w*|skillnad\w*|verta\w*|ero\w*)\b/iu,
-  support: /\b(?:help|problem|error|broken|hjälp|fel|ongelm\w*|virhe\w*|apua|rikki)\b/iu,
+  support: /\b(?:help|problem|error|broken|order status|track my order|where is my order|hjälp|fel|spåra min beställning|var är min beställning|ongelm\w*|virhe\w*|apua|rikki|tilausnumero|missä tilaukseni|tilaukseni tila)\b/iu,
   cancellation: /\b(?:cancel|refund|return|återbetal\w*|avbeställ\w*|retur\w*|peru\w*|palaut\w*|irtisano\w*)\b/iu,
 };
 const dissatisfaction = /\b(?:unhappy|frustrated|disappointed|terrible|missnöjd|besviken|dålig|tyytymätön|pettynyt|surkea)\b/iu;
-const negation = /\b(?:not|never|don't|do not|inte|aldrig|ei|en|emme|älä)\b/iu;
+const negation = /\b(?:not|never|don't|don’t|do not|inte|aldrig|ei|en|emme|älä)\b/iu;
 const textOf = value => typeof value === 'string' ? value.normalize('NFKC').slice(0,2000) : '';
 const count = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
 const rate = (n,d) => d > 0 ? Math.round(1000*n/d)/10 : null;
