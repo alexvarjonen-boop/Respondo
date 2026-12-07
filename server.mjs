@@ -17956,8 +17956,8 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
           await runNativeAutomation(pool,tenant.id,'lead_captured',{
             id:actionLeadId,name:String(fields.name||'Website contact').slice(0,120),
             email:contact.email||'',phone:contact.phone||'',
-            requestType:type,language:actionLang,channel:sourceChannel,
-            priority:'urgent',
+            language:actionLang,channel:sourceChannel,priority:'urgent',
+            requestType:type,
             note:String(fields.details||fields.note||payload.question||'').slice(0,1200)
           });
         }catch(error){
