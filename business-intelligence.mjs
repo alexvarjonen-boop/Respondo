@@ -1,8 +1,8 @@
 // Deterministic, dependency-free intelligence primitives. No external API or persistence.
 // Input must be scoped to the authenticated tenant by the caller.
 const rules = {
-  purchase: /\b(?:buy|purchase|order|subscribe|köpa|beställa|prenumerera|osta\w*|tila\w*|hanki\w*)\b/iu,
-  pricing: /\b(?:price|pricing|cost|quote|pris|kostnad|offert|hint\w*|maksa\w*|tarjou\w*)\b/iu,
+  purchase: /(?<![\p{L}\p{M}\p{N}_])(?:buy|purchase|order|subscribe|köpa|beställa|prenumerera|osta[\p{L}\p{M}]*|tilat(?:a|aan|kaa|tava)|tilaa(?:n|t|mme|tte|vat|maan|massa|masta)?|tilais(?:in|it|imme|itte|ivat)|tilaaminen|hanki[\p{L}\p{M}]*)(?![\p{L}\p{M}\p{N}_])/iu,
+  pricing: /(?<![\p{L}\p{M}\p{N}_])(?:price[sd]?|pricing|costs?|quotes?|pris(?:et|er|erna)?|kostnad(?:en|er|erna)?|kosta(?:r|de)?|offert(?:en|er)?|hint[\p{L}\p{M}]*|maksa[\p{L}\p{M}]*|tarjou[\p{L}\p{M}]*|how\s+much\s+(?:is|are)\s+(?:the|a|an|this|that|these|those|it|your)\b)(?![\p{L}\p{M}\p{N}_])/iu,
   comparison: /\b(?:compare|difference|versus|jämför\w*|skillnad\w*|verta\w*|ero\w*)\b/iu,
   support: /\b(?:help|problem|error|broken|hjälp|fel|ongelm\w*|virhe\w*|apua|rikki)\b/iu,
   cancellation: /\b(?:cancel|refund|return|återbetal\w*|avbeställ\w*|retur\w*|peru\w*|palaut\w*|irtisano\w*)\b/iu,
@@ -53,6 +53,17 @@ export function summarizeBusinessSignals({conversations=[], stats={}, knowledgeS
     recentlyVerifiedKnowledgePercent:rate(fresh,knowledgeTotal), recommendations,
     limitations:['signals_not_confirmed_intent','sample_not_full_history','handoff_rate_not_accuracy','no_inferred_revenue']
   };
+}
+// Use the same database clock and bounds as the dashboard's rolling-week counts.
+export function selectWeeklySignalSample(conversations, { since, asOf } = {}) {
+  const millis = value => value instanceof Date ? value.getTime()
+    : typeof value === 'string' && value.trim() ? Date.parse(value) : NaN;
+  const start = millis(since), end = millis(asOf);
+  if (!Array.isArray(conversations) || !Number.isFinite(start) || !Number.isFinite(end) || start > end) return [];
+  return conversations.filter(row => {
+    const created = millis(row?.created_at);
+    return created >= start && created <= end;
+  });
 }
 // Estimate only from explicit assumptions; does not report actual savings or ROI.
 export function estimateTimeSavings({automatedAnswers,minutesPerAnswer,hourlyCostEuros}={}) {

@@ -1,4 +1,4 @@
-import { summarizeBusinessSignals, weeklyBusinessReport } from './business-intelligence.mjs';
+import { selectWeeklySignalSample, summarizeBusinessSignals, weeklyBusinessReport } from './business-intelligence.mjs';
 import { groundedSupportedServiceLanguages } from './supported-service-languages.mjs';
 import { approvedProductLinkAnswer } from './product-url-match.mjs';
 import { approvedCurrentPageProduct } from './page-context-product.mjs';
@@ -13919,13 +13919,14 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       return res.json({ tenant:{id:tenant.id}, knowledge:k.rows });
     }
     const s = await q(
-      `SELECT count(*)::int total,
+      `SELECT NOW() AS report_as_of, NOW() - INTERVAL '7 days' AS report_since,
+              count(*)::int total,
               count(*) FILTER(WHERE handoff=false)::int answered,
               count(*) FILTER(WHERE handoff=true)::int handoffs,
-              count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '7 days')::int last7,
+              count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '7 days' AND created_at <= NOW())::int last7,
               count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '14 days' AND created_at < NOW() - INTERVAL '7 days')::int previous7,
-              count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '7 days' AND handoff=false)::int answered7,
-              count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '7 days' AND handoff=true)::int handoffs7,
+              count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '7 days' AND created_at <= NOW() AND handoff=false)::int answered7,
+              count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '7 days' AND created_at <= NOW() AND handoff=true)::int handoffs7,
               count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '30 days')::int last30
          FROM conversations WHERE tenant_id=$1`,
       [tenant.id],
@@ -14100,7 +14101,14 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       knowledge: k.rows,
       unanswered: dashboardUnanswered,
       recentConversations: recent.rows,
-      businessIntelligence: {...summarizeBusinessSignals({conversations:recent.rows,stats:a,knowledgeStats:truthStats.rows[0]}),weekly:weeklyBusinessReport(a)},
+      businessIntelligence: {
+        ...summarizeBusinessSignals({
+          conversations:selectWeeklySignalSample(recent.rows,{since:a.report_since,asOf:a.report_as_of}),
+          stats:{total:a.last7,answered:a.answered7},
+          knowledgeStats:truthStats.rows[0],
+        }),
+        weekly:weeklyBusinessReport(a),
+      },
       daily: daily.rows,
       gaps: dashboardGaps,
       leads: leads.rows,
