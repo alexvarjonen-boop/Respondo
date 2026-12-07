@@ -128,6 +128,17 @@ export function verifiedServiceOverview(rows, { lang='fi', limit=7, companyName=
     const explicit=title.match(/^Palvelut\s*:\s*(.+)$/i);
     const fromManual=manualType(row);
     if(row?.approved===false)continue;
+    // Explicit, present-tense lists in approved FAQs can also establish
+    // service names. Ignore the rest of the answer (including refusals).
+    if(/^(?:usein kysytyt|faq|palvelut|yrityksen perustiedot)$/.test(category)){
+      const listed=answer.match(/(?:^|[.!?]\s+)(?:palveluihimme kuuluvat|palveluihimme sisaltyvat|palveluihimme sisältyvät|our services include|vara tjanster omfattar|våra tjänster omfattar)\s*:?\s+([^.!?\n]{3,360})(?:[.!?]|$)/i);
+      if(listed){
+        for(const item of listed[1].split(/\s*(?:,|;|\s+ja\s+|\s+and\s+|\s+och\s+)\s*/)){
+          const name=credibleServiceName(item);
+          if(name && !isBrandOnlyServiceLabel(name,row,companyName))candidates.push({name,row,score:62});
+        }
+      }
+    }
     // The importer also emits "Palvelut: Label: description". The
     // service name must be explicitly present at the beginning of both
     // title and evidence; a slogan, negative claim or project is not proof.
