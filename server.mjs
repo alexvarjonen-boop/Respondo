@@ -2158,8 +2158,9 @@ function requestOrigin(req) {
 function isGoogleSitesWebsite(value) {
   try {
     const url=new URL(String(value||'').trim());
-    return url.protocol==='https:' && url.hostname==='sites.google.com'
-      && /^\/(?:view|site)\/[a-z0-9_-]+(?:\/|$)/i.test(url.pathname);
+    return url.protocol==='https:' && url.hostname==='sites.google.com' && !url.port && !url.username && !url.password
+      && /^\/(?:view|site|[a-z0-9-]+(?:\.[a-z0-9-]+)+)\/[a-z0-9_-]+(?:\/|$)/i.test(url.pathname)
+      && !/(?:^|\/)edit(?:\/|$)/i.test(url.pathname);
   } catch {return false;}
 }
 
@@ -14268,7 +14269,7 @@ app.post('/api/app/business-profile', auth, ownerOnly, subscribed, async (req, r
     }
 
     await client.query(
-      'UPDATE tenants SET contact_phone=$1, contact_email=$2, google_sites_embed_host=CASE WHEN website IS DISTINCT FROM $3 THEN NULL ELSE google_sites_embed_host END, google_sites_pending_embed_host=CASE WHEN website IS DISTINCT FROM $3 THEN NULL ELSE google_sites_pending_embed_host END, website=$3, greeting=$4, average_lead_value=$5, bot_name=$6, bot_avatar=$7, accent=COALESCE($8,accent), updated_at=NOW() WHERE id=$9',
+      'UPDATE tenants SET contact_phone=$1, contact_email=$2, google_sites_embed_host=CASE WHEN website IS DISTINCT FROM $3 THEN NULL ELSE google_sites_embed_host END, google_sites_pending_embed_host=CASE WHEN website IS DISTINCT FROM $3 THEN NULL ELSE google_sites_pending_embed_host END, google_sites_install_key=CASE WHEN website IS DISTINCT FROM $3 THEN NULL ELSE google_sites_install_key END, website=$3, greeting=$4, average_lead_value=$5, bot_name=$6, bot_avatar=$7, accent=COALESCE($8,accent), updated_at=NOW() WHERE id=$9',
       [
         String(req.body.phone || '').trim() || null,
         currentEmail || null,
@@ -15610,25 +15611,42 @@ app.post('/api/app/google-sites/approve-embed', auth, ownerOnly, subscribed, asy
 });
 
 app.post('/api/app/google-sites/installation-key', auth, ownerOnly, subscribed, async(req,res)=>{
+  const client=await pool.connect();
   try{
-    const rr=await q(
-      'SELECT id,website,google_sites_install_key FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',
+    await client.query('BEGIN');
+    const rr=await client.query(
+      'SELECT id,name,slug,website,google_sites_install_key FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1) FOR UPDATE',
       [req.user.sub]
     );
-    if(!rr.rowCount)return res.status(404).json({error:'Yritystä ei löytynyt.'});
+    if(!rr.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Yritystä ei löytynyt.'});}
     const tenant=rr.rows[0];
-    if(!isGoogleSitesWebsite(tenant.website))
-      return res.status(400).json({error:'Tallenna ensin koko julkaistu Google Sites -osoite yrityksen tietoihin.'});
+    const raw=String(req.body?.website||'').trim();
+    const website=raw ? normalizeWebUrl(raw,false) : tenant.website;
+    if(!isGoogleSitesWebsite(website)||String(website).length>1000||!tenantWebsiteImportAllowed(tenant,website)){
+      await client.query('ROLLBACK');
+      return res.status(400).json({error:'Tallenna ensin koko julkaistu Google Sites -osoite yrityksen tietoihin. Käytä julkaistua sivua, älä muokkauslinkkiä.'});
+    }
+    const changed=tenant.website!==website;
     const generated=crypto.randomBytes(24).toString('hex');
-    const saved=await q(
-      'UPDATE tenants SET google_sites_install_key=COALESCE(google_sites_install_key,$1) WHERE id=$2 RETURNING google_sites_install_key',
-      [generated,tenant.id]
+    const saved=await client.query(
+      `UPDATE tenants SET website=$1,
+         google_sites_install_key=CASE WHEN $2 THEN $3 ELSE COALESCE(google_sites_install_key,$3) END,
+         google_sites_embed_host=CASE WHEN $2 THEN NULL ELSE google_sites_embed_host END,
+         google_sites_pending_embed_host=CASE WHEN $2 THEN NULL ELSE google_sites_pending_embed_host END,
+         updated_at=NOW() WHERE id=$4 RETURNING google_sites_install_key,website`,
+      [website,changed,generated,tenant.id]
     );
-    return res.json({ok:true,siteKey:saved.rows[0]?.google_sites_install_key||''});
+    if(changed){
+      await client.query("DELETE FROM knowledge WHERE tenant_id=$1 AND category='Yrityksen perustiedot' AND title='Verkkosivu'",[tenant.id]);
+      await client.query("INSERT INTO knowledge(id,tenant_id,category,title,answer,keywords,source_type,source_url,approved,verified_at) VALUES($1,$2,'Yrityksen perustiedot','Verkkosivu',$3,$4,'profile',$3,true,NOW())",[uid(),tenant.id,website,['verkkosivu','www','nettisivu']]);
+    }
+    await client.query('COMMIT');
+    return res.json({ok:true,siteKey:saved.rows[0]?.google_sites_install_key||'',website:saved.rows[0]?.website||''});
   }catch(e){
+    await client.query('ROLLBACK').catch(()=>{});
     console.error('Google Sites installation creation failed',e);
     return res.status(500).json({error:'Google Sites -asennuskoodin luominen epäonnistui.'});
-  }
+  }finally{client.release();}
 });
 
 app.get('/api/public/:slug/widget-token', publicReadLimiter, async (req, res) => {
