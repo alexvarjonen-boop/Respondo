@@ -73,6 +73,6 @@ test('dashboard presents all 3 appearance choices and only changes the selected 
   assert.match(app,/\['classic','smart','immersive'\]\.includes\(select\.value\)/);
   assert.match(app,/code\.textContent=String\(code\.textContent\|\|''\)\.replace/);
   assert.match(app,/localStorage\.setItem\('respondo-install-experience-'/);
-  assert.match(app,/widget\.js\?v=20261207-imessage-v2/);
+  assert.match(app,/\/embed\.js/);
   assert.match(widget,/\/widget-token\?lang=/);
 });

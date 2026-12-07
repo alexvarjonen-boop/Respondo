@@ -10070,6 +10070,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
   redirect:false,
   setHeaders(res, filePath) {
     if (
+      filePath.endsWith('embed.js') ||
       filePath.endsWith('widget.js') ||
       filePath.endsWith('app.js') ||
       filePath.endsWith('apple-home.js') ||
