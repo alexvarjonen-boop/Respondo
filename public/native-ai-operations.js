@@ -934,6 +934,42 @@
           'Extracted from recorded messages. Verify facts, prices and booking status before replying.')));
         content.appendChild(panel);
       }
+      const memPanel=el('section','native-list');
+      const memLocal=(fi,sv,en)=>language==='fi'?fi:language==='sv'?sv:en;
+      const memOpen=button(memLocal('Asiakkaan muut keskustelut','Kundens andra samtal','Customer history across channels'),'button');
+      const memBody=el('div','native-list');
+      const memId=selectedThread;
+      async function showMemory(){
+        memOpen.disabled=true;
+        try{
+          const data=await request('GET',INBOX+'/'+memId+'/memory');
+          if(selectedThread!==memId)return;
+          memBody.replaceChildren(el('p','native-disclaimer',memLocal('Yhdistä vain varmasti saman asiakkaan keskustelut. Historia näkyy vain yrityksen hallinnassa.','Koppla endast samtal som säkert tillhör samma kund. Historiken visas bara i företagets administration.','Link only confirmed conversations with the same customer. History is private to the business dashboard.')));
+          const picker=select([['',memLocal('Valitse CRM-asiakas','Välj CRM-kund','Choose CRM customer')],...(data.contacts||[]).map(c=>[c.id,[c.name,c.email||c.phone].filter(Boolean).join(' · ')])],data.contact?.id||'',()=>{});
+          const link=button(memLocal('Tallenna yhteys','Spara koppling','Save link'),'button');
+          link.addEventListener('click',async()=>{
+            if(!picker.value||!idGuard(picker.value)||!window.confirm(memLocal('Oletko varmistanut, että tämä on sama asiakas?','Har du verifierat att det är samma kund?','Have you verified that this is the same customer?')))return;
+            link.disabled=true;
+            try{await request('PUT',INBOX+'/'+memId+'/memory',{contactId:picker.value,confirm:true});await showMemory();}
+            catch(error){feedback.textContent=error.message||t.error;}finally{link.disabled=false;}
+          });
+          memBody.append(picker,link);
+          if(data.contact){
+            const unlink=button(memLocal('Poista yhteys','Ta bort koppling','Unlink customer'),'button');
+            unlink.addEventListener('click',async()=>{
+              if(!window.confirm(memLocal('Poista keskustelun asiakasyhteys?','Ta bort kundkopplingen?','Remove this customer link?')))return;
+              unlink.disabled=true;
+              try{await request('PUT',INBOX+'/'+memId+'/memory',{contactId:null,confirm:true});await showMemory();}
+              catch(error){feedback.textContent=error.message||t.error;}finally{unlink.disabled=false;}
+            });
+            memBody.appendChild(unlink);
+          }
+          for(const m of data.messages||[])memBody.appendChild(recordCard((m.source_channel||'')+' · '+(m.role||'')+' · '+String(m.created_at||'').slice(0,10),m.message||''));
+          if(!(data.messages||[]).length)memBody.appendChild(el('p','native-empty',memLocal('Ei linkitettyjä muita viestejä.','Inga andra kopplade meddelanden.','No other linked messages.')));
+        }catch(error){feedback.textContent=error.message||t.error;}finally{memOpen.disabled=false;}
+      }
+      memOpen.addEventListener('click',showMemory);
+      memPanel.append(memOpen,memBody);content.appendChild(memPanel);
       const statusButton=button(thread.status==='closed'?t.inboxReopen:t.inboxMarkClosed,'button');
       statusButton.addEventListener('click',()=>inboxAction('PATCH',INBOX+'/'+selectedThread+'/status',{
         status:thread.status==='closed'?'open':'closed'
