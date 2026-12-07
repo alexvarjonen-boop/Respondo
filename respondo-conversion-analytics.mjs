@@ -5,12 +5,14 @@ const asCount=value=>{const n=Number(value);return Number.isSafeInteger(n)&&n>=0
 const cleanChannel=value=>String(value||'website').slice(0,40);
 const kinds=['quote','booking','callback','order_status'];
 export function summarizeConversionData(channels=[],requests=[],leads=[],crmStages=[]) {
-  let visitors=0,converters=0,submissions=0,confirmedBookings=0,reportedPaidQuotes=0;
+  let visitors=0,converters=0,commercialConverters=0,submissions=0,confirmedBookings=0,reportedPaidQuotes=0;
   const byChannel=(Array.isArray(channels)?channels:[]).map(row=>{
     const engaged=asCount(row.engaged),converted=Math.min(engaged,asCount(row.converted));
-    visitors+=engaged;converters+=converted;
+    const commercial=Math.min(converted,asCount(row.commercial_converted));
+    visitors+=engaged;converters+=converted;commercialConverters+=commercial;
     return {channel:cleanChannel(row.channel),engagedVisitors:engaged,actionSubmittingVisitors:converted,
       actionRatePercent:engaged?Math.round(100*converted/engaged):null,
+      commercialSubmittingVisitors:commercial,commercialRatePercent:engaged?Math.round(100*commercial/engaged):null,
       submittedRequests:0,quoteRequests:0,bookingRequests:0,confirmedBookings:0};
   });
   const channelTotals=new Map(byChannel.map(row=>[row.channel,row]));
@@ -23,7 +25,7 @@ export function summarizeConversionData(channels=[],requests=[],leads=[],crmStag
     confirmedBookings+=asCount(row.confirmed_bookings);
     const channel=cleanChannel(row.channel);
     if(!channelTotals.has(channel)){
-      const entry={channel,engagedVisitors:0,actionSubmittingVisitors:0,actionRatePercent:null,
+      const entry={channel,engagedVisitors:0,actionSubmittingVisitors:0,actionRatePercent:null,commercialSubmittingVisitors:0,commercialRatePercent:null,
         submittedRequests:0,quoteRequests:0,bookingRequests:0,confirmedBookings:0};
       channelTotals.set(channel,entry);byChannel.push(entry);
     }
@@ -48,6 +50,7 @@ export function summarizeConversionData(channels=[],requests=[],leads=[],crmStag
     engagedVisitors:visitors,
     actionSubmittingVisitors:converters,
     actionRatePercent:visitors?Math.round(100*converters/visitors):null,
+    commercialSubmittingVisitors:commercialConverters,commercialRatePercent:visitors?Math.round(100*commercialConverters/visitors):null,
     submittedRequests:submissions,
     bookingRequests:byAction.booking,
     confirmedBookings,
@@ -55,7 +58,7 @@ export function summarizeConversionData(channels=[],requests=[],leads=[],crmStag
       ?Math.round(100*Math.min(confirmedBookings,byAction.booking)/byAction.booking):null,
     verifiedPayments:0,reportedPaidQuotes,
     paymentsLedgerVerified:false,leadsReceived,crmWonContacts:stages.won,crmStages:stages,byAction,byChannel,
-    attribution:'Only visitors with a recorded conversation and a submitted request sharing the same channel and visitor reference are included in the rate.',
+    attribution:'Only channel-scoped visitor references with a request at or after their first recorded conversation in the selected period are included. Commercial requests exclude order status. This is not unique people or verified sales.',
     salesConversionVerified:false,revenueAttributed:false,
   };
 }
@@ -64,19 +67,24 @@ export async function conversionOverview(db,tenantId,days=30) {
   const interval=boundedDays(days),params=[tenantId,interval];
   const [visitors,actions,leads,crmStages]=await Promise.all([
     db.query(`WITH engaged AS (
-        SELECT DISTINCT visitor_ref,COALESCE(NULLIF(source_channel,''),'website') AS channel
+        SELECT visitor_ref,COALESCE(NULLIF(source_channel,''),'website') AS channel,MIN(created_at) AS first_message_at
           FROM conversations
          WHERE tenant_id=$1 AND created_at >= NOW()-($2::int * INTERVAL '1 day')
            AND visitor_ref IS NOT NULL AND BTRIM(visitor_ref)<>''
+         GROUP BY 1,2
       ), converted AS (
-        SELECT DISTINCT visitor_ref,COALESCE(NULLIF(source_channel,''),'website') AS channel
+        SELECT visitor_ref,COALESCE(NULLIF(source_channel,''),'website') AS channel,
+          MAX(created_at) AS last_request_at,
+          MAX(created_at) FILTER(WHERE request_type IN ('quote','booking','callback')) AS last_commercial_at
           FROM action_requests
          WHERE tenant_id=$1 AND created_at >= NOW()-($2::int * INTERVAL '1 day')
            AND request_type IN ('quote','booking','callback','order_status')
            AND visitor_ref IS NOT NULL AND BTRIM(visitor_ref)<>''
+         GROUP BY 1,2
       )
       SELECT e.channel,COUNT(*)::int AS engaged,
-             COUNT(c.visitor_ref)::int AS converted
+             COUNT(c.visitor_ref) FILTER(WHERE c.last_request_at>=e.first_message_at)::int AS converted,
+             COUNT(c.visitor_ref) FILTER(WHERE c.last_commercial_at>=e.first_message_at)::int AS commercial_converted
         FROM engaged e LEFT JOIN converted c
           ON e.visitor_ref=c.visitor_ref AND e.channel=c.channel
        GROUP BY e.channel ORDER BY engaged DESC LIMIT 20`,params),
