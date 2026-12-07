@@ -6035,6 +6035,7 @@ app.use(express.json({
   },
 }));
 app.use(express.urlencoded({ extended: false }));
+app.use('/api/public/:slug/sales-photo',express.text({type:'text/plain',limit:'750kb'}));
 app.use(express.text({ type: 'text/plain', limit: '20kb' }));
 app.use(rateLimit({ windowMs:60000, limit:600, standardHeaders:true, legacyHeaders:false, keyGenerator:req=>publicRateKey(req,'global') }));
 const loginLimiter = rateLimit({
@@ -8225,7 +8226,8 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       [tenant.id],
     );
     const leads = await q(
-      `SELECT id, visitor_ref, name, email, phone, message, status, created_at
+      `SELECT id, visitor_ref, name, email, phone, message, status, created_at,
+              COALESCE((SELECT json_agg(p.id ORDER BY p.created_at) FROM sales_photos p WHERE p.lead_id=leads.id AND p.tenant_id=leads.tenant_id),'[]'::json) AS photos
          FROM leads
         WHERE tenant_id=$1
         ORDER BY created_at DESC
@@ -10353,7 +10355,7 @@ app.post('/api/public/respondo-assistant/chat', demoChatLimiter, async (req,res)
 
 
 // Serialize visitor sales flows and commit confirmed leads atomically.
-async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pageContext) {
+async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pageContext, knowledgeRows) {
   const client=await pool.connect();
   try {
     await client.query('BEGIN');
@@ -10366,7 +10368,11 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
     }
     const previous=locked.rows[0].sales_flow;
     const turn=salesTurn({state:previous,message,lang,
-      context:[tenant.name,pageContext?.title].filter(Boolean).join(' '),newId:uid()});
+      context:tenant.name,knowledge:(knowledgeRows||[]).slice(0,100).map(row=>[row.title,row.content,row.answer,row.value].filter(Boolean).join(' ').slice(0,600)),newId:uid()});
+    if(previous?.phase==='collect' && previous.fields?.[previous.index]==='photos' && turn?.state?.index>previous.index){
+      const count=await client.query('SELECT count(*)::int AS n FROM sales_photos WHERE tenant_id=$1 AND flow_id=$2 AND lead_id IS NULL',[tenant.id,previous.id]);
+      if(count.rows[0].n>0) turn.state.values.photos=String(count.rows[0].n)+' photo(s) attached';
+    }
     if(turn?.lead){
       const lead=turn.lead;
       const email=lead.contact.includes('@')?cleanEmail(lead.contact):null;
@@ -10374,11 +10380,13 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
       await client.query(
         "INSERT INTO leads(id,tenant_id,visitor_ref,name,email,phone,message,status) VALUES($1,$2,$3,$4,$5,$6,$7,'new') ON CONFLICT(id) DO NOTHING",
         [lead.id,tenant.id,thread.visitor_ref||null,lead.name,email,phone,lead.message]);
+      await client.query('UPDATE sales_photos SET lead_id=$1 WHERE tenant_id=$2 AND flow_id=$1 AND thread_id=$3',[lead.id,tenant.id,thread.id]);
     }
     if(turn || (previous && previous.expires<=Date.now())){
       await client.query('UPDATE chat_threads SET sales_flow=$1::jsonb,updated_at=NOW() WHERE id=$2 AND tenant_id=$3',
         [turn?.state?JSON.stringify(turn.state):null,thread.id,tenant.id]);
     }
+    if(previous?.id && (!turn?.state || turn.state.id!==previous.id || previous.expires<=Date.now())) await client.query('DELETE FROM sales_photos WHERE tenant_id=$1 AND flow_id=$2 AND lead_id IS NULL',[tenant.id,previous.id]);
     await client.query('COMMIT');
     return turn;
   } catch(error){
@@ -10386,6 +10394,44 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
     throw error;
   } finally {client.release();}
 }
+
+// Photos are staged against the active sales flow and only become visible after confirmation.
+app.post('/api/public/:slug/sales-photo', publicChatLimiter, async(req,res)=>{
+  let client;
+  try {
+    const tr=await publicTenant(req.params.slug);
+    if(!tr.rowCount)return res.status(404).json({error:'Not found'});
+    const tenant=tr.rows[0];
+    const body=typeof req.body==='string'?JSON.parse(req.body):req.body||{};
+    if(!validWidgetToken(req,tenant,body.widgetToken))return res.status(403).json({error:'Forbidden'});
+    setWidgetCors(req,res);
+    const flow=String(body.flowId||''),visitor=String(body.visitorRef||'').slice(0,160);
+    const base64=String(body.jpeg||'');
+    if(!/^[a-f0-9-]{36}$/i.test(flow)||!visitor||base64.length>700000||!/^[A-Za-z0-9+/]+={0,2}$/.test(base64))return res.status(400).json({error:'Invalid image'});
+    const image=Buffer.from(base64,'base64');
+    if(image.length<4||image.length>500000||image[0]!==255||image[1]!==216||image[2]!==255||image[image.length-2]!==255||image[image.length-1]!==217)return res.status(400).json({error:'Only JPEG images up to 500 KB are accepted'});
+    client=await pool.connect();await client.query('BEGIN');
+    const lock=await client.query("SELECT id,sales_flow FROM chat_threads WHERE tenant_id=$1 AND source_channel='website' AND external_contact_id=$2 AND mode='ai' FOR UPDATE",[tenant.id,visitor]);
+    const state=lock.rows[0]?.sales_flow;
+    if(!state||state.id!==flow||state.expires<=Date.now()||state.phase!=='collect'||state.fields[state.index]!=='photos'){await client.query('ROLLBACK');return res.status(409).json({error:'No active photo request'});}
+    await client.query("DELETE FROM sales_photos WHERE lead_id IS NULL AND created_at<NOW()-INTERVAL '24 hours'");
+    const count=await client.query('SELECT count(*)::int n FROM sales_photos WHERE tenant_id=$1 AND flow_id=$2',[tenant.id,flow]);
+    if(count.rows[0].n>=3){await client.query('ROLLBACK');return res.status(409).json({error:'Maximum three photos'});}
+    await client.query('INSERT INTO sales_photos(id,tenant_id,thread_id,flow_id,image) VALUES($1,$2,$3,$4,$5)',[uid(),tenant.id,lock.rows[0].id,flow,image]);
+    await client.query('COMMIT');return res.json({ok:true,count:count.rows[0].n+1});
+  }catch(e){if(client)await client.query('ROLLBACK').catch(()=>{});return res.status(400).json({error:'Image upload failed'});}
+  finally{client?.release();}
+});
+
+app.get('/api/app/leads/:leadId/photos/:photoId',auth,ownerOnly,subscribed,async(req,res)=>{
+  try{
+    if(![req.params.leadId,req.params.photoId].every(v=>/^[a-f0-9-]{36}$/i.test(v)))return res.sendStatus(404);
+    const result=await q('SELECT p.image FROM sales_photos p JOIN tenants t ON t.id=p.tenant_id WHERE p.id=$1 AND p.lead_id=$2 AND t.owner_user_id=$3 AND t.id=active_tenant_for_user($3)',[req.params.photoId,req.params.leadId,req.user.sub]);
+    if(!result.rowCount)return res.sendStatus(404);
+    res.set({'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="respondo-photo.jpg"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});
+    return res.send(result.rows[0].image);
+  }catch{return res.sendStatus(404);}
+});
 
 app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
   let requestLang = 'fi';
@@ -10473,7 +10519,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       ? respondoProductFaqMatch(message, detectedLang, history)
       : null;
     const sales = thread && !firstPartyRespondo
-      ? await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext)
+      ? await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext,safeKnowledgeRows)
       : null;
     const result = sales?.answer
       ? {answer:sales.answer,handoff:false,confidence:1,intent:'Sales qualification',sourceIds:[],selected:[]}
@@ -10567,6 +10613,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       actions,
       products:sales?.answer ? [] : verifiedProductCards(result),
       canLeaveContact: handoff && (!sales || sales.pass),
+      salesPhotoFlow:sales?.state?.phase==='collect' && sales.state.fields[sales.state.index]==='photos' ? sales.state.id : null,
     });
   } catch (e) {
     console.error('Chat failed', e);
@@ -12097,6 +12144,14 @@ async function ensureRuntimeSchema() {
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_chat_threads_tenant_activity ON chat_threads(tenant_id,last_activity_at DESC)');
   await q('ALTER TABLE chat_threads ADD COLUMN IF NOT EXISTS sales_flow JSONB');
+  await q(`CREATE TABLE IF NOT EXISTS sales_photos (
+    id UUID PRIMARY KEY, tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    thread_id UUID NOT NULL REFERENCES chat_threads(id) ON DELETE CASCADE, flow_id UUID NOT NULL,
+    lead_id UUID REFERENCES leads(id) ON DELETE CASCADE, image BYTEA NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await q('CREATE INDEX IF NOT EXISTS idx_sales_photos_flow ON sales_photos(tenant_id,flow_id)');
+  await q('ALTER TABLE sales_photos ENABLE ROW LEVEL SECURITY');
   await q(`CREATE TABLE IF NOT EXISTS password_reset_tokens (
     id UUID PRIMARY KEY,
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
