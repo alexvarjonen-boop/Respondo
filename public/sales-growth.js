@@ -158,7 +158,7 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
   const r=await Promise.allSettled(jobs);if(current(me)&&r.some(x=>x.status==='rejected'))notice('Osa myynnin työkaluista ei latautunut. Kokeile Päivitä tiedot.',true);
  }
  $('growthRefresh').onclick=()=>run(load);
- $('growthSearchForm').onsubmit=e=>{e.preventDefault();searchQuery=null;run(()=>search(0,formData(e.target)));};
+ $('growthSearchForm').onsubmit=e=>{e.preventDefault();searchQuery=null;siteOffset=0;searchPage=0;run(()=>search(0,formData(e.target)));};
  $('growthNext').onclick=()=>{if(searchQuery&&searchPage!==null)run(()=>search(searchPage,searchQuery,siteOffset));};
  $('growthSort').onchange=renderSearch;
  $('growthSearchCsv').onclick=exportSearch;
