@@ -26,3 +26,14 @@ test('fit scoring preserves unknowns and rejects truthy strings',()=>{
   const x=scoreBusinessFit({verifiedWebsite:true,onlineStore:'yes',publicPricing:false});
   assert.equal(x.score,20);assert.ok(x.unknown.includes('onlineStore'));assert.equal(x.knownSignals,2);
 });
+
+
+test('price inquiries and order support are distinguished across FI SV EN',()=>{
+  for(const s of ['Paljonko maksaa?','Hur mycket kostar det?','How much is it?']) {
+    assert.equal(classifyCustomerSignal(s).salesSignal,true,s);
+  }
+  for(const s of ['Mikä on tilaukseni tila?','Var är min beställning?','Where is my order?','Track my order','I don’t want to buy']) {
+    assert.equal(classifyCustomerSignal(s).salesSignal,false,s);
+  }
+  assert.equal(classifyCustomerSignal('Tilanne on muuttunut').salesSignal,false);
+});
