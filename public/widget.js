@@ -397,13 +397,49 @@
       @media(max-width:520px){
         .panel{width:calc(100vw - 36px);height:min(640px,calc(100dvh - 92px));border-radius:20px}
       }
+
+      /* Messages: one consistent, uncluttered conversation surface for every embed mode. */
+      .wrap{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+      .wrap .panel,.wrap.experience-expanded .panel{width:min(440px,calc(100vw - 36px));height:min(660px,calc(100dvh - 36px));margin-bottom:0;border:1px solid #e1e1e5;border-radius:26px;background:#fff;box-shadow:0 20px 70px #0002,0 2px 12px #0001}
+      .panel.open + .launcher{display:none!important}
+      .wrap .head{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:12px 52px 10px;min-height:84px;background:#fafafa;border-bottom:1px solid #e8e8ed}
+      .head .mark,.head .mark img,.head .mark svg{width:38px;height:38px;border-radius:50%}
+      .headcopy{flex:none;min-width:0;max-width:100%;text-align:center}
+      .headcopy b{font-size:13px;font-weight:600;line-height:1.3}
+      .headcopy small{font-size:10px;justify-content:center;margin-top:1px;color:#6b6b70}
+      .headcopy .dot{display:none}
+      .wrap .head .panel-close{display:grid;place-items:center;position:absolute;right:13px;top:15px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:#e9e9ee;color:#666;font-size:23px;font-weight:400}
+      .wrap .head .panel-expand,.experience-home,.quick,.image-text-tools{display:none!important}
+      .wrap .chat{background:#fff;min-height:0;padding:16px 16px 8px;gap:9px;overscroll-behavior:contain}
+      .wrap .chat .msg{font-size:15px;line-height:1.38;letter-spacing:-.12px;padding:10px 13px;border:0;border-radius:20px;max-width:82%;overflow-wrap:anywhere;word-break:normal}
+      .wrap .chat .msg.bot{background:#e9e9eb;color:#171719;border-bottom-left-radius:5px}
+      .wrap .chat .msg.user{background:#007aff;color:#fff;border-bottom-right-radius:5px}
+      .wrap .composer{align-items:center;gap:8px;padding:9px 12px 10px;background:#fff;border:0}
+      .wrap .composer input{border:1px solid #d2d2d7;border-radius:999px;background:#fff;color:#161618;padding:9px 13px;min-height:40px;font-size:16px}
+      .wrap .composer input::placeholder{color:#8e8e93}
+      .wrap .composer input:focus{border-color:#8e8e93}
+      .wrap .composer .attachment-btn,.wrap .composer .voice-btn{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:#efeff2;color:#55555d}
+      .wrap .composer .voice-btn[hidden]{display:none}
+      .wrap .composer button[type=submit]{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;background:#007aff;border:0;border-radius:50%;color:#fff;padding:0}
+      .wrap .composer button[type=submit] svg{width:19px;height:19px}
+      .wrap .composer button:focus-visible,.wrap .head .panel-close:focus-visible{outline:2px solid #007aff;outline-offset:3px}
+      .wrap .composer .voice-btn.listening{color:#b42318;background:#fee8e5}
+      .wrap .attachment-menu{align-self:stretch;margin:0 12px 4px;padding:8px;background:#f6f6f8;border:1px solid #e9e9ed;border-radius:18px;gap:2px}
+      .wrap .attachment-menu button{display:flex;align-items:center;width:100%;min-height:42px;border:0;border-radius:10px;background:transparent;color:#0071e3;font-weight:500;margin:0}
+      .wrap .attachment-menu button:hover{background:#e9e9ef}
+      .wrap .attachment-menu button[hidden],.wrap .attachment-menu[hidden]{display:none!important}
+      .wrap .attachment-menu small{padding:5px 8px;font-size:11px;color:#68686f}
+      .wrap .powered{padding:0 12px 8px;font-size:9px;color:#8e8e93}
+      .wrap .actions{display:flex;align-self:flex-start;max-width:90%;gap:6px;flex-wrap:wrap}
+      .wrap .actions a,.wrap .actions button{min-height:36px;padding:8px 11px;border-radius:14px;border:1px solid #d7d7dc;background:#fff;color:#0069d9;font-weight:600}
+      @media(max-width:520px){.wrap .panel,.wrap.experience-expanded .panel{width:calc(100vw - 36px);height:min(660px,calc(100dvh - 36px));border-radius:23px}.wrap .chat{padding:12px}.wrap .composer{padding:8px;gap:5px}.wrap .composer input{padding:8px 10px}}
+      @media(max-width:350px){.wrap .composer .attachment-btn,.wrap .composer .voice-btn,.wrap .composer button[type=submit]{width:30px;height:30px;flex-basis:30px}}
     </style>
     <div class="wrap experience-${experienceMode}">
       <section class="panel" id="respondo-chat-panel" aria-label="${t('Respondon asiakaspalvelu', 'RESPONDO AI customer service')}">
         <header class="head">
           <div class="mark" aria-hidden="true">${widgetAvatarMarkup('robot-1')}</div>
           <div class="headcopy"><b id="name">RESPONDO AI</b><small><span class="dot"></span> ${t('Paikalla nyt', 'Online now')}</small></div>
-          <button class="handoff-request" id="humanHelp" type="button" hidden aria-label="${experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänst','Talk to a person')}" title="${experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänst','Talk to a person')}">${experienceText('Ihminen','Personal','Human')}</button>
           <button class="panel-expand" id="panelExpand" type="button" aria-pressed="false" aria-label="${experienceText('Laajenna näkymää','Utöka vyn','Expand view')}" title="${experienceText('Laajenna näkymää','Utöka vyn','Expand view')}">⤢</button>
           <button class="panel-close" id="panelClose" type="button" aria-label="${experienceText('Sulje avustaja','Stäng assistenten','Close assistant')}">×</button>
         </header>
@@ -433,16 +469,17 @@
           <small>${experienceText('Kuva liitetään tarjouspyyntöön ja välitetään yritykselle vasta hyväksyntäsi jälkeen.','Bilden bifogas förfrågan och delas med företaget först efter ditt godkännande.','Photos are attached to a request and shared with the business only after your confirmation.')}</small>
           <button type="button" id="chooseAttachment">${experienceText('Valitse kuva','Välj bild','Choose photo')}</button>
           <button type="button" id="takeAttachment">${experienceText('Ota kuva','Ta bild','Take photo')}</button>
+          <button class="handoff-request" id="humanHelp" type="button" hidden aria-label="${experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänst','Talk to a person')}" title="${experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänst','Talk to a person')}">${experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänst','Talk to a person')}</button>
         </div>
         <input type="file" id="salesAttachmentFile" accept="image/*" multiple hidden>
         <input type="file" id="salesCameraFile" accept="image/*" capture="environment" hidden>
         <div class="attachment-status" id="attachmentStatus" role="status" aria-live="polite" hidden></div>
         <form class="composer" id="form">
-          <button type="button" id="attachPhoto" class="attachment-btn" disabled aria-expanded="false" aria-controls="attachmentMenu" title="${experienceText('Liitä kuva','Bifoga bild','Attach photo')}" aria-label="${experienceText('Liitä tai ota kuva','Bifoga eller ta bild','Attach or take photo')}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.8 8.8a5.5 5.5 0 0 1-7.8-7.8l9.1-9.1a3.5 3.5 0 0 1 4.9 4.9l-9.2 9.2a1.5 1.5 0 0 1-2.1-2.1l8.4-8.4"/></svg></button>
-          <input id="input" autocomplete="off" placeholder="${t('Kysy jotain…', 'Type your question…')}" aria-label="${t('Kirjoita kysymyksesi', 'Type your question')}">
+          <button type="button" id="attachPhoto" class="attachment-btn" disabled aria-expanded="false" aria-controls="attachmentMenu" title="${experienceText('Liitä kuva','Bifoga bild','Attach photo')}" aria-label="${experienceText('Liitä tai ota kuva','Bifoga eller ta bild','Attach or take photo')}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          <input id="input" autocomplete="off" placeholder="${experienceText('Viesti','Meddelande','Message')}" aria-label="${t('Kirjoita kysymyksesi', 'Type your question')}">
           <select id="voiceLang" class="voice-lang" aria-label="${t('Puheen kieli', 'Speech language')}" title="${t('Puheen kieli', 'Speech language')}" hidden><option value="fi">FI</option><option value="sv">SV</option><option value="en">EN</option></select>
           <button type="button" id="voiceBtn" class="voice-btn" hidden aria-pressed="false" aria-label="${t('Puhu kysymyksesi', 'Speak your question')}" title="${t('Puhu kysymyksesi', 'Speak your question')}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button>
-          <button type="submit" aria-label="${t('Lähetä', 'Send')}">→</button>
+          <button type="submit" aria-label="${t('Lähetä', 'Send')}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
         </form>
         <div class="voice-note" id="voiceNote" role="status" aria-live="polite" hidden></div>
         <div class="image-text-tools" id="imageTextTools" hidden>
@@ -1555,6 +1592,7 @@
 
   // Explicit consent by click; messages stay in the same tenant thread.
   humanHelp.addEventListener('click',async()=>{
+    toggleAttachmentMenu(false);
     if(!ready||!token||!visitorRef||humanRequestPending)return;
     humanRequestPending=true;humanHelp.disabled=true;
     try{
@@ -1792,7 +1830,7 @@
     launcher.setAttribute('aria-expanded',String(open));
     launcher.setAttribute('aria-label',(launcherName.textContent||'RESPONDO AI')+' – '+
       (open?t('Sulje','Close'):t('Avaa chat','Open chat')));
-    if (!open) cancelVoiceInput();
+    if (!open) { cancelVoiceInput(); toggleAttachmentMenu(false); }
     if (!open) closeProductSheet(false);
     if (open && ready) {
       renderExperienceHome();
