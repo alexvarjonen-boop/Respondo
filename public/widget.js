@@ -1830,7 +1830,8 @@
     launcher.setAttribute('aria-expanded',String(open));
     launcher.setAttribute('aria-label',(launcherName.textContent||'RESPONDO AI')+' – '+
       (open?t('Sulje','Close'):t('Avaa chat','Open chat')));
-    if (!open) { cancelVoiceInput(); toggleAttachmentMenu(false); }
+    if (!open) cancelVoiceInput();
+    if (!open) toggleAttachmentMenu(false);
     if (!open) closeProductSheet(false);
     if (open && ready) {
       renderExperienceHome();
