@@ -1452,8 +1452,6 @@
           [label('Myyntipyynnön lähettäneet','Besökare som skickat en säljinriktad förfrågan','Visitors submitting a sales request'),funnel.commercialSubmittingVisitors??'—'],
           [label('Keskustelu → myyntipyyntö','Konversation → säljförfrågan','Conversation → sales request'),funnel.commercialRatePercent==null?'—':String(funnel.commercialRatePercent)+' %'],
           [label('Lähetetyt pyynnöt','Skickade förfrågningar','Submitted requests'),funnel.submittedRequests],
-          [label('Myynnillisen pyynnön jättäneet','Besökare med säljförfrågan','Visitors making sales inquiries'),funnel.commercialSubmittingVisitors||0],
-          [label('Keskustelu → myyntipyyntö','Samtal → säljförfrågan','Conversation → sales inquiry'),funnel.commercialRatePercent==null?'—':String(funnel.commercialRatePercent)+' %'],
           [label('Tilaustilanteen tarkistukset','Kontroller av orderstatus','Order status checks'),funnel.byAction?.order_status||0],
           [label('Vahvistetut varaukset','Bekräftade bokningar','Confirmed bookings'),funnel.confirmedBookings],
           [label('Vahvistetut / varauspyynnöt','Bekräftade / bokningsförfrågningar','Confirmed / booking requests'),
