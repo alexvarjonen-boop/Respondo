@@ -9,7 +9,7 @@ test('sales playbook includes all six sections and navigable objections',()=>{
  assert.ok((materials.match(/<details>/g)||[]).length>=15);
  for(const phrase of ['250 €/kk','200 €/kk','2 400 €','50 €','100 €','7 päivän ilmainen kokeilu','markkinointikielto'])assert.ok(materials.includes(phrase),phrase);
  assert.match(html,/<button data-tab="materials"/);
- assert.ok(js.includes("['companies','commissions','materials','training','sellers','settings']"));
+ assert.ok(js.includes("['discovery','companies','commissions','materials','training','sellers','settings']"));
 });
 
 test('training guide includes all six sections, voluntary self-check and correct payment guidance',()=>{
