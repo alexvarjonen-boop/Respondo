@@ -16595,7 +16595,9 @@ app.post('/api/public/:slug/lead', publicChatLimiter, async (req, res) => {
     // this company's Respondo database; no external subscription is needed.
     try {
       await runNativeAutomation(pool,tenant.id,'lead_captured',{
-        id:capturedLeadId,name:name||'Website contact',email,phone,note:message
+        id:capturedLeadId,name:name||'Website contact',email,phone,note:message,
+        channel:'website',language:lang,priority:'normal',
+        requestType:/\b(?:reklamaatio\w*|reklamation\w*|complaint\w*)\b/iu.test(message)?'complaint':'contact'
       });
     }catch(error){
       console.error('Respondo internal lead automation failed',error?.name||'error');
@@ -17925,7 +17927,8 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
     // ticket queue. Only predefined internal actions are allowed.
     try {
       await runNativeAutomation(pool,tenant.id,'action_requested',{
-        id,title: type==='quote'?'Quote request':type==='booking'?'Booking request':
+        id,requestType:type,language:actionLang,channel:sourceChannel,
+        title: type==='quote'?'Quote request':type==='booking'?'Booking request':
           type==='callback'?'Callback request':'Order status request',
         priority:['quote','booking','callback'].includes(type)?'urgent':'normal',
         details:String(fields.details||fields.note||payload.question||'').slice(0,1200)
@@ -17953,7 +17956,8 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
           await runNativeAutomation(pool,tenant.id,'lead_captured',{
             id:actionLeadId,name:String(fields.name||'Website contact').slice(0,120),
             email:contact.email||'',phone:contact.phone||'',
-            requestType:type,
+            requestType:type,language:actionLang,channel:sourceChannel,
+            priority:'urgent',
             note:String(fields.details||fields.note||payload.question||'').slice(0,1200)
           });
         }catch(error){
