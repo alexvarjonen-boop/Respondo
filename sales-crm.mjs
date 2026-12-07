@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import {fileURLToPath} from 'node:url';
 import {growthSql,mountGrowth} from './sales-growth.mjs';
+import {agencyCandidate} from './sales-discovery.mjs';
 
 const random = () => crypto.randomBytes(32).toString('hex');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -68,7 +69,7 @@ ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS registry_archived_at
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS company_name_key text;
 UPDATE respondo_crm.companies SET company_name_key=lower(regexp_replace(btrim(name),'[[:space:]]+',' ','g')) WHERE company_name_key IS NULL;
 UPDATE respondo_crm.companies c SET call_outcome=CASE WHEN p.cents=10000 THEN 'yearly' ELSE 'monthly' END,contacted_at=coalesce(c.contacted_at,c.updated_at) FROM respondo_crm.commissions p WHERE p.company_id=c.id AND c.call_outcome IS NULL;
-UPDATE respondo_crm.companies SET call_outcome='lost',contacted_at=coalesce(contacted_at,updated_at) WHERE status IN ('no_sale','no_answer','do_not_call') AND call_outcome IS NULL;
+UPDATE respondo_crm.companies SET call_outcome='lost',contacted_at=coalesce(contacted_at,updated_at) WHERE status IN ('no_sale','do_not_call') AND call_outcome IS NULL;
 CREATE INDEX IF NOT EXISTS sales_company_key ON respondo_crm.companies(company_name_key);
 CREATE INDEX IF NOT EXISTS sales_history_company ON respondo_crm.history(company_id,at DESC);
 CREATE INDEX IF NOT EXISTS sales_company_name ON respondo_crm.companies(lower(name));
@@ -369,16 +370,19 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   api.post('/companies',async(req,res)=>{
     const sellerId=req.sales.admin?string(req.body?.sellerId):req.sales.id;
     if(!sellerId)return err(res,400,'Valitse kontaktoija.');
-    const name=string(req.body?.name),key=nameKey(name),outcome=string(req.body?.outcome,20);
+    const candidateId=string(req.body?.candidateId,30),candidate=candidateId?agencyCandidate(candidateId):null;
+    if(candidateId&&(!candidate||!businessKey(candidateId)))return err(res,409,'Hae ja varmista yrityksen verkkosivu uudelleen.');
+    const name=candidate?candidate.name:string(req.body?.name),key=nameKey(name),outcome=string(req.body?.outcome,20);
     if(!name|| (outcome&&!outcomes.has(outcome)))return err(res,400,'Tarkista yrityksen nimi ja puhelun lopputulos.');
     const result=await transaction(pool,async c=>{
       await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-name:'||$1))",[key]);
-      if(req.sales.admin){const seller=await c.query('SELECT id FROM respondo_crm.sellers WHERE id=$1 FOR KEY SHARE',[sellerId]);if(!seller.rowCount)return {invalidSeller:true};}
-      const existing=await c.query('SELECT id FROM respondo_crm.companies WHERE company_name_key=$1 LIMIT 1',[key]);
+      if(candidate)await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-business:'||$1))",[candidateId]);
+      if(req.sales.admin){const seller=await c.query('SELECT id FROM respondo_crm.sellers WHERE id=$1 AND active FOR KEY SHARE',[sellerId]);if(!seller.rowCount)return {invalidSeller:true};}
+      const existing=await c.query('SELECT id FROM respondo_crm.companies WHERE company_name_key=$1 OR business_id=$2 LIMIT 1',[key,candidate?candidateId:null]);
       if(existing.rowCount)return {rowCount:0,rows:[]};
       const status=outcome==='lost'?'no_sale':outcome?'callback':'reserved';
-      const r=await c.query(`INSERT INTO respondo_crm.companies(id,name,company_name_key,seller_id,status,reserved_until,ref_token,call_outcome,contacted_at)
-      VALUES($1,$2,$3,$4,$5,NULL,$7,$6,CASE WHEN $6::text IS NULL THEN NULL ELSE now() END) RETURNING id`,[crypto.randomUUID(),name,key,sellerId,status,outcome||null,random()]);
+      const r=await c.query(`INSERT INTO respondo_crm.companies(id,name,company_name_key,seller_id,status,reserved_until,ref_token,call_outcome,contacted_at,business_id,city,website)
+      VALUES($1,$2,$3,$4,$5,NULL,$7,$6,CASE WHEN $6::text IS NULL THEN NULL ELSE now() END,$8,$9,$10) RETURNING id`,[crypto.randomUUID(),name,key,sellerId,status,outcome||null,random(),candidate?candidateId:null,candidate?.city||'',candidate?.website||'']);
       if(r.rowCount)await log(c,r.rows[0].id,actor(req),outcome||'reserved');
       return r;
     });
@@ -387,6 +391,15 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   });
   api.post('/companies/:id/claim',(req,res)=>err(res,409,'Yritys on jo rekisterissä. Uudelleenvaraus ja uusi soitto on estetty.'));
   api.patch('/companies/:id',async(req,res)=>{
+    const stage=string(req.body?.stage,20);
+    if(stage){
+      if(!['callback','no_answer'].includes(stage))return err(res,400,'Virheellinen liidin tila.');
+      const r=await transaction(pool,async c=>{
+        const x=await c.query("UPDATE respondo_crm.companies SET status=$1,call_outcome=NULL,contacted_at=now(),reserved_until=NULL,updated_at=now() WHERE id=$2 AND ($3 OR seller_id=$4) AND status IN ('reserved','callback','no_answer','no_sale') RETURNING id",[stage,req.params.id,req.sales.admin,req.sales.id]);
+        if(x.rowCount)await log(c,x.rows[0].id,actor(req),stage);return x;
+      });
+      if(!r.rowCount)return err(res,409,'Liidin tilaa ei voi muuttaa.');return res.json({ok:true});
+    }
     const outcome=string(req.body?.outcome,20);
     if(!outcomes.has(outcome))return err(res,400,'Valitse puhelun lopputulos.');
     const r=await transaction(pool,async c=>{
