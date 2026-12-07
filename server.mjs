@@ -10069,6 +10069,11 @@ app.use(express.static(path.join(__dirname, 'public'), {
   // Never redirect this route to /guides/ as a side effect of static serving.
   redirect:false,
   setHeaders(res, filePath) {
+    if(filePath.endsWith('widget.js')){
+      res.setHeader('Cache-Control','no-store, max-age=0, must-revalidate');
+      res.setHeader('CDN-Cache-Control','no-store');
+      return;
+    }
     if (
       filePath.endsWith('widget.js') ||
       filePath.endsWith('app.js') ||
