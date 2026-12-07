@@ -1,4 +1,4 @@
-export function salesTurn({state,message,lang='fi',context='',newId,now=Date.now()}){
+export function salesTurn({state,message,lang='fi',context='',knowledge=[],newId,now=Date.now()}){
  const raw=String(message||'').trim().slice(0,1200), norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const m=norm(raw), active=state&&state.expires>now&&state.phase!=='done';
  const L=active?state.lang:(['fi','sv','en'].includes(lang)?lang:'fi');
@@ -25,7 +25,9 @@ export function salesTurn({state,message,lang='fi',context='',newId,now=Date.now
  size:tr('Minkä kokoisista tiloista on kyse (noin m²)?','Hur stora är utrymmena (cirka m²)?','Approximately how large are the spaces (m²)?'),
  access:tr('Mitkä ovat lähtö- ja kohdeasunnon kerrokset, ja onko niissä hissiä?','Vilka våningar gäller vid båda adresserna, och finns hiss?','Which floors are involved, and are there lifts at both addresses?'),
  extras:tr('Tarvitsetko muuttolaatikoita, pakkausapua tai muuta lisäpalvelua?','Behöver du flyttlådor, packhjälp eller någon tilläggstjänst?','Do you need moving boxes, packing help or other extras?'),
- photos:tr('Onko sinulla kuvia kohteesta, jotka voisit toimittaa tiimille myöhemmin? Voit myös ohittaa tämän.','Har du bilder på objektet som du kan skicka till teamet senare? Du kan också hoppa över frågan.','Do you have photos you could send to the team later? You can also skip this.'),
+ photos:tr('Voit liittää enintään kolme kuvaa kohteesta. Kuvat tallennetaan väliaikaisesti ja luovutetaan yritykselle vasta, kun hyväksyt pyynnön lähettämisen. Voit myös vastata ohita.','Du kan bifoga upp till tre bilder. De lagras tillfälligt och lämnas till företaget först när du godkänner förfrågan. Du kan också svara hoppa över.','You can attach up to three photos. They are stored temporarily and shared with the company only after you confirm the request. You can also reply skip.'),
+ quantity:tr('Minkä määrän tarvitset?','Vilken mängd behöver du?','What quantity do you need?'),
+ specification:tr('Onko tuotteelle tai palvelulle erityisiä materiaali-, malli- tai mittavaatimuksia?','Har du särskilda krav på material, modell eller mått?','Do you have any material, model or sizing requirements?'),
  licence:tr('Minkä ajokortin tai kurssin haluaisit suorittaa?','Vilket körkort eller vilken kurs vill du gå?','Which driving licence or course are you interested in?'),
  location:tr('Millä paikkakunnalla tai missä toimipisteessä haluaisit asioida?','På vilken ort eller vilket verksamhetsställe vill du ha service?','Which city or location would you prefer?'),
  dates:tr('Mitkä ovat toivomasi saapumis- ja lähtöpäivät?','Vilka ankomst- och avresedatum önskar du?','What are your preferred arrival and departure dates?'),
@@ -35,8 +37,22 @@ export function salesTurn({state,message,lang='fi',context='',newId,now=Date.now
  name:tr('Millä nimellä yritys voi ottaa sinuun yhteyttä?','Vilket namn ska företaget använda när de kontaktar dig?','What name should the company use when contacting you?'),
  contact:tr('Mikä on puhelinnumerosi tai sähköpostiosoitteesi?','Vad är ditt telefonnummer eller din e-postadress?','What is your phone number or email address?')
  };
+ // Infer useful information categories from the business's approved knowledge and the customer's request.
+ const evidence=norm([raw,context,...knowledge].join(' ').slice(0,24000));
+ const dynamicRules=[
+  ['dates',/saapumis|lahtopaiv|check.in|check.out|arrival|departure|ankomst|avresa/],
+  ['guests',/henkilomaara|vierasta|guests|antal personer|gaster/],
+  ['address',/kohdeosoite|kayntiosoite|asennuskohde|asiakkaan osoite|property address|installation site|objektadress/],
+  ['size',/nelio|m²|neliometr|square metr|kvadratmetr/],
+  ['quantity',/kappalemaar|tilausmaara|quantity|antal exemplar|minimimaara/],
+  ['specification',/materiaal|malli|mittatilaus|customiz|specification|material|mattbestall/],
+  ['budget',/budjet|budget|prisintervall|price range/],
+  ['location',/toimipiste|palvelupiste|branch location|verksamhetsstalle/],
+  ['photos',/kuvaliit|laheta kuvia|kuvia kohteesta|upload photo|send photos|bifoga bild/],
+  ['timing',/toivottu aika|toimitusaika|aloitusajankohta|lead time|delivery date|leveranstid/]
+ ];
  const sequences={moving:['from','to','size','access','extras','timing'],renovation:['scope','address','size','timing','photos'],driving:['licence','location','timing'],lodging:['dates','guests','budget'],onsite:['scope','address','size','timing'],generic:['scope','timing']};
- const labels={scope:tr('Tarve','Behov','Need'),address:tr('Kohdeosoite','Objektadress','Property address'),from:tr('Lähtöosoite','Från adress','From'),to:tr('Kohdeosoite','Till adress','To'),size:tr('Koko','Storlek','Size'),access:tr('Kerrokset ja hissi','Våningar och hiss','Floors and lifts'),extras:tr('Lisäpalvelut','Tilläggstjänster','Extras'),photos:tr('Kuvat (myöhemmin)','Bilder (senare)','Photos (later)'),licence:tr('Kurssi','Kurs','Course'),location:tr('Paikkakunta','Ort','Location'),dates:tr('Majoituspäivät','Datum','Dates'),guests:tr('Majoittujat','Gäster','Guests'),budget:tr('Budjetti ja toiveet','Budget och önskemål','Budget and preferences'),timing:tr('Ajankohta','Tidpunkt','Timing'),name:tr('Nimi','Namn','Name'),contact:tr('Yhteystieto','Kontaktuppgift','Contact')};
+ const labels={scope:tr('Tarve','Behov','Need'),address:tr('Kohdeosoite','Objektadress','Property address'),from:tr('Lähtöosoite','Från adress','From'),to:tr('Kohdeosoite','Till adress','To'),size:tr('Koko','Storlek','Size'),access:tr('Kerrokset ja hissi','Våningar och hiss','Floors and lifts'),extras:tr('Lisäpalvelut','Tilläggstjänster','Extras'),photos:tr('Kuvat','Bilder','Photos'),quantity:tr('Määrä','Mängd','Quantity'),specification:tr('Vaatimukset','Krav','Requirements'),licence:tr('Kurssi','Kurs','Course'),location:tr('Paikkakunta','Ort','Location'),dates:tr('Majoituspäivät','Datum','Dates'),guests:tr('Majoittujat','Gäster','Guests'),budget:tr('Budjetti ja toiveet','Budget och önskemål','Budget and preferences'),timing:tr('Ajankohta','Tidpunkt','Timing'),name:tr('Nimi','Namn','Name'),contact:tr('Yhteystieto','Kontaktuppgift','Contact')};
  const summary=s=>[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial,...s.fields.map(k=>labels[k]+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
  const prompt=(s)=>fields[s.fields[s.index]];
  const confirm=s=>tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+tr('Saanko lähettää nämä tiedot yrityksen myyntitiimille yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till företagets säljteam för kontakt? Svara ja eller nej.','May I send these details to the company’s sales team so they can contact you? Reply yes or no.');
@@ -46,7 +62,9 @@ export function salesTurn({state,message,lang='fi',context='',newId,now=Date.now
   if(state?.phase==='done'&&state.expires>now&&yes)return {answer:done,state};
   if(!raw||support.test(m)||(!explicit.test(m)&&!(purchase.test(m)&&(findDomain(m)||findDomain(norm(context))||/\b(haluaisin tilata|haluan ostaa|tarvitsen palvelun|i want to buy|i would like to order|jag vill bestalla|jag vill kopa)\b/.test(m)))))return null;
   const domain=findDomain(m)||findDomain(norm(context))||'generic';
-  const s={id:newId,lang:L,phase:'offer',domain,fields:[...sequences[domain],'name','contact'],index:0,values:{},initial:raw,expires:now+24*60*60*1000};
+  const inferred=dynamicRules.filter(([,pattern])=>pattern.test(evidence)).map(([key])=>key);
+  const selected=domain==='generic'?['scope',...inferred.filter(k=>k!=='timing').slice(0,4),'timing']:sequences[domain];
+  const s={id:newId,lang:L,phase:'offer',domain,fields:[...new Set(selected),'name','contact'],index:0,values:{},initial:raw,expires:now+24*60*60*1000};
   return {state:s,append:tr('Voin myös kartoittaa tarpeesi täällä ja valmistella yhteydenottopyynnön yritykselle. Haluatko, että tehdään se? Vastaa kyllä tai ei.','Jag kan också kartlägga dina behov här och förbereda en kontaktförfrågan till företaget. Vill du det? Svara ja eller nej.','I can also gather your requirements here and prepare a contact request for the company. Would you like that? Reply yes or no.')};
  }
  const s={...state,values:{...state.values},expires:now+24*60*60*1000};
