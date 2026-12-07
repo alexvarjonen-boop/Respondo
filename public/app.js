@@ -3950,7 +3950,8 @@ async function dashboard(options = {}) {
                 <div><small>${new Date(x.created_at).toLocaleString(appLocale(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small><h3>${esc(x.name || appText('Asiakas','Kund','Customer'))}</h3></div>
                 <span class="lead-status">${appText('Uusi','Ny','New')}</span>
               </div>
-              ${x.message ? `<p>“${esc(x.message)}”</p>` : ''}
+              ${x.message ? `<p style="white-space:pre-wrap">${esc(x.message)}</p>` : ''}
+              ${Array.isArray(x.photos)&&x.photos.length?`<div class="lead-contact">${x.photos.map((id,i)=>`<a href="/api/app/leads/${encodeURIComponent(x.id)}/photos/${encodeURIComponent(id)}" download="respondo-photo-${i+1}.jpg">${appText('Lataa kuva','Ladda ner bild','Download photo')} ${i+1}</a>`).join('')}</div>`:''}
               <div class="lead-contact">
                 ${x.phone ? `<a href="tel:${esc(x.phone.replace(/\s+/g,''))}">${esc(x.phone)}</a>` : ''}
                 ${x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ''}
