@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import {fileURLToPath} from 'node:url';
 import {growthSql,mountGrowth} from './sales-growth.mjs';
+import {operationsSql,mountOperations} from './sales-operations.mjs';
 import {agencyCandidate,looseName} from './sales-discovery.mjs';
 
 const random = () => crypto.randomBytes(32).toString('hex');
@@ -127,6 +128,7 @@ CREATE TABLE IF NOT EXISTS respondo_crm.onboarding (
 ALTER TABLE respondo_crm.onboarding ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON ALL TABLES IN SCHEMA respondo_crm FROM PUBLIC;
 ${growthSql}
+${operationsSql}
 `;
 export async function initSales(pool) {
   if(!enabled()||!pool) return;
@@ -485,6 +487,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
       WHERE $1 OR p.seller_id=$2 ORDER BY p.confirmed_at DESC LIMIT 500`,[req.sales.admin,req.sales.id]);
     res.json(r.rows);
   });
+  mountOperations(api,{pool});
   mountGrowth(api,{pool,admin,nameKey,fetchPublicHtml});
   api.use((e,req,res,next)=>{console.error('Sales API failed',e?.code||e?.name);if(!res.headersSent)err(res,500,'Toiminto epäonnistui.');});
   app.use('/api/sales-crm',api);

@@ -70,8 +70,14 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
    links.append(externalLink('Verkkosivu',c.website));
    const phones=c.phones||[];
    if(phones.length)links.append(node('span',phones.map(p=>p.value).join(' · '),'agency-contact sub'));
+   if(phones[0]?.source)links.append(externalLink('Puhelimen lähde',phones[0].source));
    for(const p of c.emails||[])links.append(node('span',p.value,'agency-contact sub'));
    x.append(links);
+   const evidence=node('div',undefined,'ops-evidence');
+   for(const reason of (c.reasons||[]).slice(0,3))evidence.append(node('span',reason));
+   for(const signal of (c.signals||[]).slice(0,4))evidence.append(node('span',signal));
+   if(evidence.children.length)x.append(evidence);
+   const hint=node('p','Soveltuvuus '+Number(c.score||0)+'/100 · arvio rekisteritiedoista, ei ostotodennäköisyys.','sub');x.append(hint);
    const actions=node('div',undefined,'agency-actions');
    const phone=phones.length>1?node('select'):null;
    if(phone){phone.setAttribute('aria-label','Valitse puhelinnumero');fillSelect(phone,phones.map(p=>[p.value,p.value]));actions.append(phone);}
@@ -108,6 +114,12 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
    try{await api('/companies/'+encodeURIComponent(id),'PATCH',payload);card.remove();area.hidden=!area.children.length;await Promise.all([loadCompanies(),loadSummary()]);notice('Puhelun tulos tallennettu.');}
    finally{for(const b of actions.querySelectorAll('button'))b.disabled=false;}
   }));
+  const stop=action('Markkinointikielto',async()=>{
+   if(!confirm('Kirjataanko pysyvä markkinointikielto?'))return;
+   for(const b of actions.querySelectorAll('button'))b.disabled=true;
+   try{await api('/companies/'+encodeURIComponent(id)+'/opt-out','POST',{});card.remove();area.hidden=!area.children.length;await Promise.all([loadCompanies(),loadSummary()]);notice('Markkinointikielto tallennettu.');}
+   finally{for(const b of actions.querySelectorAll('button'))b.disabled=false;}
+  });stop.classList.add('owner-danger');actions.append(stop);
   card.append(actions);area.prepend(card);
  }
  async function refreshAvailability(){
