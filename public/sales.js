@@ -1,4 +1,4 @@
-import {createGrowthUI} from './sales-growth.js?v=20261207-agency-os';
+import {createGrowthUI} from './sales-growth.js?v=20261207-auto-call';
 const $=id=>document.getElementById(id);
 const labels={reserved:'Varattu',no_answer:'Ei vastannut',no_sale:'Ei kauppaa',callback:'Soita myöhemmin',trial:'Kokeilujakso / tilaus aloitettu',sale:'Maksettu kauppa',do_not_call:'Markkinointikielto',registry_archived:'Arkistoitu',registry_restored:'Palautettu listalle'};
 const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};
@@ -85,7 +85,7 @@ async function loadCompanies(){
   const mine=me.id===c.seller_id;
   if(me.admin&&c.owner_editable){
     actions.append(action('Muokkaa',()=>ownerEdit(c)));
-    const remove=action('Poista',async()=>{if(!confirm('Poistetaanko yritys '+c.name+' ja sen kontaktointihistoria pysyvästi?'))return;await api('/companies/'+encodeURIComponent(c.id),'DELETE',{confirmed:true});await loadCompanies();await loadSummary();notice('Yritys poistettu.');});
+    const remove=action('Poista',async()=>{if(!confirm('Poistetaanko yritys '+c.name+' myyntiputkesta? Yritys jää pysyvästi pois yrityshausta.'))return;await api('/companies/'+encodeURIComponent(c.id),'DELETE',{confirmed:true});await loadCompanies();await loadSummary();notice('Yritys poistettu.');});
     remove.classList.add('owner-danger');actions.append(remove);
   }else if(!me.admin&&mine&&!['sale','do_not_call'].includes(c.status))actions.append(action('Muokkaa',()=>edit(c)));
   if((mine||me.admin)&&['reserved','callback','no_answer','no_sale'].includes(c.status)){
