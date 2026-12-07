@@ -10519,7 +10519,8 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       handoff=false;
     }
     const actionRows = firstPartyRespondo ? safeKnowledgeRows : kr.rows;
-    let actions = sales && !sales.pass ? [] : chatActions(actionRows, message, handoff, responseLang, result.selected);
+    let actions = sales?.answer ? [] : chatActions(actionRows, message, handoff, responseLang, result.selected);
+    if(sales?.append) actions=actions.filter(action=>!['quote_form','contact_form','lead'].includes(action.mode));
     const publicPlanAccess = planEntitlements(t.subscription_plan);
     if (!publicPlanAccess.allCurrentFeatures) {
       actions = actions.filter((action) => action?.type !== 'order_status');
@@ -10564,8 +10565,8 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       sourceIds: result.sourceIds,
       verified: !sales && !handoff && Array.isArray(result.sourceIds) && result.sourceIds.length > 0,
       actions,
-      products:sales && !sales.pass ? [] : verifiedProductCards(result),
-      canLeaveContact: handoff && !sales,
+      products:sales?.answer ? [] : verifiedProductCards(result),
+      canLeaveContact: handoff && (!sales || sales.pass),
     });
   } catch (e) {
     console.error('Chat failed', e);
