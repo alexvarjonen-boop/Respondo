@@ -3,7 +3,7 @@ export function salesTurn({state,message,lang='fi',context='',newId,now=Date.now
  const m=norm(raw), active=state&&state.expires>now&&state.phase!=='done';
  const L=active?state.lang:(['fi','sv','en'].includes(lang)?lang:'fi');
  const tr=(fi,sv,en)=>({fi,sv,en}[L]||fi);
- const yes=/^(kylla|joo|juu|toki|sopii|ok|selva|haluan|ja|javisst|absolut|yes|sure|okay|okey|please|yes please|kylla kiitos|ja tack)[.! ]*$/i.test(m);
+ const yes=/^(kylla|joo|juu|toki|sopii|ok|selva|haluan|ja|javisst|absolut|yes|sure|okay|okey|please|yes please|kylla kiitos|ja tack|joo tehdaan|kylla tehdaan|joo kiitos|sopii hyvin|yes go ahead|ja garna)[.! ]*$/i.test(m);
  const no=/^(ei|en|ei kiitos|en halua|peruuta|lopeta|nej|nej tack|avbryt|no|no thanks|cancel|stop)[.! ]*$/i.test(m);
  const skip=/^(en tieda|ei tiedossa|ei valia|ohita|myohemmin|vet inte|hoppa over|senare|not sure|unknown|skip|later)[.! ]*$/i.test(m);
  const support=/\b(tilausnumero|tilaukseni|palautus|reklamaatio|peruutus|lasku|order status|my order|refund|return policy|complaint|invoice|reklamation|retur|faktura|min bestallning)\b/;
@@ -43,8 +43,8 @@ export function salesTurn({state,message,lang='fi',context='',newId,now=Date.now
  const done=tr('Kiitos! Pyyntösi ja antamasi tiedot on tallennettu yritykselle. Tämä ei vielä vahvista hintaa tai varausta.','Tack! Din förfrågan och dina uppgifter har sparats åt företaget. Priset eller bokningen är ännu inte bekräftad.','Thank you! Your request and details have been saved for the company. This does not yet confirm a price or booking.');
  const stopped=tr('Selvä, en lähetä tarjouspyyntöä. Voit kysyä minulta muutakin.','Okej, jag skickar ingen förfrågan. Du kan fråga mig om något annat.','Understood, I won’t send a request. Feel free to ask anything else.');
  if(!active){
-  if(state?.phase==='done'&&yes)return {answer:done,state};
-  if(!raw||support.test(m)||(!explicit.test(m)&&!(purchase.test(m)&&findDomain(m))))return null;
+  if(state?.phase==='done'&&state.expires>now&&yes)return {answer:done,state};
+  if(!raw||support.test(m)||(!explicit.test(m)&&!(purchase.test(m)&&(findDomain(m)||findDomain(norm(context))||/\b(haluaisin tilata|haluan ostaa|tarvitsen palvelun|i want to buy|i would like to order|jag vill bestalla|jag vill kopa)\b/.test(m)))))return null;
   const domain=findDomain(m)||findDomain(norm(context))||'generic';
   const s={id:newId,lang:L,phase:'offer',domain,fields:[...sequences[domain],'name','contact'],index:0,values:{},initial:raw,expires:now+24*60*60*1000};
   return {state:s,append:tr('Voin myös kartoittaa tarpeesi täällä ja valmistella yhteydenottopyynnön yritykselle. Haluatko, että tehdään se? Vastaa kyllä tai ei.','Jag kan också kartlägga dina behov här och förbereda en kontaktförfrågan till företaget. Vill du det? Svara ja eller nej.','I can also gather your requirements here and prepare a contact request for the company. Would you like that? Reply yes or no.')};
