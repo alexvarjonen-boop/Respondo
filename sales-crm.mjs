@@ -80,15 +80,15 @@ CREATE TABLE IF NOT EXISTS respondo_crm.contact_exclusions (
 );
 ALTER TABLE respondo_crm.contact_exclusions ENABLE ROW LEVEL SECURITY;
 CREATE OR REPLACE FUNCTION respondo_crm.contact_name_key(value text) RETURNS text
- LANGUAGE sql IMMUTABLE AS $
+ LANGUAGE sql IMMUTABLE AS $contact_name$
  SELECT left(regexp_replace(regexp_replace(lower(translate(coalesce(value,''),'äöåÄÖÅ','aoaAOA')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g'),200)
- $;
+ $contact_name$;
 INSERT INTO respondo_crm.contact_exclusions(kind,key)
  SELECT 'business',business_id FROM respondo_crm.companies WHERE coalesce(business_id,'')<>'' ON CONFLICT DO NOTHING;
 INSERT INTO respondo_crm.contact_exclusions(kind,key)
  SELECT 'name',respondo_crm.contact_name_key(company_name_key) FROM respondo_crm.companies
  WHERE respondo_crm.contact_name_key(company_name_key)<>'' ON CONFLICT DO NOTHING;
-CREATE OR REPLACE FUNCTION respondo_crm.remember_contact_exclusion() RETURNS trigger LANGUAGE plpgsql AS $
+CREATE OR REPLACE FUNCTION respondo_crm.remember_contact_exclusion() RETURNS trigger LANGUAGE plpgsql AS $contact_trigger$
  BEGIN
  IF TG_OP<>'INSERT' THEN
   INSERT INTO respondo_crm.contact_exclusions(kind,key)
@@ -106,7 +106,8 @@ CREATE OR REPLACE FUNCTION respondo_crm.remember_contact_exclusion() RETURNS tri
   RETURN NEW;
  END IF;
  RETURN OLD;
- END $;
+ END;
+ $contact_trigger$;
 DROP TRIGGER IF EXISTS remember_contact_exclusion ON respondo_crm.companies;
 CREATE TRIGGER remember_contact_exclusion AFTER INSERT OR UPDATE OF business_id,company_name_key OR DELETE
  ON respondo_crm.companies FOR EACH ROW EXECUTE FUNCTION respondo_crm.remember_contact_exclusion();
