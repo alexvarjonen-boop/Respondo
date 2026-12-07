@@ -61,7 +61,7 @@ export function customerIntentStage(message=''){
   const result=stage=>({stage,requiresHumanConfirmation:false});
   if(!t)return result('unknown');
   const lead=classifyLeadIntent(t);
-  const negative=/\b(?:en|emme|ei|don't|do not|never|not|inte|aldrig)\b/u.test(t);
+  const negative=/\b(?:emme|ei|don't|do not|never|not|inte|aldrig)\b|\ben\s+(?:halua|osta\w*|tilaa\w*|tarvitse|tahdo|hanki\w*)\b/u.test(t);
   // A return, complaint or existing order is a service case, not an opportunity to upsell.
   if(negative||lead.intent==='support')return result('researching');
   if(lead.intent==='purchase'||/\b(?:ostan|haluan tilata|tilaan|buy now|i want to order|checkout|köp nu|jag vill beställa)\b/iu.test(t))
