@@ -329,20 +329,45 @@
       const dueLabel=el('label','native-label',t.flowsDue);
       const due=el('input','native-input');due.type='number';due.min='1';
       due.max='168';due.value='24';dueLabel.appendChild(due);
-      form.append(nameLabel,triggerLabel,actionLabel,purposeLabel,dueLabel,
+      const conditionLabel=el('label','native-label',languageLabel('Pyynnön tyyppi','Typ av förfrågan','Request type'));
+      const any=languageLabel('Kaikki','Alla','Any');
+      const requestType=select([['',any],['quote',languageLabel('Tarjous','Offert','Quote')],['booking',languageLabel('Varaus','Bokning','Booking')],['callback',languageLabel('Soittopyyntö','Återuppringning','Callback')],['order_status',languageLabel('Tilaustilanne','Orderstatus','Order status')],['complaint',languageLabel('Reklamaatio','Reklamation','Complaint')],['contact',languageLabel('Yhteydenotto','Kontakt','Contact')]],'',()=>{});
+      conditionLabel.appendChild(requestType);
+      const languageField=el('label','native-label',languageLabel('Asiakkaan kieli','Kundens språk','Customer language'));
+      const conditionLanguage=select([['',any],['fi','Suomi'],['sv','Svenska'],['en','English']],'',()=>{});
+      languageField.appendChild(conditionLanguage);
+      const priorityField=el('label','native-label',languageLabel('Kiireellisyys','Prioritet','Priority'));
+      const priority=select([['',any],['normal',languageLabel('Normaali','Normal','Normal')],['urgent',languageLabel('Kiireellinen','Brådskande','Urgent')]],'',()=>{});
+      priorityField.appendChild(priority);
+      const additionalLabel=el('label','native-label',languageLabel('Toinen vaihe (valinnainen)','Andra steg (valfritt)','Second step (optional)'));
+      const additional=select([['',languageLabel('Ei toista vaihetta','Inget andra steg','No second step')],['create_task',t.flowsTask],['open_ticket',t.flowsTicket],['request_approval',t.flowsApproval]],'',()=>{});
+      additionalLabel.appendChild(additional);
+      form.append(nameLabel,triggerLabel,conditionLabel,languageField,priorityField,actionLabel,additionalLabel,purposeLabel,dueLabel,
         button(t.flowsCreate));
       form.addEventListener('submit',event=>{
         event.preventDefault();
         const item={type:action.value,title:name.value.trim()};
         if(item.type==='create_task')item.dueHours=Number(due.value);
         if(item.type==='request_approval')item.purpose=purpose.value;
+        const conditions={};
+        if(requestType.value)conditions.request_type=requestType.value;
+        if(conditionLanguage.value)conditions.language=conditionLanguage.value;
+        if(priority.value)conditions.priority=priority.value;
+        const actions=[item];
+        if(additional.value){
+          if(additional.value===action.value){feedback.textContent=languageLabel('Valitse eri toiminto toiseen vaiheeseen.','Välj en annan åtgärd för det andra steget.','Choose a different action for the second step.');return;}
+          const next={type:additional.value,title:name.value.trim()};
+          if(next.type==='create_task')next.dueHours=Number(due.value);
+          if(next.type==='request_approval')next.purpose=purpose.value;
+          actions.push(next);
+        }
         flowAction('POST',FLOWS,{name:name.value.trim(),trigger:trigger.value,
-          conditions:{},actions:[item]});
+          conditions,actions});
       });
       content.appendChild(form);
       const list=el('div','native-list');
       for(const workflow of flows.workflows||[]){
-        const row=recordCard(workflow.name,workflow.trigger_key);
+        const row=recordCard(workflow.name,[workflow.trigger_key,...Object.entries(workflow.conditions||{}).map(([k,v])=>k+': '+v),(workflow.actions||[]).map(a=>a.type).join(' → ')].filter(Boolean).join(' · '));
         const enabled=button(workflow.enabled?t.flowsDisable:t.flowsEnable,'button');
         enabled.addEventListener('click',()=>{
           if(!idGuard(workflow.id))return;
@@ -651,6 +676,55 @@
       content.replaceChildren(el('p','native-intro',t.tasksIntro),
         el('p','native-disclaimer',t.tasksNoNotifications));
       if(!taskboard){content.appendChild(el('p','native-empty',t.loading));return;}
+      const follow=el('section','native-list');
+      const fl=(fi,sv,en)=>language==='fi'?fi:language==='sv'?sv:en;
+      const manage=button(fl('Automaattinen liidien jälkihoito','Automatisk uppföljning av leads','Automatic lead follow-up'),'button');
+      const followBody=el('div','native-list');
+      manage.addEventListener('click',async()=>{
+        manage.disabled=true;
+        try{
+          const state=await request('GET',TASKS+'/followup');
+          followBody.replaceChildren(el('p','native-disclaimer',fl('Luo automaattinen muistutustehtävä uusista käsittelemättömistä yhteydenotoista. Ei lähetä sähköposteja tai markkinointiviestejä.','Skapar automatiska uppgifter för nya obehandlade förfrågningar. Skickar inga e-post- eller marknadsföringsmeddelanden.','Creates reminder tasks for new unhandled requests. Does not send email or marketing messages.')));
+          const delay=select([[24,'24 h'],[48,'48 h'],[72,'72 h'],[168,'7 d']].map(([v,l])=>[String(v),l]),String(state.delayHours||48),()=>{});
+          const enabled=el('input');enabled.type='checkbox';enabled.checked=state.enabled===true;
+          const enabledLabel=el('label','native-label',fl('Käytössä','Aktiverad','Enabled'));enabledLabel.appendChild(enabled);
+          const save=button(fl('Tallenna','Spara','Save'),'button');
+          save.addEventListener('click',async()=>{
+            if(!window.confirm(fl('Tallennetaanko automaation asetus?','Spara automationsinställningen?','Save the automation setting?')))return;
+            save.disabled=true;
+            try{await request('PUT',TASKS+'/followup',{enabled:enabled.checked,delayHours:Number(delay.value),confirm:true});feedback.textContent=t.saved;}
+            catch(error){feedback.textContent=error.message||t.error;}finally{save.disabled=false;}
+          });
+          followBody.append(enabledLabel,delay,save);
+        }catch(error){feedback.textContent=error.message||t.error;}finally{manage.disabled=false;}
+      });
+      follow.append(manage,followBody);content.appendChild(follow);
+      const campaign=el('section','native-list');
+      const campaignManage=button(fl('Tarjousviestit chatissa','Erbjudanden i chatten','Follow-up offers in chat'),'button');
+      const campaignBody=el('div','native-list');
+      campaignManage.addEventListener('click',async()=>{
+        campaignManage.disabled=true;
+        try{
+          const state=await request('GET',TASKS+'/campaign');
+          campaignBody.replaceChildren(el('p','native-disclaimer',fl('Tarjous näkyy aikaisintaan vuorokauden kuluttua erikseen suostuneelle palaavalle kävijälle, kerran kampanjaa kohden. Voimassa 30 päivää. Ei sähköpostilähetystä.','Erbjudandet visas tidigast efter ett dygn för återkommande besökare som samtyckt, en gång per kampanj. Giltigt i 30 dagar. Ingen e-post.','Shown after at least one day to consenting returning visitors, once per campaign. Active for 30 days. No email delivery.')));
+          const inputs={};
+          for(const [code,label] of [['fi','Suomi'],['sv','Svenska'],['en','English']]){
+            const field=el('label','native-label',label);
+            const value=el('textarea','native-review-note');value.maxLength=280;value.rows=2;value.value=state.messages?.[code]||'';field.appendChild(value);campaignBody.appendChild(field);inputs[code]=value;
+          }
+          const enabled=el('input');enabled.type='checkbox';enabled.checked=state.enabled===true;
+          const enabledLabel=el('label','native-label',fl('Tarjous aktiivinen','Erbjudande aktivt','Offer active'));enabledLabel.appendChild(enabled);
+          const save=button(fl('Tallenna tarjous','Spara erbjudande','Save offer'),'button');
+          save.addEventListener('click',async()=>{
+            if(!window.confirm(fl('Vahvista tarjousviestin sisältö ja aktivointi.','Bekräfta erbjudandets innehåll och aktivering.','Confirm offer content and activation.')))return;
+            save.disabled=true;
+            try{await request('PUT',TASKS+'/campaign',{enabled:enabled.checked,messages:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),confirm:true});feedback.textContent=t.saved;}
+            catch(error){feedback.textContent=error.message||t.error;}finally{save.disabled=false;}
+          });
+          campaignBody.append(enabledLabel,save);
+        }catch(error){feedback.textContent=error.message||t.error;}finally{campaignManage.disabled=false;}
+      });
+      campaign.append(campaignManage,campaignBody);content.appendChild(campaign);
       const counts=el('div','native-quality-metrics');
       for(const [name,value] of [
         [t.tasksOpen,taskboard.counts?.open||0],
@@ -909,6 +983,42 @@
           'Extracted from recorded messages. Verify facts, prices and booking status before replying.')));
         content.appendChild(panel);
       }
+      const memPanel=el('section','native-list');
+      const memLocal=(fi,sv,en)=>language==='fi'?fi:language==='sv'?sv:en;
+      const memOpen=button(memLocal('Asiakkaan muut keskustelut','Kundens andra samtal','Customer history across channels'),'button');
+      const memBody=el('div','native-list');
+      const memId=selectedThread;
+      async function showMemory(){
+        memOpen.disabled=true;
+        try{
+          const data=await request('GET',INBOX+'/'+memId+'/memory');
+          if(selectedThread!==memId)return;
+          memBody.replaceChildren(el('p','native-disclaimer',memLocal('Yhdistä vain varmasti saman asiakkaan keskustelut. Historia näkyy vain yrityksen hallinnassa.','Koppla endast samtal som säkert tillhör samma kund. Historiken visas bara i företagets administration.','Link only confirmed conversations with the same customer. History is private to the business dashboard.')));
+          const picker=select([['',memLocal('Valitse CRM-asiakas','Välj CRM-kund','Choose CRM customer')],...(data.contacts||[]).map(c=>[c.id,[c.name,c.email||c.phone].filter(Boolean).join(' · ')])],data.contact?.id||'',()=>{});
+          const link=button(memLocal('Tallenna yhteys','Spara koppling','Save link'),'button');
+          link.addEventListener('click',async()=>{
+            if(!picker.value||!idGuard(picker.value)||!window.confirm(memLocal('Oletko varmistanut, että tämä on sama asiakas?','Har du verifierat att det är samma kund?','Have you verified that this is the same customer?')))return;
+            link.disabled=true;
+            try{await request('PUT',INBOX+'/'+memId+'/memory',{contactId:picker.value,confirm:true});await showMemory();}
+            catch(error){feedback.textContent=error.message||t.error;}finally{link.disabled=false;}
+          });
+          memBody.append(picker,link);
+          if(data.contact){
+            const unlink=button(memLocal('Poista yhteys','Ta bort koppling','Unlink customer'),'button');
+            unlink.addEventListener('click',async()=>{
+              if(!window.confirm(memLocal('Poista keskustelun asiakasyhteys?','Ta bort kundkopplingen?','Remove this customer link?')))return;
+              unlink.disabled=true;
+              try{await request('PUT',INBOX+'/'+memId+'/memory',{contactId:null,confirm:true});await showMemory();}
+              catch(error){feedback.textContent=error.message||t.error;}finally{unlink.disabled=false;}
+            });
+            memBody.appendChild(unlink);
+          }
+          for(const m of data.messages||[])memBody.appendChild(recordCard((m.source_channel||'')+' · '+(m.role||'')+' · '+String(m.created_at||'').slice(0,10),m.message||''));
+          if(!(data.messages||[]).length)memBody.appendChild(el('p','native-empty',memLocal('Ei linkitettyjä muita viestejä.','Inga andra kopplade meddelanden.','No other linked messages.')));
+        }catch(error){feedback.textContent=error.message||t.error;}finally{memOpen.disabled=false;}
+      }
+      memOpen.addEventListener('click',showMemory);
+      memPanel.append(memOpen,memBody);content.appendChild(memPanel);
       const statusButton=button(thread.status==='closed'?t.inboxReopen:t.inboxMarkClosed,'button');
       statusButton.addEventListener('click',()=>inboxAction('PATCH',INBOX+'/'+selectedThread+'/status',{
         status:thread.status==='closed'?'open':'closed'
@@ -1365,7 +1475,10 @@
           [label('Pyynnön lähettäneet','Besökare som skickade en förfrågan','Visitors submitting a request'),funnel.actionSubmittingVisitors],
           [label('Keskustelu → pyyntö','Konversation → förfrågan','Conversation → request'),
             funnel.actionRatePercent==null?'—':String(funnel.actionRatePercent)+' %'],
+          [label('Myyntipyynnön lähettäneet','Besökare som skickat en säljinriktad förfrågan','Visitors submitting a sales request'),funnel.commercialSubmittingVisitors??'—'],
+          [label('Keskustelu → myyntipyyntö','Konversation → säljförfrågan','Conversation → sales request'),funnel.commercialRatePercent==null?'—':String(funnel.commercialRatePercent)+' %'],
           [label('Lähetetyt pyynnöt','Skickade förfrågningar','Submitted requests'),funnel.submittedRequests],
+          [label('Tilaustilanteen tarkistukset','Kontroller av orderstatus','Order status checks'),funnel.byAction?.order_status||0],
           [label('Vahvistetut varaukset','Bekräftade bokningar','Confirmed bookings'),funnel.confirmedBookings],
           [label('Vahvistetut / varauspyynnöt','Bekräftade / bokningsförfrågningar','Confirmed / booking requests'),
             funnel.bookingConfirmationRatePercent==null?'—':String(funnel.bookingConfirmationRatePercent)+' %'],
@@ -1381,6 +1494,7 @@
               label('Keskustelleet kävijät','Besökare med samtal','Engaged visitors')+': '+channel.engagedVisitors,
               label('Pyynnön lähettäneet','Förfrågande besökare','Requesting visitors')+': '+channel.actionSubmittingVisitors,
               label('Lähetetyt pyynnöt','Inskickade förfrågningar','Submitted requests')+': '+channel.submittedRequests,
+              label('Myyntipyynnöt / kävijät','Säljförfrågningar / besökare','Sales requests / visitors')+': '+(channel.commercialRatePercent==null?'—':channel.commercialRatePercent+' %'),
               label('Tarjoukset','Offerter','Quotes')+': '+channel.quoteRequests,
               label('Varauspyynnöt','Bokningsförfrågningar','Booking requests')+': '+channel.bookingRequests,
               label('Vahvistetut varaukset','Bekräftade bokningar','Confirmed bookings')+': '+channel.confirmedBookings

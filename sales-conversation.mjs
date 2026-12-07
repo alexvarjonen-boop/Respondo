@@ -76,14 +76,14 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  const stopped=tr('Selvä, en lähetä tarjouspyyntöä. Voit kysyä minulta muutakin.','Okej, jag skickar ingen förfrågan. Du kan fråga mig om något annat.','Understood, I won’t send a request. Feel free to ask anything else.');
  // A short time-only follow-up can refer to the immediately preceding service inquiry.
  // Require matching approved company knowledge; never infer actual availability.
- const timeOnly=/^(?:(?:saisko|saako|onnistuuko|ent[aä]|for|on|how about|what about|kan det bli|funkar)\s+)?(?:(?:t[äa]n[äa][äa]n|huomen(?:na|nelle|na aamulla|na illalla)|ylihuomen(?:na|nelle)|ensi viik(?:olla|olle)|(?:ensi )?(?:maanantai|tiistai|keskiviikko|torstai|perjantai|lauantai|sunnuntai)(?:na|lle|ksi|n)?|tana iltana|tanaan|tomorrow|today|tonight|next week|(?:next )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|i morgon|imorgon|idag|i dag|ikvall|nasta vecka|(?:nasta )?(?:mandag|tisdag|onsdag|torsdag|fredag|lordag|sondag)|\d{1,2}\.\d{1,2}\.(?:\d{4})?))(?:\s+(?:klo|kl|at)\s+\d{1,2}(?::\d{2})?)?[?!.\s]*$/i.test(m);
+ const timeOnly=/^(?:(?:saisko|saako|onnistuuko|ent[aä]|for|on|how about|what about|kan det bli|funkar)\s+)?(?:(?:t[äa]n[äa][äa]n|(?:huomen(?:na|nelle|na aamulla|na illalla)|huomiselle|huomiseksi)|ylihuomen(?:na|nelle)|ensi viik(?:olla|olle)|(?:ensi )?(?:maanantai|tiistai|keskiviikko|torstai|perjantai|lauantai|sunnuntai)(?:na|lle|ksi|n)?|tana iltana|tanaan|tomorrow|today|tonight|next week|(?:next )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|i morgon|imorgon|idag|i dag|ikvall|nasta vecka|(?:nasta )?(?:mandag|tisdag|onsdag|torsdag|fredag|lordag|sondag)|\d{1,2}\.\d{1,2}\.(?:\d{4})?))(?:\s+(?:klo|kl|at)\s+\d{1,2}(?::\d{2})?)?[?!.\s]*$/i.test(m);
  const prior=Array.isArray(history)?history.at(-1):null;
  const priorQuestion=String(prior?.question||'').trim().slice(0,300);
  const priorAnswer=norm(prior?.answer||'');
  const priorDomain=findDomain(norm(priorQuestion));
  const words=norm(priorQuestion).match(/[a-z]{4,}/g)||[];
  const companyEvidence=norm(knowledge.join(' ').slice(0,24000));
- const matchedService=words.some(word=>{const stem=word.slice(0,Math.min(word.length,8));return stem.length>=4&&priorAnswer.includes(stem)&&companyEvidence.includes(stem)&&Boolean(findDomain(stem));});
+ const matchedService=words.some(word=>{const stem=word.slice(0,Math.min(word.length,8));return stem.length>=4&&priorAnswer.includes(stem)&&companyEvidence.includes(stem)&&findDomain(word)===priorDomain;});
  const timingContinuation=timeOnly&&priorQuestion&&!prior?.handoff&&!support.test(norm(priorQuestion))&&['onsite','moving','renovation'].includes(priorDomain)&&matchedService;
  if(preview)return active&&state.phase==='collect'?{state,answer:prompt(state)}:null;
  if(timingContinuation&&(!active||state.phase==='offer')){

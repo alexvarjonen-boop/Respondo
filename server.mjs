@@ -63,7 +63,11 @@ import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenan
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
-import {storeAvailabilityAnswer} from './store-availability.mjs';
+import {storeAvailabilityAnswer,catalogStockAnswer} from './store-availability.mjs';
+import {liveInventoryTarget,readLiveInventory} from './live-inventory.mjs';
+import {customerThreadMemory,setCustomerThreadLink} from './customer-thread-memory.mjs';
+import {followupSettings,saveFollowupSettings,enqueueDueRequestFollowups} from './request-followup-automation.mjs';
+import {widgetCampaignSettings,saveWidgetCampaign,publicWidgetCampaign} from './widget-followup-campaign.mjs';
 import { mediaCandidates, documentCandidateLimits, mediaTextFromBytes, documentAsPage, importCoverage } from './web-document-import.mjs';
 import { CHAT_IMAGE_BODY_LIMIT, CHAT_IMAGE_MAX_BYTES, createChatImageTextReader } from './chat-image-text.mjs';
 import { createChatImageObjectDetector } from './chat-image-objects.mjs';
@@ -2876,10 +2880,8 @@ function directProductVariantFollowup(products,message,history=[],lang='fi') {
     return {answer,handoff:false,confidence:0.995,intent:'Tuotteet',sourceIds:[best.row?.id].filter(Boolean),selected:[best.row].filter(Boolean)};
   }
   if(previousStock && best.availability){
-    const inStock=normalizeSearchText(best.availability)==='varastossa';
-    const answer=lang==='en'?(inStock?best.name+' is in stock.':best.name+' is currently not in stock.')
-      :lang==='sv'?(inStock?best.name+' finns i lager.':best.name+' finns inte i lager just nu.')
-      :(inStock?best.name+' on varastossa.':best.name+' ei ole tällä hetkellä varastossa.');
+    const answer=catalogStockAnswer(best,lang);
+    if(!answer)return null;
     return {answer,handoff:false,confidence:0.99,intent:'Tuotteet',sourceIds:[best.row?.id].filter(Boolean),selected:[best.row].filter(Boolean)};
   }
   const price=productPriceText(best,lang);
@@ -3516,10 +3518,8 @@ function directProductAnswer(rows,message,lang='fi',history=[]) {
     return {answer,handoff:false,confidence:0.99,intent:'Tuotteet',sourceIds:[best.row?.id].filter(Boolean),selected:[best.row].filter(Boolean)};
   }
   if(stockAsk && exactCue && best.availability){
-    const inStock=normalizeSearchText(best.availability)==='varastossa';
-    const answer=lang==='en'?(inStock?best.name+' is in stock.':best.name+' is currently not in stock.')
-      :lang==='sv'?(inStock?best.name+' finns i lager.':best.name+' finns inte i lager just nu.')
-      :(inStock?best.name+' on varastossa.':best.name+' ei ole tällä hetkellä varastossa.');
+    const answer=catalogStockAnswer(best,lang);
+    if(!answer)return null;
     return {answer,handoff:false,confidence:0.98,intent:'Tuotteet',sourceIds:[best.row?.id].filter(Boolean),selected:[best.row].filter(Boolean)};
   }
   if(exactCue && /(?:kerro|tell|about|mika|mikä|what|onko|have|löytyykö|loytyyko)/.test(q)){
@@ -10492,6 +10492,10 @@ app.get('/api/app/native/inbox',auth,ownerOnly,subscribed,nativeEndpoint(
   id=>nativeInboxOverview(pool,id)));
 app.get('/api/app/native/inbox/:id',auth,ownerOnly,subscribed,nativeEndpoint(
   (id,req)=>nativeInboxThread(pool,id,req.params.id)));
+app.get('/api/app/native/inbox/:id/memory',auth,ownerOnly,subscribed,nativeEndpoint(
+  (id,req)=>customerThreadMemory(pool,id,req.params.id)));
+app.put('/api/app/native/inbox/:id/memory',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint(
+  (id,req)=>setCustomerThreadLink(pool,id,req.params.id,req.user.sub,req.body||{})));
 app.get('/api/app/native/inbox/:id/suggestion',auth,ownerOnly,subscribed,nativeEndpoint(
   (id,req)=>nativeInboxDraftFromSources(pool,id,req.params.id)));
 app.put('/api/app/native/inbox/:id/draft',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint(
@@ -11092,6 +11096,10 @@ app.post('/api/app/native/calendar/events/:id/cancel',
     return {...result,notification};
   }));
 /* Internal follow-ups live only in Respondo: never send paid/external alerts. */
+app.get('/api/app/native/tasks/campaign',auth,ownerOnly,subscribed,nativeEndpoint(id=>widgetCampaignSettings(pool,id)));
+app.put('/api/app/native/tasks/campaign',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveWidgetCampaign(pool,id,req.body||{})));
+app.get('/api/app/native/tasks/followup',auth,ownerOnly,subscribed,nativeEndpoint(id=>followupSettings(pool,id)));
+app.put('/api/app/native/tasks/followup',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveFollowupSettings(pool,id,req.body||{})));
 app.get('/api/app/native/tasks',auth,ownerOnly,subscribed,nativeEndpoint(
   id=>nativeTaskOverview(pool,id)));
 app.post('/api/app/native/tasks',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint(
@@ -15147,6 +15155,8 @@ async function shopifyGraphql(tenant, query, variables = {}) {
   }
   const response = await fetch('https://' + shop + '/admin/api/2026-07/graphql.json', {
     method:'POST',
+    redirect:'error',
+    signal:AbortSignal.timeout(10000),
     headers:{
       'Content-Type':'application/json',
       'X-Shopify-Access-Token':token,
@@ -15222,7 +15232,7 @@ async function wooApi(tenant, pathName, params = {}) {
     const response = await pinnedPublicRequest(url,resolved,controller.signal,{
       method:'GET',
       headers:{
-        Authorization:'Starter ' + Buffer.from(key + ':' + secret).toString('base64'),
+        Authorization:'Basic ' + Buffer.from(key + ':' + secret).toString('base64'),
         'Accept':'application/json',
       },
     });
@@ -15726,8 +15736,10 @@ app.get('/api/public/:slug/widget-token', publicReadLimiter, async (req, res) =>
     void recordWidgetActivation(pool,tenant.id,origin.hostname).catch(error=>
       console.error('Widget activation monitoring unavailable',error?.name||'error'));
 
+    const followupCampaign=await publicWidgetCampaign(pool,tenant.id).catch(()=>null);
     return res.json({
       token,
+      ...(followupCampaign?{followupCampaign}:{}),
       name: tenant.bot_name || 'RESPONDO AI',
       avatar: tenant.bot_avatar || 'robot-1',
       greeting,
@@ -16595,7 +16607,9 @@ app.post('/api/public/:slug/lead', publicChatLimiter, async (req, res) => {
     // this company's Respondo database; no external subscription is needed.
     try {
       await runNativeAutomation(pool,tenant.id,'lead_captured',{
-        id:capturedLeadId,name:name||'Website contact',email,phone,note:message
+        id:capturedLeadId,name:name||'Website contact',email,phone,note:message,
+        channel:'website',language:lang,priority:'normal',
+        requestType:/\b(?:reklamaatio\w*|reklamation\w*|complaint\w*)\b/iu.test(message)?'complaint':'contact'
       });
     }catch(error){
       console.error('Respondo internal lead automation failed',error?.name||'error');
@@ -16908,6 +16922,7 @@ async function runSalesMaintenance(){
   try{
     await q("DELETE FROM sales_photos WHERE lead_id IS NULL AND created_at<NOW()-INTERVAL '24 hours'");
     await q("UPDATE chat_threads SET sales_flow=NULL WHERE sales_flow IS NOT NULL AND COALESCE(sales_flow->>'expires','0') ~ '^[0-9]+$' AND (sales_flow->>'expires')::numeric < EXTRACT(EPOCH FROM NOW())*1000");
+    await enqueueDueRequestFollowups(pool).catch(e=>console.warn('Request followup reminder unavailable',e?.name||'error'));
     if(!process.env.RESEND_API_KEY)return;
     const batch=await q(`WITH due AS (
       SELECT l.id FROM leads l JOIN tenants t ON t.id=l.tenant_id
@@ -17311,6 +17326,11 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
           pageContext: body.pageContext && typeof body.pageContext === 'object' ? body.pageContext : {},
         });
 
+    if(!mainioTenant&&!firstPartyRespondo&&!sales?.append&&planEntitlements(t.subscription_plan).allCurrentFeatures){
+      const target=liveInventoryTarget({provider:t.ecommerce_provider,rows:safeKnowledgeRows,selected:result.selected,message,pageContext:body.pageContext,parseProduct:parseProductKnowledgeRow});
+      if(target){const live=await readLiveInventory({target,tenant:t,shopify:shopifyGraphql,woo:wooApi,lang:detectedLang});if(live)result=live;}
+    }
+
     // A factual claim without any company-backed source must not be returned
     // to Mainio customers as a confident answer. Greetings and the verified
     // human-reviewed moving quote flow are intentionally exempt.
@@ -17414,6 +17434,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       actions,
       products:widgetSubscribe ? [] : await hydratedProductCards(result),
       branchChoices:result.branchChoices||[],
+      ...(result.liveInventory?{liveInventory:result.liveInventory}:{}),
       canLeaveContact: handoff && (!sales || sales.pass),
       salesPhotoFlow:sales?.state?.phase==='collect' && sales.state.fields[sales.state.index]==='photos' ? sales.state.id : null,
     });
@@ -17925,7 +17946,8 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
     // ticket queue. Only predefined internal actions are allowed.
     try {
       await runNativeAutomation(pool,tenant.id,'action_requested',{
-        id,title: type==='quote'?'Quote request':type==='booking'?'Booking request':
+        id,requestType:type,language:actionLang,channel:sourceChannel,
+        title: type==='quote'?'Quote request':type==='booking'?'Booking request':
           type==='callback'?'Callback request':'Order status request',
         priority:['quote','booking','callback'].includes(type)?'urgent':'normal',
         details:String(fields.details||fields.note||payload.question||'').slice(0,1200)
@@ -17953,6 +17975,7 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
           await runNativeAutomation(pool,tenant.id,'lead_captured',{
             id:actionLeadId,name:String(fields.name||'Website contact').slice(0,120),
             email:contact.email||'',phone:contact.phone||'',
+            language:actionLang,channel:sourceChannel,priority:'urgent',
             requestType:type,
             note:String(fields.details||fields.note||payload.question||'').slice(0,1200)
           });
