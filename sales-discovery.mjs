@@ -105,7 +105,7 @@ async function discoverBatch({q,pool,parse,fetcher=fetch}){
  const knownIds=new Set(result.rows.map(c=>c.business_id)),knownNames=new Set(result.rows.map(c=>looseName(c.company_name_key)).filter(Boolean)),knownExact=new Set(result.rows.map(c=>c.company_name_key));
  const fresh=candidates.filter(c=>!knownIds.has(c.id)&&!c.keys.some(k=>knownExact.has(k)||knownNames.has(looseName(k))));
  const results=fresh.filter(c=>!plan.websiteOnly||c.website).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'fi')).map(({keys,...c})=>c);
- for(const c of results){if(c.website){if(recentSites.size>=1500)recentSites.delete(recentSites.keys().next().value);recentSites.set(c.id,{website:c.website,at:Date.now()});}}
+ for(const c of results){if(c.website){if(recentSites.size>=1500)recentSites.delete(recentSites.keys().next().value);recentSites.set(c.id,{website:c.website,name:c.name,city:c.city,at:Date.now()});}}
  return {results,scanned,eligible,excluded:candidates.length-fresh.length,withoutWebsite:fresh.filter(c=>!c.website).length,partial:answers.some(x=>x.status==='rejected'),nextOffset:cursor<tasks.length?cursor:null,source:'PRH / YTJ, CC BY 4.0'};
 }
 
@@ -179,4 +179,29 @@ export async function inspectCompanySite(id,fetchPublicHtml){
   }catch{return {reachable:false,phones:[],emails:[],signals:[],message:'Sivua ei voitu tarkistaa. Se voi olla estetty, hidas tai tilapäisesti poissa käytöstä.'};}
  })();
  inspectionInflight.set(key,job);try{return await job;}finally{inspectionInflight.delete(key);}
+}
+
+// Agency search: verify a bounded slice, preserving the underlying PRH cursor.
+export async function discoverAgency({q,pool,parse,fetchPublicHtml,fetcher=fetch}){
+ const start=Number(q.offset||0), within=Number(q.siteOffset||0);
+ if(!Number.isInteger(within)||within<0||within>300)throw Error('Virheellinen verkkosivuhakusivu.');
+ if(typeof fetchPublicHtml!=='function')throw Object.assign(Error('Verkkosivujen varmennus ei ole käytössä.'),{upstream:true});
+ const base=await discoverBatch({q:{...q,websiteOnly:'1'},pool,parse,fetcher});
+ const candidates=base.results.slice(within,within+9), results=[];
+ for(let i=0;i<candidates.length;i+=3){
+  const checked=await Promise.all(candidates.slice(i,i+3).map(async c=>{
+   const evidence=await inspectCompanySite(c.id,fetchPublicHtml);
+   if(!evidence.reachable||evidence.redirected)return null;
+   return {...c,verified:true,phones:evidence.phones||[],emails:evidence.emails||[],signals:evidence.signals||[]};
+  }));
+  results.push(...checked.filter(Boolean));
+ }
+ const more=within+candidates.length<base.results.length;
+ return {...base,results,scanned:within?0:base.scanned,excluded:within?0:base.excluded,withoutWebsite:within?0:base.withoutWebsite,checkedSites:candidates.length,unverified:candidates.length-results.length,nextOffset:more?start:base.nextOffset,nextSiteOffset:more?within+candidates.length:0};
+}
+export function agencyCandidate(id){
+ const record=recentSites.get(id);
+ if(!record||Date.now()-record.at>1800000)return null;
+ const checked=inspections.get(id+'|'+record.website);
+ return checked&&Date.now()-checked.at<1800000&&checked.value.reachable&&!checked.value.redirected?record:null;
 }
