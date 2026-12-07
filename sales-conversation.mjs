@@ -66,7 +66,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],newId
    if(windowRequest.test(focus))return ['scope','address','windowCount','windowSides','windowAccess','timing','photos'];
    if(areaRequest.test(focus)&&domain!=='renovation'&&domain!=='moving')return ['scope','address','size','timing','photos'];
    if(domain==='onsite')return ['scope','address','detail','timing','photos'];
-   if(domain==='generic')return ['scope',...inferred.filter(k=>k!=='timing').slice(0,4),'timing'];
+   if(domain==='generic'){const relevant=inferred.filter(k=>k!=='timing').slice(0,4);return ['scope',...(relevant.length?relevant:['detail']),'timing'];}
    return sequences[domain]||['scope','detail','timing'];
  };
  const summary=s=>[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial,...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
