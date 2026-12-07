@@ -329,20 +329,45 @@
       const dueLabel=el('label','native-label',t.flowsDue);
       const due=el('input','native-input');due.type='number';due.min='1';
       due.max='168';due.value='24';dueLabel.appendChild(due);
-      form.append(nameLabel,triggerLabel,actionLabel,purposeLabel,dueLabel,
+      const conditionLabel=el('label','native-label',languageLabel('Pyynnön tyyppi','Typ av förfrågan','Request type'));
+      const any=languageLabel('Kaikki','Alla','Any');
+      const requestType=select([['',any],['quote',languageLabel('Tarjous','Offert','Quote')],['booking',languageLabel('Varaus','Bokning','Booking')],['callback',languageLabel('Soittopyyntö','Återuppringning','Callback')],['order_status',languageLabel('Tilaustilanne','Orderstatus','Order status')],['complaint',languageLabel('Reklamaatio','Reklamation','Complaint')],['contact',languageLabel('Yhteydenotto','Kontakt','Contact')]],'',()=>{});
+      conditionLabel.appendChild(requestType);
+      const languageField=el('label','native-label',languageLabel('Asiakkaan kieli','Kundens språk','Customer language'));
+      const conditionLanguage=select([['',any],['fi','Suomi'],['sv','Svenska'],['en','English']],'',()=>{});
+      languageField.appendChild(conditionLanguage);
+      const priorityField=el('label','native-label',languageLabel('Kiireellisyys','Prioritet','Priority'));
+      const priority=select([['',any],['normal',languageLabel('Normaali','Normal','Normal')],['urgent',languageLabel('Kiireellinen','Brådskande','Urgent')]],'',()=>{});
+      priorityField.appendChild(priority);
+      const additionalLabel=el('label','native-label',languageLabel('Toinen vaihe (valinnainen)','Andra steg (valfritt)','Second step (optional)'));
+      const additional=select([['',languageLabel('Ei toista vaihetta','Inget andra steg','No second step')],['create_task',t.flowsTask],['open_ticket',t.flowsTicket],['request_approval',t.flowsApproval]],'',()=>{});
+      additionalLabel.appendChild(additional);
+      form.append(nameLabel,triggerLabel,conditionLabel,languageField,priorityField,actionLabel,additionalLabel,purposeLabel,dueLabel,
         button(t.flowsCreate));
       form.addEventListener('submit',event=>{
         event.preventDefault();
         const item={type:action.value,title:name.value.trim()};
         if(item.type==='create_task')item.dueHours=Number(due.value);
         if(item.type==='request_approval')item.purpose=purpose.value;
+        const conditions={};
+        if(requestType.value)conditions.request_type=requestType.value;
+        if(conditionLanguage.value)conditions.language=conditionLanguage.value;
+        if(priority.value)conditions.priority=priority.value;
+        const actions=[item];
+        if(additional.value){
+          if(additional.value===action.value){feedback.textContent=languageLabel('Valitse eri toiminto toiseen vaiheeseen.','Välj en annan åtgärd för det andra steget.','Choose a different action for the second step.');return;}
+          const next={type:additional.value,title:name.value.trim()};
+          if(next.type==='create_task')next.dueHours=Number(due.value);
+          if(next.type==='request_approval')next.purpose=purpose.value;
+          actions.push(next);
+        }
         flowAction('POST',FLOWS,{name:name.value.trim(),trigger:trigger.value,
-          conditions:{},actions:[item]});
+          conditions,actions});
       });
       content.appendChild(form);
       const list=el('div','native-list');
       for(const workflow of flows.workflows||[]){
-        const row=recordCard(workflow.name,workflow.trigger_key);
+        const row=recordCard(workflow.name,[workflow.trigger_key,...Object.entries(workflow.conditions||{}).map(([k,v])=>k+': '+v),(workflow.actions||[]).map(a=>a.type).join(' → ')].filter(Boolean).join(' · '));
         const enabled=button(workflow.enabled?t.flowsDisable:t.flowsEnable,'button');
         enabled.addEventListener('click',()=>{
           if(!idGuard(workflow.id))return;
