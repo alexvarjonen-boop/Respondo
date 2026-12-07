@@ -11,7 +11,7 @@ test('agency search narrows repair shops and uses the requested city',()=>{
 test('verified website results, contacts and pagination after reserving a lead',async()=>{
  const companies=Array.from({length:12},(_,i)=>({id:String(i),name:'Yritys '+String(i).padStart(2,'0'),website:i===11?'':'https://test'+i+'.example',tradeRegisterStatus:'1',status:'2',addresses:[{type:1,postOffices:[{languageCode:'1',city:'Turku'}]}]}));
  let known=[];
- const pool={query:async()=>({rows:known.map(id=>({business_id:id,company_name_key:'yritys '+id.padStart(2,'0')}))})};
+ const pool={query:async(sql)=>{assert.match(sql,/respondo_crm\.contact_exclusions/);return {rows:known.map(id=>({business_id:id,company_name_key:'yritys '+id.padStart(2,'0')}))};}};
  const parse=d=>d.companies.map(c=>({id:c.id,name:c.name,keys:[c.name.toLowerCase()],industry:'9531',website:c.website}));
  const fetcher=async()=>({ok:true,json:async()=>({companies,totalResults:companies.length})});
  const fetchPublicHtml=async url=>{
@@ -30,4 +30,6 @@ test('verified website results, contacts and pagination after reserving a lead',
  known=['0'];
  const next=await discoverAgency({...opts,q:{...opts.q,siteOffset:'9'}});
  assert.deepEqual(next.results.map(x=>x.id),['9','10']);
+ const afterDeletion=await discoverAgency(opts);
+ assert.ok(!afterDeletion.results.some(c=>c.id==='0'),'permanently excluded business must not return');
 });
