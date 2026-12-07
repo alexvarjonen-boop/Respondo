@@ -83,7 +83,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  const priorDomain=findDomain(norm(priorQuestion));
  const words=norm(priorQuestion).match(/[a-z]{4,}/g)||[];
  const companyEvidence=norm(knowledge.join(' ').slice(0,24000));
- const matchedService=words.some(word=>{const stem=word.slice(0,Math.min(word.length,8));return stem.length>=4&&priorAnswer.includes(stem)&&companyEvidence.includes(stem)&&Boolean(findDomain(stem));});
+ const matchedService=words.some(word=>{const stem=word.slice(0,Math.min(word.length,8));return stem.length>=4&&priorAnswer.includes(stem)&&companyEvidence.includes(stem)&&findDomain(word)===priorDomain;});
  const timingContinuation=timeOnly&&priorQuestion&&!prior?.handoff&&!support.test(norm(priorQuestion))&&['onsite','moving','renovation'].includes(priorDomain)&&matchedService;
  if(preview)return active&&state.phase==='collect'?{state,answer:prompt(state)}:null;
  if(timingContinuation&&(!active||state.phase==='offer')){
