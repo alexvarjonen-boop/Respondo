@@ -31,9 +31,9 @@ test('declining offer clears draft without creating a lead',()=>{
 });
 test('English moving flow collects both addresses and validates contact',()=>{
  const turns=flow(['I need a moving service','yes','1 Example Street','2 Example Street','50 m²','2nd floor with lift','No','January','Test Customer','invalid','test@example.com','yes'],'en');
- assert.match(turns[10].answer,/valid email/);
- assert.match(turns[12].lead.message,/1 Example Street/);
- assert.match(turns[12].lead.message,/2 Example Street/);
+ assert.match(turns[9].answer,/valid email/);
+ assert.match(turns[11].lead.message,/1 Example Street/);
+ assert.match(turns[11].lead.message,/2 Example Street/);
 });
 test('Swedish driving school flow respects refusal at final confirmation',()=>{
  const turns=flow(['Jag vill ta körkort','ja','B','Åbo','Januari','Test Kund','040 1234567','nej'],'sv');
