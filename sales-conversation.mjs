@@ -1,0 +1,74 @@
+export function salesTurn({state,message,lang='fi',context='',newId,now=Date.now()}){
+ const raw=String(message||'').trim().slice(0,1200), norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const m=norm(raw), active=state&&state.expires>now&&state.phase!=='done';
+ const L=active?state.lang:(['fi','sv','en'].includes(lang)?lang:'fi');
+ const tr=(fi,sv,en)=>({fi,sv,en}[L]||fi);
+ const yes=/^(kylla|joo|juu|toki|sopii|ok|selva|haluan|ja|javisst|absolut|yes|sure|okay|okey|please|yes please|kylla kiitos|ja tack)[.! ]*$/i.test(m);
+ const no=/^(ei|en|ei kiitos|en halua|peruuta|lopeta|nej|nej tack|avbryt|no|no thanks|cancel|stop)[.! ]*$/i.test(m);
+ const skip=/^(en tieda|ei tiedossa|ei valia|ohita|myohemmin|vet inte|hoppa over|senare|not sure|unknown|skip|later)[.! ]*$/i.test(m);
+ const support=/\b(tilausnumero|tilaukseni|palautus|reklamaatio|peruutus|lasku|order status|my order|refund|return policy|complaint|invoice|reklamation|retur|faktura|min bestallning)\b/;
+ const explicit=/\b(tarjouspyyn\w*|tarjousta|tarjouksen|tarjous|hinta-arvio\w*|kustannusarvio\w*|offert\w*|prisforslag|quote|quotation|estimate|book an appointment|varata aika|boka tid|ottakaa yhteytta|contact me|kontakta mig)\b/;
+ const purchase=/\b(haluaisin|haluan|tarvitsen|tarvitsisimme|etsin|suunnittelen|olemme muuttamassa|olen muuttamassa|kiinnostaa|kiinnostunut|paljonko maksaa|mita maksaa|how much|i need|i want|i would like|looking for|interested in|planning|jag vill|jag behover|vi behover|intresserad|vad kostar|hur mycket)\b/;
+ const domains=[
+ ['moving',/muutto|muuttamassa|muuttokuljet|muuttolaatik|flytt|moving service|moving house|movers|relocat/],
+ ['renovation',/remont|kylpyhuone|saunaremont|keittioremont|putkiremont|renover|badrum|renovat|bathroom remodel|construction/],
+ ['driving',/autokoulu|ajokort|ajotun|korkort|trafikskol|driving school|driving licence|driving license/],
+ ['lodging',/majoitu|lomamokk|mokkivar|hotelli|majoitt|boende|stug|accommodation|lodging|hotel|cabin/],
+ ['onsite',/siivou|pihaty|huoltopalvel|asennus|sahkotyo|putkityo|stadning|installation|cleaning service|plumbing|electrician/]
+ ];
+ const findDomain=s=>domains.find(([,re])=>re.test(s))?.[0];
+ const fields={
+ scope:tr('Mitä palvelua tarvitset ja mitä toivoisit toteutettavan?','Vilken tjänst behöver du och vad vill du få gjort?','What service do you need, and what would you like done?'),
+ address:tr('Missä kohde sijaitsee? Kerro katuosoite ja paikkakunta, jos ne ovat tiedossa.','Var finns objektet? Ange gatuadress och ort om du vet dem.','Where is the property? Please share the street address and city if known.'),
+ from:tr('Mistä osoitteesta muutto alkaa?','Vilken adress flyttar du från?','What address are you moving from?'),
+ to:tr('Mihin osoitteeseen muutat?','Vilken adress flyttar du till?','What address are you moving to?'),
+ size:tr('Minkä kokoisista tiloista on kyse (noin m²)?','Hur stora är utrymmena (cirka m²)?','Approximately how large are the spaces (m²)?'),
+ access:tr('Mitkä ovat lähtö- ja kohdeasunnon kerrokset, ja onko niissä hissiä?','Vilka våningar gäller vid båda adresserna, och finns hiss?','Which floors are involved, and are there lifts at both addresses?'),
+ extras:tr('Tarvitsetko muuttolaatikoita, pakkausapua tai muuta lisäpalvelua?','Behöver du flyttlådor, packhjälp eller någon tilläggstjänst?','Do you need moving boxes, packing help or other extras?'),
+ photos:tr('Onko sinulla kuvia kohteesta, jotka voisit toimittaa tiimille myöhemmin? Voit myös ohittaa tämän.','Har du bilder på objektet som du kan skicka till teamet senare? Du kan också hoppa över frågan.','Do you have photos you could send to the team later? You can also skip this.'),
+ licence:tr('Minkä ajokortin tai kurssin haluaisit suorittaa?','Vilket körkort eller vilken kurs vill du gå?','Which driving licence or course are you interested in?'),
+ location:tr('Millä paikkakunnalla tai missä toimipisteessä haluaisit asioida?','På vilken ort eller vilket verksamhetsställe vill du ha service?','Which city or location would you prefer?'),
+ dates:tr('Mitkä ovat toivomasi saapumis- ja lähtöpäivät?','Vilka ankomst- och avresedatum önskar du?','What are your preferred arrival and departure dates?'),
+ guests:tr('Kuinka monta henkilöä majoittuisi? Onko lapsia tai lemmikkejä mukana?','Hur många gäster blir ni? Finns barn eller husdjur med?','How many guests are travelling, including children or pets?'),
+ budget:tr('Onko sinulla alustavaa budjettia tai erityisiä toiveita? Voit myös ohittaa tämän.','Har du en ungefärlig budget eller särskilda önskemål? Du kan hoppa över frågan.','Do you have an approximate budget or special preferences? You can skip this.'),
+ timing:tr('Milloin toivoisit palvelun alkavan tai toteutuvan?','När önskar du att tjänsten ska börja eller utföras?','When would you like the service to start or take place?'),
+ name:tr('Millä nimellä yritys voi ottaa sinuun yhteyttä?','Vilket namn ska företaget använda när de kontaktar dig?','What name should the company use when contacting you?'),
+ contact:tr('Mikä on puhelinnumerosi tai sähköpostiosoitteesi?','Vad är ditt telefonnummer eller din e-postadress?','What is your phone number or email address?')
+ };
+ const sequences={moving:['from','to','size','access','extras','timing'],renovation:['scope','address','size','timing','photos'],driving:['licence','location','timing'],lodging:['dates','guests','budget'],onsite:['scope','address','size','timing'],generic:['scope','timing']};
+ const labels={scope:tr('Tarve','Behov','Need'),address:tr('Kohdeosoite','Objektadress','Property address'),from:tr('Lähtöosoite','Från adress','From'),to:tr('Kohdeosoite','Till adress','To'),size:tr('Koko','Storlek','Size'),access:tr('Kerrokset ja hissi','Våningar och hiss','Floors and lifts'),extras:tr('Lisäpalvelut','Tilläggstjänster','Extras'),photos:tr('Kuvat (myöhemmin)','Bilder (senare)','Photos (later)'),licence:tr('Kurssi','Kurs','Course'),location:tr('Paikkakunta','Ort','Location'),dates:tr('Majoituspäivät','Datum','Dates'),guests:tr('Majoittujat','Gäster','Guests'),budget:tr('Budjetti ja toiveet','Budget och önskemål','Budget and preferences'),timing:tr('Ajankohta','Tidpunkt','Timing'),name:tr('Nimi','Namn','Name'),contact:tr('Yhteystieto','Kontaktuppgift','Contact')};
+ const summary=s=>[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial,...s.fields.map(k=>labels[k]+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
+ const prompt=(s)=>fields[s.fields[s.index]];
+ const confirm=s=>tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+tr('Saanko lähettää nämä tiedot yrityksen myyntitiimille yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till företagets säljteam för kontakt? Svara ja eller nej.','May I send these details to the company’s sales team so they can contact you? Reply yes or no.');
+ const done=tr('Kiitos! Pyyntösi ja antamasi tiedot on tallennettu yritykselle. Tämä ei vielä vahvista hintaa tai varausta.','Tack! Din förfrågan och dina uppgifter har sparats åt företaget. Priset eller bokningen är ännu inte bekräftad.','Thank you! Your request and details have been saved for the company. This does not yet confirm a price or booking.');
+ const stopped=tr('Selvä, en lähetä tarjouspyyntöä. Voit kysyä minulta muutakin.','Okej, jag skickar ingen förfrågan. Du kan fråga mig om något annat.','Understood, I won’t send a request. Feel free to ask anything else.');
+ if(!active){
+  if(state?.phase==='done'&&yes)return {answer:done,state};
+  if(!raw||support.test(m)||(!explicit.test(m)&&!(purchase.test(m)&&findDomain(m))))return null;
+  const domain=findDomain(m)||findDomain(norm(context))||'generic';
+  const s={id:newId,lang:L,phase:'offer',domain,fields:[...sequences[domain],'name','contact'],index:0,values:{},initial:raw,expires:now+24*60*60*1000};
+  return {state:s,append:tr('Voin myös kartoittaa tarpeesi täällä ja valmistella yhteydenottopyynnön yritykselle. Haluatko, että tehdään se? Vastaa kyllä tai ei.','Jag kan också kartlägga dina behov här och förbereda en kontaktförfrågan till företaget. Vill du det? Svara ja eller nej.','I can also gather your requirements here and prepare a contact request for the company. Would you like that? Reply yes or no.')};
+ }
+ const s={...state,values:{...state.values},expires:now+24*60*60*1000};
+ if(no&&(s.phase==='offer'||s.phase==='confirm'||/peruuta|lopeta|avbryt|cancel|stop|en halua|ei kiitos|no thanks|nej tack/.test(m)))return {state:null,answer:stopped};
+ if(s.phase==='offer'){
+  if(!yes)return {state:null,pass:true};
+  s.phase='collect';return {state:s,answer:prompt(s)};
+ }
+ if(s.phase==='confirm'){
+  if(yes){return {state:{id:s.id,lang:L,phase:'done',expires:s.expires},answer:done,lead:{id:s.id,name:s.values.name,contact:s.values.contact,message:summary(s)}};}
+  return {state:s,answer:tr('Vastaa kyllä, jos tiedot voi lähettää, tai ei, jos et halua lähettää niitä.','Svara ja om uppgifterna får skickas, eller nej om du inte vill skicka dem.','Reply yes to send the details, or no to cancel.')};
+ }
+ const k=s.fields[s.index];
+ if(raw.endsWith('?')&&k!=='contact')return {state:s,append:prompt(s)};
+ if(k==='contact'){
+  const email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw);
+  const phone=/^\+?[\d ()-]{7,30}$/.test(raw)&&raw.replace(/\D/g,'').length>=7;
+  if(!email&&!phone)return {state:s,answer:tr('Anna toimiva sähköpostiosoite tai puhelinnumero. Voit myös peruuttaa pyynnön.','Ange en giltig e-postadress eller ett telefonnummer. Du kan också avbryta.','Please enter a valid email address or phone number. You can also cancel.')};
+ }
+ if(k==='name'&&(skip||yes||no||raw.length<2||raw.length>120||!/\p{L}/u.test(raw)))return {state:s,answer:fields.name};
+ s.values[k]=skip?'':raw.slice(0,k==='name'?120:k==='contact'?220:300);
+ s.index++;
+ if(s.index>=s.fields.length){s.phase='confirm';return {state:s,answer:confirm(s)};}
+ return {state:s,answer:prompt(s)};
+}
