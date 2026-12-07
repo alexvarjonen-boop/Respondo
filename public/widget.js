@@ -402,6 +402,13 @@
       .wrap{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
       .wrap .panel,.wrap.experience-expanded .panel{width:min(440px,calc(100vw - 36px));height:min(660px,calc(100dvh - 36px));margin-bottom:0;border:1px solid #e1e1e5;border-radius:26px;background:#fff;box-shadow:0 20px 70px #0002,0 2px 12px #0001}
       .panel.open + .launcher{display:none!important}
+      /* A single, compact chat bubble launcher. Customer identity remains in the header. */
+      .wrap .launcher{width:56px;height:56px;min-height:56px;max-width:56px;padding:0;gap:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--bot-accent,#111113);color:var(--bot-accent-ink,#fff);box-shadow:0 6px 24px #0002,0 1px 5px #0001}
+      .wrap .launcher:hover{transform:translateY(-2px);box-shadow:0 8px 26px #0003}
+      .wrap .launcher .launcher-avatar{width:56px;height:56px;display:grid;place-items:center;background:transparent;border-radius:50%;color:inherit}
+      .wrap .launcher .launcher-avatar svg{width:27px;height:27px;border-radius:0}
+      .wrap .launcher .launcher-copy,.wrap .launcher .launcher-spark,.wrap .launcher .launcher-close,.wrap .launcher .launcher-online{display:none!important}
+      @media(prefers-reduced-motion:reduce){.wrap .launcher:hover{transform:none}}
       .wrap .head{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:12px 52px 10px;min-height:84px;background:#fafafa;border-bottom:1px solid #e8e8ed}
       .head .mark,.head .mark img,.head .mark svg{width:38px;height:38px;border-radius:50%}
       .headcopy{flex:none;min-width:0;max-width:100%;text-align:center}
@@ -493,7 +500,7 @@
         <div class="powered">RESPONDO AI</div>
       </section>
       <button class="launcher" id="launcher" type="button" aria-controls="respondo-chat-panel" aria-expanded="false" aria-label="${t('Avaa chat', 'Open chat')}">
-        <span class="launcher-avatar" aria-hidden="true">${widgetAvatarMarkup('robot-1')}<span class="launcher-online"></span></span>
+        <span class="launcher-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.5-.7L4 21l1.5-4.6a8.5 8.5 0 1 1 15-4.9Z"/></svg><span class="launcher-online"></span></span>
         <span class="launcher-copy"><span class="launcher-name">RESPONDO AI</span><span class="launcher-subtitle">${t('Yhdistetään…', 'Connecting…')}</span></span>
         <span class="launcher-spark" aria-hidden="true">✦</span>
         <span class="launcher-close" aria-hidden="true">×</span>
@@ -1694,7 +1701,7 @@
       name.textContent = botDisplayName;
       mark.innerHTML = botAvatar;
       launcherName.textContent = botDisplayName;
-      launcherAvatar.innerHTML = botAvatar + '<span class="launcher-online"></span>';
+      // Keep the launcher as a neutral message bubble; the avatar belongs in the conversation header.
       launcherSubtitle.textContent = t('Valmis auttamaan', 'Ready to help');
       launcher.classList.add('ready');
       launcher.setAttribute('aria-label',botDisplayName+' – '+t('Avaa chat','Open chat'));
