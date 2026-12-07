@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
-import {discover,buildPlan,inspectCompanySite} from './sales-discovery.mjs';
+import {discover,buildPlan,inspectCompanySite,discoverAgency} from './sales-discovery.mjs';
 export const growthSql = `
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS link_clicks bigint NOT NULL DEFAULT 0;
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS last_link_click_at timestamptz;
@@ -112,7 +112,7 @@ export function mountGrowth(api,{pool,admin,nameKey,fetchPublicHtml}){
  api.get('/growth/search',limit,async(req,res)=>{
   try{buildPlan(req.query);const offset=Number(req.query.offset||0);if(!Number.isInteger(offset)||offset<0||offset>360)throw Error('Virheellinen hakusivu.');}
   catch(e){return err(res,400,e.message);}
-  try{res.json(await discover({q:req.query,pool,parse:data=>prhCompanies(data,nameKey)}));}
+  try{res.json(await (req.query.agency==='1'?discoverAgency({q:req.query,pool,parse:data=>prhCompanies(data,nameKey),fetchPublicHtml}):discover({q:{...req.query,websiteOnly:'1'},pool,parse:data=>prhCompanies(data,nameKey)})));}
   catch(e){if(e.upstream)return err(res,502,e.message);throw e;}
  });
  api.get('/growth/search/:id/inspect',limit,async(req,res)=>{
