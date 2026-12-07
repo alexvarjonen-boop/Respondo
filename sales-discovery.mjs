@@ -14,6 +14,77 @@ export const segments={
 };
 const aliases={autokorjaamo:'auto',autoliike:'auto',autokauppa:'auto',autokorjaamot:'auto',verkkokauppa:'retail',verkkokaupat:'retail',muutto:'moving',muuttopalvelu:'moving',muuttofirmat:'moving',kauneushoitola:'beauty',parturi:'beauty',kampaamo:'beauty',kiinteistonvalitys:'property',remontti:'home',siivous:'home',hotelli:'hotel',ravintola:'food',ravintolat:'food',koulutus:'education',kuntosali:'fitness'};
 const fold=s=>String(s||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim();
+
+const industryPatterns=[
+ [/puutarhur|viherraken|pihahoito|pihanhoito|maisemanhoito|puutarhapalvel|puutarhanhoito|tradgards|garden maintenance/,['81300']],
+ [/hammaslaakar|hammashoito|hammasasema|dentist/,['86230']],
+ [/elainlaakar|elainklin|veterinar/,['75000']],
+ [/sahkoasenn|sahkomies|sahkourak|sahkoliik/,['43210']],
+ [/putkimies|lvi|putkiasenn|putkiurak/,['4322']],
+ [/partur|kampaam|hairdress/,['9621','9602']],
+ [/autokorja|autohuol|automekaanik/,['9531','4520']],
+ [/autoliik|autokaup/,['4781','4511']],
+ [/muuttopalvel|muuttofirm|muuttoliik|muuttoyrity/,['4942']],
+ [/siivou|cleaning/,['812']],
+ [/ravintol|restaurant/,['561']],
+ [/kuntosal|gym/,['9313']],
+ [/hotell|hotel/,['551']],
+ [/kiinteistonvalit|asunnonvalit/,['6831']],
+ [/kauneushoitol|kosmetolog/,['9622','9602']],
+ [/tilitoimisto|kirjanpit|accounting/,['6920']],
+ [/valokuva|photograph/,['7420']],
+ [/kukkakau|florist/,['4776']],
+];
+const industryWords=s=>fold(s).replace(/[^a-z0-9]+/g,' ').trim();
+const directIndustry=s=>industryPatterns.find(([pattern])=>pattern.test(industryWords(s)))?.[1];
+const catalogUrl='https://api.stat.fi/classificationservice/open/api/classifications/v2/classifications/toimiala_1_20250101/classificationItems?content=data&format=json&lang=fi&meta=max';
+let catalogCache=null,catalogJob=null;
+export function matchIndustryCatalog(input,items){
+ const phrase=industryWords(input);
+ const words=phrase.split(' ').filter(x=>x.length>=3&&!['palvelut','yritys','yritykset','toimiala'].includes(x));
+ if(!words.length)return [];
+ const stem=w=>w.length>=6?w.slice(0,-2):w;
+ const scores=[];
+ for(const item of items){
+  const code=String(item.code||'');
+  if(!/^\d{2,5}$/.test(code))continue;
+  const labels=(item.classificationItemNames||[]).map(x=>industryWords(x.name));
+  const indices=(item.classificationIndexEntry||[]).flatMap(x=>Array.isArray(x.text)?x.text:[]).map(industryWords);
+  let score=0;
+  for(const label of [...labels,...indices]){
+   if(!label)continue;
+   const tokens=label.split(' ');
+   if(label===phrase)score=Math.max(score,100);
+   else if(label.includes(phrase))score=Math.max(score,80);
+   else if(words.every(w=>tokens.some(t=>t.startsWith(stem(w)))))score=Math.max(score,60);
+  }
+  if(score)scores.push({code,score});
+ }
+ scores.sort((a,b)=>b.score-a.score||b.code.length-a.code.length||a.code.localeCompare(b.code));
+ const best=scores[0]?.score||0,chosen=[];
+ for(const x of scores){if(x.score<best-10||chosen.length>=8)break;if(chosen.some(c=>c.startsWith(x.code)||x.code.startsWith(c)))continue;chosen.push(x.code);}
+ return chosen;
+}
+async function loadIndustryCatalog(fetcher){
+ if(catalogCache&&Date.now()-catalogCache.at<86400000)return catalogCache.items;
+ if(!catalogJob)catalogJob=(async()=>{
+  const r=await fetcher(catalogUrl,{signal:AbortSignal.timeout(8000),redirect:'error',headers:{accept:'application/json'}});
+  if(!r.ok)throw Error('catalog unavailable');
+  const items=await r.json();if(!Array.isArray(items)||!items.length)throw Error('catalog format');
+  catalogCache={at:Date.now(),items};return items;
+ })().finally(()=>{catalogJob=null;});
+ return catalogJob;
+}
+export async function resolveAgencyIndustry(q,fetcher=fetch){
+ const industry=text(q.industry,80);
+ if(!industry||/^\d{2,5}$/.test(industry)||directIndustry(industry)||aliases[fold(industry)]||segments[q.segment])return q;
+ let items;
+ try{items=await loadIndustryCatalog(fetcher);}catch{throw Object.assign(Error('Toimialaluokituksen haku ei onnistunut. Kokeile uudelleen.'),{upstream:true});}
+ const codes=matchIndustryCatalog(industry,items);
+ if(!codes.length)throw Object.assign(Error('Toimialaa ei tunnistettu. Kokeile tarkempaa toimialan nimeä.'),{invalidIndustry:true});
+ return {...q,industryCodes:codes};
+}
+
 export const looseName=s=>fold(s).replace(/\b(?:oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\b/g,' ').replace(/[^a-z0-9]+/g,'').slice(0,200);
 const describe=o=>text((o?.descriptions||[]).find(d=>String(d.languageCode)==='1')?.description,200);
 const activeSituation=c=>(c.companySituations||[]).some(x=>!x.endDate&&['KONK','SELTILA','SANE'].includes(x.type));
@@ -25,7 +96,7 @@ export function buildPlan(q){
  // secondary searches for older records. Explicit old group inputs expand too.
  const oldCodeMap={'4511':['4781','4511'],'4520':['9531','4520'],'45201':['9531','45201'],'4532':['4782','4532'],'9602':['9621','9622','9602'],'9604':['9623','9604']};
  const narrow={autokorjaamo:['9531','4520'],autokorjaamot:['9531','4520'],autoliike:['4781','4511'],autokauppa:['4781','4511'],muuttopalvelu:['4942'],muuttofirmat:['4942'],muutto:['4942'],parturi:['9621','9602'],kampaamo:['9621','9602'],kauneushoitola:['9622','9602'],siivous:['812'],kiinteistonvalitys:['6831'],hotelli:['551'],ravintola:['561'],ravintolat:['561'],kuntosali:['9313']};
- const terms=q.agency==='1'&&narrow[fold(industry)]?narrow[fold(industry)]:selected?segments[selected].terms:industry?(oldCodeMap[industry]||[industry]):[''];
+ const terms=q.agency==='1'?(narrow[fold(industry)]||directIndustry(industry)||(Array.isArray(q.industryCodes)?q.industryCodes.filter(x=>/^\d{2,5}$/.test(x)).slice(0,8):null)|| (selected?segments[selected].terms:industry?(oldCodeMap[industry]||[/^\d{2,5}$/.test(industry)?industry:'']):[''])):selected?segments[selected].terms:industry?(oldCodeMap[industry]||[industry]):[''];
  const locations=!q.postcode&&q.nearby==='1'&&regionCities[fold(location)]?regionCities[fold(location)]:[location];
  const postcode=text(q.postcode,5),form=text(q.form,8);
  if(postcode&&!/^\d{5}$/.test(postcode))throw Error('Postinumero on viisinumeroinen.');
@@ -184,7 +255,7 @@ export async function inspectCompanySite(id,fetchPublicHtml){
 }
 
 // Agency search: verify a bounded slice, preserving the underlying PRH cursor.
-export async function discoverAgency({q,pool,parse,fetchPublicHtml,fetcher=fetch}){
+async function discoverAgencyPage({q,pool,parse,fetchPublicHtml,fetcher=fetch}){
  const start=Number(q.offset||0), within=Number(q.siteOffset||0);
  if(!Number.isInteger(within)||within<0||within>300)throw Error('Virheellinen verkkosivuhakusivu.');
  if(typeof fetchPublicHtml!=='function')throw Object.assign(Error('Verkkosivujen varmennus ei ole käytössä.'),{upstream:true});
@@ -201,6 +272,15 @@ export async function discoverAgency({q,pool,parse,fetchPublicHtml,fetcher=fetch
  }
  const more=within+slice.length<ordered.length;
  return {...base,results,scanned:within?0:base.scanned,excluded:within?0:base.excluded,withoutWebsite:within?0:base.withoutWebsite,checkedSites:candidates.length,unverified:candidates.length-results.length,nextOffset:more?start:base.nextOffset,nextSiteOffset:more?within+slice.length:0};
+}
+export async function discoverAgency(options){
+ const q=await resolveAgencyIndustry(options.q,options.catalogFetcher||fetch);
+ let result=await discoverAgencyPage({...options,q});
+ for(let i=0;i<2&&result.results.length===0&&result.checkedSites===0&&result.nextOffset!==null;i++){
+  const next=await discoverAgencyPage({...options,q:{...q,offset:String(result.nextOffset),siteOffset:String(result.nextSiteOffset)}});
+  result={...next,scanned:result.scanned+next.scanned,excluded:result.excluded+next.excluded,withoutWebsite:result.withoutWebsite+next.withoutWebsite,checkedSites:result.checkedSites+next.checkedSites,unverified:result.unverified+next.unverified,partial:result.partial||next.partial};
+ }
+ return result;
 }
 export function agencyCandidate(id){
  const record=recentSites.get(id);

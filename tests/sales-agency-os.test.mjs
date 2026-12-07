@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildPlan,discoverAgency,agencyCandidate} from '../sales-discovery.mjs';
+import {buildPlan,discoverAgency,agencyCandidate,matchIndustryCatalog,resolveAgencyIndustry} from '../sales-discovery.mjs';
 
 test('agency search narrows repair shops and uses the requested city',()=>{
  const plan=buildPlan({agency:'1',industry:'autokorjaamo',location:'Turku',websiteOnly:'1'});
@@ -32,4 +32,18 @@ test('verified website results, contacts and pagination after reserving a lead',
  assert.deepEqual(next.results.map(x=>x.id),['9','10']);
  const afterDeletion=await discoverAgency(opts);
  assert.ok(!afterDeletion.results.some(c=>c.id==='0'),'permanently excluded business must not return');
+});
+
+test('gardener and garden maintenance queries use official landscaping code in Turku',async()=>{
+ for(const industry of ['Puutarhuri','puutarhurit','Pihanhoito','viherrakentaminen']){
+  const q={agency:'1',industry,location:'Turku',websiteOnly:'1'};
+  assert.deepEqual(buildPlan(await resolveAgencyIndustry(q)).queries,[{location:'Turku',mainBusinessLine:'81300'}]);
+ }
+});
+test('unknown industry is resolved against official classification labels and index terms',async()=>{
+ const items=[{code:'12345',classificationItemNames:[{name:'Testitoimialapalvelut'}],classificationIndexEntry:[{text:['testiasiantuntija']}]},{code:'54321',classificationItemNames:[{name:'Muu toiminta'}]}];
+ assert.deepEqual(matchIndustryCatalog('testiasiantuntija',items),['12345']);
+ const q=await resolveAgencyIndustry({agency:'1',industry:'testiasiantuntija',location:'Turku'},async()=>({ok:true,json:async()=>items}));
+ assert.equal(buildPlan(q).queries[0].mainBusinessLine,'12345');
+ await assert.rejects(resolveAgencyIndustry({agency:'1',industry:'xyzxyzxyz',location:'Turku'}),/Toimialaa ei tunnistettu/);
 });
