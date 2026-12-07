@@ -332,9 +332,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   api.patch('/owner/companies/:id',admin,async(req,res)=>{
     const name=string(req.body?.name),key=nameKey(name),sellerId=string(req.body?.sellerId),outcome=string(req.body?.outcome,20),date=adminDate(req.body?.date);
     if(!name||!sellerId||!outcomes.has(outcome)||!date)return err(res,400,'Tarkista yritys, kontaktoija, päivä ja lopputulos.');
-    const nameKeys=[...new Set([looseName(name),...(candidate?.keys||[]).map(looseName)].filter(Boolean))].sort();
     const result=await transaction(pool,async c=>{
-      for(const k of nameKeys)await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-contact:'||$1))",[k]);
       await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-name:'||$1))",[key]);
       const g=await ownerCompanyGuard(c,req.params.id);if(!g.row)return g;
       const duplicate=await c.query('SELECT id FROM respondo_crm.companies WHERE company_name_key=$1 AND id<>$2 LIMIT 1',[key,g.row.id]);
@@ -414,7 +412,9 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     if(candidateId&&(!candidate||!businessKey(candidateId)))return err(res,409,'Hae ja varmista yrityksen verkkosivu uudelleen.');
     const name=candidate?candidate.name:string(req.body?.name),key=nameKey(name),outcome=string(req.body?.outcome,20);
     if(!name|| (outcome&&!outcomes.has(outcome)))return err(res,400,'Tarkista yrityksen nimi ja puhelun lopputulos.');
+    const nameKeys=[...new Set([looseName(name),...(candidate?.keys||[]).map(looseName)].filter(Boolean))].sort();
     const result=await transaction(pool,async c=>{
+      for(const k of nameKeys)await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-contact:'||$1))",[k]);
       await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-name:'||$1))",[key]);
       if(candidate)await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-business:'||$1))",[candidateId]);
       if(req.sales.admin){const seller=await c.query('SELECT id FROM respondo_crm.sellers WHERE id=$1 AND active FOR KEY SHARE',[sellerId]);if(!seller.rowCount)return {invalidSeller:true};}
