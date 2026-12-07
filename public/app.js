@@ -4696,7 +4696,7 @@ async function dashboard(options = {}) {
             </div>
             <div class="field website-import-field profile-wide">
               <label>${appText('Verkkosivusi osoite','Din webbplatsadress','Your website address')}</label>
-              <input name="website" value="${profileValue('Verkkosivu')}" placeholder="${appText('https://yritys.fi','https://foretag.se','https://company.com')}">
+              <input name="website" value="${esc(t.website||'')||profileValue('Verkkosivu')}" placeholder="${appText('https://yritys.fi','https://foretag.se','https://company.com')}">
               <small class="field-hint">${appText('Botti toimii vain tällä verkkosivulla.','Botten fungerar endast på den här webbplatsen.','The bot works only on this website.')}</small>
               ${planAccess.websiteImport
                 ? `<button type="button" class="inline-import-btn" id="importWebsite">${appText('Hae tiedot sivultani','Hämta uppgifter från min webbplats','Import details from my website')}</button>`
@@ -5350,7 +5350,7 @@ async function dashboard(options = {}) {
       <section class="panel install-panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="install" id="install">
         <div class="panel-head"><div><small>${appText('ASENNUS','INSTALLATION','INSTALLATION')}</small><h2>${appText('Lisää Respondo verkkosivullesi','Lägg till Respondo på din webbplats','Add Respondo to your website')}</h2></div><span class="install-badge">1 ${appText('sivusto','webbplats','website')}</span></div>
         <p>${appText('Kopioi tämä koodi sivustosi HTML:ään juuri ennen sulkevaa','Kopiera koden till webbplatsens HTML precis före den avslutande','Copy this code into your website HTML just before the closing')} <code>&lt;/body&gt;</code>${appText('-tagia.','-taggen.',' tag.')}</p>
-        <div class="license-lock">
+        <div class="license-lock" data-saved-website="${esc(t.website||'')}">
           <span>🔒 SIDOTTU VERKKOSIVUUN</span>
           <b>${t.website ? esc(t.website) : 'Et ole vielä lisännyt verkkosivua'}</b>
           <small>${t.website ? 'Tämä asennuskoodi toimii vain yllä olevalla verkkosivulla.' : 'Lisää ensin verkkosivusi osoite yllä. Sen jälkeen botti toimii vain sillä sivulla.'}</small>
@@ -5361,7 +5361,7 @@ async function dashboard(options = {}) {
       <section class="panel install-panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="install" id="install">
         <div class="panel-head"><div><small>${appText('ASENNUS','INSTALLATION','INSTALLATION')}</small><h2>${appText('Lisää Respondo verkkosivullesi','Lägg till Respondo på din webbplats','Add Respondo to your website')}</h2></div><span class="install-badge">1 ${appText('sivusto','webbplats','website')}</span></div>
         <p>${appText('Kopioi tämä koodi sivustosi HTML:ään juuri ennen sulkevaa','Kopiera koden till webbplatsens HTML precis före den avslutande','Copy this code into your website HTML just before the closing')} <code>&lt;/body&gt;</code>${appText('-tagia.','-taggen.',' tag.')}</p>
-        <div class="license-lock">
+        <div class="license-lock" data-saved-website="${esc(t.website||'')}">
           <span>🔒 SIDOTTU VERKKOSIVUUN</span>
           <b>${t.website ? esc(t.website) : 'Et ole vielä lisännyt verkkosivua'}</b>
           <small>${t.website ? 'Tämä asennuskoodi toimii vain yllä olevalla verkkosivulla.' : 'Lisää ensin verkkosivusi osoite yllä. Sen jälkeen botti toimii vain sillä sivulla.'}</small>
@@ -8254,7 +8254,7 @@ async function route() {
       button.innerHTML = appText('Tallennetaan…','Sparar…','Saving…');
       $('#businessProfileMsg').innerHTML = '';
       try {
-        await api('/api/app/business-profile', {
+        const savedProfile=await api('/api/app/business-profile', {
           method: 'POST',
           body: JSON.stringify({
             botName: form.get('botName'),
@@ -8279,15 +8279,15 @@ async function route() {
         });
         $('#businessProfileMsg').innerHTML = '<div class="notice success">' + appText('Yrityksen tiedot tallennettu. Botti käyttää nyt tallennettuja tietoja.','Företagsuppgifterna har sparats. Botten använder nu de sparade uppgifterna.','Company details saved. The bot now uses the saved information.') + '</div>';
         // Refresh the installation view after the website changes; it was rendered from an older dashboard snapshot.
-        const savedWebsite=String(form.get('website')||'').trim();
+        const savedWebsite=String(savedProfile.website||'').trim();
         const installWebsite=$('#googleSitesWebsite');
-        if(installWebsite && isPublishedGoogleSitesUrl(savedWebsite))installWebsite.value=savedWebsite;
+        if(installWebsite)installWebsite.value=isPublishedGoogleSitesUrl(savedWebsite)?savedWebsite:'';
         const linked=$('#install .license-lock:not(.google-sites-install-card)');
-        if(linked&&savedWebsite){
+        if(linked){
           const name=linked.querySelector('b'), hint=linked.querySelector('small');
-          if(name)name.textContent=savedWebsite;
-          if(hint)hint.textContent=appText('Tämä asennuskoodi toimii vain yllä olevalla verkkosivulla.','Installationskoden fungerar endast på webbplatsen ovan.','This installation code works only on the website above.');
-          const verify=$('#verifyInstallation');if(verify)verify.disabled=false;
+          if(name)name.textContent=savedWebsite||appText('Et ole vielä lisännyt verkkosivua','Du har inte lagt till en webbplats ännu','You have not added a website yet');
+          if(hint)hint.textContent=savedWebsite?appText('Tämä asennuskoodi toimii vain yllä olevalla verkkosivulla.','Installationskoden fungerar endast på webbplatsen ovan.','This installation code works only on the website above.'):appText('Lisää ensin verkkosivusi osoite.','Lägg först till din webbadress.','Save your website address first.');
+          const verify=$('#verifyInstallation');if(verify)verify.disabled=!savedWebsite;
           const code=$('#installCode');
           if(code && String(savedWebsite)!==String(linked.dataset.savedWebsite||''))code.textContent=String(code.textContent||'').replace(/\sdata-sites-key="[^"]*"/g,'');
           linked.dataset.savedWebsite=savedWebsite;
@@ -9335,6 +9335,7 @@ async function route() {
         if(profileInput)profileInput.value=savedWebsite;
         const linked=$('#install .license-lock:not(.google-sites-install-card)');
         if(linked){
+          linked.dataset.savedWebsite=savedWebsite;
           const name=linked.querySelector('b'), hint=linked.querySelector('small');
           if(name)name.textContent=savedWebsite;
           if(hint)hint.textContent=appText('Tämä asennuskoodi toimii vain yllä olevalla verkkosivulla.','Installationskoden fungerar endast på webbplatsen ovan.','This installation code works only on the website above.');
