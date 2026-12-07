@@ -676,6 +676,29 @@
       content.replaceChildren(el('p','native-intro',t.tasksIntro),
         el('p','native-disclaimer',t.tasksNoNotifications));
       if(!taskboard){content.appendChild(el('p','native-empty',t.loading));return;}
+      const follow=el('section','native-list');
+      const fl=(fi,sv,en)=>language==='fi'?fi:language==='sv'?sv:en;
+      const manage=button(fl('Automaattinen liidien jälkihoito','Automatisk uppföljning av leads','Automatic lead follow-up'),'button');
+      const followBody=el('div','native-list');
+      manage.addEventListener('click',async()=>{
+        manage.disabled=true;
+        try{
+          const state=await request('GET',TASKS+'/followup');
+          followBody.replaceChildren(el('p','native-disclaimer',fl('Luo automaattinen muistutustehtävä uusista käsittelemättömistä yhteydenotoista. Ei lähetä sähköposteja tai markkinointiviestejä.','Skapar automatiska uppgifter för nya obehandlade förfrågningar. Skickar inga e-post- eller marknadsföringsmeddelanden.','Creates reminder tasks for new unhandled requests. Does not send email or marketing messages.')));
+          const delay=select([[24,'24 h'],[48,'48 h'],[72,'72 h'],[168,'7 d']].map(([v,l])=>[String(v),l]),String(state.delayHours||48),()=>{});
+          const enabled=el('input');enabled.type='checkbox';enabled.checked=state.enabled===true;
+          const enabledLabel=el('label','native-label',fl('Käytössä','Aktiverad','Enabled'));enabledLabel.appendChild(enabled);
+          const save=button(fl('Tallenna','Spara','Save'),'button');
+          save.addEventListener('click',async()=>{
+            if(!window.confirm(fl('Tallennetaanko automaation asetus?','Spara automationsinställningen?','Save the automation setting?')))return;
+            save.disabled=true;
+            try{await request('PUT',TASKS+'/followup',{enabled:enabled.checked,delayHours:Number(delay.value),confirm:true});feedback.textContent=t.saved;}
+            catch(error){feedback.textContent=error.message||t.error;}finally{save.disabled=false;}
+          });
+          followBody.append(enabledLabel,delay,save);
+        }catch(error){feedback.textContent=error.message||t.error;}finally{manage.disabled=false;}
+      });
+      follow.append(manage,followBody);content.appendChild(follow);
       const counts=el('div','native-quality-metrics');
       for(const [name,value] of [
         [t.tasksOpen,taskboard.counts?.open||0],
