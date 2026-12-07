@@ -674,6 +674,15 @@ function appText(fi, sv, en) {
 // Installation appearance travels with the embed code, so there is no
 // new account permission or database migration. A mode choice is remembered
 // locally while preparing that code; after installation it lives in HTML.
+function isPublishedGoogleSitesUrl(value) {
+  try {
+    const raw=String(value||'').trim();
+    const url=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);
+    return url.protocol==='https:' && url.hostname==='sites.google.com' && !url.port && !url.username && !url.password
+      && /^\/(?:view|site|[a-z0-9-]+(?:\.[a-z0-9-]+)+)\/[a-z0-9_-]+(?:\/|$)/i.test(url.pathname)
+      && !/(?:^|\/)edit(?:\/|$)/i.test(url.pathname);
+  }catch{return false;}
+}
 function installExperienceMode(tenantId) {
   try {
     const stored = localStorage.getItem('respondo-install-experience-' + String(tenantId || ''));
@@ -5366,34 +5375,17 @@ async function dashboard(options = {}) {
           </select>
           <small style="line-height:1.5;opacity:.76">${appText('Valinta päivittää alla olevan asennuskoodin. Smart Assist toimii myös jo asennetuissa boteissa automaattisesti.','Valet uppdaterar installationskoden nedan. Smart Assist fungerar också automatiskt i befintliga installationer.','Your choice updates the embed code below. Existing installations also receive Smart Assist automatically.')}</small>
         </div>
-        <div class="code-row"><code id="installCode">&lt;script src="${location.origin}/widget.js?v=20261109-smart-experience-v1-quote-image-text-v1-objects-intake-v1-distance-v1-mobile-panel-fit" data-company="${esc(t.slug)}" data-lang="${currentLang()}" data-experience="${esc(installExperienceMode(t.id))}"${(String(t.website||'').includes('sites.google.com/view/') || String(t.website||'').includes('sites.google.com/site/')) && t.google_sites_install_key ? ' data-sites-key="'+esc(t.google_sites_install_key)+'"' : ''}&gt;&lt;/script&gt;</code><button type="button" id="copyCode">${appText('Kopioi','Kopiera','Copy')}</button></div>
+        <div class="code-row"><code id="installCode">&lt;script src="${location.origin}/widget.js?v=20261109-smart-experience-v1-quote-image-text-v1-objects-intake-v1-distance-v1-mobile-panel-fit" data-company="${esc(t.slug)}" data-lang="${currentLang()}" data-experience="${esc(installExperienceMode(t.id))}"${isPublishedGoogleSitesUrl(t.website) && t.google_sites_install_key ? ' data-sites-key="'+esc(t.google_sites_install_key)+'"' : ''}&gt;&lt;/script&gt;</code><button type="button" id="copyCode">${appText('Kopioi','Kopiera','Copy')}</button></div>
         <button type="button" class="install-done ${installedDone ? 'done' : ''}" id="installDone" data-tenant-id="${esc(t.id)}">${installedDone ? appText('✓ Koodi lisätty','✓ Koden tillagd','✓ Code added') : appText('Olen lisännyt koodin','Jag har lagt till koden','I added the code')}</button>
         <button type="button" class="btn" id="verifyInstallation" ${t.website?'':'disabled'}>${appText('Tarkista asennus oikealta sivulta','Kontrollera installationen på webbplatsen','Verify installation on the live website')}</button>
         <p id="installationProofResult" class="field-hint" role="status" aria-live="polite">${appText('Koodin lisääminen ei vielä todista, että se näkyy julkaistulla sivulla.','Att lägga till koden bevisar inte att den finns på den publicerade sidan.','Adding the code does not prove it appears on the published website.')}</p>
-        <div class="license-lock" style="margin-top:20px">
+        <div class="license-lock google-sites-install-card" style="margin-top:20px">
           <b>${appText('Google Sites -asennus','Google Sites-installation','Google Sites installation')}</b>
-          ${(String(t.website||'').includes('sites.google.com/view/') || String(t.website||'').includes('sites.google.com/site/')) ? (
-            t.google_sites_install_key
-              ? `<p>${appText(
-                'Yllä oleva yksi asennuskoodi sisältää Google Sites -avaimen ja lataa automaattisesti yrityksen botin nimen, kuvan, värit ja toiminnot. Kopioi sama koodi Google Sitesin HTML-upotukseen.',
-                'Kopiera Google Sites-koden nedan till webbplatsens HTML-inbäddning. Den innehåller den webbplatsspecifika installationsnyckeln.',
-                'Copy the Google Sites code below into the HTML embed. It includes the site-specific installation key and updated bot name and avatar.'
-              )}</p>
-`
-              : `<p>${appText(
-                'Google Sites käyttää vaihtuvia kehysosoitteita. Luo sivustokohtainen asennuskoodi, jotta botti toimii julkaistulla sivulla.',
-                'Google Sites använder växlande ramadresser. Skapa installationskoden för din webbplats.',
-                'Google Sites uses changing frame origins. Generate a site-specific installation code for this site.'
-              )}</p>
-              <button type="button" id="createGoogleSitesKey" class="btn">${appText(
-                'Luo Google Sites -asennuskoodi','Skapa Google Sites-kod','Generate Google Sites code'
-              )}</button>
-              <div id="googleSitesEmbedMsg"></div>`
-          ) : `<p>${appText(
-            'Jos käytät Google Sitesia, tallenna ensin koko osoite (https://sites.google.com/view/...) Yritys & botti -asetuksiin.',
-            'Spara först den publicerade Google Sites-adressen i företagsinställningarna.',
-            'First save your full published Google Sites URL under Business & bot.'
-          )}</p>`}
+          <p>${appText('Käytä julkaistun Google Sites -sivuston osoitetta, ei muokkauslinkkiä. Luo avain ja kopioi yllä oleva asennuskoodi HTML-upotukseen.','Använd den publicerade Google Sites-adressen, inte redigeringslänken. Skapa nyckeln och kopiera koden ovan till HTML-inbäddningen.','Use the published Google Sites address, not the editor link. Generate the key and copy the code above into the HTML embed.')}</p>
+          <label for="googleSitesWebsite">${appText('Julkaistu Google Sites -osoite','Publicerad Google Sites-adress','Published Google Sites URL')}</label>
+          <input id="googleSitesWebsite" type="url" inputmode="url" autocomplete="url" placeholder="https://sites.google.com/view/..." value="${isPublishedGoogleSitesUrl(t.website)?esc(t.website):''}">
+          <button type="button" id="createGoogleSitesKey" class="btn">${isPublishedGoogleSitesUrl(t.website)&&t.google_sites_install_key?appText('Päivitä asennuskoodi','Uppdatera installationskoden','Update installation code'):appText('Tallenna osoite ja luo koodi','Spara adress och skapa kod','Save address and generate code')}</button>
+          <div id="googleSitesEmbedMsg" role="status" aria-live="polite"></div>
         </div>
       </section>
       `}
@@ -8286,6 +8278,20 @@ async function route() {
           }),
         });
         $('#businessProfileMsg').innerHTML = '<div class="notice success">' + appText('Yrityksen tiedot tallennettu. Botti käyttää nyt tallennettuja tietoja.','Företagsuppgifterna har sparats. Botten använder nu de sparade uppgifterna.','Company details saved. The bot now uses the saved information.') + '</div>';
+        // Refresh the installation view after the website changes; it was rendered from an older dashboard snapshot.
+        const savedWebsite=String(form.get('website')||'').trim();
+        const installWebsite=$('#googleSitesWebsite');
+        if(installWebsite && isPublishedGoogleSitesUrl(savedWebsite))installWebsite.value=savedWebsite;
+        const linked=$('#install .license-lock:not(.google-sites-install-card)');
+        if(linked&&savedWebsite){
+          const name=linked.querySelector('b'), hint=linked.querySelector('small');
+          if(name)name.textContent=savedWebsite;
+          if(hint)hint.textContent=appText('Tämä asennuskoodi toimii vain yllä olevalla verkkosivulla.','Installationskoden fungerar endast på webbplatsen ovan.','This installation code works only on the website above.');
+          const verify=$('#verifyInstallation');if(verify)verify.disabled=false;
+          const code=$('#installCode');
+          if(code && String(savedWebsite)!==String(linked.dataset.savedWebsite||''))code.textContent=String(code.textContent||'').replace(/\sdata-sites-key="[^"]*"/g,'');
+          linked.dataset.savedWebsite=savedWebsite;
+        }
         if(profileEmailMsg){
           profileEmailMsg.dataset.status='saved';
           profileEmailMsg.textContent=appText('Sähköposti tallennettu.','E-postadressen sparades.','Email saved.');
@@ -9300,8 +9306,10 @@ async function route() {
       button.disabled=true;
       const message=$('#googleSitesEmbedMsg');
       try{
+        const website=String($('#googleSitesWebsite')?.value||'').trim();
+        if(!isPublishedGoogleSitesUrl(website))throw new Error(appText('Anna julkaistu Google Sites -osoite, esimerkiksi https://sites.google.com/view/yritys.','Ange den publicerade Google Sites-adressen, till exempel https://sites.google.com/view/foretag.','Enter the published Google Sites URL, for example https://sites.google.com/view/company.'));
         const response=await api('/api/app/google-sites/installation-key',{
-          method:'POST',body:'{}',
+          method:'POST',body:JSON.stringify({website}),
         });
         const key=String(response.siteKey||'');
         if(!/^[a-f0-9]{48}$/.test(key))throw new Error(appText(
@@ -9312,9 +9320,8 @@ async function route() {
         const code=$('#installCode');
         if(code){
           let html=code.textContent||'';
-          if(!html.includes('data-sites-key=')){
-            html=html.replace('></script>',' data-sites-key="'+key+'"></script>');
-          }
+          html=html.replace(/\sdata-sites-key="[^"]*"/g,'');
+          html=html.replace('></script>',' data-sites-key="'+key+'"></script>');
           html=html.replace(/widget\\.js\\?v=[^" ]+/, 'widget.js?v=20261109-smart-experience-v1-quote-image-text-v1-objects-intake-v1-distance-v1-mobile-panel-fit');
           code.textContent=html;
         }
@@ -9323,7 +9330,19 @@ async function route() {
           'Koden är klar. Kopiera den ovan och ersätt den gamla skriptraden i Google Sites. Publicera ändringarna.',
           'Code ready. Copy the code above, replace the old script line in Google Sites, and publish changes.'
         )+'</div>';
+        const savedWebsite=String(response.website||website);
+        const profileInput=$('#businessProfileForm')?.elements.website;
+        if(profileInput)profileInput.value=savedWebsite;
+        const linked=$('#install .license-lock:not(.google-sites-install-card)');
+        if(linked){
+          const name=linked.querySelector('b'), hint=linked.querySelector('small');
+          if(name)name.textContent=savedWebsite;
+          if(hint)hint.textContent=appText('Tämä asennuskoodi toimii vain yllä olevalla verkkosivulla.','Installationskoden fungerar endast på webbplatsen ovan.','This installation code works only on the website above.');
+        }
+        const verify=$('#verifyInstallation');
+        if(verify)verify.disabled=false;
         button.textContent=appText('Asennuskoodi luotu ✓','Kod skapad ✓','Code generated ✓');
+        button.disabled=false;
       }catch(err){
         if(message)message.innerHTML='<div class="notice error">'+esc(err.message)+'</div>';
         button.disabled=false;
