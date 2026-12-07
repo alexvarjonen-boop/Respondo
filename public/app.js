@@ -3743,6 +3743,11 @@ async function dashboard(options = {}) {
               <small class="field-hint">Kun asiakas haluaa varata ajan, Respondo näyttää suoran Varaa aika -toiminnon.</small>
             </div>
             <div class="field">
+              <label>${appText('Myyntitiimin ilmoitussähköposti','Säljteamets aviseringsadress','Sales team notification email')}</label>
+              <input name="salesNotificationEmail" type="email" value="${esc(t.sales_notification_email||'')}" placeholder="myynti@yritys.fi">
+              <small class="field-hint">${appText('Uudet liidit ilmoitetaan tähän osoitteeseen. Tyhjä kenttä käyttää tilin omistajan sähköpostia.','Nya leads aviseras till denna adress. Om fältet är tomt används kontoägarens adress.','New leads are announced here. Leave empty to use the account owner’s email.')}</small>
+            </div>
+            <div class="field">
               <label>Yhden liidin arvioitu arvo (€)</label>
               <input name="averageLeadValue" inputmode="decimal" value="${esc(t.average_lead_value || '')}" placeholder="Esim. 250">
               <small class="field-hint">Hallintapaneeli arvioi yhteydenottojen arvon tämän perusteella.</small>
@@ -3950,7 +3955,9 @@ async function dashboard(options = {}) {
                 <div><small>${new Date(x.created_at).toLocaleString(appLocale(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small><h3>${esc(x.name || appText('Asiakas','Kund','Customer'))}</h3></div>
                 <span class="lead-status">${appText('Uusi','Ny','New')}</span>
               </div>
-              ${x.message ? `<p>“${esc(x.message)}”</p>` : ''}
+              ${x.message ? `<p style="white-space:pre-wrap">${esc(x.message)}</p>` : ''}
+              ${x.notification_status&&x.notification_status!=='not_applicable'? `<small>${appText('Liidi-ilmoitus','Leadavisering','Lead notification')}: ${x.notification_status==='sent'?appText('Lähetetty','Skickad','Sent'):['failed','not_configured'].includes(x.notification_status)?appText('Lähetys ei onnistunut','Kunde inte skickas','Delivery failed'):appText('Odottaa lähetystä','Väntar på utskick','Pending')}</small>`:''}
+              ${Array.isArray(x.photos)&&x.photos.length?`<div class="lead-contact">${x.photos.map((id,i)=>`<a href="/api/app/leads/${encodeURIComponent(x.id)}/photos/${encodeURIComponent(id)}" download="respondo-photo-${i+1}.jpg">${appText('Lataa kuva','Ladda ner bild','Download photo')} ${i+1}</a>`).join('')}</div>`:''}
               <div class="lead-contact">
                 ${x.phone ? `<a href="tel:${esc(x.phone.replace(/\s+/g,''))}">${esc(x.phone)}</a>` : ''}
                 ${x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ''}
@@ -6325,6 +6332,7 @@ async function route() {
             quoteRequestUrl: form.get('quoteRequestUrl'),
             bookingUrl: form.get('bookingUrl'),
             averageLeadValue: form.get('averageLeadValue'),
+            salesNotificationEmail: form.get('salesNotificationEmail'),
             notes: form.get('notes'),
           }),
         });
