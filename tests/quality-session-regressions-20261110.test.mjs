@@ -83,6 +83,8 @@ test('widget restores a failed voice draft and records one user turn after retry
   assert.ok(start>=0 && end>start);
   const input={value:' Leveranstid? ',dataset:{respondoVoiceLang:'sv'},disabled:false};
   const transcript=[];
+  const attachmentButton={disabled:false},attachmentStatus={hidden:false};
+  let attachmentMenuClosed=0,photoFlowUpdates=0,leadFallbacks=0;
   const requestLanguages=[];
   let removed=0;
   let callCount=0;
@@ -94,7 +96,8 @@ test('widget restores a failed voice draft and records one user turn after retry
     input, ready:true, experienceHome:{}, window:{location:{}}, document:{title:''},
     pageContext:{}, widgetLang:'fi', voiceButton:{hidden:true}, chat:{}, productSheet:{hidden:true},
     serviceOrigin:'https://example.test', company:'fixture', token:'fixture', visitorRef:'fixture',
-    cancelVoiceInput(){}, showVoiceNote(){}, restoreKeyboardFocus:()=>false, showLeadForm(){},
+    attachmentButton,attachmentStatus,toggleAttachmentMenu(open){assert.equal(open,false);attachmentMenuClosed++;},showSalesPhotoUpload(){photoFlowUpdates++;},
+    cancelVoiceInput(){}, showVoiceNote(){}, restoreKeyboardFocus:()=>false, showLeadForm(){leadFallbacks++;},
     experienceText:fi=>fi, linkify:answer=>answer, renderProducts:()=>false, renderActions(){}, renderBranchChoices(){},
     addMessage:()=>({remove(){removed++;}}),
     rememberSessionMessage:(value,role)=>transcript.push([value,role]),
@@ -114,10 +117,17 @@ test('widget restores a failed voice draft and records one user turn after retry
   assert.equal(input.dataset.respondoVoiceLang,'sv');
   assert.equal(input.disabled,false);
   assert.equal(removed,1);
+  assert.equal(attachmentButton.disabled,false);
+  assert.equal(leadFallbacks,1);
   assert.equal(transcript.filter(([,role])=>role==='user').length,0);
   await send(input.value);
   assert.equal(input.value,'');
   assert.deepEqual(requestLanguages,['sv','sv']);
+  assert.equal(attachmentMenuClosed,2);
+  assert.equal(attachmentButton.disabled,false);
+  assert.equal(photoFlowUpdates,1);
+  assert.equal(leadFallbacks,1);
+  assert.deepEqual(transcript.at(-1),['Tre dagar.','bot']);
   assert.deepEqual(cleared,[7,7]);
   assert.deepEqual(transcript.filter(([,role])=>role==='user'),[['Leveranstid?','user']]);
 });
