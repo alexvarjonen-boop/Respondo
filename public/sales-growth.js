@@ -138,7 +138,7 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
    for(const k of Object.keys(searchStats))searchStats[k]+=Number(r[k]||0);
    searchPartial ||= r.partial;
    renderSearch();
-   $('growthSearchStatus').textContent=searchItems.size+' varmennettua yritystä · '+searchStats.checkedSites+' verkkosivua tarkistettu · '+searchStats.unverified+' ei voitu varmentaa.'+(searchPartial?' Osa lähdehauista epäonnistui.':'')+(searchPage===null?' Hakuraja saavutettu.':' Hae lisää kasvattaaksesi listaa.');
+   $('growthSearchStatus').textContent=searchItems.size+' varmennettua yritystä · '+searchStats.scanned+' rekisterimerkintää tarkastettu · '+searchStats.withoutWebsite+' ilman ilmoitettua verkkosivua · '+searchStats.excluded+' jo käsiteltyä · '+searchStats.checkedSites+' verkkosivua tarkistettu · '+searchStats.unverified+' ei voitu varmentaa.'+(searchPartial?' Osa lähdehauista epäonnistui.':'')+(searchPage===null?' Haku päättynyt.':' Hae lisää kasvattaaksesi listaa.');
    $('growthNext').disabled=searchPage===null||searchItems.size>=1000;
   }catch(e){if(current(me)&&seq===searchSeq){$('growthSearchStatus').textContent=e.message;$('growthNext').disabled=!searchQuery||searchPage===null;}throw e;}
   finally{if(seq===searchSeq)submit.disabled=false;}
