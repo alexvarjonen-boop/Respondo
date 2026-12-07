@@ -87,3 +87,40 @@ test('early attachments are retained in the final confirmed lead even when the p
  }
  assert.match(turn.lead.message,/2 kuvaa liitetty/);
 });
+
+test('specific window cleaning scope replaces unrelated yard and floor-area questions',()=>{
+ const knowledge=['Pihahuolto, nurmikonleikkuu ja ikkunanpesu. Lattian siivous m².'];
+ for(const [lang,request,yes,scope,address] of [
+  ['fi','Haluaisin tarjouksen','kyllä','ikkunanpesu','Esimerkkikatu 1, Turku'],
+  ['sv','Jag vill ha en offert','ja','fönsterputs','Exempelgatan 1, Åbo'],
+  ['en','I would like a quote','yes','window cleaning','1 Example Street']
+ ]){
+  let state=null,turn;
+  for(const message of [request,yes,scope,address]){
+   turn=salesTurn({state,message,lang,knowledge,newId:'id',now:1});state=turn.state;
+  }
+  assert.equal(state.fields[state.index],'windowCount');
+  assert.ok(state.fields.includes('windowSides'));
+  assert.ok(state.fields.includes('windowAccess'));
+  assert.ok(!state.fields.includes('size'));
+  assert.equal(state.values.address,address);
+  assert.match(turn.answer,/ikkunaa|fönster|windows/i);
+ }
+});
+test('unknown on-site service asks relevant open details instead of assuming area',()=>{
+ const turns=flow(['Haluaisin tarjouksen','kyllä','pensasaitojen leikkaus','Esimerkkikatu 1'],'fi','Pihahuolto');
+ assert.equal(turns[3].state.fields[turns[3].state.index],'detail');
+ assert.ok(!turns[3].state.fields.includes('size'));
+});
+test('local replanning preserves completed answers and can drop irrelevant pending fields',async()=>{
+ const state={...salesTurn({message:'Tarvitsen painotuotteita',newId:'id',now:1}).state,phase:'collect',index:1,fields:['scope','quantity','specification','timing','name','contact'],values:{scope:'Painotuotteet'}};
+ const planned=await planLocalSalesFields({state,knowledge:['Painotuotteet: painovärit, paperilaatu'],endpoint:'http://127.0.0.1:11434',model:'test',fetcher:async()=>({ok:true,json:async()=>({response:JSON.stringify({keep:['quantity'],fields:['Paperilaatu','Salasana']})})})});
+ assert.equal(planned.index,1);
+ assert.equal(planned.values.scope,'Painotuotteet');
+ assert.equal(planned.fields[0],'scope');
+ assert.ok(!planned.fields.includes('specification'));
+ assert.equal(planned.fields.at(-1),'contact');
+ assert.equal(planned.fields.at(-2),'name');
+ assert.equal(planned.customFields.custom0,'Paperilaatu');
+ assert.match(salesTurn({state:planned,preview:true,now:1}).answer,/määrän/);
+});
