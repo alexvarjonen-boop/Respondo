@@ -72,3 +72,18 @@ test('unavailable local model keeps knowledge-based plan',async()=>{
  const planned=await planLocalSalesFields({state,knowledge:[],endpoint:'http://127.0.0.1:11434',model:'test',fetcher:async()=>{throw Error('offline')}});
  assert.deepEqual(planned,state);
 });
+
+test('yard service request uses on-site qualification including optional photos',()=>{
+ const turn=salesTurn({message:'Tarvitsen nurmikonleikkuuta',knowledge:['Nurmikonleikkuu ja pihahuolto'],newId:'test',now:1});
+ assert.equal(turn.state.domain,'onsite');
+ for(const field of ['address','size','timing','photos','name','contact'])assert.ok(turn.state.fields.includes(field));
+});
+test('early attachments are retained in the final confirmed lead even when the photo step is skipped',()=>{
+ let state=flow(['Haluaisin remontoida kylpyhuoneen','kyllä'])[1].state;
+ state.values.photos='2 kuvaa liitetty';
+ let turn;
+ for(const message of ['Kylpyhuone','Esimerkkikatu 1','6 m²','Helmikuussa','Ohita','Testi Asiakas','test@example.com','kyllä']){
+   turn=salesTurn({state,message,newId:'test',now:1});state=turn.state;
+ }
+ assert.match(turn.lead.message,/2 kuvaa liitetty/);
+});

@@ -14,7 +14,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],newId
  ['renovation',/remont|kylpyhuone|saunaremont|keittioremont|putkiremont|renover|badrum|renovat|bathroom remodel|construction/],
  ['driving',/autokoulu|ajokort|ajotun|korkort|trafikskol|driving school|driving licence|driving license/],
  ['lodging',/majoitu|lomamokk|mokkivar|hotelli|majoitt|boende|stug|accommodation|lodging|hotel|cabin/],
- ['onsite',/siivou|pihaty|huoltopalvel|asennus|sahkotyo|putkityo|stadning|installation|cleaning service|plumbing|electrician/]
+ ['onsite',/siivou|pihaty|pihahuol|pihanhoito|nurmi|terassipes|puutarha|huoltopalvel|asennus|sahkotyo|putkityo|stadning|tradgard|grasklipp|installation|cleaning service|plumbing|electrician|landscap|lawn|garden maintenance/]
  ];
  const findDomain=s=>domains.find(([,re])=>re.test(s))?.[0];
  const fields={
@@ -51,17 +51,17 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],newId
   ['photos',/kuvaliit|laheta kuvia|kuvia kohteesta|upload photo|send photos|bifoga bild/],
   ['timing',/toivottu aika|toimitusaika|aloitusajankohta|lead time|delivery date|leveranstid/]
  ];
- const sequences={moving:['from','to','size','access','extras','timing'],renovation:['scope','address','size','timing','photos'],driving:['licence','location','timing'],lodging:['dates','guests','budget'],onsite:['scope','address','size','timing'],generic:['scope','timing']};
+ const sequences={moving:['from','to','size','access','extras','timing'],renovation:['scope','address','size','timing','photos'],driving:['licence','location','timing'],lodging:['dates','guests','budget'],onsite:['scope','address','size','timing','photos'],generic:['scope','timing']};
  const labels={scope:tr('Tarve','Behov','Need'),address:tr('Kohdeosoite','Objektadress','Property address'),from:tr('Lähtöosoite','Från adress','From'),to:tr('Kohdeosoite','Till adress','To'),size:tr('Koko','Storlek','Size'),access:tr('Kerrokset ja hissi','Våningar och hiss','Floors and lifts'),extras:tr('Lisäpalvelut','Tilläggstjänster','Extras'),photos:tr('Kuvat','Bilder','Photos'),quantity:tr('Määrä','Mängd','Quantity'),specification:tr('Vaatimukset','Krav','Requirements'),licence:tr('Kurssi','Kurs','Course'),location:tr('Paikkakunta','Ort','Location'),dates:tr('Majoituspäivät','Datum','Dates'),guests:tr('Majoittujat','Gäster','Guests'),budget:tr('Budjetti ja toiveet','Budget och önskemål','Budget and preferences'),timing:tr('Ajankohta','Tidpunkt','Timing'),name:tr('Nimi','Namn','Name'),contact:tr('Yhteystieto','Kontaktuppgift','Contact')};
- const summary=s=>[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial,...s.fields.map(k=>(labels[k]||s.customFields?.[k]||k)+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
+ const summary=s=>[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial,...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
  const prompt=(s)=>fields[s.fields[s.index]]||tr('Voisitko tarkentaa: ','Kan du precisera: ','Could you clarify: ')+s.customFields?.[s.fields[s.index]]+'?';
  const confirm=s=>tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+tr('Saanko lähettää nämä tiedot yrityksen myyntitiimille yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till företagets säljteam för kontakt? Svara ja eller nej.','May I send these details to the company’s sales team so they can contact you? Reply yes or no.');
  const done=tr('Kiitos! Pyyntösi ja antamasi tiedot on tallennettu yritykselle. Tämä ei vielä vahvista hintaa tai varausta.','Tack! Din förfrågan och dina uppgifter har sparats åt företaget. Priset eller bokningen är ännu inte bekräftad.','Thank you! Your request and details have been saved for the company. This does not yet confirm a price or booking.');
  const stopped=tr('Selvä, en lähetä tarjouspyyntöä. Voit kysyä minulta muutakin.','Okej, jag skickar ingen förfrågan. Du kan fråga mig om något annat.','Understood, I won’t send a request. Feel free to ask anything else.');
  if(!active){
   if(state?.phase==='done'&&state.expires>now&&yes)return {answer:done,state};
-  if(!raw||support.test(m)||(!explicit.test(m)&&!(purchase.test(m)&&(findDomain(m)||findDomain(norm(context))||/\b(tarvitsen|tarvitsisimme|haluaisin|haluan ostaa|etsin|suunnittelen|i need|i want to buy|i would like|looking for|jag behover|vi behover|jag vill)\s+\S/.test(m)))))return null;
-  const domain=findDomain(m)||findDomain(norm(context))||'generic';
+  if(!raw||support.test(m)||(!explicit.test(m)&&!(purchase.test(m)&&(findDomain(m)||findDomain(norm(context))||findDomain(evidence)||/\b(tarvitsen|tarvitsisimme|haluaisin|haluan ostaa|etsin|suunnittelen|i need|i want to buy|i would like|looking for|jag behover|vi behover|jag vill)\s+\S/.test(m)))))return null;
+  const domain=findDomain(m)||findDomain(norm(context))||findDomain(evidence)||'generic';
   const inferred=dynamicRules.filter(([,pattern])=>pattern.test(evidence)).map(([key])=>key);
   const selected=domain==='generic'?['scope',...inferred.filter(k=>k!=='timing').slice(0,4),'timing']:sequences[domain];
   const s={id:newId,lang:L,phase:'offer',domain,fields:[...new Set(selected),'name','contact'],index:0,values:{},initial:raw,expires:now+24*60*60*1000};
@@ -85,7 +85,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],newId
   if(!email&&!phone)return {state:s,answer:tr('Anna toimiva sähköpostiosoite tai puhelinnumero. Voit myös peruuttaa pyynnön.','Ange en giltig e-postadress eller ett telefonnummer. Du kan också avbryta.','Please enter a valid email address or phone number. You can also cancel.')};
  }
  if(k==='name'&&(skip||yes||no||raw.length<2||raw.length>120||!/\p{L}/u.test(raw)))return {state:s,answer:fields.name};
- s.values[k]=skip?'':raw.slice(0,k==='name'?120:k==='contact'?220:300);
+ if(k!=='photos'||!s.values.photos)s.values[k]=skip?'':raw.slice(0,k==='name'?120:k==='contact'?220:300);
  s.index++;
  if(s.index>=s.fields.length){s.phase='confirm';return {state:s,answer:confirm(s)};}
  return {state:s,answer:prompt(s)};

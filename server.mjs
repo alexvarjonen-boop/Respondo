@@ -16946,7 +16946,7 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
     }
     if(previous?.phase==='collect' && previous.fields?.[previous.index]==='photos' && turn?.state?.index>previous.index){
       const count=await client.query('SELECT count(*)::int AS n FROM sales_photos WHERE tenant_id=$1 AND flow_id=$2 AND lead_id IS NULL',[tenant.id,previous.id]);
-      if(count.rows[0].n>0) turn.state.values.photos=String(count.rows[0].n)+' photo(s) attached';
+      if(count.rows[0].n>0) turn.state.values.photos=String(count.rows[0].n)+({fi:' kuvaa liitetty',sv:' bilder bifogade',en:' photos attached'}[previous.lang]||' photos attached');
     }
     if(turn?.lead){
       const lead=turn.lead;
@@ -16982,18 +16982,40 @@ app.post('/api/public/:slug/sales-photo', publicChatLimiter, async(req,res)=>{
     setWidgetCors(req,res);
     const flow=String(body.flowId||''),visitor=String(body.visitorRef||'').slice(0,160);
     const base64=String(body.jpeg||'');
-    if(!/^[a-f0-9-]{36}$/i.test(flow)||!visitor||base64.length>700000||!/^[A-Za-z0-9+/]+={0,2}$/.test(base64))return res.status(400).json({error:'Invalid image'});
+    if((flow&&!/^[a-f0-9-]{36}$/i.test(flow))||!visitor||base64.length>700000||!/^[A-Za-z0-9+/]+={0,2}$/.test(base64))return res.status(400).json({error:'Invalid image'});
     const image=Buffer.from(base64,'base64');
     if(image.length<4||image.length>500000||image[0]!==255||image[1]!==216||image[2]!==255||image[image.length-2]!==255||image[image.length-1]!==217)return res.status(400).json({error:'Only JPEG images up to 500 KB are accepted'});
+    const thread=await getOrCreateThread(tenant.id,'website',visitor,visitor);
+    if(!thread)return res.status(400).json({error:'Invalid session'});
+    const lang=['fi','sv','en'].includes(body.lang)?body.lang:'fi';
+    const trText=(fi,sv,en)=>({fi,sv,en}[lang]);
     client=await pool.connect();await client.query('BEGIN');
-    const lock=await client.query("SELECT id,sales_flow FROM chat_threads WHERE tenant_id=$1 AND source_channel='website' AND external_contact_id=$2 AND mode='ai' FOR UPDATE",[tenant.id,visitor]);
-    const state=lock.rows[0]?.sales_flow;
-    if(!state||state.id!==flow||state.expires<=Date.now()||state.phase!=='collect'||state.fields[state.index]!=='photos'){await client.query('ROLLBACK');return res.status(409).json({error:'No active photo request'});}
+    const lock=await client.query("SELECT id,sales_flow,mode FROM chat_threads WHERE tenant_id=$1 AND id=$2 FOR UPDATE",[tenant.id,thread.id]);
+    if(lock.rows[0]?.mode!=='ai'){await client.query('ROLLBACK');return res.status(409).json({error:'No active assistant'});}
+    let state=lock.rows[0]?.sales_flow, started=false, answer='';
+    const active=state&&state.expires>Date.now()&&['offer','collect'].includes(state.phase);
+    if(flow&&(!active||state.id!==flow)){await client.query('ROLLBACK');return res.status(409).json({error:'Expired photo request'});}
+    if(!active){
+      if(state?.phase==='confirm'&&state.expires>Date.now()){await client.query('ROLLBACK');return res.status(409).json({error:'Confirm or cancel the current request first'});}
+      const initial=trText('Haluaisin tarjouspyynnön kuvan perusteella','Jag vill ha en offert baserad på en bild','I would like a quote based on a photo');
+      const knowledgeResult=await client.query('SELECT title,answer FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC LIMIT 100',[tenant.id]);
+      const offer=salesTurn({message:initial,lang,context:tenant.name,knowledge:knowledgeResult.rows.map(row=>[row.title,row.answer].join(' ')),newId:uid()});
+      const next=salesTurn({state:offer.state,message:trText('kyllä','ja','yes'),lang,newId:uid()});
+      state=next.state;answer=next.answer;started=true;
+    }else if(state.phase==='offer'){
+      const next=salesTurn({state,message:({fi:'kyllä',sv:'ja',en:'yes'})[state.lang]||'kyllä',lang:state.lang,newId:uid()});
+      state=next.state;answer=next.answer;started=true;
+    }
     await client.query("DELETE FROM sales_photos WHERE lead_id IS NULL AND created_at<NOW()-INTERVAL '24 hours'");
-    const count=await client.query('SELECT count(*)::int n FROM sales_photos WHERE tenant_id=$1 AND flow_id=$2',[tenant.id,flow]);
+    const count=await client.query('SELECT count(*)::int n FROM sales_photos WHERE tenant_id=$1 AND flow_id=$2 AND thread_id=$3',[tenant.id,state.id,thread.id]);
     if(count.rows[0].n>=3){await client.query('ROLLBACK');return res.status(409).json({error:'Maximum three photos'});}
-    await client.query('INSERT INTO sales_photos(id,tenant_id,thread_id,flow_id,image) VALUES($1,$2,$3,$4,$5)',[uid(),tenant.id,lock.rows[0].id,flow,image]);
-    await client.query('COMMIT');return res.json({ok:true,count:count.rows[0].n+1});
+    const photoCount=count.rows[0].n+1;
+    await client.query('INSERT INTO sales_photos(id,tenant_id,thread_id,flow_id,image) VALUES($1,$2,$3,$4,$5)',[uid(),tenant.id,thread.id,state.id,image]);
+    state.values={...state.values,photos:photoCount+({fi:' kuvaa liitetty',sv:' bilder bifogade',en:' photos attached'}[state.lang]||' photos attached')};
+    state.expires=Date.now()+24*60*60*1000;
+    await client.query('UPDATE chat_threads SET sales_flow=$1::jsonb,updated_at=NOW() WHERE id=$2 AND tenant_id=$3',[JSON.stringify(state),thread.id,tenant.id]);
+    await client.query('COMMIT');
+    return res.json({ok:true,count:photoCount,flowId:state.id,answer,started,atPhotoStep:state.fields[state.index]==='photos'});
   }catch(e){if(client)await client.query('ROLLBACK').catch(()=>{});return res.status(400).json({error:'Image upload failed'});}
   finally{client?.release();}
 });
@@ -17084,8 +17106,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     const activeLegacySales=history.at(-1)?.intent===INDUSTRY_INTAKE_INTENT;
     let sales=null;
     let salesKnowledge=null;
-    if(thread && !isFirstPartyRespondoTenant(t) &&
-      (activeNewSales || (!activeLegacySales && industryIntakeKind(message)!=='booking' && !isPostcodeQuestion(message)))){
+    if(thread && (activeNewSales || (!isFirstPartyRespondoTenant(t) && !activeLegacySales && industryIntakeKind(message)!=='booking' && !isPostcodeQuestion(message)))){
       salesKnowledge=await q('SELECT * FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC, created_at DESC',[t.id]);
       sales=await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext,salesKnowledge.rows.filter(usableWebsiteRow));
     }
