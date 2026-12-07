@@ -699,6 +699,32 @@
         }catch(error){feedback.textContent=error.message||t.error;}finally{manage.disabled=false;}
       });
       follow.append(manage,followBody);content.appendChild(follow);
+      const campaign=el('section','native-list');
+      const campaignManage=button(fl('Tarjousviestit chatissa','Erbjudanden i chatten','Follow-up offers in chat'),'button');
+      const campaignBody=el('div','native-list');
+      campaignManage.addEventListener('click',async()=>{
+        campaignManage.disabled=true;
+        try{
+          const state=await request('GET',TASKS+'/campaign');
+          campaignBody.replaceChildren(el('p','native-disclaimer',fl('Tarjous näkyy aikaisintaan vuorokauden kuluttua erikseen suostuneelle palaavalle kävijälle, kerran kampanjaa kohden. Voimassa 30 päivää. Ei sähköpostilähetystä.','Erbjudandet visas tidigast efter ett dygn för återkommande besökare som samtyckt, en gång per kampanj. Giltigt i 30 dagar. Ingen e-post.','Shown after at least one day to consenting returning visitors, once per campaign. Active for 30 days. No email delivery.')));
+          const inputs={};
+          for(const [code,label] of [['fi','Suomi'],['sv','Svenska'],['en','English']]){
+            const field=el('label','native-label',label);
+            const value=el('textarea','native-review-note');value.maxLength=280;value.rows=2;value.value=state.messages?.[code]||'';field.appendChild(value);campaignBody.appendChild(field);inputs[code]=value;
+          }
+          const enabled=el('input');enabled.type='checkbox';enabled.checked=state.enabled===true;
+          const enabledLabel=el('label','native-label',fl('Tarjous aktiivinen','Erbjudande aktivt','Offer active'));enabledLabel.appendChild(enabled);
+          const save=button(fl('Tallenna tarjous','Spara erbjudande','Save offer'),'button');
+          save.addEventListener('click',async()=>{
+            if(!window.confirm(fl('Vahvista tarjousviestin sisältö ja aktivointi.','Bekräfta erbjudandets innehåll och aktivering.','Confirm offer content and activation.')))return;
+            save.disabled=true;
+            try{await request('PUT',TASKS+'/campaign',{enabled:enabled.checked,messages:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),confirm:true});feedback.textContent=t.saved;}
+            catch(error){feedback.textContent=error.message||t.error;}finally{save.disabled=false;}
+          });
+          campaignBody.append(enabledLabel,save);
+        }catch(error){feedback.textContent=error.message||t.error;}finally{campaignManage.disabled=false;}
+      });
+      campaign.append(campaignManage,campaignBody);content.appendChild(campaign);
       const counts=el('div','native-quality-metrics');
       for(const [name,value] of [
         [t.tasksOpen,taskboard.counts?.open||0],
