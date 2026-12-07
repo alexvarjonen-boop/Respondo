@@ -63,7 +63,7 @@ import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenan
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
-import {storeAvailabilityAnswer} from './store-availability.mjs';
+import {storeAvailabilityAnswer,catalogStockAnswer} from './store-availability.mjs';
 import { mediaCandidates, documentCandidateLimits, mediaTextFromBytes, documentAsPage, importCoverage } from './web-document-import.mjs';
 import { CHAT_IMAGE_BODY_LIMIT, CHAT_IMAGE_MAX_BYTES, createChatImageTextReader } from './chat-image-text.mjs';
 import { createChatImageObjectDetector } from './chat-image-objects.mjs';
@@ -2876,10 +2876,8 @@ function directProductVariantFollowup(products,message,history=[],lang='fi') {
     return {answer,handoff:false,confidence:0.995,intent:'Tuotteet',sourceIds:[best.row?.id].filter(Boolean),selected:[best.row].filter(Boolean)};
   }
   if(previousStock && best.availability){
-    const inStock=normalizeSearchText(best.availability)==='varastossa';
-    const answer=lang==='en'?(inStock?best.name+' is in stock.':best.name+' is currently not in stock.')
-      :lang==='sv'?(inStock?best.name+' finns i lager.':best.name+' finns inte i lager just nu.')
-      :(inStock?best.name+' on varastossa.':best.name+' ei ole tällä hetkellä varastossa.');
+    const answer=catalogStockAnswer(best,lang);
+    if(!answer)return null;
     return {answer,handoff:false,confidence:0.99,intent:'Tuotteet',sourceIds:[best.row?.id].filter(Boolean),selected:[best.row].filter(Boolean)};
   }
   const price=productPriceText(best,lang);
@@ -3516,10 +3514,8 @@ function directProductAnswer(rows,message,lang='fi',history=[]) {
     return {answer,handoff:false,confidence:0.99,intent:'Tuotteet',sourceIds:[best.row?.id].filter(Boolean),selected:[best.row].filter(Boolean)};
   }
   if(stockAsk && exactCue && best.availability){
-    const inStock=normalizeSearchText(best.availability)==='varastossa';
-    const answer=lang==='en'?(inStock?best.name+' is in stock.':best.name+' is currently not in stock.')
-      :lang==='sv'?(inStock?best.name+' finns i lager.':best.name+' finns inte i lager just nu.')
-      :(inStock?best.name+' on varastossa.':best.name+' ei ole tällä hetkellä varastossa.');
+    const answer=catalogStockAnswer(best,lang);
+    if(!answer)return null;
     return {answer,handoff:false,confidence:0.98,intent:'Tuotteet',sourceIds:[best.row?.id].filter(Boolean),selected:[best.row].filter(Boolean)};
   }
   if(exactCue && /(?:kerro|tell|about|mika|mikä|what|onko|have|löytyykö|loytyyko)/.test(q)){
@@ -15147,6 +15143,8 @@ async function shopifyGraphql(tenant, query, variables = {}) {
   }
   const response = await fetch('https://' + shop + '/admin/api/2026-07/graphql.json', {
     method:'POST',
+    redirect:'error',
+    signal:AbortSignal.timeout(10000),
     headers:{
       'Content-Type':'application/json',
       'X-Shopify-Access-Token':token,
