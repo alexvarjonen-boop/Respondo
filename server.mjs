@@ -8496,7 +8496,10 @@ app.post('/api/app/business-profile', auth, ownerOnly, subscribed, async (req, r
       ['Vastaustyyli', req.body.tone, ['tyyli']]
     ];
 
+    const notificationEmail=String(req.body.salesNotificationEmail||'').trim();
+    if(notificationEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail))return res.status(400).json({error:'Tarkista liidi-ilmoitusten sähköpostiosoite.'});
     await client.query('BEGIN');
+    if(Object.hasOwn(req.body,'salesNotificationEmail'))await client.query('UPDATE tenants SET sales_notification_email=$1 WHERE id=$2',[cleanEmail(notificationEmail)||null,tenantId]);
     await retireOldImportedEmails(client,tenantId,currentEmail);
     await client.query(
       "DELETE FROM knowledge WHERE tenant_id=$1 AND category='Yrityksen perustiedot'",
@@ -10358,7 +10361,7 @@ app.post('/api/public/respondo-assistant/chat', demoChatLimiter, async (req,res)
 async function deliverSalesLeadNotification(tenant,lead){
   // Use only the workspace owner's account email, never scraped contact addresses.
   const owner=await q("SELECT email FROM users WHERE id=$1 AND status='active'",[tenant.owner_user_id]);
-  const to=cleanEmail(owner.rows[0]?.email);
+  const to=cleanEmail(tenant.sales_notification_email||owner.rows[0]?.email);
   const apiKey=String(process.env.RESEND_API_KEY||'').trim();
   if(!apiKey||!to)return 'not_configured';
   try{
@@ -10389,10 +10392,10 @@ async function runSalesMaintenance(){
       ) UPDATE leads l SET notification_status='sending',notification_attempts=l.notification_attempts+1,
         notification_next_at=NOW()+INTERVAL '5 minutes'
         FROM due,tenants t WHERE l.id=due.id AND t.id=l.tenant_id
-        RETURNING l.id,l.tenant_id,l.notification_attempts,t.owner_user_id`);
+        RETURNING l.id,l.tenant_id,l.notification_attempts,t.owner_user_id,t.sales_notification_email`);
     for(const lead of batch.rows){
       let delivery='failed';
-      try{delivery=await deliverSalesLeadNotification({owner_user_id:lead.owner_user_id},lead);}catch{}
+      try{delivery=await deliverSalesLeadNotification({owner_user_id:lead.owner_user_id,sales_notification_email:lead.sales_notification_email},lead);}catch{}
       await q("UPDATE leads SET notification_status=$1,notification_next_at=NOW()+INTERVAL '5 minutes' * notification_attempts WHERE id=$2 AND tenant_id=$3 AND notification_attempts=$4",[delivery,lead.id,lead.tenant_id,lead.notification_attempts]);
     }
   }catch(e){console.error('Sales maintenance failed',String(e?.message||e).slice(0,160));}
@@ -12080,6 +12083,7 @@ async function ensureRuntimeSchema() {
   await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS notification_next_at TIMESTAMPTZ NOT NULL DEFAULT NOW()");
   await q("CREATE INDEX IF NOT EXISTS idx_leads_notification_due ON leads(notification_next_at) WHERE notification_status IN ('pending','failed','not_configured','sending')");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS average_lead_value NUMERIC(12,2) NOT NULL DEFAULT 0");
+  await q('ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sales_notification_email TEXT');
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS bot_name TEXT NOT NULL DEFAULT 'RESPONDO AI'");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS bot_avatar TEXT NOT NULL DEFAULT 'robot-1'");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS action_webhook_url TEXT");
