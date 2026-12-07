@@ -1426,6 +1426,8 @@
           [label('Pyynnön lähettäneet','Besökare som skickade en förfrågan','Visitors submitting a request'),funnel.actionSubmittingVisitors],
           [label('Keskustelu → pyyntö','Konversation → förfrågan','Conversation → request'),
             funnel.actionRatePercent==null?'—':String(funnel.actionRatePercent)+' %'],
+          [label('Myyntipyynnön lähettäneet','Besökare som skickat en säljinriktad förfrågan','Visitors submitting a sales request'),funnel.commercialSubmittingVisitors??'—'],
+          [label('Keskustelu → myyntipyyntö','Konversation → säljförfrågan','Conversation → sales request'),funnel.commercialRatePercent==null?'—':String(funnel.commercialRatePercent)+' %'],
           [label('Lähetetyt pyynnöt','Skickade förfrågningar','Submitted requests'),funnel.submittedRequests],
           [label('Myynnillisen pyynnön jättäneet','Besökare med säljförfrågan','Visitors making sales inquiries'),funnel.commercialSubmittingVisitors||0],
           [label('Keskustelu → myyntipyyntö','Samtal → säljförfrågan','Conversation → sales inquiry'),funnel.commercialRatePercent==null?'—':String(funnel.commercialRatePercent)+' %'],
@@ -1445,6 +1447,7 @@
               label('Keskustelleet kävijät','Besökare med samtal','Engaged visitors')+': '+channel.engagedVisitors,
               label('Pyynnön lähettäneet','Förfrågande besökare','Requesting visitors')+': '+channel.actionSubmittingVisitors,
               label('Lähetetyt pyynnöt','Inskickade förfrågningar','Submitted requests')+': '+channel.submittedRequests,
+              label('Myyntipyynnöt / kävijät','Säljförfrågningar / besökare','Sales requests / visitors')+': '+(channel.commercialRatePercent==null?'—':channel.commercialRatePercent+' %'),
               label('Tarjoukset','Offerter','Quotes')+': '+channel.quoteRequests,
               label('Varauspyynnöt','Bokningsförfrågningar','Booking requests')+': '+channel.bookingRequests,
               label('Vahvistetut varaukset','Bekräftade bokningar','Confirmed bookings')+': '+channel.confirmedBookings
