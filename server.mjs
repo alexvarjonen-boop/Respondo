@@ -66,6 +66,7 @@ import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mj
 import {storeAvailabilityAnswer,catalogStockAnswer} from './store-availability.mjs';
 import {liveInventoryTarget,readLiveInventory} from './live-inventory.mjs';
 import {customerThreadMemory,setCustomerThreadLink} from './customer-thread-memory.mjs';
+import {followupSettings,saveFollowupSettings,enqueueDueRequestFollowups} from './request-followup-automation.mjs';
 import { mediaCandidates, documentCandidateLimits, mediaTextFromBytes, documentAsPage, importCoverage } from './web-document-import.mjs';
 import { CHAT_IMAGE_BODY_LIMIT, CHAT_IMAGE_MAX_BYTES, createChatImageTextReader } from './chat-image-text.mjs';
 import { createChatImageObjectDetector } from './chat-image-objects.mjs';
@@ -11094,6 +11095,8 @@ app.post('/api/app/native/calendar/events/:id/cancel',
     return {...result,notification};
   }));
 /* Internal follow-ups live only in Respondo: never send paid/external alerts. */
+app.get('/api/app/native/tasks/followup',auth,ownerOnly,subscribed,nativeEndpoint(id=>followupSettings(pool,id)));
+app.put('/api/app/native/tasks/followup',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveFollowupSettings(pool,id,req.body||{})));
 app.get('/api/app/native/tasks',auth,ownerOnly,subscribed,nativeEndpoint(
   id=>nativeTaskOverview(pool,id)));
 app.post('/api/app/native/tasks',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint(
@@ -16914,6 +16917,7 @@ async function runSalesMaintenance(){
   try{
     await q("DELETE FROM sales_photos WHERE lead_id IS NULL AND created_at<NOW()-INTERVAL '24 hours'");
     await q("UPDATE chat_threads SET sales_flow=NULL WHERE sales_flow IS NOT NULL AND COALESCE(sales_flow->>'expires','0') ~ '^[0-9]+$' AND (sales_flow->>'expires')::numeric < EXTRACT(EPOCH FROM NOW())*1000");
+    await enqueueDueRequestFollowups(pool).catch(e=>console.warn('Request followup reminder unavailable',e?.name||'error'));
     if(!process.env.RESEND_API_KEY)return;
     const batch=await q(`WITH due AS (
       SELECT l.id FROM leads l JOIN tenants t ON t.id=l.tenant_id
