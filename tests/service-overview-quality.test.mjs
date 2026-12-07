@@ -113,3 +113,14 @@ test('detailed imported garden service cards answer the exact customer overview 
  assert.doesNotMatch(result.answer,/Palvelualue/i);
  assert.ok(result.sourceIds.length>=4);
 });
+
+test('marketing headings from service cards are never listed as actual offerings',async()=>{
+ const labels=['Nurmikonleikkuu','Pihanhoitoailman turhaa säätöä','Lehtien haravointi'];
+ const descriptions=['Nurmikon leikkaus ja reunojen viimeistely.','Tarjoamme sekä kertaluonteisia pihatöitä että säännöllistä pihanhoitoa.','Lehtien kerääminen ja puutarhan kausisiivous.'];
+ const rows=labels.map((label,i)=>({id:'slogan-'+i,category:'Palvelut',title:'Palvelut: '+label+': '+descriptions[i],answer:label+': '+descriptions[i],source_type:'website',source_url:'https://example.fi/home',approved:true}));
+ const result=await generateGroundedAnswer({rows,message:'mitä teette',lang:'fi',disableAIFallback:true});
+ assert.equal(result.handoff,false,JSON.stringify(result));
+ assert.match(result.answer,/Nurmikonleikkuu/i);
+ assert.match(result.answer,/Lehtien haravointi/i);
+ assert.doesNotMatch(result.answer,/turhaa säätöä/i);
+});
