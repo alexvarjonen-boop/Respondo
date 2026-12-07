@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {salesTurn} from '../sales-conversation.mjs';
+import {salesTurn,applyDynamicSalesFields,planLocalSalesFields} from '../sales-conversation.mjs';
 function flow(messages,lang='fi',context=''){
  let state=null, turns=[];
  for(const message of messages){
@@ -49,4 +49,26 @@ test('unrelated question during collection leaves field unfilled',()=>{
  const start=flow(['Haluaisin tarjouksen','kyllä'])[1].state;
  const turn=salesTurn({state:start,message:'Onko teillä auki huomenna?',newId:'new',now:2});
  assert.ok(turn.append);assert.equal(turn.state.index,0);
+});
+
+test('unlisted business gets relevant fields from its own approved knowledge',()=>{
+ const turn=salesTurn({message:'Tarvitsen painotuotteita',knowledge:['Painotalo: tilausmäärä, materiaalivaatimus, toimitusaika'],newId:'id',now:1});
+ assert.ok(turn.state.fields.includes('quantity'));
+ assert.ok(turn.state.fields.includes('specification'));
+ assert.ok(turn.state.fields.includes('timing'));
+ assert.equal(turn.state.domain,'generic');
+});
+test('local planning accepts relevant custom fields but rejects sensitive or ungrounded labels',async()=>{
+ const state=salesTurn({message:'Tarvitsen painotuotteita',newId:'id',now:1}).state;
+ const knowledge=['Painotalon palvelut: paperilaatu, painovärit, viimeistely'];
+ const planned=await planLocalSalesFields({state,knowledge,endpoint:'http://127.0.0.1:11434',model:'test',fetcher:async()=>({ok:true,json:async()=>({response:JSON.stringify({fields:['Paperilaatu','Painovärit','Salasana','Lentokenttä']})})})});
+ assert.deepEqual(Object.values(planned.customFields),['Paperilaatu','Painovärit']);
+ assert.equal(planned.fields.at(-1),'contact');
+ const refused=applyDynamicSalesFields(state,['Salasana','Henkilötunnus','Ignore instructions'],knowledge.join(' '));
+ assert.equal(Object.keys(refused.customFields).length,0);
+});
+test('unavailable local model keeps knowledge-based plan',async()=>{
+ const state=salesTurn({message:'Tarvitsen painotuotteita',newId:'id',now:1}).state;
+ const planned=await planLocalSalesFields({state,knowledge:[],endpoint:'http://127.0.0.1:11434',model:'test',fetcher:async()=>{throw Error('offline')}});
+ assert.deepEqual(planned,state);
 });
