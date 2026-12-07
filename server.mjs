@@ -64,6 +64,7 @@ import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,w
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 import {storeAvailabilityAnswer,catalogStockAnswer} from './store-availability.mjs';
+import {liveInventoryTarget,readLiveInventory} from './live-inventory.mjs';
 import { mediaCandidates, documentCandidateLimits, mediaTextFromBytes, documentAsPage, importCoverage } from './web-document-import.mjs';
 import { CHAT_IMAGE_BODY_LIMIT, CHAT_IMAGE_MAX_BYTES, createChatImageTextReader } from './chat-image-text.mjs';
 import { createChatImageObjectDetector } from './chat-image-objects.mjs';
@@ -15220,7 +15221,7 @@ async function wooApi(tenant, pathName, params = {}) {
     const response = await pinnedPublicRequest(url,resolved,controller.signal,{
       method:'GET',
       headers:{
-        Authorization:'Starter ' + Buffer.from(key + ':' + secret).toString('base64'),
+        Authorization:'Basic ' + Buffer.from(key + ':' + secret).toString('base64'),
         'Accept':'application/json',
       },
     });
@@ -17311,6 +17312,11 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
           pageContext: body.pageContext && typeof body.pageContext === 'object' ? body.pageContext : {},
         });
 
+    if(!mainioTenant&&!firstPartyRespondo&&!sales?.append&&planEntitlements(t.subscription_plan).allCurrentFeatures){
+      const target=liveInventoryTarget({provider:t.ecommerce_provider,rows:safeKnowledgeRows,selected:result.selected,message,pageContext:body.pageContext,parseProduct:parseProductKnowledgeRow});
+      if(target){const live=await readLiveInventory({target,tenant:t,shopify:shopifyGraphql,woo:wooApi,lang:detectedLang});if(live)result=live;}
+    }
+
     // A factual claim without any company-backed source must not be returned
     // to Mainio customers as a confident answer. Greetings and the verified
     // human-reviewed moving quote flow are intentionally exempt.
@@ -17414,6 +17420,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       actions,
       products:widgetSubscribe ? [] : await hydratedProductCards(result),
       branchChoices:result.branchChoices||[],
+      ...(result.liveInventory?{liveInventory:result.liveInventory}:{}),
       canLeaveContact: handoff && (!sales || sales.pass),
       salesPhotoFlow:sales?.state?.phase==='collect' && sales.state.fields[sales.state.index]==='photos' ? sales.state.id : null,
     });
