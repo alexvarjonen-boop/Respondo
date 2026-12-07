@@ -120,3 +120,23 @@ test('colloquial business benefit questions match first-party customer value',()
  assert.equal(isRespondoCustomerValueQuestion('How would the bot help my business?'),true);
  assert.equal(isRespondoCustomerValueQuestion('Paljonko botti maksaa mun yritykselle?'),false);
 });
+
+test('three invalid worker replies open a circuit and healthy retry closes it',async()=>{
+ let clock=100;
+ const {bridge,poll}=harness({now:()=>clock});
+ const messages=[{role:'system',content:'Test'},{role:'user',content:'Test'}],schema={type:'object'};
+ poll({protocol:3});
+ for(let i=0;i<3;i++){const p=bridge.generate(messages,schema);const {job}=poll({protocol:3});assert.ok(job);poll({protocol:3,id:job.id,output:''});assert.equal(await p,null);}
+ assert.equal(bridge.status().coolingDown,true);
+ const diagnostics={};assert.equal(await bridge.generate(messages,schema,undefined,'fast',diagnostics),null);assert.equal(diagnostics.bridge,'worker_cooldown');
+ assert.deepEqual(poll({protocol:3}),{job:null});
+ clock+=30000;poll({protocol:3});const retry=bridge.generate(messages,schema);const {job}=poll({protocol:3});poll({protocol:3,id:job.id,output:'{}'});
+ assert.equal(await retry,'{}');assert.equal(bridge.status().coolingDown,false);
+});
+test('client cancellations do not penalize the shared worker',async()=>{
+ const {bridge,poll}=harness();
+ const messages=[{role:'system',content:'Test'},{role:'user',content:'Test'}],schema={type:'object'};
+ poll({protocol:3});
+ for(let i=0;i<4;i++){const controller=new AbortController();const p=bridge.generate(messages,schema,controller.signal);controller.abort();assert.equal(await p,null);}
+ assert.equal(bridge.status().coolingDown,false);
+});

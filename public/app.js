@@ -4162,6 +4162,11 @@ async function dashboard(options = {}) {
   ));
   const unanswered = data.unanswered || [];
   const recentConversations = data.recentConversations || [];
+  const businessIntelligence = data.businessIntelligence || null;
+  const weeklyBusiness = businessIntelligence?.weekly;
+  const metricValue = value => Number.isFinite(value) ? new Intl.NumberFormat(appLocale(),{maximumFractionDigits:1}).format(value) : '–';
+  const signalLabels = {purchase:appText('Ostaminen','Köp','Purchase'),pricing:appText('Hinnat','Priser','Pricing'),comparison:appText('Vertailu','Jämförelse','Comparison'),support:appText('Tuki','Support','Support'),cancellation:appText('Peruutus tai palautus','Avbokning eller retur','Cancellation or return')};
+  const insightLabels = {review_sales_handoffs:appText('Tarkista myyntiin liittyvät siirrot ihmiselle.','Granska försäljningsrelaterade överlämningar.','Review sales-related handoffs.'),review_support_recovery_signals:appText('Tarkista mahdolliset tuki- ja palautustilanteet.','Granska möjliga support- och returärenden.','Review possible support and return cases.'),review_handoffs:appText('Täydennä puuttuvia vastauksia.','Komplettera saknade svar.','Review unanswered questions.'),review_unapproved_knowledge:appText('Tarkista hyväksymättömät tiedot.','Granska ej godkänd information.','Review unapproved knowledge.'),verify_stale_knowledge:appText('Varmista vanhentuneet tiedot.','Verifiera äldre information.','Verify older knowledge.')};
   const leads = data.leads || [];
   const gaps = data.gaps || [];
   const daily = data.daily || [];
@@ -4929,6 +4934,26 @@ async function dashboard(options = {}) {
         </div>
       </section>
 
+      ${businessIntelligence && weeklyBusiness ? `
+      <section class="panel conversation-panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="customers" id="business-insights">
+        <div class="panel-head"><div><small>RESPONDO INTELLIGENCE</small><h2>${appText('Viikkokatsaus','Veckoöversikt','Weekly overview')}</h2><p>${appText('Viimeiset 7 päivää verrattuna edellisiin 7 päivään.','Senaste 7 dagarna jämfört med föregående 7 dagar.','Last 7 days compared with the previous 7 days.')}</p></div></div>
+        <div class="conversation-log">
+          <article class="conversation-log-item"><h3>${metricValue(weeklyBusiness.conversations)} · ${appText('Kysymystä','Frågor','Questions')}</h3><p>${appText('Edellinen viikko','Föregående vecka','Previous week')}: ${metricValue(weeklyBusiness.previousConversations)} · ${appText('Ilman siirtoa','Utan överlämning','Without handoff')}: ${metricValue(weeklyBusiness.automated)} · ${appText('Siirrot','Överlämningar','Handoffs')}: ${metricValue(weeklyBusiness.handoffs)}</p></article>
+          <article class="conversation-log-item"><h3>${appText('Keskustelusignaalit','Konversationssignaler','Conversation signals')}</h3><p>${appText('Ostoon liittyvät','Köprelaterade','Sales-related')}: ${metricValue(businessIntelligence.salesSignals)} · ${appText('Tuki tai palautus','Support eller retur','Support or return')}: ${metricValue(businessIntelligence.recoverySignals)}</p><p>${Object.keys(signalLabels).map(key=>esc(signalLabels[key])+': '+metricValue(businessIntelligence.topicCounts?.[key])).join(' · ')}</p><small>${appText('Otos','Urval','Sample')}: ${metricValue(businessIntelligence.sampleSize)}. ${appText('Avainsanoihin perustuva arvio, ei todennettu ostoaie tai tunnetila.','Nyckelordsbaserad uppskattning, inte verifierad köpavsikt eller känsla.','Keyword-based signal, not verified intent or emotion.')}</small></article>
+          <article class="conversation-log-item">
+            <h3>${appText('Mahdollinen työaikasäästö','Möjlig tidsbesparing','Potential time savings')}</h3>
+            <p>${appText('Valitse omat oletuksesi viimeisten 7 päivän vastauksille, joita ei siirretty ihmiselle.','Ange egna antaganden för svar utan överlämning under de senaste 7 dagarna.','Enter your own assumptions for answers without handoff in the last 7 days.')}</p>
+            <form id="businessSavingsCalculator" data-answers="${Number.isSafeInteger(weeklyBusiness.automated)&&weeklyBusiness.automated>=0?weeklyBusiness.automated:0}">
+              <label>${appText('Minuuttia / vastaus','Minuter / svar','Minutes / answer')}<input name="minutes" type="number" min="0" max="120" step="0.5" required inputmode="decimal"></label>
+              <label>${appText('Työkustannus €/h','Arbetskostnad €/h','Labor cost €/h')}<input name="hourly" type="number" min="0" max="1000" step="0.5" required inputmode="decimal"></label>
+              <button type="submit" class="btn">${appText('Laske arvio','Beräkna uppskattning','Calculate estimate')}</button>
+              <output id="businessSavingsResult" aria-live="polite"></output>
+            </form>
+            <small>${appText('Laskennallinen arvio, ei todennettu säästö tai toteutunut myynti.','Beräknad uppskattning, inte verifierad besparing eller försäljning.','Illustrative estimate, not verified savings or actual sales.')}</small>
+          </article>
+          <article class="conversation-log-item"><h3>${appText('Kehitysehdotukset','Förbättringsförslag','Improvement suggestions')}</h3>${(businessIntelligence.recommendations||[]).filter(key=>Object.hasOwn(insightLabels,key)).map(key=>'<p>'+esc(insightLabels[key])+'</p>').join('') || '<p>'+appText('Ei ehdotuksia tämän otoksen perusteella.','Inga förslag utifrån detta urval.','No suggestions from this sample.')+'</p>'}<small>${appText('Siirtojen osuus ei osoita vastausten oikeellisuutta.','Andelen överlämningar visar inte svarens korrekthet.','Handoff rate does not establish answer accuracy.')}</small></article>
+        </div>
+      </section>` : ''}
       <section class="panel conversation-panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="customers" id="conversations">
         <div class="panel-head">
           <div><small>${appText('VIIMEISIMMÄT KESKUSTELUT','SENASTE KONVERSATIONER','RECENT CONVERSATIONS')}</small><h2>${appText('Mitä asiakkaasi ovat kysyneet?','Vad har dina kunder frågat?','What have your customers asked?')}</h2><p>${appText('Näet kysymyksen, Respondon vastauksen ja sen, pitikö asiakas ohjata sinulle.','Du ser frågan, Respondos svar och om kunden behövde hänvisas till dig.','See the question, Respondos answer, and whether the customer needed human help.')}</p></div>
@@ -5769,6 +5794,20 @@ async function route() {
   unbindProductStory?.();
   unbindProductStory = undefined;
   $('#app').innerHTML = html;
+  const savingsForm = document.getElementById('businessSavingsCalculator');
+  if(savingsForm){
+    const result = document.getElementById('businessSavingsResult');
+    savingsForm.addEventListener('submit',event=>{
+      event.preventDefault();
+      const minutes=savingsForm.elements.namedItem('minutes').valueAsNumber;
+      const hourly=savingsForm.elements.namedItem('hourly').valueAsNumber;
+      const answers=Number(savingsForm.dataset.answers);
+      if(!Number.isSafeInteger(answers)||answers<0||!Number.isFinite(minutes)||minutes<0||minutes>120||!Number.isFinite(hourly)||hourly<0||hourly>1000)return;
+      const hours=answers*minutes/60;
+      result.textContent=new Intl.NumberFormat(appLocale(),{maximumFractionDigits:2}).format(hours)+' h · '+new Intl.NumberFormat(appLocale(),{style:'currency',currency:'EUR'}).format(hours*hourly);
+    });
+    savingsForm.addEventListener('input',()=>{result.textContent='';});
+  }
   if (path === '/app') {
     const receipt=new URLSearchParams(location.search).get('setup_service');
     if(receipt==='email_sent'||receipt==='received') {
