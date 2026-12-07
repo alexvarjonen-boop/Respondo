@@ -14,9 +14,10 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
   body.replaceChildren(...rows.map(values=>{const tr=node('tr');for(const v of values)tr.append(node('td',v??'–'));return tr;}));
   if(!rows.length){const tr=node('tr'),td=node('td','Ei vielä tietoja.','empty-cell');td.colSpan=cols;tr.append(td);body.append(tr);}
  }
- let scope=null,lastEvent=null,searchPage=0,searchQuery=null,searchSeq=0,searchItems=new Map(),searchStats={scanned:0,excluded:0,withoutWebsite:0},searchPartial=false,polling=false;
+ let agencySellers=[],agencySellerId='',availabilityBusy=false;
+ let scope=null,lastEvent=null,searchPage=0,siteOffset=0,searchQuery=null,searchSeq=0,searchItems=new Map(),searchStats={scanned:0,excluded:0,withoutWebsite:0,checkedSites:0,unverified:0},searchPartial=false,polling=false;
  function reset(me){
-  scope=me;lastEvent=null;searchPage=0;searchQuery=null;searchSeq++;searchItems.clear();searchStats={scanned:0,excluded:0,withoutWebsite:0};searchPartial=false;$('growthSearchCsv').disabled=true;
+  scope=me;agencySellers=[];agencySellerId='';$('agencyCallOutcome').replaceChildren();$('agencyCallOutcome').hidden=true;lastEvent=null;searchPage=0;siteOffset=0;searchQuery=null;searchSeq++;searchItems.clear();searchStats={scanned:0,excluded:0,withoutWebsite:0,checkedSites:0,unverified:0};searchPartial=false;$('growthSearchCsv').disabled=true;
   for(const id of ['growthMetrics','growthSellerRows','growthTrackingRows','growthStatementRows','growthStatementTotals','growthEventRows','growthSearchRows','growthSupportRows','growthContractRows'])$(id).replaceChildren();
   $('growthSearchForm').reset();$('growthSupportForm').reset();$('growthContractForm').reset();
   $('growthSearchStatus').textContent='';$('growthArchiveStatus').textContent='';
@@ -64,55 +65,80 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
   const rows=$('growthSearchRows');rows.replaceChildren();
   for(const c of sortedCompanies()){
    const x=node('article',undefined,'materials-card');
-   x.append(node('h3',c.name),node('p',[c.city,c.postcode,c.form,'Y-tunnus '+c.id].filter(Boolean).join(' · ')),node('p',[c.industry,c.industryLabel].filter(Boolean).join(' · '),'sub'));
-   x.append(node('strong','Soveltuvuus '+c.score+'/100'),node('p',c.reasons.join(' · ')||'Ei erityisiä soveltuvuussignaaleja','sub'));
-   const links=node('div',undefined,'row');
-   if(c.website)links.append(externalLink('Verkkosivu (PRH)',c.website));
-   else x.append(node('p','Verkkosivua ei ilmoitettu rekisteriin.','sub'));
-   const contactQuery=[c.name,c.city,'yhteystiedot puhelin'].filter(Boolean).join(' ');
-   links.append(externalLink('Etsi yhteystiedot','https://www.google.com/search?q='+encodeURIComponent(contactQuery)),externalLink('YTJ-tiedot','https://tietopalvelu.ytj.fi/yritys/'+encodeURIComponent(c.id)));
+   x.append(node('span','Verkkosivu tarkistettu','agency-verified'),node('h3',c.name),node('p',[c.city,c.industryLabel,'Y-tunnus '+c.id].filter(Boolean).join(' · '),'sub'));
+   const links=node('div',undefined,'agency-actions');
+   links.append(externalLink('Verkkosivu',c.website));
+   const phones=c.phones||[];
+   if(phones.length)links.append(node('span',phones.map(p=>p.value).join(' · '),'agency-contact sub'));
+   for(const p of c.emails||[])links.append(node('span',p.value,'agency-contact sub'));
    x.append(links);
-   if(c.website){
-    const details=node('div',undefined,'stack'),button=action('Tarkista verkkosivu ja yhteystiedot',async()=>{
-     button.disabled=true;details.replaceChildren(node('p','Tarkistetaan etusivu ja mahdollinen yhteystietosivu…','sub'));
-     try{
-      const data=await api('/growth/search/'+encodeURIComponent(c.id)+'/inspect');
-      details.replaceChildren(node('strong',data.reachable?'Verkkosivu vastasi':'Tarkistus ei onnistunut'),node('p',data.message,'sub'));
-      for(const p of data.phones||[]){const line=node('div',undefined,'row');line.append(node('span',p.value),externalLink('Lähde',p.source));details.append(line);}
-      for(const p of data.emails||[]){const line=node('div',undefined,'row');line.append(node('span',p.value),externalLink('Lähde',p.source));details.append(line);}
-      if(!(data.phones||[]).length&&!(data.emails||[]).length)details.append(node('p','Tarkistetuilta sivuilta ei löytynyt selkeitä puhelin- tai yleisiä sähköpostilinkkejä.','sub'));
-      for(const signal of data.signals||[])details.append(node('p',signal,'sub'));
-     }catch(e){details.replaceChildren(node('p',e.message,'sub'));}
-     finally{button.disabled=false;}
-    });x.append(button,details);
-   }
-   x.append(action('Kopioi yrityksen nimi',async()=>{await navigator.clipboard.writeText(c.name);notice('Yrityksen nimi kopioitu. Tarkista tiedot ennen soittoa.');}));
-   if(!getMe()?.admin)x.append(action('Varaa yritys',async()=>{
-    if(!confirm('Varataanko '+c.name+' rekisteriin ennen yhteydenottoa? Tarkista ensin yrityksen henkilöllisyys ja mahdollinen markkinointikielto.'))return;
-    await api('/companies','POST',{name:c.name,outcome:''});
-    searchItems.delete(c.id);renderSearch();await Promise.all([loadCompanies(),loadSummary()]);notice('Yritys varattu. Löydät sen yritysrekisteristä.');
-   }));
+   const actions=node('div',undefined,'agency-actions');
+   const phone=phones.length>1?node('select'):null;
+   if(phone){phone.setAttribute('aria-label','Valitse puhelinnumero');fillSelect(phone,phones.map(p=>[p.value,p.value]));actions.append(phone);}
+   const seller= getMe()?.admin?node('select'):null;
+   if(seller){seller.setAttribute('aria-label','Kontaktoija');fillSelect(seller,[['','Valitse kontaktoija'],...agencySellers.map(s=>[s.id,s.name])]);seller.value=agencySellerId;seller.onchange=()=>{agencySellerId=seller.value;for(const other of rows.querySelectorAll('select[aria-label="Kontaktoija"]'))other.value=agencySellerId;};actions.append(seller);}
+   const dial=action(phones.length?'Soita':'Kirjaa soitto',async()=>{
+    if(seller&&!seller.value)throw Error('Valitse kontaktoija. Valinta säilyy muille yrityksille.');
+    const number=phone?.value||phones[0]?.value;
+    dial.disabled=true;
+    try{
+     let result;
+     try{result=await api('/companies','POST',{candidateId:c.id,callStarted:true,outcome:'',...(seller?{sellerId:seller.value}:{})});}
+     catch(e){if(e.status===409){searchItems.delete(c.id);renderSearch();}throw e;}
+     searchItems.delete(c.id);renderSearch();
+     showCallOutcome(result.id,c.name);
+     if(number)location.href='tel:'+number;
+     await Promise.all([loadCompanies(),loadSummary()]);
+     notice('Soittoyritys kirjattu. Valitse puhelun lopputulos.');
+    }finally{dial.disabled=false;}
+   });
+   dial.classList.add('primary');actions.append(dial);x.append(actions);
+   if(!phones.length)x.append(node('p','Puhelinnumeroa ei löytynyt. Kirjaa soitto, jos soitat käsin.','sub'));
    rows.append(x);
   }
   if(!searchItems.size)rows.append(node('p','Ei uusia ehdokkaita vielä. Hae lisää tai muuta hakuehtoja.'));
   $('growthSearchCsv').disabled=!searchItems.size;
  }
- async function search(offset,query){
+ function showCallOutcome(id,name){
+  const area=$('agencyCallOutcome'), card=node('article',undefined,'materials-card');
+  area.hidden=false;card.append(node('strong',name+' · Puhelun lopputulos'));
+  const actions=node('div',undefined,'agency-actions');
+  for(const [label,payload] of [['Ei vastannut',{stage:'no_answer'}],['Kiinnostunut',{stage:'callback'}],['Kuukausitilaus',{outcome:'monthly'}],['Vuositilaus',{outcome:'yearly'}],['Ei kauppaa',{outcome:'lost'}]])actions.append(action(label,async()=>{
+   for(const b of actions.querySelectorAll('button'))b.disabled=true;
+   try{await api('/companies/'+encodeURIComponent(id),'PATCH',payload);card.remove();area.hidden=!area.children.length;await Promise.all([loadCompanies(),loadSummary()]);notice('Puhelun tulos tallennettu.');}
+   finally{for(const b of actions.querySelectorAll('button'))b.disabled=false;}
+  }));
+  card.append(actions);area.prepend(card);
+ }
+ async function refreshAvailability(){
+  const me=getMe();if(!me||!searchItems.size||availabilityBusy||document.hidden)return;
+  availabilityBusy=true;
+  try{
+   const r=await api('/growth/search/availability','POST',{candidates:[...searchItems.values()].map(c=>({id:c.id,name:c.name}))});
+   if(!current(me))return;
+   let changed=false;for(const id of r.excluded||[])changed=searchItems.delete(id)||changed;
+   if(changed)renderSearch();
+  }catch{}finally{availabilityBusy=false;}
+ }
+ setInterval(refreshAvailability,15000);
+ window.addEventListener('focus',refreshAvailability);
+ async function search(offset,query,within=0){
   const me=getMe();if(!me)return;
   const seq=++searchSeq;
-  if(offset===0){searchItems.clear();searchStats={scanned:0,excluded:0,withoutWebsite:0};searchPartial=false;renderSearch();}
-  const params=new URLSearchParams({location:query.location||'',industry:query.industry||'',name:query.name||'',segment:query.segment||'',postcode:query.postcode||'',form:query.form||'',nearby:query.nearby?'1':'0',websiteOnly:query.websiteOnly?'1':'0',offset:String(offset)});
+  if(offset===0&&within===0&&!searchQuery){searchItems.clear();searchStats={scanned:0,excluded:0,withoutWebsite:0,checkedSites:0,unverified:0};searchPartial=false;renderSearch();}
+  const params=new URLSearchParams({location:query.location||'',industry:query.industry||'',name:query.name||'',segment:query.segment||'',postcode:query.postcode||'',form:query.form||'',nearby:query.nearby?'1':'0',websiteOnly:'1',agency:'1',offset:String(offset),siteOffset:String(within)});
   $('growthSearchStatus').textContent='Haetaan ja suodatetaan yrityksiä PRH:n rekisteristä…';
   $('growthNext').disabled=true;
   const submit=$('growthSearchForm').querySelector('[type=submit]');submit.disabled=true;
   try{
+   if(me.admin&&!agencySellers.length)agencySellers=(await api('/sellers')).filter(s=>s.active);
    const r=await api('/growth/search?'+params);if(!current(me)||seq!==searchSeq)return;
-   searchPage=r.nextOffset;searchQuery=query;
-   for(const c of r.results)searchItems.set(c.id,c);
+   searchPage=r.nextOffset;siteOffset=r.nextSiteOffset||0;searchQuery=query;
+   for(const c of r.results)if(c.verified&&c.website)searchItems.set(c.id,c);
    for(const k of Object.keys(searchStats))searchStats[k]+=Number(r[k]||0);
    searchPartial ||= r.partial;
    renderSearch();
-   $('growthSearchStatus').textContent=searchItems.size+' uutta ehdokasta · '+searchStats.scanned+' tarkastettua rekisterimerkintää · '+searchStats.excluded+' rekisterissä jo olevaa osumaa · '+searchStats.withoutWebsite+' ilman ilmoitettua verkkosivua.'+(searchPartial?' Osa lähdehauista epäonnistui.':'')+(searchPage===null?' Hakuraja saavutettu.':' Hae lisää kasvattaaksesi listaa.');
+   $('growthSearchStatus').textContent=searchItems.size+' varmennettua yritystä · '+searchStats.checkedSites+' verkkosivua tarkistettu · '+searchStats.unverified+' ei voitu varmentaa.'+(searchPartial?' Osa lähdehauista epäonnistui.':'')+(searchPage===null?' Hakuraja saavutettu.':' Hae lisää kasvattaaksesi listaa.');
    $('growthNext').disabled=searchPage===null||searchItems.size>=1000;
   }catch(e){if(current(me)&&seq===searchSeq){$('growthSearchStatus').textContent=e.message;$('growthNext').disabled=!searchQuery||searchPage===null;}throw e;}
   finally{if(seq===searchSeq)submit.disabled=false;}
@@ -156,8 +182,8 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
   const r=await Promise.allSettled(jobs);if(current(me)&&r.some(x=>x.status==='rejected'))notice('Osa myynnin työkaluista ei latautunut. Kokeile Päivitä tiedot.',true);
  }
  $('growthRefresh').onclick=()=>run(load);
- $('growthSearchForm').onsubmit=e=>{e.preventDefault();run(()=>search(0,{...formData(e.target),websiteOnly:e.target.elements.websiteOnly.checked,nearby:e.target.elements.nearby.checked}));};
- $('growthNext').onclick=()=>{if(searchQuery&&searchPage!==null)run(()=>search(searchPage,searchQuery));};
+ $('growthSearchForm').onsubmit=e=>{e.preventDefault();searchQuery=null;siteOffset=0;searchPage=0;run(()=>search(0,formData(e.target)));};
+ $('growthNext').onclick=()=>{if(searchQuery&&searchPage!==null)run(()=>search(searchPage,searchQuery,siteOffset));};
  $('growthSort').onchange=renderSearch;
  $('growthSearchCsv').onclick=exportSearch;
  $('growthStatementLoad').onclick=()=>run(statement);

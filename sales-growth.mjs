@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
-import {discover,buildPlan,inspectCompanySite} from './sales-discovery.mjs';
+import {discover,buildPlan,inspectCompanySite,discoverAgency,looseName} from './sales-discovery.mjs';
 export const growthSql = `
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS link_clicks bigint NOT NULL DEFAULT 0;
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS last_link_click_at timestamptz;
@@ -110,10 +110,18 @@ export function mountGrowth(api,{pool,admin,nameKey,fetchPublicHtml}){
   res.json({month,rows,totals});
  });
  api.get('/growth/search',limit,async(req,res)=>{
-  try{buildPlan(req.query);const offset=Number(req.query.offset||0);if(!Number.isInteger(offset)||offset<0||offset>360)throw Error('Virheellinen hakusivu.');}
+  try{buildPlan(req.query);const offset=Number(req.query.offset||0);if(!Number.isInteger(offset)||offset<0||offset>360)throw Error('Virheellinen hakusivu.');const siteOffset=Number(req.query.siteOffset||0);if(!Number.isInteger(siteOffset)||siteOffset<0||siteOffset>300)throw Error('Virheellinen verkkosivuhakusivu.');}
   catch(e){return err(res,400,e.message);}
-  try{res.json(await discover({q:req.query,pool,parse:data=>prhCompanies(data,nameKey)}));}
+  try{res.json(await (req.query.agency==='1'?discoverAgency({q:req.query,pool,parse:data=>prhCompanies(data,nameKey),fetchPublicHtml}):discover({q:{...req.query,websiteOnly:'1'},pool,parse:data=>prhCompanies(data,nameKey)})));}
   catch(e){if(e.upstream)return err(res,502,e.message);throw e;}
+ });
+ api.post('/growth/search/availability',limit,async(req,res)=>{
+  const candidates=req.body?.candidates;
+  if(!Array.isArray(candidates)||candidates.length>1000)return err(res,400,'Virheellinen yrityslista.');
+  const valid=candidates.filter(c=>c&&typeof c.id==='string'&&/^\d{7}-\d$/.test(c.id)&&typeof c.name==='string').map(c=>({id:c.id,name:looseName(c.name.slice(0,200))}));
+  const r=await pool.query("SELECT kind,key FROM respondo_crm.contact_exclusions WHERE (kind='business' AND key=ANY($1::text[])) OR (kind='name' AND key=ANY($2::text[]))",[valid.map(c=>c.id),valid.map(c=>c.name)]);
+  const ids=new Set(r.rows.filter(c=>c.kind==='business').map(c=>c.key)),names=new Set(r.rows.filter(c=>c.kind==='name').map(c=>c.key));
+  res.json({excluded:valid.filter(c=>ids.has(c.id)||names.has(c.name)).map(c=>c.id)});
  });
  api.get('/growth/search/:id/inspect',limit,async(req,res)=>{
   if(!/^\d{7}-\d$/.test(req.params.id))return err(res,400,'Virheellinen Y-tunnus.');

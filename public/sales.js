@@ -1,4 +1,4 @@
-import {createGrowthUI} from './sales-growth.js?v=20261203-discovery-v2';
+import {createGrowthUI} from './sales-growth.js?v=20261207-auto-call';
 const $=id=>document.getElementById(id);
 const labels={reserved:'Varattu',no_answer:'Ei vastannut',no_sale:'Ei kauppaa',callback:'Soita myöhemmin',trial:'Kokeilujakso / tilaus aloitettu',sale:'Maksettu kauppa',do_not_call:'Markkinointikielto',registry_archived:'Arkistoitu',registry_restored:'Palautettu listalle'};
 const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};
@@ -14,9 +14,9 @@ function action(text,fn){const b=el('button',text);b.type='button';b.addEventLis
 function cell(tr,...nodes){const td=el('td');for(const n of nodes)td.append(typeof n==='string'?document.createTextNode(n):n);tr.append(td);return td;}
 async function run(fn){try{await fn();}catch(e){notice(e.message,true);}}
 function fillSelect(select,values){select.replaceChildren(...values.map(([value,text])=>{const o=el('option',text);o.value=value;return o;}))}
-fillSelect($('filter'),[['','Kaikki lopputulokset'],...Object.entries(outcomes)]);
+fillSelect($('filter'),[['','Kaikki vaiheet'],['lead','Uudet liidit'],['interested','Kiinnostuneet'],['unanswered','Ei vastannut'],['trial','Kokeilut'],['paid','Maksetut kaupat'],...Object.entries(outcomes)]);
 function showLogin(){me=null;growthUI.reset(null);summarySequence++;$('avatar').hidden=true;$('roleLabel').textContent='';$('login').hidden=false;$('app').hidden=true;$('activate').hidden=true;$('settingsName').textContent='';$('settingsEmail').textContent='';$('passwordChangeForm').reset();$('terminationStatus').textContent='';$('logout').hidden=true;$('who').textContent='';}
-async function initialize(){if(location.hash.startsWith('#invite=')){$('activate').hidden=false;return;}try{me=await api('/me');}catch(e){if(e.status===401||e.status===403){showLogin();return;}throw e;} $('login').hidden=true;$('activate').hidden=true;$('app').hidden=false;$('who').textContent=me.name;$('avatar').textContent=me.name.slice(0,1).toUpperCase();$('avatar').hidden=false;$('roleLabel').textContent=me.admin?'Ylläpitäjä':'Myyntikumppani';$('workspaceLabel').textContent=me.admin?'Ylläpitäjän näkymä':'Myyjän näkymä';$('logout').hidden=me.admin;$('adminTab').hidden=!me.admin;$('settingsTab').hidden=me.admin;for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab==='companies'));for(const id of [...['companies','commissions','materials','training','sellers','settings'],'growth'])$(id).hidden=id!=='companies';$('add').hidden=false;$('export').hidden=!me.admin;growthUI.reset(me);await Promise.all([loadCompanies(),loadSummary(),growthUI.events()]);}
+async function initialize(){if(location.hash.startsWith('#invite=')){$('activate').hidden=false;return;}try{me=await api('/me');}catch(e){if(e.status===401||e.status===403){showLogin();return;}throw e;} $('login').hidden=true;$('activate').hidden=true;$('app').hidden=false;$('who').textContent=me.name;$('avatar').textContent=me.name.slice(0,1).toUpperCase();$('avatar').hidden=false;$('roleLabel').textContent=me.admin?'Ylläpitäjä':'Myyntikumppani';$('workspaceLabel').textContent=me.admin?'Ylläpitäjän näkymä':'Myyjän näkymä';$('logout').hidden=me.admin;$('adminTab').hidden=!me.admin;$('settingsTab').hidden=me.admin;for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab==='discovery'));for(const id of [...['discovery','companies','commissions','materials','training','sellers','settings'],'growth'])$(id).hidden=id!=='discovery';$('add').hidden=false;$('export').hidden=!me.admin;growthUI.reset(me);await Promise.all([loadCompanies(),loadSummary(),growthUI.events()]);}
 function formData(form){return Object.fromEntries(new FormData(form));}
 $('loginForm').onsubmit=e=>{e.preventDefault();run(async()=>{await api('/login','POST',formData(e.target));e.target.reset();notice();await initialize();});};
 $('activateForm').onsubmit=e=>{e.preventDefault();run(async()=>{const token=location.hash.slice(8);await api('/activate','POST',{token,password:formData(e.target).password});history.replaceState(null,'',location.pathname);e.target.reset();notice('Tunnus aktivoitu. Kirjaudu sisään.');showLogin();});};
@@ -73,10 +73,10 @@ async function loadCompanies(){
  const body=$('companyRows');body.replaceChildren();
  for(const c of rows){
   const tr=el('tr');
-  cell(tr,el('strong',c.name));cell(tr,c.seller);cell(tr,callDate(c.contacted_at||c.updated_at));
+  const company=cell(tr,el('strong',c.name));if(c.city)company.append(el('div',c.city,'sub'));if(c.website){const a=el('a','Verkkosivu','sub');a.href=c.website;a.target='_blank';a.rel='noopener noreferrer';company.append(a);}cell(tr,c.seller);cell(tr,callDate(c.contacted_at||c.updated_at));
   const expired=c.status==='reserved'&&c.reserved_until&&Date.parse(c.reserved_until)<Date.now();
   const outcome=c.call_outcome;
-  const statusText=outcomes[outcome]||(c.status==='reserved'?'Varattu pysyvästi':'Ei vielä kirjattu');
+  const statusText=c.status==='sale'?'Maksettu kauppa':c.status==='trial'?'Kokeilu käynnissä':c.status==='do_not_call'?'Markkinointikielto':outcomes[outcome]||({reserved:'Uusi liidi',callback:'Kiinnostunut',no_answer:'Ei vastannut',no_sale:'Ei kauppaa'}[c.status]||'Ei vielä kirjattu');
   const st=cell(tr,el('span',statusText,'pill '+(outcome||c.status)));
   if(c.status==='do_not_call')st.append(el('div',c.registry_archived_at?'Arkistoitu · Ei saa kontaktoida':'Ei saa kontaktoida','sub'));
   else if(c.status==='sale')st.append(el('div','Maksu vahvistettu','sub'));
@@ -85,9 +85,14 @@ async function loadCompanies(){
   const mine=me.id===c.seller_id;
   if(me.admin&&c.owner_editable){
     actions.append(action('Muokkaa',()=>ownerEdit(c)));
-    const remove=action('Poista',async()=>{if(!confirm('Poistetaanko yritys '+c.name+' ja sen kontaktointihistoria pysyvästi?'))return;await api('/companies/'+encodeURIComponent(c.id),'DELETE',{confirmed:true});await loadCompanies();await loadSummary();notice('Yritys poistettu.');});
+    const remove=action('Poista',async()=>{if(!confirm('Poistetaanko yritys '+c.name+' myyntiputkesta? Yritys jää pysyvästi pois yrityshausta.'))return;await api('/companies/'+encodeURIComponent(c.id),'DELETE',{confirmed:true});await loadCompanies();await loadSummary();notice('Yritys poistettu.');});
     remove.classList.add('owner-danger');actions.append(remove);
   }else if(!me.admin&&mine&&!['sale','do_not_call'].includes(c.status))actions.append(action('Muokkaa',()=>edit(c)));
+  if((mine||me.admin)&&['reserved','callback','no_answer','no_sale'].includes(c.status)){
+    const quick=el('div',undefined,'agency-actions');
+    for(const [label,payload] of [['Kiinnostunut',{stage:'callback'}],['Ei vastannut',{stage:'no_answer'}],['Kuukausitilaus',{outcome:'monthly'}],['Vuositilaus',{outcome:'yearly'}],['Ei kauppaa',{outcome:'lost'}]])quick.append(action(label,async()=>{await api('/companies/'+encodeURIComponent(c.id),'PATCH',payload);await Promise.all([loadCompanies(),loadSummary()]);notice('Liidin tila tallennettu.');}));
+    st.append(quick);
+  }
   if(me.admin&&c.status==='do_not_call'){
     const archived=Boolean(c.registry_archived_at);
     const archive=action(archived?'Palauta listalle':'Poista listalta',async()=>{if(!confirm(archived?'Palautetaanko yritys näkyvälle listalle? Markkinointikielto säilyy.':'Arkistoidaanko yritys näkyvältä listalta? Markkinointikielto ja historia säilyvät. Löydät yrityksen edelleen haulla.'))return;await api('/owner/companies/'+encodeURIComponent(c.id)+'/archive','POST',{archived:!archived,confirmed:true});await loadCompanies();await loadSummary();notice(archived?'Yritys palautettu listalle.':'Yritys arkistoitu. Markkinointikielto säilyy.');});
@@ -159,6 +164,6 @@ async function loadSellers(){await loadOnboarding();const sellers=await api('/se
 $('sellerForm').onsubmit=e=>{e.preventDefault();run(async()=>{const result=await api('/sellers','POST',{...formData(e.target),agreementConfirmed:e.target.elements.agreementConfirmed.checked});$('inviteLink').value=location.origin+result.invite;$('inviteBox').hidden=false;e.target.reset();await loadSellers();await loadSummary();notice('Myyjätunnus luotu.');});};
 $('copyInvite').onclick=()=>run(()=>copy($('inviteLink').value));
 const growthUI=createGrowthUI({api,getMe:()=>me,notice,run,formData,action,fillSelect,loadCompanies,loadSummary});
-for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>run(async()=>{for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t===b));for(const id of [...['companies','commissions','materials','training','sellers','settings'],'growth'])$(id).hidden=id!==b.dataset.tab;if(b.dataset.tab==='companies')await loadCompanies();if(b.dataset.tab==='commissions')await loadCommissions();if(b.dataset.tab==='sellers')await loadSellers();if(b.dataset.tab==='settings')await loadSettings();if(b.dataset.tab==='growth')await growthUI.load();});
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>run(async()=>{for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t===b));for(const id of [...['discovery','companies','commissions','materials','training','sellers','settings'],'growth'])$(id).hidden=id!==b.dataset.tab;if(b.dataset.tab==='companies')await loadCompanies();if(b.dataset.tab==='commissions')await loadCommissions();if(b.dataset.tab==='sellers')await loadSellers();if(b.dataset.tab==='settings')await loadSettings();if(b.dataset.tab==='growth')await growthUI.load();});
 setInterval(()=>{if(me&&!document.hidden)run(()=>Promise.all([loadSummary(),growthUI.events(),...(!$('companies').hidden?[loadCompanies()]:[])]));},15000);
 if(location.pathname.replace(/\/$/,'')==='/sales/onboarding')initializeOnboarding();else run(initialize);

@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildPlan,discoverAgency,agencyCandidate} from '../sales-discovery.mjs';
+
+test('agency search narrows repair shops and uses the requested city',()=>{
+ const plan=buildPlan({agency:'1',industry:'autokorjaamo',location:'Turku',websiteOnly:'1'});
+ assert.deepEqual(plan.queries.map(q=>q.mainBusinessLine),['9531','4520']);
+ assert.ok(plan.queries.every(q=>q.location==='Turku'));
+});
+
+test('verified website results, contacts and pagination after reserving a lead',async()=>{
+ const companies=Array.from({length:12},(_,i)=>({id:String(i),name:'Yritys '+String(i).padStart(2,'0'),website:i===11?'':'https://test'+i+'.example',tradeRegisterStatus:'1',status:'2',addresses:[{type:1,postOffices:[{languageCode:'1',city:'Turku'}]}]}));
+ let known=[];
+ const pool={query:async(sql)=>{assert.match(sql,/respondo_crm\.contact_exclusions/);return {rows:known.map(id=>({business_id:id,company_name_key:'yritys '+id.padStart(2,'0')}))};}};
+ const parse=d=>d.companies.map(c=>({id:c.id,name:c.name,keys:[c.name.toLowerCase()],industry:'9531',website:c.website}));
+ const fetcher=async()=>({ok:true,json:async()=>({companies,totalResults:companies.length})});
+ const fetchPublicHtml=async url=>{
+  if(url.includes('test1.example'))throw Error('unreachable');
+  if(url.includes('test2.example'))return {finalUrl:'https://other.example',html:'<html></html>'};
+  return {finalUrl:url,html:'<html><a href="tel:+358401234567">Soita</a></html>'};
+ };
+ const opts={q:{agency:'1',industry:'autokorjaamo',location:'Turku',offset:'0'},pool,parse,fetcher,fetchPublicHtml};
+ const first=await discoverAgency(opts);
+ assert.equal(first.results.length,7);
+ assert.ok(first.results.every(x=>x.verified&&x.website&&x.phones[0].value==='+358401234567'));
+ assert.ok(!first.results.some(x=>['1','2','11'].includes(x.id)));
+ assert.equal(first.nextOffset,0);assert.equal(first.nextSiteOffset,9);
+ assert.equal(agencyCandidate('0')?.name,'Yritys 00');
+ assert.equal(agencyCandidate('1'),null);assert.equal(agencyCandidate('2'),null);
+ known=['0'];
+ const next=await discoverAgency({...opts,q:{...opts.q,siteOffset:'9'}});
+ assert.deepEqual(next.results.map(x=>x.id),['9','10']);
+ const afterDeletion=await discoverAgency(opts);
+ assert.ok(!afterDeletion.results.some(c=>c.id==='0'),'permanently excluded business must not return');
+});

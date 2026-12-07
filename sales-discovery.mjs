@@ -24,7 +24,8 @@ export function buildPlan(q){
  // TOL 2025 is in active PRH records as TOIMI4; keep legacy codes as
  // secondary searches for older records. Explicit old group inputs expand too.
  const oldCodeMap={'4511':['4781','4511'],'4520':['9531','4520'],'45201':['9531','45201'],'4532':['4782','4532'],'9602':['9621','9622','9602'],'9604':['9623','9604']};
- const terms=selected?segments[selected].terms:industry?(oldCodeMap[industry]||[industry]):[''];
+ const narrow={autokorjaamo:['9531','4520'],autokorjaamot:['9531','4520'],autoliike:['4781','4511'],autokauppa:['4781','4511'],muuttopalvelu:['4942'],muuttofirmat:['4942'],muutto:['4942'],parturi:['9621','9602'],kampaamo:['9621','9602'],kauneushoitola:['9622','9602'],siivous:['812'],kiinteistonvalitys:['6831'],hotelli:['551'],ravintola:['561'],ravintolat:['561'],kuntosali:['9313']};
+ const terms=q.agency==='1'&&narrow[fold(industry)]?narrow[fold(industry)]:selected?segments[selected].terms:industry?(oldCodeMap[industry]||[industry]):[''];
  const locations=!q.postcode&&q.nearby==='1'&&regionCities[fold(location)]?regionCities[fold(location)]:[location];
  const postcode=text(q.postcode,5),form=text(q.form,8);
  if(postcode&&!/^\d{5}$/.test(postcode))throw Error('Postinumero on viisinumeroinen.');
@@ -73,7 +74,7 @@ async function fetchPage(query,page,fetcher){
 }
 // A cursor is a bounded query-task offset, not a PRH page number. Each task group
 // searches three independent PRH pages in parallel; the last page is never repeated.
-async function discoverBatch({q,pool,parse,fetcher=fetch}){
+async function discoverBatch({q,pool,parse,fetcher=fetch,agency=false}){
  const plan=buildPlan(q),offset=Number(q.offset||0);
  if(!Number.isInteger(offset)||offset<0||offset>360)throw Error('Virheellinen hakusivu.');
  const tasks=[];
@@ -101,12 +102,13 @@ async function discoverBatch({q,pool,parse,fetcher=fetch}){
  if(!candidates.length)return {results:[],scanned,eligible,excluded:0,withoutWebsite:0,partial:answers.some(x=>x.status==='rejected'),nextOffset:cursor<tasks.length?cursor:null,source:'PRH / YTJ, CC BY 4.0'};
  const keys=candidates.flatMap(c=>c.keys),ids=candidates.map(c=>c.id),loose=candidates.flatMap(c=>c.keys.map(looseName)).filter(Boolean);
  const result=await pool.query(
- "SELECT company_name_key,business_id FROM respondo_crm.companies WHERE company_name_key=ANY($1::text[]) OR business_id=ANY($2::text[]) OR regexp_replace(regexp_replace(lower(translate(company_name_key,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g')=ANY($3::text[])",[keys,ids,loose]);
+ "SELECT company_name_key,business_id FROM respondo_crm.companies WHERE company_name_key=ANY($1::text[]) OR business_id=ANY($2::text[]) OR regexp_replace(regexp_replace(lower(translate(company_name_key,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g')=ANY($3::text[]) UNION ALL SELECT CASE WHEN kind='name' THEN key ELSE NULL END, CASE WHEN kind='business' THEN key ELSE NULL END FROM respondo_crm.contact_exclusions WHERE (kind='business' AND key=ANY($2::text[])) OR (kind='name' AND key=ANY($3::text[]))",[keys,ids,loose]);
  const knownIds=new Set(result.rows.map(c=>c.business_id)),knownNames=new Set(result.rows.map(c=>looseName(c.company_name_key)).filter(Boolean)),knownExact=new Set(result.rows.map(c=>c.company_name_key));
  const fresh=candidates.filter(c=>!knownIds.has(c.id)&&!c.keys.some(k=>knownExact.has(k)||knownNames.has(looseName(k))));
+ const agencyCandidates=agency?candidates.filter(c=>c.website).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'fi')||a.id.localeCompare(b.id)).map(c=>({id:c.id,known:!fresh.includes(c)})):undefined;
  const results=fresh.filter(c=>!plan.websiteOnly||c.website).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,'fi')).map(({keys,...c})=>c);
- for(const c of results){if(c.website){if(recentSites.size>=1500)recentSites.delete(recentSites.keys().next().value);recentSites.set(c.id,{website:c.website,at:Date.now()});}}
- return {results,scanned,eligible,excluded:candidates.length-fresh.length,withoutWebsite:fresh.filter(c=>!c.website).length,partial:answers.some(x=>x.status==='rejected'),nextOffset:cursor<tasks.length?cursor:null,source:'PRH / YTJ, CC BY 4.0'};
+ for(const c of results){if(c.website){if(recentSites.size>=1500)recentSites.delete(recentSites.keys().next().value);recentSites.set(c.id,{website:c.website,name:c.name,city:c.city,keys:fresh.find(x=>x.id===c.id)?.keys||[],at:Date.now()});}}
+ return {results,...(agency?{agencyCandidates}:{}),scanned,eligible,excluded:candidates.length-fresh.length,withoutWebsite:fresh.filter(c=>!c.website).length,partial:answers.some(x=>x.status==='rejected'),nextOffset:cursor<tasks.length?cursor:null,source:'PRH / YTJ, CC BY 4.0'};
 }
 
 // Automatically skip up to two additional empty batches within one request.
@@ -179,4 +181,30 @@ export async function inspectCompanySite(id,fetchPublicHtml){
   }catch{return {reachable:false,phones:[],emails:[],signals:[],message:'Sivua ei voitu tarkistaa. Se voi olla estetty, hidas tai tilapäisesti poissa käytöstä.'};}
  })();
  inspectionInflight.set(key,job);try{return await job;}finally{inspectionInflight.delete(key);}
+}
+
+// Agency search: verify a bounded slice, preserving the underlying PRH cursor.
+export async function discoverAgency({q,pool,parse,fetchPublicHtml,fetcher=fetch}){
+ const start=Number(q.offset||0), within=Number(q.siteOffset||0);
+ if(!Number.isInteger(within)||within<0||within>300)throw Error('Virheellinen verkkosivuhakusivu.');
+ if(typeof fetchPublicHtml!=='function')throw Object.assign(Error('Verkkosivujen varmennus ei ole käytössä.'),{upstream:true});
+ const {agencyCandidates:ordered=[],...base}=await discoverBatch({q:{...q,websiteOnly:'1'},pool,parse,fetcher,agency:true});
+ const slice=ordered.slice(within,within+9), fresh=new Map(base.results.map(c=>[c.id,c]));
+ const candidates=slice.filter(c=>!c.known).map(c=>fresh.get(c.id)).filter(Boolean), results=[];
+ for(let i=0;i<candidates.length;i+=3){
+  const checked=await Promise.all(candidates.slice(i,i+3).map(async c=>{
+   const evidence=await inspectCompanySite(c.id,fetchPublicHtml);
+   if(!evidence.reachable||evidence.redirected)return null;
+   return {...c,verified:true,phones:evidence.phones||[],emails:evidence.emails||[],signals:evidence.signals||[]};
+  }));
+  results.push(...checked.filter(Boolean));
+ }
+ const more=within+slice.length<ordered.length;
+ return {...base,results,scanned:within?0:base.scanned,excluded:within?0:base.excluded,withoutWebsite:within?0:base.withoutWebsite,checkedSites:candidates.length,unverified:candidates.length-results.length,nextOffset:more?start:base.nextOffset,nextSiteOffset:more?within+slice.length:0};
+}
+export function agencyCandidate(id){
+ const record=recentSites.get(id);
+ if(!record||Date.now()-record.at>1800000)return null;
+ const checked=inspections.get(id+'|'+record.website);
+ return checked&&Date.now()-checked.at<1800000&&checked.value.reachable&&!checked.value.redirected?record:null;
 }

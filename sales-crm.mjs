@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import {fileURLToPath} from 'node:url';
 import {growthSql,mountGrowth} from './sales-growth.mjs';
+import {agencyCandidate,looseName} from './sales-discovery.mjs';
 
 const random = () => crypto.randomBytes(32).toString('hex');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -68,10 +69,48 @@ ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS registry_archived_at
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS company_name_key text;
 UPDATE respondo_crm.companies SET company_name_key=lower(regexp_replace(btrim(name),'[[:space:]]+',' ','g')) WHERE company_name_key IS NULL;
 UPDATE respondo_crm.companies c SET call_outcome=CASE WHEN p.cents=10000 THEN 'yearly' ELSE 'monthly' END,contacted_at=coalesce(c.contacted_at,c.updated_at) FROM respondo_crm.commissions p WHERE p.company_id=c.id AND c.call_outcome IS NULL;
-UPDATE respondo_crm.companies SET call_outcome='lost',contacted_at=coalesce(contacted_at,updated_at) WHERE status IN ('no_sale','no_answer','do_not_call') AND call_outcome IS NULL;
+UPDATE respondo_crm.companies SET call_outcome='lost',contacted_at=coalesce(contacted_at,updated_at) WHERE status IN ('no_sale','do_not_call') AND call_outcome IS NULL;
 CREATE INDEX IF NOT EXISTS sales_company_key ON respondo_crm.companies(company_name_key);
 CREATE INDEX IF NOT EXISTS sales_history_company ON respondo_crm.history(company_id,at DESC);
 CREATE INDEX IF NOT EXISTS sales_company_name ON respondo_crm.companies(lower(name));
+
+CREATE TABLE IF NOT EXISTS respondo_crm.contact_exclusions (
+ kind text NOT NULL CHECK(kind IN ('name','business')), key text NOT NULL CHECK(key<>''),
+ PRIMARY KEY(kind,key)
+);
+ALTER TABLE respondo_crm.contact_exclusions ENABLE ROW LEVEL SECURITY;
+CREATE OR REPLACE FUNCTION respondo_crm.contact_name_key(value text) RETURNS text
+ LANGUAGE sql IMMUTABLE AS $contact_name$
+ SELECT left(regexp_replace(regexp_replace(lower(translate(coalesce(value,''),'äöåÄÖÅ','aoaAOA')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g'),200)
+ $contact_name$;
+INSERT INTO respondo_crm.contact_exclusions(kind,key)
+ SELECT 'business',business_id FROM respondo_crm.companies WHERE coalesce(business_id,'')<>'' ON CONFLICT DO NOTHING;
+INSERT INTO respondo_crm.contact_exclusions(kind,key)
+ SELECT 'name',respondo_crm.contact_name_key(company_name_key) FROM respondo_crm.companies
+ WHERE respondo_crm.contact_name_key(company_name_key)<>'' ON CONFLICT DO NOTHING;
+CREATE OR REPLACE FUNCTION respondo_crm.remember_contact_exclusion() RETURNS trigger LANGUAGE plpgsql AS $contact_trigger$
+ BEGIN
+ IF TG_OP<>'INSERT' THEN
+  INSERT INTO respondo_crm.contact_exclusions(kind,key)
+   SELECT 'business',OLD.business_id WHERE coalesce(OLD.business_id,'')<>'' ON CONFLICT DO NOTHING;
+  INSERT INTO respondo_crm.contact_exclusions(kind,key)
+   SELECT 'name',respondo_crm.contact_name_key(OLD.company_name_key)
+   WHERE respondo_crm.contact_name_key(OLD.company_name_key)<>'' ON CONFLICT DO NOTHING;
+ END IF;
+ IF TG_OP<>'DELETE' THEN
+  INSERT INTO respondo_crm.contact_exclusions(kind,key)
+   SELECT 'business',NEW.business_id WHERE coalesce(NEW.business_id,'')<>'' ON CONFLICT DO NOTHING;
+  INSERT INTO respondo_crm.contact_exclusions(kind,key)
+   SELECT 'name',respondo_crm.contact_name_key(NEW.company_name_key)
+   WHERE respondo_crm.contact_name_key(NEW.company_name_key)<>'' ON CONFLICT DO NOTHING;
+  RETURN NEW;
+ END IF;
+ RETURN OLD;
+ END;
+ $contact_trigger$;
+DROP TRIGGER IF EXISTS remember_contact_exclusion ON respondo_crm.companies;
+CREATE TRIGGER remember_contact_exclusion AFTER INSERT OR UPDATE OF business_id,company_name_key OR DELETE
+ ON respondo_crm.companies FOR EACH ROW EXECUTE FUNCTION respondo_crm.remember_contact_exclusion();
 ALTER TABLE respondo_crm.sellers ADD COLUMN IF NOT EXISTS termination_requested_at timestamptz;
 ALTER TABLE respondo_crm.sellers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE respondo_crm.sessions ENABLE ROW LEVEL SECURITY;
@@ -293,7 +332,9 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   api.patch('/owner/companies/:id',admin,async(req,res)=>{
     const name=string(req.body?.name),key=nameKey(name),sellerId=string(req.body?.sellerId),outcome=string(req.body?.outcome,20),date=adminDate(req.body?.date);
     if(!name||!sellerId||!outcomes.has(outcome)||!date)return err(res,400,'Tarkista yritys, kontaktoija, päivä ja lopputulos.');
+    const nameKeys=[...new Set([looseName(name),...(candidate?.keys||[]).map(looseName)].filter(Boolean))].sort();
     const result=await transaction(pool,async c=>{
+      for(const k of nameKeys)await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-contact:'||$1))",[k]);
       await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-name:'||$1))",[key]);
       const g=await ownerCompanyGuard(c,req.params.id);if(!g.row)return g;
       const duplicate=await c.query('SELECT id FROM respondo_crm.companies WHERE company_name_key=$1 AND id<>$2 LIMIT 1',[key,g.row.id]);
@@ -354,8 +395,8 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
       CASE WHEN c.seller_id=$4 AND c.status NOT IN ('sale','do_not_call') THEN c.ref_token ELSE NULL END AS ref_token
       FROM respondo_crm.companies c JOIN respondo_crm.sellers s ON s.id=c.seller_id
       WHERE ($1='' OR strpos(lower(c.name||' '||c.city||' '||coalesce(c.business_id,'')||' '||c.website),lower($1))>0)
-      AND ($2='' OR c.call_outcome=$2)
-      AND ($1<>'' OR NOT $3 OR c.registry_archived_at IS NULL OR c.status<>'do_not_call') ORDER BY c.updated_at DESC LIMIT 300`,[q,outcomes.has(filter)?filter:'',req.sales.admin,req.sales.id]);
+      AND ($2='' OR c.call_outcome=$2 OR ($2='lead' AND c.status='reserved') OR ($2='interested' AND c.status='callback' AND c.call_outcome IS NULL) OR ($2='unanswered' AND c.status='no_answer') OR ($2='trial' AND c.status='trial') OR ($2='paid' AND c.status='sale'))
+      AND ($1<>'' OR NOT $3 OR c.registry_archived_at IS NULL OR c.status<>'do_not_call') ORDER BY c.updated_at DESC LIMIT 300`,[q,outcomes.has(filter)||['lead','interested','unanswered','trial','paid'].includes(filter)?filter:'',req.sales.admin,req.sales.id]);
     res.json(r.rows);
   });
   api.get('/export/companies.csv',admin,async(req,res)=>{
@@ -369,17 +410,23 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   api.post('/companies',async(req,res)=>{
     const sellerId=req.sales.admin?string(req.body?.sellerId):req.sales.id;
     if(!sellerId)return err(res,400,'Valitse kontaktoija.');
-    const name=string(req.body?.name),key=nameKey(name),outcome=string(req.body?.outcome,20);
+    const candidateId=string(req.body?.candidateId,30),candidate=candidateId?agencyCandidate(candidateId):null;
+    if(candidateId&&(!candidate||!businessKey(candidateId)))return err(res,409,'Hae ja varmista yrityksen verkkosivu uudelleen.');
+    const name=candidate?candidate.name:string(req.body?.name),key=nameKey(name),outcome=string(req.body?.outcome,20);
     if(!name|| (outcome&&!outcomes.has(outcome)))return err(res,400,'Tarkista yrityksen nimi ja puhelun lopputulos.');
     const result=await transaction(pool,async c=>{
       await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-name:'||$1))",[key]);
-      if(req.sales.admin){const seller=await c.query('SELECT id FROM respondo_crm.sellers WHERE id=$1 FOR KEY SHARE',[sellerId]);if(!seller.rowCount)return {invalidSeller:true};}
-      const existing=await c.query('SELECT id FROM respondo_crm.companies WHERE company_name_key=$1 LIMIT 1',[key]);
+      if(candidate)await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-business:'||$1))",[candidateId]);
+      if(req.sales.admin){const seller=await c.query('SELECT id FROM respondo_crm.sellers WHERE id=$1 AND active FOR KEY SHARE',[sellerId]);if(!seller.rowCount)return {invalidSeller:true};}
+      const existing=await c.query("SELECT 1 FROM respondo_crm.contact_exclusions WHERE (kind='name' AND key=ANY($1::text[])) OR (kind='business' AND key=$2) UNION ALL SELECT 1 FROM respondo_crm.companies WHERE company_name_key=$3 OR business_id=$2 LIMIT 1",[nameKeys,candidate?candidateId:null,key]);
       if(existing.rowCount)return {rowCount:0,rows:[]};
       const status=outcome==='lost'?'no_sale':outcome?'callback':'reserved';
-      const r=await c.query(`INSERT INTO respondo_crm.companies(id,name,company_name_key,seller_id,status,reserved_until,ref_token,call_outcome,contacted_at)
-      VALUES($1,$2,$3,$4,$5,NULL,$7,$6,CASE WHEN $6::text IS NULL THEN NULL ELSE now() END) RETURNING id`,[crypto.randomUUID(),name,key,sellerId,status,outcome||null,random()]);
-      if(r.rowCount)await log(c,r.rows[0].id,actor(req),outcome||'reserved');
+      const r=await c.query(`INSERT INTO respondo_crm.companies(id,name,company_name_key,seller_id,status,reserved_until,ref_token,call_outcome,contacted_at,business_id,city,website)
+      VALUES($1,$2,$3,$4,$5,NULL,$7,$6,CASE WHEN $6::text IS NOT NULL OR $11::boolean THEN now() ELSE NULL END,$8,$9,$10) RETURNING id`,[crypto.randomUUID(),name,key,sellerId,status,outcome||null,random(),candidate?candidateId:null,candidate?.city||'',candidate?.website||'',req.body?.callStarted===true]);
+      if(r.rowCount){
+        await c.query("INSERT INTO respondo_crm.contact_exclusions(kind,key) SELECT 'name',unnest($1::text[]) ON CONFLICT DO NOTHING",[nameKeys]);
+        await log(c,r.rows[0].id,actor(req),req.body?.callStarted===true?'call_started':outcome||'reserved');
+      }
       return r;
     });
     if(result.invalidSeller)return err(res,400,'Kontaktoijaa ei löytynyt.');
@@ -387,6 +434,15 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   });
   api.post('/companies/:id/claim',(req,res)=>err(res,409,'Yritys on jo rekisterissä. Uudelleenvaraus ja uusi soitto on estetty.'));
   api.patch('/companies/:id',async(req,res)=>{
+    const stage=string(req.body?.stage,20);
+    if(stage){
+      if(!['callback','no_answer'].includes(stage))return err(res,400,'Virheellinen liidin tila.');
+      const r=await transaction(pool,async c=>{
+        const x=await c.query("UPDATE respondo_crm.companies SET status=$1,call_outcome=NULL,contacted_at=now(),reserved_until=NULL,updated_at=now() WHERE id=$2 AND ($3 OR seller_id=$4) AND status IN ('reserved','callback','no_answer','no_sale') RETURNING id",[stage,req.params.id,req.sales.admin,req.sales.id]);
+        if(x.rowCount)await log(c,x.rows[0].id,actor(req),stage);return x;
+      });
+      if(!r.rowCount)return err(res,409,'Liidin tilaa ei voi muuttaa.');return res.json({ok:true});
+    }
     const outcome=string(req.body?.outcome,20);
     if(!outcomes.has(outcome))return err(res,400,'Valitse puhelun lopputulos.');
     const r=await transaction(pool,async c=>{
