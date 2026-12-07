@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import {fileURLToPath} from 'node:url';
 import {growthSql,mountGrowth} from './sales-growth.mjs';
-import {operationsSql,mountOperations} from './sales-operations.mjs';
+import {operationsSql,mountOperations,registryCursor} from './sales-operations.mjs';
 import {agencyCandidate,looseName} from './sales-discovery.mjs';
 
 const random = () => crypto.randomBytes(32).toString('hex');
@@ -386,8 +386,14 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     if(!result.ok)return err(res,result.status,result.error);res.json(result);
   });
   api.get('/companies',async(req,res)=>{
-    const q=string(req.query.q,200), filter=string(req.query.status,30);
+    const q=string(req.query.q,200), filter=string(req.query.status,30), paged=req.query.page==='1';
+    const cursor=registryCursor(req.query);
+    if(!cursor)return err(res,400,'Virheellinen rekisterisivu.');
     const r=await pool.query(`SELECT c.id,c.business_id,c.name,c.city,c.website,c.seller_id,s.name AS seller,c.status,c.reserved_until,c.callback_at,c.updated_at,c.call_outcome,c.contacted_at,c.registry_archived_at,
+      to_char(c.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at,
+      CASE WHEN $3 OR c.seller_id=$4 THEN c.next_action ELSE '' END AS next_action,
+      CASE WHEN $3 OR c.seller_id=$4 THEN c.next_action_on::text ELSE NULL END AS next_action_on,
+      CASE WHEN $3 OR c.seller_id=$4 THEN c.ops_revision ELSE NULL END AS ops_revision,
       CASE WHEN $3 THEN (c.business_id IS NULL AND c.status NOT IN ('trial','sale','do_not_call')
         AND NOT EXISTS(SELECT 1 FROM respondo_crm.attributions a WHERE a.company_id=c.id)
         AND NOT EXISTS(SELECT 1 FROM respondo_crm.commissions p WHERE p.company_id=c.id)) ELSE false END AS owner_editable,
@@ -396,8 +402,12 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
       FROM respondo_crm.companies c JOIN respondo_crm.sellers s ON s.id=c.seller_id
       WHERE ($1='' OR strpos(lower(c.name||' '||c.city||' '||coalesce(c.business_id,'')||' '||c.website),lower($1))>0)
       AND ($2='' OR c.call_outcome=$2 OR ($2='lead' AND c.status='reserved') OR ($2='interested' AND c.status='callback' AND c.call_outcome IS NULL) OR ($2='unanswered' AND c.status='no_answer') OR ($2='trial' AND c.status='trial') OR ($2='paid' AND c.status='sale'))
-      AND ($1<>'' OR NOT $3 OR c.registry_archived_at IS NULL OR c.status<>'do_not_call') ORDER BY c.updated_at DESC LIMIT 300`,[q,outcomes.has(filter)||['lead','interested','unanswered','trial','paid'].includes(filter)?filter:'',req.sales.admin,req.sales.id]);
-    res.json(r.rows);
+      AND ($1<>'' OR NOT $3 OR c.registry_archived_at IS NULL OR c.status<>'do_not_call')
+      AND ($5::timestamptz IS NULL OR (c.updated_at,c.id)<($5::timestamptz,$6::text))
+      AND (NOT $7::boolean OR c.seller_id=$4) ORDER BY c.updated_at DESC,c.id DESC LIMIT $8`,[q,outcomes.has(filter)||['lead','interested','unanswered','trial','paid'].includes(filter)?filter:'',req.sales.admin,req.sales.id,cursor.at,cursor.id,!req.sales.admin&&req.query.mine==='1',paged?51:300]);
+    if(!paged)return res.json(r.rows);
+    const rows=r.rows.slice(0,50),last=rows.at(-1);
+    res.json({rows,nextCursor:r.rows.length>50?{at:last.cursor_at,id:last.id}:null});
   });
   api.get('/export/companies.csv',admin,async(req,res)=>{
     const data=await pool.query(`SELECT c.name,s.name AS seller,coalesce(c.contacted_at,c.created_at) AS contacted_at,c.call_outcome
@@ -440,7 +450,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     if(stage){
       if(!['callback','no_answer'].includes(stage))return err(res,400,'Virheellinen liidin tila.');
       const r=await transaction(pool,async c=>{
-        const x=await c.query("UPDATE respondo_crm.companies SET status=$1,call_outcome=NULL,contacted_at=now(),reserved_until=NULL,updated_at=now() WHERE id=$2 AND ($3 OR seller_id=$4) AND status IN ('reserved','callback','no_answer','no_sale') RETURNING id",[stage,req.params.id,req.sales.admin,req.sales.id]);
+        const x=await c.query("UPDATE respondo_crm.companies SET status=$1,call_outcome=NULL,contacted_at=coalesce(contacted_at,now()),reserved_until=NULL,updated_at=now() WHERE id=$2 AND ($3 OR seller_id=$4) AND status IN ('reserved','callback','no_answer','no_sale') RETURNING id",[stage,req.params.id,req.sales.admin,req.sales.id]);
         if(x.rowCount)await log(c,x.rows[0].id,actor(req),stage);return x;
       });
       if(!r.rowCount)return err(res,409,'Liidin tilaa ei voi muuttaa.');return res.json({ok:true});
@@ -448,7 +458,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     const outcome=string(req.body?.outcome,20);
     if(!outcomes.has(outcome))return err(res,400,'Valitse puhelun lopputulos.');
     const r=await transaction(pool,async c=>{
-      const x=await c.query(`UPDATE respondo_crm.companies SET call_outcome=$1,contacted_at=now(),
+      const x=await c.query(`UPDATE respondo_crm.companies SET call_outcome=$1,contacted_at=coalesce(contacted_at,now()),
         status=CASE WHEN status='sale' THEN status WHEN $1='lost' THEN 'no_sale' WHEN status='trial' THEN 'trial' ELSE 'callback' END,
         reserved_until=NULL,updated_at=now()
       WHERE id=$2 AND ($3 OR seller_id=$4) AND status NOT IN ('sale','do_not_call') RETURNING id`,[outcome,req.params.id,req.sales.admin,req.sales.id]);

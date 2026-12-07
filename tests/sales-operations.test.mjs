@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {mountOperations,operationsPeriod,validateOperation,operationsSql} from '../sales-operations.mjs';
+import {mountOperations,operationsPeriod,validateOperation,operationsSql,registryCursor} from '../sales-operations.mjs';
 test('tasks validate real calendar dates, agreement and optimistic revision',()=>{
  const valid={kind:'send_link',due:'2026-12-08',notes:' Test ',revision:0,agreed:true};
  assert.deepEqual(validateOperation(valid),{kind:'send_link',due:'2026-12-08',notes:'Test',revision:0});
@@ -34,4 +34,16 @@ test('workbench UI is linked, accessible and does not render external content as
  for(const id of ['operations','opsEditDialog','opsQueue','opsMetrics','opsTrend','opsSellerBlock'])assert.ok(html.includes('id="'+id+'"'));
  assert.doesNotMatch(js,/\.innerHTML\s*=/);
  assert.match(js,/Ei uutta kylmäsoittoa/);
+});
+
+test('registry keyset cursor retains microseconds and rejects malformed timestamps and ids',()=>{
+ assert.deepEqual(registryCursor({}),{at:null,id:null});
+ const at='2026-12-07T12:20:12.123456Z';
+ assert.deepEqual(registryCursor({before:at,beforeId:'lead-id'}),{at,id:'lead-id'});
+ for(const q of [{before:at},{beforeId:'lead-id'},{before:'2026-02-31T12:20:12.123456Z',beforeId:'x'},{before:at,beforeId:'x'.repeat(201)},{before:at,beforeId:'x\0y'}])assert.equal(registryCursor(q),null);
+ assert.match(operationsSql,/CREATE TRIGGER sync_sales_task_state BEFORE UPDATE/);
+ assert.match(operationsSql,/NEW\.next_action := ''/);
+ const source=readFileSync(new URL('../sales-crm.mjs',import.meta.url),'utf8');
+ assert.match(source,/\(c\.updated_at,c\.id\)<\(\$5::timestamptz,\$6::text\)/);
+ assert.match(source,/contacted_at=coalesce\(contacted_at,now\(\)\)/);
 });

@@ -6,3 +6,5 @@ Baseline: deployed 95d5067c553708b0c802691bee01c466f625ec5b. This change is addi
 - New columns and indexes are additive; existing contact exclusions, Stripe validation, attribution and signed partner terms remain unchanged.
 - Release gates: CI, authenticated owner/seller smoke, cross-seller access denial, concurrent task update conflict, opt-out immediately removes an item, mobile search and workbench, Stripe trial and paid regression. Do not remove the permanent contact-exclusion table or deploy if DB migration fails.
 - Rollback: redeploy prior verified commit; additive columns can remain. No automatic commission changes or financial transfers.
+
+Registry paging uses a microsecond-precise `(updated_at,id)` keyset, with backward compatibility for existing array clients. An assigned seller may filter their own records; the global exclusion registry is still authoritative. Contact timestamps preserve the first attempt for future records. Stage/seller changes invalidate stale task revisions and clear incompatible tasks. Evidence-based call questions are templates, not an assertion of a company's problem.

@@ -7,6 +7,23 @@ CREATE INDEX IF NOT EXISTS sales_ops_seller_status ON respondo_crm.companies(sel
 CREATE INDEX IF NOT EXISTS sales_ops_contacted ON respondo_crm.companies(contacted_at);
 CREATE INDEX IF NOT EXISTS sales_ops_due ON respondo_crm.companies(next_action_on,id) WHERE next_action<>'';
 CREATE INDEX IF NOT EXISTS sales_ops_commission_seller ON respondo_crm.commissions(seller_id,confirmed_at);
+CREATE INDEX IF NOT EXISTS sales_registry_cursor ON respondo_crm.companies(updated_at DESC,id DESC);
+CREATE INDEX IF NOT EXISTS sales_registry_seller_cursor ON respondo_crm.companies(seller_id,updated_at DESC,id DESC);
+CREATE OR REPLACE FUNCTION respondo_crm.sync_sales_task_state() RETURNS trigger LANGUAGE plpgsql AS $sales_task$
+BEGIN
+ IF NEW.status IS DISTINCT FROM OLD.status OR NEW.seller_id IS DISTINCT FROM OLD.seller_id OR NEW.call_outcome IS DISTINCT FROM OLD.call_outcome THEN
+  NEW.ops_revision := OLD.ops_revision+1;
+  IF NEW.status NOT IN ('callback','trial') OR NEW.seller_id IS DISTINCT FROM OLD.seller_id OR (NEW.status='trial' AND NEW.next_action IN ('send_link','prepare_demo')) THEN
+   NEW.next_action := '';
+   NEW.next_action_on := NULL;
+  END IF;
+ END IF;
+ RETURN NEW;
+END;
+$sales_task$;
+DROP TRIGGER IF EXISTS sync_sales_task_state ON respondo_crm.companies;
+CREATE TRIGGER sync_sales_task_state BEFORE UPDATE OF status,seller_id,call_outcome ON respondo_crm.companies
+ FOR EACH ROW EXECUTE FUNCTION respondo_crm.sync_sales_task_state();
 `;
 export const nextActions = Object.freeze({send_link:'Lähetä sovittu tilauslinkki',prepare_demo:'Valmistele sovittu demo',review_trial:'Tarkista kokeilu',internal_review:'Sisäinen tarkistus'});
 export function validateOperation(body){
@@ -23,6 +40,15 @@ export function validateOperation(body){
  return {kind,due:due||null,notes:notes.trim(),revision};
 }
 export function operationsPeriod(value){return ['7','30','90'].includes(String(value))?Number(value):30;}
+// Cursor preserves PostgreSQL microseconds; reject malformed/unbounded input.
+export function registryCursor(query){
+ if(query.before===undefined&&query.beforeId===undefined)return {at:null,id:null};
+ const at=query.before,id=query.beforeId;
+ if(typeof at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(at)||at.slice(0,4)<'1900'||at.slice(0,4)>'9999'||typeof id!=='string'||!id||id.length>200||id.includes('\0'))return null;
+ const d=new Date(at);
+ if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,19)!==at.slice(0,19))return null;
+ return {at,id};
+}
 const limit=40;
 const scope="($1::boolean OR c.seller_id=$2)";
 const active="c.status IN ('reserved','callback','trial')";
