@@ -8226,7 +8226,7 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       [tenant.id],
     );
     const leads = await q(
-      `SELECT id, visitor_ref, name, email, phone, message, status, created_at,
+      `SELECT id, visitor_ref, name, email, phone, message, status, created_at, notification_status,
               COALESCE((SELECT json_agg(p.id ORDER BY p.created_at) FROM sales_photos p WHERE p.lead_id=leads.id AND p.tenant_id=leads.tenant_id),'[]'::json) AS photos
          FROM leads
         WHERE tenant_id=$1
@@ -10355,6 +10355,22 @@ app.post('/api/public/respondo-assistant/chat', demoChatLimiter, async (req,res)
 
 
 // Serialize visitor sales flows and commit confirmed leads atomically.
+async function deliverSalesLeadNotification(tenant,lead){
+  // Use only the workspace owner's account email, never scraped contact addresses.
+  const owner=await q("SELECT email FROM users WHERE id=$1 AND status='active'",[tenant.owner_user_id]);
+  const to=cleanEmail(owner.rows[0]?.email);
+  const apiKey=String(process.env.RESEND_API_KEY||'').trim();
+  if(!apiKey||!to)return 'not_configured';
+  try{
+    const response=await fetch('https://api.resend.com/emails',{
+      method:'POST',signal:AbortSignal.timeout(6000),
+      headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json','Idempotency-Key':'respondo-sales-lead-'+lead.id},
+      body:JSON.stringify({from:String(process.env.CONTACT_NOTIFICATION_FROM||'Respondo <onboarding@resend.dev>'),to:[to],subject:'Respondo AI – uusi asiakasliidi / new lead',text:'Uusi vahvistettu tarjous- tai yhteydenottopyyntö odottaa yrityksesi hallintapaneelissa. / A confirmed contact request is waiting in your workspace.\n\n'+BASE+'/app'})
+    });
+    return response.ok?'sent':'failed';
+  }catch{return 'failed';}
+}
+
 async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pageContext, knowledgeRows) {
   const client=await pool.connect();
   try {
@@ -10388,6 +10404,12 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
     }
     if(previous?.id && (!turn?.state || turn.state.id!==previous.id || previous.expires<=Date.now())) await client.query('DELETE FROM sales_photos WHERE tenant_id=$1 AND flow_id=$2 AND lead_id IS NULL',[tenant.id,previous.id]);
     await client.query('COMMIT');
+    if(turn?.lead){
+      try{
+        const delivery=await deliverSalesLeadNotification(tenant,turn.lead);
+        await q('UPDATE leads SET notification_status=$1 WHERE id=$2 AND tenant_id=$3',[delivery,turn.lead.id,tenant.id]);
+      }catch{ /* The lead is already committed and available in the dashboard. */ }
+    }
     return turn;
   } catch(error){
     await client.query('ROLLBACK').catch(()=>{});
@@ -12028,6 +12050,7 @@ async function ensureRuntimeSchema() {
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_leads_tenant_created ON leads(tenant_id, created_at DESC)');
+  await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS notification_status TEXT NOT NULL DEFAULT 'pending'");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS average_lead_value NUMERIC(12,2) NOT NULL DEFAULT 0");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS bot_name TEXT NOT NULL DEFAULT 'RESPONDO AI'");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS bot_avatar TEXT NOT NULL DEFAULT 'robot-1'");
