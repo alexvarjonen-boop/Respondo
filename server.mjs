@@ -14284,7 +14284,7 @@ app.post('/api/app/business-profile', auth, ownerOnly, subscribed, async (req, r
     );
 
     await client.query('COMMIT');
-    return res.json({ ok: true });
+    return res.json({ ok: true, website:website||'' });
   } catch (e) {
     try { await client.query('ROLLBACK'); } catch {}
     console.error('Business profile save failed', e);
