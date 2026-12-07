@@ -21,7 +21,6 @@ const industryPatterns=[
  [/elainlaakar|elainklin|veterinar/,['75000']],
  [/sahkoasenn|sahkomies|sahkourak|sahkoliik/,['43210']],
  [/putkimies|lvi|putkiasenn|putkiurak/,['4322']],
- [/katto|kattoremont/,['4341','4391']],
  [/partur|kampaam|hairdress/,['9621','9602']],
  [/autokorja|autohuol|automekaanik/,['9531','4520']],
  [/autoliik|autokaup/,['4781','4511']],
@@ -33,11 +32,8 @@ const industryPatterns=[
  [/kiinteistonvalit|asunnonvalit/,['6831']],
  [/kauneushoitol|kosmetolog/,['9622','9602']],
  [/tilitoimisto|kirjanpit|accounting/,['6920']],
- [/fysioterap|physiotherap/,['8695','86909']],
  [/valokuva|photograph/,['7420']],
  [/kukkakau|florist/,['4776']],
- [/hieront|hieroja|massage/,['8695','9604']],
- [/rakennusliik|rakennusyrity|talonrakenn/,['4100','4120']],
 ];
 const industryWords=s=>fold(s).replace(/[^a-z0-9]+/g,' ').trim();
 const directIndustry=s=>industryPatterns.find(([pattern])=>pattern.test(industryWords(s)))?.[1];
@@ -259,8 +255,7 @@ export async function inspectCompanySite(id,fetchPublicHtml){
 }
 
 // Agency search: verify a bounded slice, preserving the underlying PRH cursor.
-export async function discoverAgency({q,pool,parse,fetchPublicHtml,fetcher=fetch,catalogFetcher=fetch}){
- q=await resolveAgencyIndustry(q,catalogFetcher);
+async function discoverAgencyPage({q,pool,parse,fetchPublicHtml,fetcher=fetch}){
  const start=Number(q.offset||0), within=Number(q.siteOffset||0);
  if(!Number.isInteger(within)||within<0||within>300)throw Error('Virheellinen verkkosivuhakusivu.');
  if(typeof fetchPublicHtml!=='function')throw Object.assign(Error('Verkkosivujen varmennus ei ole käytössä.'),{upstream:true});
@@ -277,6 +272,15 @@ export async function discoverAgency({q,pool,parse,fetchPublicHtml,fetcher=fetch
  }
  const more=within+slice.length<ordered.length;
  return {...base,results,scanned:within?0:base.scanned,excluded:within?0:base.excluded,withoutWebsite:within?0:base.withoutWebsite,checkedSites:candidates.length,unverified:candidates.length-results.length,nextOffset:more?start:base.nextOffset,nextSiteOffset:more?within+slice.length:0};
+}
+export async function discoverAgency(options){
+ const q=await resolveAgencyIndustry(options.q,options.catalogFetcher||fetch);
+ let result=await discoverAgencyPage({...options,q});
+ for(let i=0;i<2&&result.results.length===0&&result.checkedSites===0&&result.nextOffset!==null;i++){
+  const next=await discoverAgencyPage({...options,q:{...q,offset:String(result.nextOffset),siteOffset:String(result.nextSiteOffset)}});
+  result={...next,scanned:result.scanned+next.scanned,excluded:result.excluded+next.excluded,withoutWebsite:result.withoutWebsite+next.withoutWebsite,checkedSites:result.checkedSites+next.checkedSites,unverified:result.unverified+next.unverified,partial:result.partial||next.partial};
+ }
+ return result;
 }
 export function agencyCandidate(id){
  const record=recentSites.get(id);
