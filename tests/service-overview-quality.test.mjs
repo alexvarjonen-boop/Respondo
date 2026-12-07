@@ -97,3 +97,19 @@ test('named unsupported services do not match an unrelated category-only row',as
     assert.doesNotMatch(result.answer||'',/ikkuna|katonpesu/i);
   }
 });
+
+test('detailed imported garden service cards answer the exact customer overview question',async()=>{
+ const services=[
+ ['Nurmikonleikkuu','Nurmikon leikkaus, reunojen viimeistely ja leikkuujätteen siistiminen.'],
+ ['Pensasaitojen leikkaus','Pensasaitojen ja koristepensaiden muotoilu sekä leikkuujätteen kokoaminen.'],
+ ['Lehtien haravointi','Lehtien kerääminen, haravointi ja puutarhan kausisiivous.'],
+ ['Pihalaattojen pesu','Pihalaattojen ja kulkuväylien painepesu sekä pintojen siistiminen.'],
+ ];
+ const rows=services.map(([label,description],i)=>({id:'garden-'+i,category:'Palvelut',title:'Palvelut: '+label+': '+description,answer:label+': '+description,source_type:'website',source_url:'https://example.fi/home',approved:true}));
+ rows.push({id:'location',category:'Palvelut',title:'Palvelut: Palvelualue: Turku ja Raisio',answer:'Palvelualue: Turku ja Raisio',source_type:'website',source_url:'https://example.fi/home',approved:true});
+ const result=await generateGroundedAnswer({rows,message:'mitä teette',lang:'fi',disableAIFallback:true});
+ assert.equal(result.handoff,false,JSON.stringify(result));
+ for(const [label] of services)assert.match(result.answer,new RegExp(label,'i'));
+ assert.doesNotMatch(result.answer,/Palvelualue/i);
+ assert.ok(result.sourceIds.length>=4);
+});
