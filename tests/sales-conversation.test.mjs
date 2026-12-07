@@ -124,3 +124,23 @@ test('local replanning preserves completed answers and can drop irrelevant pendi
  assert.equal(planned.customFields.custom0,'Paperilaatu');
  assert.match(salesTurn({state:planned,preview:true,now:1}).answer,/määrän/);
 });
+
+test('short scheduling follow-up uses the prior grounded service and retains requested date',()=>{
+ for(const [lang,question,answer,knowledge,message] of [
+  ['fi','Saaks teil nurmikonleikkuun','Nurmikonleikkuu: 45 € / h sis. ALV',['Nurmikonleikkuu: 45 €/h'],'Huomiselle?'],
+  ['sv','Erbjuder ni gräsklippning?','Gräsklippning kostar 45 euro',['Gräsklippning'],'Imorgon?'],
+  ['en','Do you offer lawn mowing?','Lawn mowing is available',['Lawn mowing'],'Tomorrow?']
+ ]){
+  const turn=salesTurn({message,lang,knowledge,history:[{question,answer}],newId:'id',now:1});
+  assert.equal(turn.state.phase,'collect');
+  assert.equal(turn.state.fields[turn.state.index],'address');
+  assert.equal(turn.state.values.timing,message.slice(0,-1));
+  assert.equal(turn.lead,undefined);
+  assert.match(turn.answer,/vahvistaa|bekräfta|confirm/);
+  assert.equal(salesTurn({message,lang,knowledge,newId:'id',now:1}),null);
+  assert.equal(salesTurn({message,lang,knowledge:[],history:[{question,answer}],newId:'id',now:1}),null);
+ }
+});
+test('short scheduling follow-up does not use a previous order-support conversation',()=>{
+ assert.equal(salesTurn({message:'Huomiselle?',knowledge:['Nurmikonleikkuu'],history:[{question:'Nurmikonleikkuu tilausnumero',answer:'Nurmikonleikkuu'}],newId:'id',now:1}),null);
+});
