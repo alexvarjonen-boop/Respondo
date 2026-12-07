@@ -254,6 +254,18 @@
       .composer{padding:12px;border-top:1px solid #e7e7e9;background:#fff;display:flex;gap:8px}
       .composer input{min-width:0;flex:1;border:1px solid #d9d9dc;border-radius:12px;padding:12px 13px;font:inherit;font-size:14px;outline:none}
       .composer input:focus{border-color:var(--bot-accent,#111113)}
+      .composer .attachment-btn{display:grid;place-items:center;flex:0 0 42px;width:42px;height:44px;background:#f2f3f5;color:#27272a;border:1px solid #e3e4e8}
+      .attachment-btn svg{width:20px;height:20px}
+      .attachment-btn:disabled{opacity:.5;cursor:default}
+      .attachment-menu{display:grid;gap:6px;padding:10px 12px;border-top:1px solid #ececef;background:#fff}
+      .attachment-menu[hidden],.attachment-status[hidden]{display:none!important}
+      .attachment-menu button{border:1px solid #e3e4e8;border-radius:10px;padding:10px 12px;background:#f7f7f8;color:#17191c;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+      .attachment-menu small,.attachment-status{color:#62646d;font-size:12px;line-height:1.45}
+      .attachment-status{padding:5px 13px 8px;background:#fff}
+      .experience-home,.answer-feedback,.image-text-tools{display:none!important}
+      .composer .voice-lang{display:none!important}
+      @media(max-width:370px){.composer{gap:5px;padding:9px}.composer .attachment-btn,.composer .voice-btn,.composer button[type=submit]{width:38px;flex-basis:38px}.composer input{padding:10px 8px}}
+
       .composer button{width:44px;flex:0 0 44px;border:0;border-radius:12px;background:var(--bot-accent,#111113);color:var(--bot-accent-ink,#fff);font-size:18px;font-weight:800;cursor:pointer}
       .composer .voice-lang{appearance:none;flex:0 0 44px;width:44px;height:44px;border-radius:12px;border:1px solid #e3e4e8;padding:0 5px;background:#f2f3f5;color:#27272a;font-size:11px;font-weight:700;cursor:pointer}
       .composer .voice-lang[hidden]{display:none}
@@ -417,7 +429,16 @@
         <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions text"></div>
         <div class="quick" id="quick"></div>
         <div class="status" id="status">${t('Yhdistetään…', 'Connecting…')}</div>
+        <div class="attachment-menu" id="attachmentMenu" hidden>
+          <small>${experienceText('Kuva liitetään tarjouspyyntöön ja välitetään yritykselle vasta hyväksyntäsi jälkeen.','Bilden bifogas förfrågan och delas med företaget först efter ditt godkännande.','Photos are attached to a request and shared with the business only after your confirmation.')}</small>
+          <button type="button" id="chooseAttachment">${experienceText('Valitse kuva','Välj bild','Choose photo')}</button>
+          <button type="button" id="takeAttachment">${experienceText('Ota kuva','Ta bild','Take photo')}</button>
+        </div>
+        <input type="file" id="salesAttachmentFile" accept="image/*" multiple hidden>
+        <input type="file" id="salesCameraFile" accept="image/*" capture="environment" hidden>
+        <div class="attachment-status" id="attachmentStatus" role="status" aria-live="polite" hidden></div>
         <form class="composer" id="form">
+          <button type="button" id="attachPhoto" class="attachment-btn" disabled aria-expanded="false" aria-controls="attachmentMenu" title="${experienceText('Liitä kuva','Bifoga bild','Attach photo')}" aria-label="${experienceText('Liitä tai ota kuva','Bifoga eller ta bild','Attach or take photo')}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.8 8.8a5.5 5.5 0 0 1-7.8-7.8l9.1-9.1a3.5 3.5 0 0 1 4.9 4.9l-9.2 9.2a1.5 1.5 0 0 1-2.1-2.1l8.4-8.4"/></svg></button>
           <input id="input" autocomplete="off" placeholder="${t('Kysy jotain…', 'Type your question…')}" aria-label="${t('Kirjoita kysymyksesi', 'Type your question')}">
           <select id="voiceLang" class="voice-lang" aria-label="${t('Puheen kieli', 'Speech language')}" title="${t('Puheen kieli', 'Speech language')}" hidden><option value="fi">FI</option><option value="sv">SV</option><option value="en">EN</option></select>
           <button type="button" id="voiceBtn" class="voice-btn" hidden aria-pressed="false" aria-label="${t('Puhu kysymyksesi', 'Speak your question')}" title="${t('Puhu kysymyksesi', 'Speak your question')}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button>
@@ -1625,7 +1646,8 @@
         imageWindowMaxBytes = data.imageWindowMaxBytes;
         imageWindowButton.hidden = false;
       }
-      imageTextTools.hidden = !imageTextMaxBytes && !imageObjectMaxBytes && !imageWindowMaxBytes;
+      imageTextTools.hidden = true;
+      $('#attachPhoto').disabled=false;
       ready = true;
       humanHelp.hidden=false;
       if (!voiceButton.hidden) voiceButton.disabled = false;
@@ -1778,44 +1800,75 @@
     }
   });
 
+  let photoStepFlow=null;
+  let attachmentBusy=false;
+  const attachmentButton=$('#attachPhoto'), attachmentMenu=$('#attachmentMenu');
+  const attachmentStatus=$('#attachmentStatus'), attachmentFile=$('#salesAttachmentFile'), cameraFile=$('#salesCameraFile');
   function showSalesPhotoUpload(flowId) {
-    chat.querySelectorAll('.sales-photo-box').forEach(el=>el.remove());
-    if(!flowId)return;
-    const box=document.createElement('div');box.className='leadbox sales-photo-box';
-    const title=document.createElement('b');title.textContent=widgetLang==='sv'?'Bifoga bilder':widgetLang==='en'?'Attach photos':'Liitä kuvia';
-    const picker=document.createElement('input');picker.type='file';picker.accept='image/jpeg,image/png,image/webp';picker.multiple=true;
-    const status=document.createElement('small');status.setAttribute('role','status');
-    const next=document.createElement('button');next.type='button';next.textContent=widgetLang==='sv'?'Fortsätt utan fler bilder':widgetLang==='en'?'Continue without more photos':'Jatka ilman lisäkuvia';
-    let count=0;
-    next.addEventListener('click',()=>sendMessage(widgetLang==='sv'?'Hoppa över':widgetLang==='en'?'Skip':'Ohita'));
-    picker.addEventListener('change',async()=>{
-      picker.disabled=true;next.disabled=true;
-      try{
-        for(const file of Array.from(picker.files).slice(0,3-count)){
-          if(file.size>15*1024*1024)throw Error('size');
-          const bitmap=await createImageBitmap(file);
-          const canvas=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));
-          canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-          const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-          let jpeg='';
-          for(const quality of [.82,.65,.45,.25]){jpeg=canvas.toDataURL('image/jpeg',quality).split(',')[1];if(jpeg.length<=666000)break;}
-          if(jpeg.length>666000)throw Error('size');
-          const response=await fetch(serviceOrigin+'/api/public/'+encodeURIComponent(company)+'/sales-photo',{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({jpeg,flowId,visitorRef,widgetToken:token})});
-          const data=await response.json();if(!response.ok||!data.ok)throw Error('upload');
-          count=data.count;
-          status.textContent=count+(widgetLang==='sv'?' bild(er) bifogade':widgetLang==='en'?' photo(s) attached':' kuvaa liitetty');
-        }
-      }catch{status.textContent=widgetLang==='sv'?'Uppladdningen misslyckades. Försök igen.':widgetLang==='en'?'Upload failed. Please try again.':'Kuvan lähetys epäonnistui. Yritä uudelleen.';}
-      finally{picker.value='';picker.disabled=count>=3;next.disabled=false;}
-    });
-    box.append(title,picker,status,next);chat.append(box);chat.scrollTop=chat.scrollHeight;
+    photoStepFlow=flowId||null;
   }
+  function toggleAttachmentMenu(open){
+    attachmentMenu.hidden=!open;
+    attachmentButton.setAttribute('aria-expanded',String(open));
+  }
+  attachmentButton.addEventListener('click',()=>{
+    if(ready&&!input.disabled&&!attachmentBusy)toggleAttachmentMenu(attachmentMenu.hidden);
+  });
+  $('#chooseAttachment').addEventListener('click',()=>{toggleAttachmentMenu(false);attachmentFile.click();});
+  $('#takeAttachment').addEventListener('click',()=>{toggleAttachmentMenu(false);cameraFile.click();});
+  async function imageBitmapFromFile(file){
+    if(typeof createImageBitmap==='function'){
+      try{return await createImageBitmap(file);}catch{}
+    }
+    const url=URL.createObjectURL(file);
+    try{return await new Promise((resolve,reject)=>{
+      const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url;
+    });}finally{URL.revokeObjectURL(url);}
+  }
+  async function uploadAttachments(files){
+    if(!ready||input.disabled||attachmentBusy||!files.length)return;
+    attachmentBusy=true;input.disabled=true;attachmentButton.disabled=true;
+    attachmentStatus.hidden=false;toggleAttachmentMenu(false);
+    if(!voiceButton.hidden)voiceButton.disabled=true;
+    let uploaded=0,advancePhoto=false,hadError=false;
+    try{
+      for(const file of files.slice(0,3)){
+        if(file.size>15*1024*1024)throw Error('size');
+        attachmentStatus.textContent=experienceText('Lisätään kuvaa…','Bifogar bild…','Attaching photo…');
+        const bitmap=await imageBitmapFromFile(file);
+        const canvas=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));
+        canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+        const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+        let jpeg='';
+        for(const quality of [.82,.65,.45,.25]){jpeg=canvas.toDataURL('image/jpeg',quality).split(',')[1];if(jpeg.length<=666000)break;}
+        if(!jpeg||jpeg.length>666000)throw Error('size');
+        const response=await fetch(serviceOrigin+'/api/public/'+encodeURIComponent(company)+'/sales-photo',{method:'POST',mode:'cors',credentials:'omit',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({jpeg,flowId:photoStepFlow||'',visitorRef,widgetToken:token,lang:widgetLang})});
+        const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw Error(data.error||'upload');
+        uploaded++;photoStepFlow=data.atPhotoStep?data.flowId:null;advancePhoto=Boolean(data.atPhotoStep);
+        experienceConversationStarted=true;experienceHome.hidden=true;
+        const line=addMessage(experienceText('Kuva liitetty','Bild bifogad','Photo attached'),'user');
+        const preview=document.createElement('img');preview.alt=experienceText('Liitetty kuva','Bifogad bild','Attached photo');preview.src='data:image/jpeg;base64,'+jpeg;
+        preview.style.cssText='display:block;width:100%;max-width:180px;max-height:150px;object-fit:contain;border-radius:8px;margin-top:8px';
+        line.appendChild(preview);
+        if(data.started&&data.answer)addMessage(data.answer);
+        attachmentStatus.textContent=experienceText(data.count+' kuvaa liitetty',data.count+' bilder bifogade',data.count+' photos attached');
+      }
+    }catch{hadError=true;attachmentStatus.textContent=experienceText('Kuvan lisääminen epäonnistui. Voit yrittää uudelleen. Enintään kolme kuvaa per pyyntö.','Bilden kunde inte bifogas. Försök igen. Högst tre bilder per förfrågan.','Could not attach the photo. Try again. Up to three photos per request.');}
+    finally{attachmentBusy=false;input.disabled=false;attachmentButton.disabled=false;if(!voiceButton.hidden)voiceButton.disabled=false;}
+    if(uploaded&&advancePhoto&&!hadError)await sendMessage(experienceText('Ohita','Hoppa över','Skip'));
+  }
+  for(const picker of [attachmentFile,cameraFile])picker.addEventListener('change',()=>{
+    const files=Array.from(picker.files||[]);picker.value='';void uploadAttachments(files);
+  });
 
   async function sendMessage(rawMessage) {
     const message = String(rawMessage || '').trim();
     if (!message || !ready || input.disabled) return;
     experienceConversationStarted = true;
     experienceHome.hidden = true;
+    toggleAttachmentMenu(false);
+    attachmentStatus.hidden=true;
+    attachmentButton.disabled=true;
     // In SPA storefronts the visitor may have navigated to another product
     // since the widget loaded. Refresh only page context, not customer facts.
     pageContext.url = String(window.location.href || '').slice(0, 1000);
@@ -1860,7 +1913,7 @@
       rememberSessionMessage(shownAnswer,'bot');
       // A quick, voluntary answer rating is tied to this actual conversation.
       // It never makes claims about verified customer resolution.
-      if(/^[a-f0-9-]{36}$/i.test(String(data.conversationId||''))){
+      if(false && /^[a-f0-9-]{36}$/i.test(String(data.conversationId||''))){
         const box=document.createElement('div');
         box.className='answer-feedback';box.setAttribute('role','group');
         box.setAttribute('aria-label',experienceText('Oliko vastauksesta apua?','Var svaret hjälpsamt?','Was this answer helpful?'));
@@ -1933,6 +1986,7 @@
     } finally {
       clearTimeout(timeout);
       input.disabled = false;
+      attachmentButton.disabled=false;
       if (!voiceButton.hidden) voiceButton.disabled = false;
       if(productSheet.hidden && restoreKeyboardFocus()) input.focus({preventScroll:true});
       chat.scrollTop = chat.scrollHeight;
