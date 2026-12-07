@@ -65,6 +65,7 @@ import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalI
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 import {storeAvailabilityAnswer,catalogStockAnswer} from './store-availability.mjs';
 import {liveInventoryTarget,readLiveInventory} from './live-inventory.mjs';
+import {customerThreadMemory,setCustomerThreadLink} from './customer-thread-memory.mjs';
 import { mediaCandidates, documentCandidateLimits, mediaTextFromBytes, documentAsPage, importCoverage } from './web-document-import.mjs';
 import { CHAT_IMAGE_BODY_LIMIT, CHAT_IMAGE_MAX_BYTES, createChatImageTextReader } from './chat-image-text.mjs';
 import { createChatImageObjectDetector } from './chat-image-objects.mjs';
@@ -10489,6 +10490,10 @@ app.get('/api/app/native/inbox',auth,ownerOnly,subscribed,nativeEndpoint(
   id=>nativeInboxOverview(pool,id)));
 app.get('/api/app/native/inbox/:id',auth,ownerOnly,subscribed,nativeEndpoint(
   (id,req)=>nativeInboxThread(pool,id,req.params.id)));
+app.get('/api/app/native/inbox/:id/memory',auth,ownerOnly,subscribed,nativeEndpoint(
+  (id,req)=>customerThreadMemory(pool,id,req.params.id)));
+app.put('/api/app/native/inbox/:id/memory',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint(
+  (id,req)=>setCustomerThreadLink(pool,id,req.params.id,req.user.sub,req.body||{})));
 app.get('/api/app/native/inbox/:id/suggestion',auth,ownerOnly,subscribed,nativeEndpoint(
   (id,req)=>nativeInboxDraftFromSources(pool,id,req.params.id)));
 app.put('/api/app/native/inbox/:id/draft',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint(
