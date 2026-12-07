@@ -262,7 +262,7 @@
       .attachment-menu button{border:1px solid #e3e4e8;border-radius:10px;padding:10px 12px;background:#f7f7f8;color:#17191c;font:inherit;font-size:13px;text-align:left;cursor:pointer}
       .attachment-menu small,.attachment-status{color:#62646d;font-size:12px;line-height:1.45}
       .attachment-status{padding:5px 13px 8px;background:#fff}
-      .experience-home,.answer-feedback,.image-text-tools{display:none!important}
+      .experience-home,.image-text-tools{display:none!important}
       .composer .voice-lang{display:none!important}
       @media(max-width:370px){.composer{gap:5px;padding:9px}.composer .attachment-btn,.composer .voice-btn,.composer button[type=submit]{width:38px;flex-basis:38px}.composer input{padding:10px 8px}}
 
@@ -1855,7 +1855,7 @@
       }
     }catch{hadError=true;attachmentStatus.textContent=experienceText('Kuvan lisääminen epäonnistui. Voit yrittää uudelleen. Enintään kolme kuvaa per pyyntö.','Bilden kunde inte bifogas. Försök igen. Högst tre bilder per förfrågan.','Could not attach the photo. Try again. Up to three photos per request.');}
     finally{attachmentBusy=false;input.disabled=false;attachmentButton.disabled=false;if(!voiceButton.hidden)voiceButton.disabled=false;}
-    if(uploaded&&advancePhoto&&!hadError)await sendMessage(experienceText('Ohita','Hoppa över','Skip'));
+    if(uploaded&&advancePhoto&&!hadError)await sendMessage(experienceText('Kuvat liitetty','Bilder bifogade','Photos attached'));
   }
   for(const picker of [attachmentFile,cameraFile])picker.addEventListener('change',()=>{
     const files=Array.from(picker.files||[]);picker.value='';void uploadAttachments(files);
@@ -1913,7 +1913,7 @@
       rememberSessionMessage(shownAnswer,'bot');
       // A quick, voluntary answer rating is tied to this actual conversation.
       // It never makes claims about verified customer resolution.
-      if(false && /^[a-f0-9-]{36}$/i.test(String(data.conversationId||''))){
+      if(data.showAnswerFeedback===true && /^[a-f0-9-]{36}$/i.test(String(data.conversationId||''))){
         const box=document.createElement('div');
         box.className='answer-feedback';box.setAttribute('role','group');
         box.setAttribute('aria-label',experienceText('Oliko vastauksesta apua?','Var svaret hjälpsamt?','Was this answer helpful?'));
