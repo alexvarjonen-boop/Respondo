@@ -16928,7 +16928,7 @@ async function runSalesMaintenance(){
   finally{salesMaintenanceRunning=false;}
 }
 
-async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pageContext, knowledgeRows) {
+async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pageContext, knowledgeRows, history=[]) {
   const client=await pool.connect();
   try {
     await client.query('BEGIN');
@@ -16941,7 +16941,7 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
     }
     const previous=locked.rows[0].sales_flow;
     const knowledge=(knowledgeRows||[]).slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
-    const turn=salesTurn({state:previous,message,lang,context:tenant.name,knowledge,newId:uid()});
+    const turn=salesTurn({state:previous,message,lang,context:tenant.name,knowledge,history,newId:uid()});
     const previousField=previous?.phase==='collect'?previous.fields?.[previous.index]:null;
     const mayReplan=turn?.state?.phase==='collect' && previousField &&
       ['scope','size','quantity','specification','detail','windowCount','windowSides','windowAccess','licence','guests'].includes(previousField) &&
@@ -17066,7 +17066,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     let history = [];
     if (visitorRef) {
       const hr = await q(
-        `SELECT question, answer, handoff, intent
+        `SELECT question, answer, handoff, intent, created_at
            FROM conversations
           WHERE tenant_id=$1 AND visitor_ref=$2
           ORDER BY created_at DESC
@@ -17117,7 +17117,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     let salesKnowledge=null;
     if(thread && (activeNewSales || (!isFirstPartyRespondoTenant(t) && !activeLegacySales && industryIntakeKind(message)!=='booking' && !isPostcodeQuestion(message)))){
       salesKnowledge=await q('SELECT * FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC, created_at DESC',[t.id]);
-      sales=await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext,salesKnowledge.rows.filter(usableWebsiteRow));
+      sales=await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext,salesKnowledge.rows.filter(usableWebsiteRow),history.filter(row=>Date.now()-new Date(row.created_at).getTime()<45*60*1000));
     }
     if(sales?.answer){
       const answer=sales.answer,conversationId=uid();
