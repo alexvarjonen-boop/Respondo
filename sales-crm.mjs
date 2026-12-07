@@ -355,8 +355,8 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
       CASE WHEN c.seller_id=$4 AND c.status NOT IN ('sale','do_not_call') THEN c.ref_token ELSE NULL END AS ref_token
       FROM respondo_crm.companies c JOIN respondo_crm.sellers s ON s.id=c.seller_id
       WHERE ($1='' OR strpos(lower(c.name||' '||c.city||' '||coalesce(c.business_id,'')||' '||c.website),lower($1))>0)
-      AND ($2='' OR c.call_outcome=$2)
-      AND ($1<>'' OR NOT $3 OR c.registry_archived_at IS NULL OR c.status<>'do_not_call') ORDER BY c.updated_at DESC LIMIT 300`,[q,outcomes.has(filter)?filter:'',req.sales.admin,req.sales.id]);
+      AND ($2='' OR c.call_outcome=$2 OR ($2='lead' AND c.status='reserved') OR ($2='interested' AND c.status='callback' AND c.call_outcome IS NULL) OR ($2='unanswered' AND c.status='no_answer') OR ($2='trial' AND c.status='trial') OR ($2='paid' AND c.status='sale'))
+      AND ($1<>'' OR NOT $3 OR c.registry_archived_at IS NULL OR c.status<>'do_not_call') ORDER BY c.updated_at DESC LIMIT 300`,[q,outcomes.has(filter)||['lead','interested','unanswered','trial','paid'].includes(filter)?filter:'',req.sales.admin,req.sales.id]);
     res.json(r.rows);
   });
   api.get('/export/companies.csv',admin,async(req,res)=>{
