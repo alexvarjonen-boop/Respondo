@@ -46,6 +46,12 @@ export function credibleServiceName(value) {
 // This is evidence normalization, not a list of services any company is assumed
 // to provide. Unknown service names remain as the business published them.
 const multilingualServiceNames=[
+  {id:'lawn',pattern:/^(?:nurmikonleikkuu|nurmikon leikkaus|lawn mowing|gräsklippning)$/i,labels:['Nurmikonleikkuu','Gräsklippning','Lawn mowing']},
+  {id:'hedges',pattern:/^(?:pensasaitojen leikkaus|hedge trimming|häckklippning)$/i,labels:['Pensasaitojen leikkaus','Häckklippning','Hedge trimming']},
+  {id:'leaves',pattern:/^(?:lehtien haravointi|leaf raking|lövkrattning)$/i,labels:['Lehtien haravointi','Lövkrattning','Leaf raking']},
+  {id:'terrace',pattern:/^(?:terassin pesu|terrace washing|terrassrengöring)$/i,labels:['Terassin pesu','Terrassrengöring','Terrace washing']},
+  {id:'paving',pattern:/^(?:pihalaattojen pesu|paving cleaning|rengöring av marksten)$/i,labels:['Pihalaattojen pesu','Rengöring av marksten','Paving cleaning']},
+  {id:'snow',pattern:/^(?:lumenluonti|snow removal|snöröjning)$/i,labels:['Lumenluonti','Snöröjning','Snow removal']},
   {id:'lifting-equipment',pattern:/^(?:nostopalvelut\s+ja\s+[-–]?kalusto|lifting services? and equipment|lyfttjänster och lyftutrustning)$/i,
     labels:['Nostopalvelut ja -kalusto','Lyfttjänster och lyftutrustning','Lifting services and equipment']},
   {id:'transport',pattern:/^(?:kuljetuspalvelut|transport services?|transporttjänster)$/i,
@@ -121,6 +127,22 @@ export function verifiedServiceOverview(rows, { lang='fi', limit=7, companyName=
     if(path && nonServiceUrl.test(path)) continue;
     const explicit=title.match(/^Palvelut\s*:\s*(.+)$/i);
     const fromManual=manualType(row);
+    if(row?.approved===false)continue;
+    // The importer also emits "Palvelut: Label: description". The
+    // service name must be explicitly present at the beginning of both
+    // title and evidence; a slogan, negative claim or project is not proof.
+    if(explicit && category==='palvelut' && !fromManual){
+      const label=explicit[1].split(':')[0].trim();
+      const card=answer.match(/^([^:]{3,78}):\s*(.{12,})$/s);
+      const name=credibleServiceName(label);
+      if(card && name && fold(card[1])===fold(label) &&
+        !/^(?:palvelualue|toimialue|hinnat|hinnasto|yhteystiedot)$/i.test(name) &&
+        !pastEvent.test(card[2]) && !staff.test(card[2]) &&
+        !/^(?:emme|ei\s|not\s|we do not|vi erbjuder inte)/i.test(card[2]) &&
+        !isBrandOnlyServiceLabel(name,row,companyName)){
+        candidates.push({name,row,score:75+(serviceUrl.test(path)?20:0)});
+      }
+    }
     if(explicit && fold(explicit[1])===fold(answer)){
       const name=credibleServiceName(answer);
       if(name && !isBrandOnlyServiceLabel(name,row,companyName)) candidates.push({name,row,score:(fromManual?110:35)+(serviceUrl.test(path)?55:0)+(path==='/'?12:0)});
