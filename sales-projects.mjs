@@ -160,7 +160,7 @@ export function mountProjectRoutes(api,pool){
   try{await fn(req,res);}catch(e){
    if(e instanceof ProjectInputError)return res.status(e.status).json({error:e.message});
    if(e.code==='23505')return res.status(409).json({error:'Liidiin on jo liitetty projekti.'});
-   if(e.code==='23503')return res.status(409).json({error:'Liidi ei ole enää käytettävissä.'});
+   if(e.code==='23503')return res.status(409).json({error:req.method==='DELETE'?'Poista projektin QA-tarkistus ensin.':'Liidi ei ole enää käytettävissä.'});
    next(e);
   }
  };
