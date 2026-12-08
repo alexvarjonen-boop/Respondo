@@ -11,18 +11,18 @@ function mock({visible=true,row={id,qa_status:'in_progress'}}={}){
  },release(){}})};return {pool,calls};
 }
 test('exact ordered checklist and status values',()=>{
- assert.deepEqual(QA_ITEMS,['pages_load','links_work','mobile_checked','forms_submit','click_to_call','business_details_match','trust_elements_present','seo_meta_written','images_optimised','analytics_ssl_redirects','cta_above_fold','copy_proofread']);
+ assert.deepEqual(QA_ITEMS,['assistant_widget_loads','assistant_mobile_usable','assistant_knowledge_ready','assistant_answers_grounded','assistant_uncertainty_handled','assistant_languages_work','assistant_lead_intake','assistant_lead_delivery','assistant_human_handoff','assistant_privacy_checked','assistant_embed_verified','assistant_client_acceptance']);
  assert.deepEqual(QA_STATUSES,['in_progress','failed_sent_back','passed','approved_for_handover']);
  for(const k of QA_ITEMS)assert.equal(validateQA({[k]:false})[k],false);
 });
 test('only project id is required; derived counters and owner cannot be written',()=>{
  assert.deepEqual(validateQA({project_id:id},{creating:true}),{project_id:id});
- for(const data of [{},{project_id:'bad'},{project_id:id,items_passed:12},{project_id:id,created_by:'other'},{project_id:id,pages_load:'true'}])assert.throws(()=>validateQA(data,{creating:true}));
+ for(const data of [{},{project_id:'bad'},{project_id:id,items_passed:12},{project_id:id,created_by:'other'},{project_id:id,assistant_widget_loads:'true'}])assert.throws(()=>validateQA(data,{creating:true}));
  assert.throws(()=>validateQA({project_id:id}));assert.throws(()=>validateQA({checked_date:'2026-02-30'}));
  assert.equal(validateQA({checked_date:'2026-12-08'}).checked_date,'2026-12-08');
 });
 test('unchecked is neither passed nor failed',()=>{
- assert.deepEqual(countQA({pages_load:true,links_work:false,mobile_checked:null}),{items_passed:1,items_failed:1});
+ assert.deepEqual(countQA({assistant_widget_loads:true,assistant_mobile_usable:false,assistant_knowledge_ready:null}),{items_passed:1,items_failed:1});
  assert.deepEqual(countQA(Object.fromEntries(QA_ITEMS.map(k=>[k,true]))),{items_passed:12,items_failed:0});
 });
 test('schema has unique project, generated counters, force RLS and approval gate',()=>{

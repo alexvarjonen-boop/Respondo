@@ -20,9 +20,9 @@ export const SALES_GROUPS = Object.freeze([
     ['/objections','Objections','message'],
     ['/testimonials','Testimonials','star']
   ]),
-  group('Deliver', [
-    ['/projects','Projects','folder'],
-    ['/qa','QA checklist','checklist'],
+  group('Customer setup', [
+    ['/projects','Customer setup','folder'],
+    ['/qa','Assistant QA','checklist'],
     ['/performance','Performance','chart']
   ])
 ]);

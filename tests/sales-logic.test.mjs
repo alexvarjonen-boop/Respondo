@@ -45,8 +45,8 @@ test('conversion copies actual values and leaves calculated margin to DB',()=>{
 });
 test('blockers and fresh QA record',()=>{
  assert.equal(L.projectBlockers({project_phase:'complete'}),'Complete');
- assert.equal(L.projectBlockers({project_phase:'qa',onboarding_form_sent:false,brief_status:'drafted',assigned_developer:' ',revision_requests:'Fix'}),'onboarding form not sent · brief not sent · no developer assigned · revisions open');
- assert.equal(L.projectBlockers({onboarding_form_sent:true,brief_status:'sent',assigned_developer:'Dev',revision_requests:''}),'Nothing blocking');
+ assert.equal(L.projectBlockers({project_phase:'qa',onboarding_form_sent:false,brief_status:'drafted',assigned_developer:' ',revision_requests:'Fix'}),'customer website not set · assistant configuration not ready · assistant fixes open');
+ assert.equal(L.projectBlockers({site_url:'https://example.test',brief_status:'delivered',revision_requests:''}),'Nothing blocking');
  const record=L.emptyQaRecord({id,client_name:'Test'},now);
  assert.equal(record.items_failed,12);assert.equal(record.items_passed,0);assert.equal(record.checked_date,'2026-12-09');
  assert.ok(QA_ITEMS.every(k=>record[k]===false));

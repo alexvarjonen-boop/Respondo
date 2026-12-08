@@ -1,8 +1,8 @@
 // Respondo Sales shared vocabulary and pure business rules. Browser and Node compatible.
 const labelled=entries=>Object.freeze(entries.map(([id,label])=>Object.freeze({id,label})));
 export const PIPELINE_STAGES=labelled([["new","New"],["contacted","Contacted"],["qualified","Qualified"],["proposal_sent","Proposal sent"],["negotiation","Negotiation"],["closed_won","Closed won"],["closed_lost","Closed lost"]]);
-export const PROJECT_PHASES=labelled([["onboarding","Onboarding"],["content","Content"],["brief_sent","Brief sent"],["in_build","In build"],["qa","QA"],["revisions","Revisions"],["handover","Handover"],["complete","Complete"]]);
-export const BRIEF_STATUSES=labelled([["not_started","Not started"],["drafted","Drafted"],["sent","Sent"],["accepted","Accepted"],["in_progress","In progress"],["delivered","Delivered"]]);
+export const PROJECT_PHASES=labelled([["onboarding","Onboarding"],["content","Knowledge import"],["brief_sent","Configuration"],["in_build","Widget installation"],["qa","Assistant QA"],["revisions","Fixes"],["handover","Activation review"],["complete","Setup complete"]]);
+export const BRIEF_STATUSES=labelled([["not_started","Not started"],["drafted","Draft settings"],["sent","Settings shared"],["accepted","Settings approved"],["in_progress","Configuring"],["delivered","Configuration ready"]]);
 export const CHANNELS=labelled([["cold_call","Cold call"],["instagram_dm","Instagram DM"],["facebook_dm","Facebook DM"],["linkedin_dm","LinkedIn DM"],["email","Email"],["referral","Referral"],["walk_in","Walk in"]]);
 export const DEMO_STATUSES=labelled([["not_offered","No demo"],["demo_promised","Demo owed"],["demo_built","Ready to present"],["demo_presented","Presented"],["demo_declined","Declined"]]);
 export const PRIORITIES=labelled([["low","Low"],["medium","Medium"],["high","High"],["hot","Hot"]]);
@@ -11,10 +11,10 @@ export const OUTREACH_FORMATS=labelled([["cold_dm","Cold DM"],["cold_email","Col
 export const OUTREACH_STATUSES=labelled([["draft","Draft"],["sent","Sent"],["replied","Replied"],["archived","Archived"]]);
 export const OBJECTION_SOURCES=labelled([["dm","DM"],["comment","Comment"],["sales_call","Sales call"],["email","Email"],["checkout","Checkout"]]);
 export const TESTIMONIAL_SOURCES=labelled([["dm","DM"],["comment","Comment"],["email","Email"],["call","Call"],["review","Review"]]);
-export const QA_ITEMS=labelled([["pages_load","All pages load correctly"],["links_work","All links and buttons work"],["mobile_checked","Checked on mobile"],["forms_submit","Forms submit and reach the client"],["click_to_call","Click to call works"],["business_details_match","Business details match (hours, address, services)"],["trust_elements_present","Trust elements present (reviews, guarantees, about)"],["seo_meta_written","SEO titles and meta descriptions written"],["images_optimised","Images optimised and sized correctly"],["analytics_ssl_redirects","Analytics installed, SSL active, redirects work"],["cta_above_fold","Clear call to action above the fold"],["copy_proofread","Copy proofread, no placeholder text"]]);
+export const QA_ITEMS=labelled([["assistant_widget_loads","Assistant opens and responds on the existing website"],["assistant_mobile_usable","Widget works on mobile and desktop without blocking navigation"],["assistant_knowledge_ready","Website knowledge and client-approved information are indexed"],["assistant_answers_grounded","Services, prices, hours and contact answers match verified sources"],["assistant_uncertainty_handled","Unknown questions are handled without invented answers"],["assistant_languages_work","Finnish, Swedish and English responses are tested"],["assistant_lead_intake","Lead and quote details are collected into an actionable summary"],["assistant_lead_delivery","Test lead reaches the correct recipient or workspace"],["assistant_human_handoff","Human takeover or configured contact fallback works"],["assistant_privacy_checked","Privacy, data minimisation and workspace isolation are checked"],["assistant_embed_verified","Embed installation, approved domain and HTTPS are verified"],["assistant_client_acceptance","Client-approved settings and end-to-end acceptance test recorded"]]);
 export const ROUTINE_ITEMS=labelled([["touches","Log a touch on every lead due today"],["find","Find leads in one niche"],["write","Write and send one outreach message"]]);
 export const SALES_PAGE_SECTIONS=labelled([["headline","Headline"],["subheadline","Subheadline"],["value_snapshot","Value snapshot"],["problem","The problem"],["promise","The promise"],["included","What's included"],["who","Who it's for and not for"],["testimonials","Testimonials"],["value_stack","Value stack and price"],["risk_reversal","Risk reversal"],["urgency","Urgency"],["faq","FAQ"],["cta","Final call to action"]]);
-export const QA_STATUSES=labelled([["in_progress","In progress"],["failed_sent_back","Failed – sent back"],["passed","Passed"],["approved_for_handover","Approved for handover"]]);
+export const QA_STATUSES=labelled([["in_progress","In progress"],["failed_sent_back","Failed – sent back"],["passed","Passed"],["approved_for_handover","Approved for activation"]]);
 
 export const ids=list=>Object.freeze(list.map(item=>item.id));
 export const labelOf=(list,id)=>list.find(item=>item.id===id)?.label??'—';
@@ -42,7 +42,7 @@ export function convertLeadToProject(lead){
  return {
   client_name:lead.company?.trim()||lead.name?.trim()||'',
   contact_name:lead.name??null,contact_email:lead.email??null,contact_phone:lead.phone??null,
-  niche:lead.niche??null,lead_id:lead.id,deal_value:value,developer_share:0,margin:value,
+  niche:lead.niche??null,lead_id:lead.id,site_url:lead.website??null,deal_value:value,developer_share:0,margin:value,
   project_phase:'onboarding',brief_status:'not_started',onboarding_form_sent:false,
   testimonial_captured:false,referral_requested:false
  };
@@ -50,10 +50,9 @@ export function convertLeadToProject(lead){
 export function projectBlockers(project){
  if(project.project_phase==='complete')return 'Complete';
  const blockers=[];
- if(!project.onboarding_form_sent)blockers.push('onboarding form not sent');
- if(['not_started','drafted'].includes(project.brief_status??'not_started'))blockers.push('brief not sent');
- if(!project.assigned_developer?.trim())blockers.push('no developer assigned');
- if(project.revision_requests?.trim())blockers.push('revisions open');
+ if(!project.site_url?.trim())blockers.push('customer website not set');
+ if(project.brief_status!=='delivered')blockers.push('assistant configuration not ready');
+ if(project.revision_requests?.trim())blockers.push('assistant fixes open');
  return blockers.join(' · ')||'Nothing blocking';
 }
 export function emptyQaRecord(project,now=new Date()){

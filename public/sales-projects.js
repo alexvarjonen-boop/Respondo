@@ -5,11 +5,11 @@ import {salesHref} from './sales-routes.js';
 export const PROJECT_EXPORT_FIELDS=Object.freeze(['client_name','contact_name','contact_email','niche','project_phase','deal_value','developer_share','margin','assigned_developer','deadline','site_url','completed_date']);
 export const NEW_PROJECT=Object.freeze({client_name:'New client',project_phase:'onboarding',brief_status:'not_started',deal_value:0,developer_share:0});
 export const PROJECT_EDIT_FIELDS=Object.freeze([
- ['client_name','Client name','text',300],['contact_name','Contact name','text',200],['contact_email','Contact email','email',320],['contact_phone','Contact phone','tel',80],['niche','Niche','text',300],['assigned_developer','Assigned developer','text',300],['project_phase','Phase','select',PROJECT_PHASES],['brief_status','Brief status','select',BRIEF_STATUSES],['deal_value','Deal value (EUR)','money'],['developer_share','Developer share (EUR)','money'],['deadline','Deadline','date'],['site_url','Site URL','text',2048],['onboarding_form_sent','Onboarding form sent','checkbox'],['testimonial_captured','Testimonial captured','checkbox'],['referral_requested','Referral requested','checkbox'],['onboarding_answers','Onboarding answers','textarea',100000],['developer_brief','Developer brief','textarea',100000],['revision_requests','Revision requests','textarea',100000],['notes','Notes','textarea',100000]
+ ['client_name','Client name','text',300],['contact_name','Contact name','text',200],['contact_email','Contact email','email',320],['contact_phone','Contact phone','tel',80],['niche','Niche','text',300],['assigned_developer','Setup contact (optional)','text',300],['project_phase','Phase','select',PROJECT_PHASES],['brief_status','Assistant configuration','select',BRIEF_STATUSES],['deal_value','Deal value (EUR)','money'],['developer_share','Developer share (EUR)','money'],['deadline','Deadline','date'],['site_url','Existing customer website','text',2048],['onboarding_form_sent','Intake sent','checkbox'],['testimonial_captured','Testimonial captured','checkbox'],['referral_requested','Referral requested','checkbox'],['onboarding_answers','Onboarding answers','textarea',100000],['developer_brief','Assistant setup instructions','textarea',100000],['revision_requests','Open assistant fixes','textarea',100000],['notes','Notes','textarea',100000]
 ].map(Object.freeze));
 export function groupProjects(rows){return {active:rows.filter(r=>r.project_phase!=='complete'),completed:rows.filter(r=>r.project_phase==='complete')};}
 export const projectPastDeadline=(p,date=todayISO())=>p.project_phase!=='complete'&&!!p.deadline&&String(p.deadline).slice(0,10)<date;
-export const projectSubtitle=p=>[p.niche,p.assigned_developer?'Dev: '+p.assigned_developer:null,p.deadline?'Due '+String(p.deadline).slice(0,10):null].filter(Boolean).join(' · ');
+export const projectSubtitle=p=>[p.niche,p.assigned_developer?'Setup: '+p.assigned_developer:null,p.deadline?'Due '+String(p.deadline).slice(0,10):null].filter(Boolean).join(' · ');
 export const hasProjectBlocker=p=>!['Nothing blocking','Complete'].includes(projectBlockers(p));
 export function projectExportRows(rows){
  return rows.map(p=>({...p,...Object.fromEntries(['deal_value','developer_share','margin'].map(k=>[k,p[k]==null?null:Number(p[k])])),deadline:p.deadline?String(p.deadline).slice(0,10):'',completed_date:p.completed_date?String(p.completed_date).slice(0,10):''}));
@@ -95,7 +95,7 @@ export function createProjectsPage({container,header,api,getMe,notice,onChanged=
   const title=el('h2','',p.client_name);title.id='salesProjectTitle';dialog.setAttribute('aria-labelledby',title.id);
   const form=el('form','sales-add-lead-form'),grid=el('div','sales-project-edit-grid'),controls=new Map();
   for(const spec of PROJECT_EDIT_FIELDS){const f=makeField(spec,p);controls.set(spec[0],{input:f.input,type:spec[2],initial:inputValue(f.input,spec[2])});grid.append(f.wrap);}
-  const margin=el('p','sales-create-muted'),qa=el('p','sales-create-muted','All QA checks must pass before marking a project complete. ');qa.append(qaLink());
+  const margin=el('p','sales-create-muted'),qa=el('p','sales-create-muted','All assistant QA checks must pass before marking setup complete. ');qa.append(qaLink());
   const err=el('p','sales-pipeline-error');err.hidden=true;err.setAttribute('role','alert');
   const save=el('button','primary','Save changes');save.type='submit';const cancel=btn('Cancel',()=>{if(!busy)dialog.close();});
   const actions=el('div','sales-add-lead-actions');actions.append(cancel,save);form.append(grid,margin,qa,err,actions);
@@ -132,7 +132,7 @@ export function createProjectsPage({container,header,api,getMe,notice,onChanged=
   const user=getMe();if(!user)return;
   if(owner!==user.id){reset();owner=user.id;}
   visible=true;container.hidden=false;if(!ui)build();
-  header.replaceChildren(PageHeader({title:'Projects',subtitle:'Every closed deal, from onboarding to handover. Nothing gets marked done without passing QA.',buttons:[ui.export,qaLink(),ui.add]}));
+  header.replaceChildren(PageHeader({title:'Projects',subtitle:'Configure and install Respondo AI on existing customer websites. Setup completion requires assistant QA.',buttons:[ui.export,qaLink(),ui.add]}));
   if(busy||dialog?.open)draw();else void refresh();
  }
  return {show,hide,reset,refresh,isBusy:()=>busy,openEditor};
