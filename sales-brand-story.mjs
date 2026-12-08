@@ -64,46 +64,7 @@ export async function patchOwnBrandProfile(pool,sales,input){
  return withLeadActor(pool,sales,async(c,who)=>{
   await c.query('INSERT INTO respondo_crm.brand_profiles(id,created_by) VALUES($1,$2) ON CONFLICT(created_by) DO NOTHING',[randomUUID(),who.id]);
   if(!fields.length)return (await c.query('SELECT * FROM respondo_crm.brand_profiles WHERE created_by=$1',[who.id])).rows[0];
-  return (await c.query('UPDATE respondo_crm.brand_profiles SET '+fields.map(([k],i)=>k+'=
- const m=model(kind),fields=Object.entries(validateBrandStory(kind,input,{creating:true}));
- return withLeadActor(pool,sales,async(c,who)=>{
-  const cols=['id','created_by',...fields.map(([k])=>k)],vals=[randomUUID(),who.id,...fields.map(([,v])=>v)];
-  return (await c.query('INSERT INTO respondo_crm.'+m.table+' ('+cols.join(',')+') VALUES ('+vals.map((_,i)=>'$'+(i+1)).join(',')+') RETURNING *',vals)).rows[0];
- });
-}
-export async function updateBrandStory(pool,sales,kind,id,input){
- const m=model(kind),fields=Object.entries(validateBrandStory(kind,input));
- if(!validId(id))return null;
- if(!fields.length)return getBrandStory(pool,sales,kind,id);
- return withLeadActor(pool,sales,async(c,who)=>(await c.query('UPDATE respondo_crm.'+m.table+' SET '+fields.map(([k],i)=>k+'=$'+(i+4)).join(',')+' WHERE '+scope+' AND id=$3 RETURNING *',[who.id,who.admin,id,...fields.map(([,v])=>v)])).rows[0]||null);
-}
-export async function deleteBrandStory(pool,sales,kind,id){
- const m=model(kind);
- if(!validId(id))return false;
- return withLeadActor(pool,sales,async(c,who)=>(await c.query('DELETE FROM respondo_crm.'+m.table+' WHERE '+scope+' AND id=$3 RETURNING id',[who.id,who.admin,id])).rowCount===1);
-}
-export function mountBrandStoryRoutes(api,pool){
- const handle=fn=>async(req,res,next)=>{
-  try{await fn(req,res);}catch(e){
-   if(e instanceof BrandStoryInputError)return res.status(e.status).json({error:e.message});
-   if(e.code==='23505')return res.status(409).json({error:'Tietue on jo olemassa.'});
-   next(e);
-  }
- };
- const missing=res=>res.status(404).json({error:'Tietuetta ei löytynyt.'});
- api.get('/brand-profiles/me',handle(async(req,res)=>res.json({profile:await getOwnBrandProfile(pool,req.sales)})));
- api.post('/brand-profiles/me',handle(async(req,res)=>res.json({profile:await ensureOwnBrandProfile(pool,req.sales)})));
- api.patch('/brand-profiles/me',handle(async(req,res)=>res.json({profile:await patchOwnBrandProfile(pool,req.sales,req.body)})));
- api.get('/stories/mine',handle(async(req,res)=>res.json({stories:await listOwnStories(pool,req.sales,{limit:Number(req.query.limit??200),offset:Number(req.query.offset??0)})})));
- for(const [kind,path,key] of [['brand','/brand-profiles','profiles'],['story','/stories','stories']]){
-  api.get(path,handle(async(req,res)=>res.json({[key]:await listBrandStory(pool,req.sales,kind,{limit:Number(req.query.limit??100),offset:Number(req.query.offset??0)})})));
-  api.get(path+'/:id',handle(async(req,res)=>{const row=await getBrandStory(pool,req.sales,kind,req.params.id);return row?res.json(row):missing(res);}));
-  api.post(path,handle(async(req,res)=>res.status(201).json(await createBrandStory(pool,req.sales,kind,req.body))));
-  api.patch(path+'/:id',handle(async(req,res)=>{const row=await updateBrandStory(pool,req.sales,kind,req.params.id,req.body);return row?res.json(row):missing(res);}));
-  api.delete(path+'/:id',handle(async(req,res)=>await deleteBrandStory(pool,req.sales,kind,req.params.id)?res.json({ok:true}):missing(res)));
- }
-}
-+(i+2)).join(',')+' WHERE created_by=$1 RETURNING *',[who.id,...fields.map(([,v])=>v)])).rows[0];
+  return (await c.query('UPDATE respondo_crm.brand_profiles SET '+fields.map(([k],i)=>k+'=$'+(i+2)).join(',')+' WHERE created_by=$1 RETURNING *',[who.id,...fields.map(([,v])=>v)])).rows[0];
  });
 }
 export async function listOwnStories(pool,sales,{limit=200,offset=0}={}){
