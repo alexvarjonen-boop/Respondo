@@ -55,7 +55,7 @@ export function freshMorningLeads(rows,owner,existing){
   if(!key||seen.has(key)||ids.has(raw.business_id)||!website)continue;
   try{const u=new URL(website);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)continue;}catch{continue;}
   seen.add(key);if(raw.business_id)ids.add(raw.business_id);
-  fresh.push({company,website,phone:clean(raw.phone,80),email:clean(raw.email,320),address:clean(raw.address,1000),niche:owner.niche,current_site_weaknesses:clean(raw.current_site_weaknesses,20000)});
+  fresh.push({company,website,...(/^\d{7}-\d$/.test(raw.business_id??'')?{business_id:raw.business_id}:{}),phone:clean(raw.phone,80),email:clean(raw.email,320),address:clean(raw.address,1000),niche:owner.niche,current_site_weaknesses:clean(raw.current_site_weaknesses,20000)});
   if(fresh.length===5)break;
  }
  return fresh;
