@@ -53,7 +53,7 @@ export function formatScrapedLeads(candidates,ranking,{niche,count}){
  const push=(c,o)=>{
   if(!c||!o||seen.has(c.id)||out.length>=count)return;
   seen.add(c.id);
-  out.push({company:c.company,website:c.website,phone:c.phone,email:c.email,address:c.address,current_site_weaknesses:o.note,suggested_first_action:o.action,niche});
+  out.push({business_id:c.id,company:c.company,website:c.website,phone:c.phone,email:c.email,address:c.address,current_site_weaknesses:o.note,suggested_first_action:o.action,niche});
  };
  for(const choice of Array.isArray(ranking)?ranking:[]){
   const c=byId.get(choice?.id);if(c)push(c,c.opportunities.find(o=>o.id===choice.observation_id));

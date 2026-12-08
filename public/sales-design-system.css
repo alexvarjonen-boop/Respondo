@@ -296,3 +296,31 @@ body.sales-authenticated #app, body.sales-authenticated > main > #notice { max-w
  .sales-agency-pillar { grid-template-columns:minmax(0,1fr); padding-bottom:12px; border-bottom:1px solid hsl(var(--sales-border)); }
  .sales-agency-pillar button { min-height:36px; }
 }
+
+/* Prompt 20: Find leads */
+.sales-find-page { display:grid; gap:16px; min-width:0; margin-bottom:18px; }
+.sales-find-controls { padding:20px; display:grid; gap:12px; min-width:0; }
+.sales-find-form { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(72px,96px) auto; gap:12px; align-items:end; margin:0; }
+.sales-find-field { display:grid; gap:7px; font-size:13px; font-weight:500; min-width:0; }
+.sales-find-field input { width:100%; min-width:0; }
+.sales-find-search { display:flex; gap:8px; align-items:center; justify-content:center; min-height:42px; white-space:nowrap; }
+.sales-find-search svg { width:16px; height:16px; }
+.sales-find-spinner { width:15px; height:15px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:sales-spin .85s linear infinite; }
+.sales-find-muted { font-size:12px; line-height:1.55; color:hsl(var(--sales-muted-foreground)); margin:0; overflow-wrap:anywhere; }
+.sales-find-muted:empty { display:none; }
+.sales-find-results { display:grid; gap:12px; min-width:0; }
+.sales-find-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.sales-find-result-body { padding:18px 20px; display:grid; gap:10px; min-width:0; }
+.sales-find-result-main { display:flex; align-items:flex-start; gap:12px; }
+.sales-find-result-main input[type="checkbox"] { width:17px; height:17px; min-width:17px; margin:3px 0 0; accent-color:hsl(var(--sales-primary)); }
+.sales-find-company { min-width:0; }
+.sales-find-company h3 { font-size:15px; font-weight:500; margin:0 0 5px; overflow-wrap:anywhere; }
+.sales-find-weakness,.sales-find-first { font-size:13px; line-height:1.6; margin:0 0 0 29px; overflow-wrap:anywhere; }
+.sales-find-weakness { color:hsl(var(--sales-muted-foreground)); }
+.sales-find-first { color:hsl(var(--sales-primary)); font-weight:500; }
+.sales-find-toast { position:fixed; z-index:90; right:20px; bottom:20px; max-width:calc(100vw - 40px); padding:14px 18px; background:hsl(var(--sales-card)); color:hsl(var(--sales-foreground)); border:1px solid hsl(var(--sales-border)); border-radius:12px; box-shadow:0 8px 30px #0006; font-size:13px; }
+.sales-find-imported-list { display:grid; gap:10px; }
+.sales-find-imported-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid hsl(var(--sales-border)); min-width:0; }
+.sales-find-imported-row > div { min-width:0; overflow-wrap:anywhere; }
+@media(max-width:767px){.sales-find-form { grid-template-columns:minmax(0,1fr); }.sales-find-controls,.sales-find-result-body { padding:16px; }.sales-find-search { width:100%; }}
+@media(prefers-reduced-motion:reduce){.sales-find-spinner { animation:none; }}

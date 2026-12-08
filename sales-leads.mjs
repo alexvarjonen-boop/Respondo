@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS respondo_crm.leads (
  created_at timestamptz NOT NULL DEFAULT now(),
  updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS source_business_id text;
+CREATE UNIQUE INDEX IF NOT EXISTS sales_leads_source_business_idx ON respondo_crm.leads(created_by,source_business_id) WHERE source_business_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS sales_leads_creator_updated_idx ON respondo_crm.leads(created_by,updated_at DESC,id);
 CREATE INDEX IF NOT EXISTS sales_leads_stage_idx ON respondo_crm.leads(created_by,pipeline_stage);
 CREATE INDEX IF NOT EXISTS sales_leads_next_action_idx ON respondo_crm.leads(created_by,next_action_date);
