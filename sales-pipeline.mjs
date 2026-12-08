@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {withLeadActor,validateLead,LeadInputError} from './sales-leads.mjs';
 import {ensureProjectForLead,ProjectInputError} from './sales-projects.mjs';
+import {mountDemoStepRoutes} from './sales-demo-step.mjs';
 import {PIPELINE_STAGES,DEMO_STATUSES,ids,datePlusDays} from './public/sales-logic.js';
 const stages=ids(PIPELINE_STAGES),scope='(created_by=$1 OR $2::boolean)';
 const validId=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -44,6 +45,7 @@ export async function createManualLead(pool,sales,input,now=new Date()){
  return savePipelineLead(pool,sales,null,manualLeadInput(input,now));
 }
 export function mountPipelineRoutes(api,pool){
+ mountDemoStepRoutes(api,pool);
  api.post('/pipeline/leads/manual',async(req,res,next)=>{
   try{res.status(201).json(await createManualLead(pool,req.sales,req.body));}
   catch(e){if(e instanceof PipelineError||e instanceof LeadInputError)return res.status(e.status||400).json({error:e.message});next(e);}

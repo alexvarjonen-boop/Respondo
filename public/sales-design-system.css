@@ -465,3 +465,8 @@ a.sales-call-dial { background:hsl(var(--sales-primary)); color:hsl(var(--sales-
 @media(max-width:1150px){.sales-demo-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }}
 @media(max-width:650px){.sales-demo-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.sales-demo-board { grid-template-columns:repeat(4,240px); }}
 @media(max-width:370px){.sales-demo-stats { grid-template-columns:1fr; }}
+
+/* Prompt 31: demo step dialog */
+.sales-demo-step-dialog h2 { overflow-wrap:anywhere; }
+.sales-demo-step-dialog textarea { resize:vertical; }
+.sales-demo-step-dialog .sales-add-lead-form { min-width:0; }
