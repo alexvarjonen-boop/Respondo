@@ -12,9 +12,9 @@ test('built records link and tomorrow without contact increment',()=>{
 });
 test('pitch exact rules and append history; close clears next action',()=>{
  const built={...base,demo_status:'demo_built'};
- assert.deepEqual(demoStepPatch(built,input('pitch',built,{quoted_price:250,notes:'Reaction'}),now),{touch_count:3,last_contacted:'2026-12-09',notes:' Old note.  \n2026-12-09 — Reaction',demo_status:'demo_presented',pipeline_stage:'proposal_sent',quoted_price:250,next_action:'Follow up on the proposal',next_action_date:'2026-12-11'});
+ assert.deepEqual(demoStepPatch(built,input('pitch',built,{quoted_price:250,subscription_plan:'monthly',notes:'Reaction'}),now),{touch_count:3,last_contacted:'2026-12-09',notes:' Old note.  \n2026-12-09 — Reaction',demo_status:'demo_presented',pipeline_stage:'proposal_sent',quoted_price:250,subscription_plan:'monthly',next_action:'Follow up on the proposal',next_action_date:'2026-12-11'});
  const pitched={...base,demo_status:'demo_presented',pipeline_stage:'proposal_sent'};
- assert.deepEqual(demoStepPatch(pitched,input('close',pitched,{quoted_price:200}),now),{touch_count:3,last_contacted:'2026-12-09',pipeline_stage:'closed_won',quoted_price:200,next_action:null,next_action_date:null});
+ assert.deepEqual(demoStepPatch(pitched,input('close',pitched,{quoted_price:200,subscription_plan:'yearly'}),now),{touch_count:3,last_contacted:'2026-12-09',pipeline_stage:'closed_won',quoted_price:200,subscription_plan:'yearly',next_action:null,next_action_date:null});
 });
 test('decline closes lost with entered reason or default',()=>{
  const lead={...base,demo_status:'demo_built'};
@@ -37,10 +37,10 @@ function mock({fail=false}={}){
  return {pool,lead,calls};
 }
 test('close creates project under same transaction; notes preserved; failure rolls back',async()=>{
- const m=mock(),r=await saveDemoStep(m.pool,actor,id,input('close',m.lead,{quoted_price:200,notes:'Agreed'}),now);
+ const m=mock(),r=await saveDemoStep(m.pool,actor,id,input('close',m.lead,{quoted_price:200,subscription_plan:'yearly',notes:'Agreed'}),now);
  assert.equal(r.project_created,true);assert.match(m.calls[2].sql,/FOR UPDATE/);
  const update=m.calls.find(x=>x.sql.startsWith('UPDATE respondo_crm.leads'));
  assert.ok(update.params.includes(' Old note.  \n2026-12-09 — Agreed'));
  assert.equal(m.calls.at(-1).sql,'COMMIT');
- const failure=mock({fail:true});await assert.rejects(saveDemoStep(failure.pool,actor,id,input('close',failure.lead,{quoted_price:200}),now));assert.equal(failure.calls.at(-1).sql,'ROLLBACK');
+ const failure=mock({fail:true});await assert.rejects(saveDemoStep(failure.pool,actor,id,input('close',failure.lead,{quoted_price:200,subscription_plan:'yearly'}),now));assert.equal(failure.calls.at(-1).sql,'ROLLBACK');
 });

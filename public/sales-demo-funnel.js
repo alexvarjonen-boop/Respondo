@@ -1,25 +1,28 @@
 import {Card,PageHeader,StatTile,Pill,EmptyState,LoadingSpinner} from './sales-ui.js';
-import {isClosed,fmtMoney} from './sales-logic.js';
+import {isClosed,fmtMoney,SUBSCRIPTION_PLANS,quotedMonthlyAmount,monthlyQuoteLabel} from './sales-logic.js';
 import {salesHref} from './sales-routes.js';
 
 export const DEMO_STEP_TITLES=Object.freeze({build:'Demo is built',pitch:'Log the pitch',close:'Close the deal',decline:'Demo declined'});
 export const DEMO_COLUMNS=Object.freeze([
- {id:'promised',label:'Promised',hint:'Build within 48 hours'},
+ {id:'promised',label:'Promised',hint:'Prepare the assistant demo within 48 hours'},
  {id:'built',label:'Built',hint:'Present it, do not just send it'},
  {id:'pitched',label:'Pitched',hint:'Price on the table'},
- {id:'closed',label:'Closed',hint:'Handed to Projects'}
+ {id:'closed',label:'Closed',hint:'Assistant setup queued'}
 ].map(Object.freeze));
 export function demoFunnel(leads){
  const promised=leads.filter(l=>l.demo_status&&l.demo_status!=='not_offered');
  const open=leads.filter(l=>!isClosed(l.pipeline_stage));
  const outstanding=open.filter(l=>l.demo_status==='demo_promised');
- const built=leads.filter(l=>['demo_built','demo_presented'].includes(l.demo_status)||l.pipeline_stage==='closed_won');
- const pitched=leads.filter(l=>l.demo_status==='demo_presented'||l.pipeline_stage==='closed_won');
+ const built=promised.filter(l=>['demo_built','demo_presented'].includes(l.demo_status));
+ const pitched=promised.filter(l=>l.demo_status==='demo_presented');
  const won=promised.filter(l=>l.pipeline_stage==='closed_won');
  // Quoted prices are decimal EUR values, not verified or collected payments.
- const revenue=won.reduce((sum,l)=>sum+Math.round(Number(l.quoted_price??0)*100),0)/100;
- return {promised:promised.length,outstanding:outstanding.length,built:built.length,pitched:pitched.length,won:won.length,revenue,average:won.length?revenue/won.length:null,
-  columns:{promised:outstanding,built:open.filter(l=>l.demo_status==='demo_built'),pitched:open.filter(l=>l.demo_status==='demo_presented'),closed:leads.filter(l=>l.pipeline_stage==='closed_won')}};
+ const known=won.map(l=>quotedMonthlyAmount(l)).filter(v=>v!==null);
+ const revenue=known.reduce((sum,v)=>sum+Math.round(v*100),0)/100;
+ const unknown=won.length-known.length;
+ const pitchedWon=won.filter(l=>l.demo_status==='demo_presented').length;
+ return {promised:promised.length,outstanding:outstanding.length,built:built.length,pitched:pitched.length,won:won.length,pitchedWon,revenue,unknown,average:known.length?revenue/known.length:null,
+  columns:{promised:outstanding,built:open.filter(l=>l.demo_status==='demo_built'),pitched:open.filter(l=>l.demo_status==='demo_presented'),closed:won}};
 }
 export function stepAge(lead,now=new Date()){
  const value=lead.pipeline_stage==='closed_won'?lead.won_at:lead.demo_status_changed_at;
@@ -73,34 +76,39 @@ export function createDemoSalesPage({container,header,legacy,legacyTabs,api,getM
   const title=el('h2','',DEMO_STEP_TITLES[action]+' · '+lead.company);title.id='salesDemoStepTitle';dialog.setAttribute('aria-labelledby',title.id);
   const form=el('form','sales-add-lead-form'),controls=[];
   function field(label,input){const wrap=el('label','sales-lead-field');wrap.append(el('span','',label),input);controls.push(input);form.append(wrap);}
-  let link=null,price=null;
+  let link=null,price=null,plan=null;
   if(action==='build'){
    link=el('input');link.type='url';link.placeholder='https://';link.maxLength=2048;link.required=true;link.value=lead.demo_url??'';
    field('Demo link',link);
   }
   if(action==='pitch'||action==='close'){
-   price=el('input');price.type='number';price.min='0';price.step='0.01';price.max='9999999999.99';price.value=lead.quoted_price??'';
-   field(action==='pitch'?'Quoted price (EUR)':'Agreed price (EUR)',price);
+   plan=el('select');const none=el('option','','Select subscription');none.value='';plan.append(none);
+   for(const p of SUBSCRIPTION_PLANS){const o=el('option','',p.label);o.value=p.id;plan.append(o);}
+   plan.required=true;plan.value=lead.subscription_plan??'';field('Subscription plan',plan);
+   price=el('input');price.type='number';price.min='0';price.step='0.01';price.max='9999999999.99';price.required=true;price.value=lead.subscription_plan?lead.quoted_price??'':'';
+   field(action==='pitch'?'Quoted monthly price (EUR incl. VAT)':'Agreed monthly price (EUR incl. VAT)',price);
+   form.append(el('p','sales-create-muted','Record the actual agreed terms. An annual subscription price here is its monthly equivalent, not an invoice amount.'));
   }
   const notes=el('textarea');notes.rows=3;notes.maxLength=action==='decline'?2000:20000;
   if(action==='pitch')notes.placeholder='Their reaction, objections, what you promised';
   field(action==='decline'?'Why they said no':'Notes',notes);
-  if(action==='close')form.append(el('p','sales-create-muted','A project is created in Projects at onboarding when you save.'));
+  if(action==='close')form.append(el('p','sales-create-muted','Assistant setup is created in Customer setup. This does not start a subscription or confirm payment.'));
   const err=el('p','sales-pipeline-error');err.hidden=true;err.setAttribute('role','alert');
   const save=el('button','primary','Save');save.type='submit';
   const cancel=btn('Cancel',()=>{if(!pending.size)dialog.close();},'sales-agency-quiet');
   const actions=el('div','sales-add-lead-actions');actions.append(cancel,save);form.append(err,actions);
   function sync(){
-   const busy=pending.has(lead.id);save.disabled=busy||!!(link&&!link.value.trim());save.textContent=busy?'Saving…':'Save';cancel.disabled=busy;
+   const busy=pending.has(lead.id);save.disabled=busy||!!(link&&!link.value.trim())||!!(plan&&(!plan.value||price.value===''));save.textContent=busy?'Saving…':'Save';cancel.disabled=busy;
    for(const input of controls)input.disabled=busy;
    dialog.setAttribute('aria-busy',String(busy));
   }
   link?.addEventListener('input',sync);
+  plan?.addEventListener('change',()=>{price.value='';sync();});price?.addEventListener('input',sync);
   form.addEventListener('submit',async e=>{
    e.preventDefault();if(!current(token)||pending.size||!form.reportValidity()||(link&&!link.value.trim()))return;
    const payload={action,expected_stage:lead.pipeline_stage,expected_demo_status:lead.demo_status,notes:notes.value};
    if(link)payload.demo_url=link.value.trim();
-   if(price)payload.quoted_price=price.value===''?null:Number(price.value);
+   if(price){payload.quoted_price=Number(price.value);payload.subscription_plan=plan.value;}
    pending.add(lead.id);err.hidden=true;error('');sync();draw();
    let success=false;
    try{
@@ -122,12 +130,12 @@ export function createDemoSalesPage({container,header,legacy,legacyTabs,api,getM
   const company=el('button','sales-call-name',lead.company);company.type='button';company.dataset.openLead=lead.id;company.disabled=pending.has(lead.id);head.append(company);
   const age=stepAge(lead,now);
   if(column==='promised'&&age.overdue)head.append(Pill({label:'Overdue',tone:'danger'}));
-  body.append(head,el('p','sales-create-muted',[lead.quoted_price!=null?fmtMoney(lead.quoted_price):null,age.days===null?'Time in step unknown':age.days+' '+(age.days===1?'day':'days')+' in step'].filter(Boolean).join(' · ')));
+  body.append(head,el('p','sales-create-muted',[lead.quoted_price!=null?monthlyQuoteLabel(lead):null,age.days===null?'Time in step unknown':age.days+' '+(age.days===1?'day':'days')+' in step'].filter(Boolean).join(' · ')));
   const controls=el('div','sales-demo-card-actions');
   const add=(text,action,style='sales-agency-quiet')=>{const b=btn(text,()=>openStep(lead,action),style);b.disabled=loading||pending.has(lead.id);controls.append(b);};
   if(column==='promised')add('Mark built','build','primary');
   if(column==='built'){add('Log the pitch','pitch','primary');add('Declined','decline');}
-  if(column==='pitched'){add('Close it','close','primary');add('Declined','decline');}
+  if(column==='pitched'){add('Record agreement','close','primary');add('Declined','decline');}
   if(controls.childNodes.length)body.append(controls);
   return Card({children:body,className:'sales-demo-lead'});
  }
@@ -141,11 +149,11 @@ export function createDemoSalesPage({container,header,legacy,legacyTabs,api,getM
    {label:'Demos promised',value:f.promised,hint:f.outstanding?f.outstanding+' still to build':'All built',tone:f.outstanding?'danger':'neutral'},
    {label:'Built',value:f.built,hint:funnelRate(f.built,f.promised)+' of promised'},
    {label:'Pitched',value:f.pitched,hint:funnelRate(f.pitched,f.built)+' of built'},
-   {label:'Closed from demos',value:f.won,hint:funnelRate(f.won,f.pitched)+' close rate after pitching',tone:f.won?'accent':'neutral'},
-   {label:'Revenue from demos',value:fmtMoney(f.revenue),hint:f.average===null?'No closes yet':fmtMoney(f.average)+' average deal size'}
+   {label:'Agreed subscriptions',value:f.won,hint:funnelRate(f.pitchedWon,f.pitched)+' agreement rate after pitching',tone:f.won?'accent':'neutral'},
+   {label:'Agreed monthly value',value:fmtMoney(f.revenue),hint:f.unknown?f.unknown+' missing plan or quote':f.average===null?'No agreed subscriptions':fmtMoney(f.average)+'/mo average'}
   ];
   for(const tile of tiles)stats.append(StatTile(tile));ui.content.append(stats);
-  ui.content.append(el('p','sales-create-muted','Revenue uses quoted deal values, not confirmed payments. Missing quoted prices count as zero.'));
+  ui.content.append(el('p','sales-create-muted','Monthly value includes only agreed quotes with a known subscription plan. These are not verified payments or active subscriptions. Use existing sales tools for payment tracking.'));
   if(!f.promised&&!f.columns.closed.length){
    ui.content.append(EmptyState({title:'No demos promised yet',hint:'Open a lead in the pipeline and set demo status to Demo owed. It will appear here with a 48 hour clock.',button:pipelineLink('Open pipeline')}));return;
   }
@@ -185,7 +193,7 @@ export function createDemoSalesPage({container,header,legacy,legacyTabs,api,getM
   const user=getMe();if(!user)return;
   if(owner!==user.id){reset();owner=user.id;}
   visible=true;container.hidden=false;if(!ui)build();
-  header.replaceChildren(PageHeader({title:'Sales',subtitle:'Free chatbot demo, pitch, close. Every lead you promised a demo to, tracked to the quoted deal value.',buttons:pipelineLink('Promise a demo from the pipeline')}));
+  header.replaceChildren(PageHeader({title:'Sales',subtitle:'Personalised AI assistant demos, pitches and agreed subscriptions. Paid conversions are tracked separately.',buttons:pipelineLink('Promise a demo from the pipeline')}));
   legacyTabs.hidden=!advanced;legacy.hidden=!advanced;
   if(advanced)void openLegacy().catch(e=>error(e.message));
   if(!pending.size)void refresh();else draw();

@@ -1,11 +1,12 @@
 import {randomUUID} from 'node:crypto';
-import {PIPELINE_STAGES,CHANNELS,DEMO_STATUSES,PRIORITIES,ids,logTouch} from './public/sales-logic.js';
+import {PIPELINE_STAGES,CHANNELS,DEMO_STATUSES,PRIORITIES,SUBSCRIPTION_PLANS,ids,logTouch} from './public/sales-logic.js';
 
 export const LEAD_CHOICES = Object.freeze({
   outreach_channel:ids(CHANNELS),
   pipeline_stage:ids(PIPELINE_STAGES),
   demo_status:ids(DEMO_STATUSES),
-  priority:ids(PRIORITIES)
+  priority:ids(PRIORITIES),
+  subscription_plan:ids(SUBSCRIPTION_PLANS)
 });
 
 export const leadSql = `
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS respondo_crm.leads (
  updated_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS source_business_id text;
+ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS subscription_plan text CHECK(subscription_plan IN ('monthly','yearly'));
 ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS demo_status_changed_at timestamptz;
 ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS won_at timestamptz;
 CREATE OR REPLACE FUNCTION respondo_crm.lead_demo_clock() RETURNS trigger LANGUAGE plpgsql AS $demo_clock$
@@ -120,7 +122,7 @@ export function validateLead(input,{creating=false}={}) {
       if(key==='company'&&!clean)invalid(key);
       result[key]=clean||null;
     }else if(Object.hasOwn(LEAD_CHOICES,key)){
-      if(value===null&&['priority','outreach_channel'].includes(key)){result[key]=null;continue;}
+      if(value===null&&['priority','outreach_channel','subscription_plan'].includes(key)){result[key]=null;continue;}
       if(!LEAD_CHOICES[key].includes(value))invalid(key);
       result[key]=value;
     }else if(counters.includes(key)){

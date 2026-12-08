@@ -1,18 +1,18 @@
 import {Card,PageHeader,Pill,EmptyState,LoadingSpinner} from './sales-ui.js';
-import {PROJECT_PHASES,BRIEF_STATUSES,projectBlockers,labelOf,todayISO,fmtMoney,exportCsv} from './sales-logic.js';
+import {PROJECT_PHASES,BRIEF_STATUSES,SUBSCRIPTION_PLANS,projectBlockers,labelOf,todayISO,monthlyQuoteLabel,quotedMonthlyAmount,exportCsv} from './sales-logic.js';
 import {salesHref} from './sales-routes.js';
 
-export const PROJECT_EXPORT_FIELDS=Object.freeze(['client_name','contact_name','contact_email','niche','project_phase','deal_value','developer_share','margin','assigned_developer','deadline','site_url','completed_date']);
+export const PROJECT_EXPORT_FIELDS=Object.freeze(['client_name','contact_name','contact_email','niche','project_phase','subscription_plan','quoted_monthly_price','unclassified_quote','assigned_developer','deadline','site_url','completed_date']);
 export const NEW_PROJECT=Object.freeze({client_name:'New client',project_phase:'onboarding',brief_status:'not_started',deal_value:0,developer_share:0});
 export const PROJECT_EDIT_FIELDS=Object.freeze([
- ['client_name','Client name','text',300],['contact_name','Contact name','text',200],['contact_email','Contact email','email',320],['contact_phone','Contact phone','tel',80],['niche','Niche','text',300],['assigned_developer','Setup contact (optional)','text',300],['project_phase','Phase','select',PROJECT_PHASES],['brief_status','Assistant configuration','select',BRIEF_STATUSES],['deal_value','Deal value (EUR)','money'],['developer_share','Developer share (EUR)','money'],['deadline','Deadline','date'],['site_url','Existing customer website','text',2048],['onboarding_form_sent','Intake sent','checkbox'],['testimonial_captured','Testimonial captured','checkbox'],['referral_requested','Referral requested','checkbox'],['onboarding_answers','Onboarding answers','textarea',100000],['developer_brief','Assistant setup instructions','textarea',100000],['revision_requests','Open assistant fixes','textarea',100000],['notes','Notes','textarea',100000]
+ ['client_name','Client name','text',300],['contact_name','Contact name','text',200],['contact_email','Contact email','email',320],['contact_phone','Contact phone','tel',80],['niche','Niche','text',300],['assigned_developer','Setup contact (optional)','text',300],['project_phase','Phase','select',PROJECT_PHASES],['brief_status','Assistant configuration','select',BRIEF_STATUSES],['subscription_plan','Subscription plan','select',SUBSCRIPTION_PLANS],['deal_value','Agreed quote (EUR/mo if plan selected)','money'],['deadline','Deadline','date'],['site_url','Existing customer website','text',2048],['onboarding_form_sent','Intake sent','checkbox'],['testimonial_captured','Testimonial captured','checkbox'],['referral_requested','Referral requested','checkbox'],['onboarding_answers','Onboarding answers','textarea',100000],['developer_brief','Assistant setup instructions','textarea',100000],['revision_requests','Open assistant fixes','textarea',100000],['notes','Notes','textarea',100000]
 ].map(Object.freeze));
 export function groupProjects(rows){return {active:rows.filter(r=>r.project_phase!=='complete'),completed:rows.filter(r=>r.project_phase==='complete')};}
 export const projectPastDeadline=(p,date=todayISO())=>p.project_phase!=='complete'&&!!p.deadline&&String(p.deadline).slice(0,10)<date;
 export const projectSubtitle=p=>[p.niche,p.assigned_developer?'Setup: '+p.assigned_developer:null,p.deadline?'Due '+String(p.deadline).slice(0,10):null].filter(Boolean).join(' · ');
 export const hasProjectBlocker=p=>!['Nothing blocking','Complete'].includes(projectBlockers(p));
 export function projectExportRows(rows){
- return rows.map(p=>({...p,...Object.fromEntries(['deal_value','developer_share','margin'].map(k=>[k,p[k]==null?null:Number(p[k])])),deadline:p.deadline?String(p.deadline).slice(0,10):'',completed_date:p.completed_date?String(p.completed_date).slice(0,10):''}));
+ return rows.map(p=>({...p,quoted_monthly_price:quotedMonthlyAmount(p,'deal_value'),unclassified_quote:quotedMonthlyAmount(p,'deal_value')===null&&p.deal_value!=null?Number(p.deal_value):null,deadline:p.deadline?String(p.deadline).slice(0,10):'',completed_date:p.completed_date?String(p.completed_date).slice(0,10):''}));
 }
 export async function fetchProjects(api){
  const all=[];
@@ -35,7 +35,7 @@ function qaLink(){const a=el('a','sales-agency-quiet sales-demo-link','Run QA');
 function makeField(spec,p){
  const [key,label,type,arg]=spec,wrap=el('label','sales-lead-field'),input=el(type==='select'?'select':type==='textarea'?'textarea':'input');
  input.name=key;
- if(type==='select'){for(const item of arg){const o=el('option','',item.label);o.value=item.id;input.append(o);}}
+ if(type==='select'){if(key==='subscription_plan'){const none=el('option','','Not specified');none.value='';input.append(none);}for(const item of arg){const o=el('option','',item.label);o.value=item.id;input.append(o);}}
  else if(type==='textarea'){input.rows=4;input.maxLength=arg;wrap.classList.add('wide');}
  else{input.type=type==='money'?'number':type;if(type==='money'){input.min='0';input.max='9999999999.99';input.step='0.01';}else if(type!=='checkbox'&&type!=='date')input.maxLength=arg;}
  if(type==='checkbox'){input.checked=!!p[key];wrap.classList.add('sales-lead-check');wrap.append(input,el('span','',label));}
@@ -56,7 +56,7 @@ export function createProjectsPage({container,header,api,getMe,notice,onChanged=
   const name=btn(p.client_name,()=>openEditor(p),'sales-call-name');name.disabled=busy||loading;name.setAttribute('aria-label','Edit '+p.client_name);left.append(name);
   const subtitle=projectSubtitle(p);if(subtitle)left.append(el('p','sales-create-muted',subtitle));
   if(projectPastDeadline(p))right.append(Pill({label:'Past deadline',tone:'danger'}));
-  right.append(Pill({label:labelOf(PROJECT_PHASES,p.project_phase),tone:p.project_phase==='complete'?'good':'accent'}),el('span','sales-create-muted',p.margin==null?'Margin not set':fmtMoney(p.margin)+' margin'));
+  right.append(Pill({label:labelOf(PROJECT_PHASES,p.project_phase),tone:p.project_phase==='complete'?'good':'accent'}),el('span','sales-create-muted',monthlyQuoteLabel(p,'deal_value')));
   top.append(left,right);body.append(top,el('p',hasProjectBlocker(p)?'sales-project-blocker is-blocked':'sales-project-blocker',projectBlockers(p)));
   const card=Card({children:body,className:'sales-project-card'});
   card.addEventListener('click',e=>{if(!e.target.closest('button,a,input')&&!busy&&!loading)openEditor(p);});return card;
@@ -65,7 +65,7 @@ export function createProjectsPage({container,header,api,getMe,notice,onChanged=
   if(!ui)return;sync();ui.list.replaceChildren();
   if(loading&&!loaded){ui.list.append(LoadingSpinner({label:'Loading projects'}));return;}
   if(!loaded&&!records.length)return;
-  if(!records.length){ui.list.append(EmptyState({title:'No projects yet',hint:'Drag a lead to Closed won in the pipeline and it lands here automatically with the quoted price as the deal value.'}));return;}
+  if(!records.length){ui.list.append(EmptyState({title:'No projects yet',hint:'Mark an agreed subscription Closed won in the pipeline. Its assistant setup appears here automatically. Payment is tracked separately.'}));return;}
   const {active,completed}=groupProjects(records);
   for(const p of active)ui.list.append(renderProject(p));
   if(completed.length){ui.list.append(el('h2','sales-project-completed','Completed'));for(const p of completed)ui.list.append(renderProject(p));}
@@ -103,8 +103,7 @@ export function createProjectsPage({container,header,api,getMe,notice,onChanged=
   function syncForm(){
    save.disabled=busy||!val('client_name');save.textContent=busy?'Saving…':'Save changes';cancel.disabled=busy;
    for(const c of controls.values())c.input.disabled=busy;
-   const deal=val('deal_value'),share=val('developer_share');
-   margin.textContent='Margin: '+(deal==null||share==null?'Not set':fmtMoney(deal-share));dialog.setAttribute('aria-busy',String(busy));
+   margin.textContent=monthlyQuoteLabel({subscription_plan:val('subscription_plan'),deal_value:val('deal_value')},'deal_value')+' · Payment status is not verified here.';dialog.setAttribute('aria-busy',String(busy));
   }
   form.addEventListener('input',syncForm);form.addEventListener('change',syncForm);
   form.addEventListener('submit',async e=>{
@@ -132,7 +131,7 @@ export function createProjectsPage({container,header,api,getMe,notice,onChanged=
   const user=getMe();if(!user)return;
   if(owner!==user.id){reset();owner=user.id;}
   visible=true;container.hidden=false;if(!ui)build();
-  header.replaceChildren(PageHeader({title:'Projects',subtitle:'Configure and install Respondo AI on existing customer websites. Setup completion requires assistant QA.',buttons:[ui.export,qaLink(),ui.add]}));
+  header.replaceChildren(PageHeader({title:'Customer setup',subtitle:'Configure and install Respondo AI on existing customer websites. Setup completion requires assistant QA.',buttons:[ui.export,qaLink(),ui.add]}));
   if(busy||dialog?.open)draw();else void refresh();
  }
  return {show,hide,reset,refresh,isBusy:()=>busy,openEditor};

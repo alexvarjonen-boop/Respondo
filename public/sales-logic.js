@@ -3,6 +3,11 @@ const labelled=entries=>Object.freeze(entries.map(([id,label])=>Object.freeze({i
 export const PIPELINE_STAGES=labelled([["new","New"],["contacted","Contacted"],["qualified","Qualified"],["proposal_sent","Proposal sent"],["negotiation","Negotiation"],["closed_won","Closed won"],["closed_lost","Closed lost"]]);
 export const PROJECT_PHASES=labelled([["onboarding","Onboarding"],["content","Knowledge import"],["brief_sent","Configuration"],["in_build","Widget installation"],["qa","Assistant QA"],["revisions","Fixes"],["handover","Activation review"],["complete","Setup complete"]]);
 export const BRIEF_STATUSES=labelled([["not_started","Not started"],["drafted","Draft settings"],["sent","Settings shared"],["accepted","Settings approved"],["in_progress","Configuring"],["delivered","Configuration ready"]]);
+export const SUBSCRIPTION_PLANS=labelled([["monthly","Monthly subscription"],["yearly","Annual subscription"]]);
+// A plan is an agreed sales term, never evidence of a Stripe payment.
+export const hasSubscriptionPlan=plan=>SUBSCRIPTION_PLANS.some(p=>p.id===plan);
+export function quotedMonthlyAmount(record,key='quoted_price'){return hasSubscriptionPlan(record.subscription_plan)&&record[key]!=null&&Number.isFinite(Number(record[key]))?Number(record[key]):null;}
+export function monthlyQuoteLabel(record,key='quoted_price'){const amount=quotedMonthlyAmount(record,key);return amount==null?(record[key]==null?'Quote not set':fmtMoney(record[key])+' · billing period unconfirmed'):fmtMoney(amount)+'/mo · '+labelOf(SUBSCRIPTION_PLANS,record.subscription_plan);}
 export const CHANNELS=labelled([["cold_call","Cold call"],["instagram_dm","Instagram DM"],["facebook_dm","Facebook DM"],["linkedin_dm","LinkedIn DM"],["email","Email"],["referral","Referral"],["walk_in","Walk in"]]);
 export const DEMO_STATUSES=labelled([["not_offered","No demo"],["demo_promised","Demo owed"],["demo_built","Ready to present"],["demo_presented","Presented"],["demo_declined","Declined"]]);
 export const PRIORITIES=labelled([["low","Low"],["medium","Medium"],["high","High"],["hot","Hot"]]);
@@ -42,7 +47,7 @@ export function convertLeadToProject(lead){
  return {
   client_name:lead.company?.trim()||lead.name?.trim()||'',
   contact_name:lead.name??null,contact_email:lead.email??null,contact_phone:lead.phone??null,
-  niche:lead.niche??null,lead_id:lead.id,site_url:lead.website??null,deal_value:value,developer_share:0,margin:value,
+  niche:lead.niche??null,lead_id:lead.id,site_url:lead.website??null,subscription_plan:lead.subscription_plan??null,deal_value:value,developer_share:0,margin:value,
   project_phase:'onboarding',brief_status:'not_started',onboarding_form_sent:false,
   testimonial_captured:false,referral_requested:false
  };

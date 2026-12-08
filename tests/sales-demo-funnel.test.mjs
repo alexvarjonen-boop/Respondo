@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {demoFunnel,stepAge,funnelRate,demoActionPatch,DEMO_COLUMNS,fetchDemoLeads} from '../public/sales-demo-funnel.js';
 import {leadSql} from '../sales-leads.mjs';
 import {savePipelineLead} from '../sales-pipeline.mjs';
-const a=(demo_status,pipeline_stage='new',quoted_price=null)=>({demo_status,pipeline_stage,quoted_price});
-test('literal funnel counts, open columns, quote sum and average',()=>{
+const a=(demo_status,pipeline_stage='new',quoted_price=null)=>({demo_status,pipeline_stage,quoted_price,subscription_plan:quoted_price===null?null:'monthly'});
+test('demo-only funnel counts and known subscription quote sum',()=>{
  const f=demoFunnel([a('demo_promised'),a('demo_promised','closed_lost'),a('demo_built'),a('demo_presented'),a('demo_presented','closed_won','250.00'),a('demo_built','closed_won','200.00'),a('not_offered','closed_won','999'),a('demo_declined')]);
- assert.deepEqual([f.promised,f.outstanding,f.built,f.pitched,f.won,f.revenue,f.average],[7,1,5,4,2,450,225]);
- assert.deepEqual(DEMO_COLUMNS.map(c=>f.columns[c.id].length),[1,1,1,3]);
+ assert.deepEqual([f.promised,f.outstanding,f.built,f.pitched,f.won,f.revenue,f.average],[7,1,4,2,2,450,225]);
+ assert.deepEqual(DEMO_COLUMNS.map(c=>f.columns[c.id].length),[1,1,1,2]);
  assert.equal(funnelRate(2,4),'50%');assert.equal(funnelRate(0,0),'—');
  assert.equal(demoFunnel([]).average,null);
 });

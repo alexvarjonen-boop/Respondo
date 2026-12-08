@@ -1,7 +1,7 @@
 import {Card,PageHeader,Pill,EmptyState,LoadingSpinner} from './sales-ui.js';
 import {createAddLeadDialog} from './sales-add-lead.js';
 import {PIPELINE_STAGES,DEMO_STATUSES,labelOf,todayISO,exportCsv} from './sales-logic.js';
-export const PIPELINE_EXPORT_FIELDS=Object.freeze(['company','name','email','phone','website','niche','location','pipeline_stage','demo_status','touch_count','replies','calls_booked','quoted_price','next_action','next_action_date','loss_reason']);
+export const PIPELINE_EXPORT_FIELDS=Object.freeze(['company','name','email','phone','website','niche','location','pipeline_stage','demo_status','touch_count','replies','calls_booked','subscription_plan','quoted_price','next_action','next_action_date','loss_reason']);
 export const isOverdue=(lead,now=new Date())=>!!lead.next_action_date&&String(lead.next_action_date).slice(0,10)<todayISO(now);
 export const groupLeads=leads=>PIPELINE_STAGES.map(stage=>({...stage,leads:leads.filter(lead=>lead.pipeline_stage===stage.id)}));
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};

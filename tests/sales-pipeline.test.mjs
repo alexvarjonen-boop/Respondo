@@ -17,7 +17,7 @@ function mock({before=old,existing=null,fail=false}={}){
 test('stage order and CSV columns',()=>{
  assert.deepEqual(groupLeads([old]).map(x=>x.id),['new','contacted','qualified','proposal_sent','negotiation','closed_won','closed_lost']);
  assert.equal(groupLeads([old])[0].leads.length,1);
- assert.deepEqual(PIPELINE_EXPORT_FIELDS,['company','name','email','phone','website','niche','location','pipeline_stage','demo_status','touch_count','replies','calls_booked','quoted_price','next_action','next_action_date','loss_reason']);
+ assert.deepEqual(PIPELINE_EXPORT_FIELDS,['company','name','email','phone','website','niche','location','pipeline_stage','demo_status','touch_count','replies','calls_booked','subscription_plan','quoted_price','next_action','next_action_date','loss_reason']);
  assert.equal(isOverdue({next_action_date:'2026-12-08'},new Date('2026-12-09T12:00Z')),true);
  assert.equal(isOverdue({next_action_date:'2026-12-09'},new Date('2026-12-09T12:00Z')),false);
 });

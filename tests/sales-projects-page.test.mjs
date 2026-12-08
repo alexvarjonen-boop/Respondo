@@ -15,9 +15,9 @@ test('groups, deadline and blockers use current phase',()=>{
  assert.equal(projectSubtitle(p),'IT · Setup: Dev · Due 2026-12-08');assert.equal(hasProjectBlocker(p),true);assert.equal(hasProjectBlocker(complete),false);
 });
 test('CSV exact fields, amounts and dates',()=>{
- assert.deepEqual(PROJECT_EXPORT_FIELDS,['client_name','contact_name','contact_email','niche','project_phase','deal_value','developer_share','margin','assigned_developer','deadline','site_url','completed_date']);
+ assert.deepEqual(PROJECT_EXPORT_FIELDS,['client_name','contact_name','contact_email','niche','project_phase','subscription_plan','quoted_monthly_price','unclassified_quote','assigned_developer','deadline','site_url','completed_date']);
  const [p]=projectExportRows([{deal_value:'250.00',developer_share:'300.00',margin:'-50.00',deadline:'2026-12-09',completed_date:null}]);
- assert.equal(p.margin,-50);assert.equal(p.completed_date,'');
+ assert.equal(p.quoted_monthly_price,null);assert.equal(p.unclassified_quote,250);assert.equal(p.completed_date,'');
 });
 test('QA required on completion, cannot create a complete project directly',async()=>{
  const calls=[];let passed=false;

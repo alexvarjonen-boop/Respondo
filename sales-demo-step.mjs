@@ -1,6 +1,6 @@
 import {withLeadActor,validateLead,LeadInputError} from './sales-leads.mjs';
 import {ensureProjectForLead,ProjectInputError} from './sales-projects.mjs';
-import {PIPELINE_STAGES,DEMO_STATUSES,todayISO,datePlusDays,isClosed} from './public/sales-logic.js';
+import {PIPELINE_STAGES,DEMO_STATUSES,SUBSCRIPTION_PLANS,todayISO,datePlusDays,isClosed} from './public/sales-logic.js';
 
 const scope='(created_by=$1 OR $2::boolean)';
 const validId=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -10,7 +10,7 @@ export class DemoStepError extends Error{
 const allowedSteps=Object.freeze({build:['demo_promised'],pitch:['demo_built'],close:['demo_presented'],decline:['demo_built','demo_presented']});
 export function normalizeDemoStep(input){
  if(!input||typeof input!=='object'||Array.isArray(input))throw new DemoStepError('Invalid demo action.');
- const allowed=new Set(['action','expected_stage','expected_demo_status','demo_url','quoted_price','notes']);
+ const allowed=new Set(['action','expected_stage','expected_demo_status','demo_url','quoted_price','subscription_plan','notes']);
  for(const key of Object.keys(input))if(!allowed.has(key))throw new DemoStepError('Invalid field: '+key);
  const {action,expected_stage,expected_demo_status}=input;
  if(!Object.hasOwn(allowedSteps,action)||!PIPELINE_STAGES.some(s=>s.id===expected_stage)||!DEMO_STATUSES.some(s=>s.id===expected_demo_status))throw new DemoStepError('Invalid demo action or previous stage.');
@@ -25,15 +25,16 @@ export function normalizeDemoStep(input){
    data.demo_url=input.demo_url.trim();
   }catch{throw new DemoStepError('Enter a valid HTTP or HTTPS demo link.');}
  }else if(action==='pitch'||action==='close'){
-  if(!Object.hasOwn(input,'quoted_price'))throw new DemoStepError('Provide the quoted or agreed price, or leave it blank.');
+  if(!Object.hasOwn(input,'quoted_price'))throw new DemoStepError('Provide the quoted or agreed monthly price.');
   const price=input.quoted_price;
-  if(price!==null&&(typeof price!=='number'||!Number.isFinite(price)||price<0||price>9999999999.99||Math.abs(price*100-Math.round(price*100))>0.0001))throw new DemoStepError('Enter a valid price in euros.');
-  data.quoted_price=price;
+  if(!SUBSCRIPTION_PLANS.some(p=>p.id===input.subscription_plan))throw new DemoStepError('Select the subscription plan.');
+  if(typeof price!=='number'||!Number.isFinite(price)||price<0||price>9999999999.99||Math.abs(price*100-Math.round(price*100))>0.0001)throw new DemoStepError('Enter the agreed monthly price in euros.');
+  data.quoted_price=price;data.subscription_plan=input.subscription_plan;
  }
  return data;
 }
 export function demoStepPatch(lead,input,now=new Date()){
- const {action,expected_stage,expected_demo_status,notes,demo_url,quoted_price}=normalizeDemoStep(input);
+ const {action,expected_stage,expected_demo_status,notes,demo_url,quoted_price,subscription_plan}=normalizeDemoStep(input);
  if(isClosed(lead.pipeline_stage)||lead.pipeline_stage!==expected_stage||lead.demo_status!==expected_demo_status||!allowedSteps[action].includes(lead.demo_status))throw new DemoStepError('The lead or demo changed elsewhere. Refresh and try again.',409);
  const today=todayISO(now),patch={};
  if(action!=='build'){patch.touch_count=Number(lead.touch_count??0)+1;patch.last_contacted=today;}
@@ -43,8 +44,8 @@ export function demoStepPatch(lead,input,now=new Date()){
   if(patch.notes.length>20000)throw new DemoStepError('The combined notes exceed 20,000 characters. Shorten the new entry.');
  }
  if(action==='build')Object.assign(patch,{demo_status:'demo_built',demo_url,next_action:'Present the demo',next_action_date:datePlusDays(1,now)});
- if(action==='pitch')Object.assign(patch,{demo_status:'demo_presented',pipeline_stage:'proposal_sent',quoted_price,next_action:'Follow up on the proposal',next_action_date:datePlusDays(2,now)});
- if(action==='close')Object.assign(patch,{pipeline_stage:'closed_won',quoted_price,next_action:null,next_action_date:null});
+ if(action==='pitch')Object.assign(patch,{demo_status:'demo_presented',pipeline_stage:'proposal_sent',quoted_price,subscription_plan,next_action:'Follow up on the proposal',next_action_date:datePlusDays(2,now)});
+ if(action==='close')Object.assign(patch,{pipeline_stage:'closed_won',quoted_price,subscription_plan,next_action:null,next_action_date:null});
  if(action==='decline')Object.assign(patch,{demo_status:'demo_declined',pipeline_stage:'closed_lost',loss_reason:notes||'Declined after demo',next_action:null,next_action_date:null});
  return patch;
 }

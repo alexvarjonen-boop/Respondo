@@ -6,8 +6,8 @@ function controls(stage='new'){
  return Object.fromEntries(LEAD_EDITOR_FIELDS.map(([key,,type])=>[key,{value:key==='company'?'Example Oy':key==='pipeline_stage'?stage:key==='demo_status'?'not_offered':key==='loss_reason'?'Lost on price':key==='quoted_price'?'250.00':type==='number'?'0':'',checked:key==='decision_maker'}]));
 }
 test('requested groups, order and shared stage labels',()=>{
- assert.deepEqual(LEAD_EDITOR_GROUPS.map(g=>g.length),[8,8,5]);
- assert.deepEqual(LEAD_EDITOR_GROUPS[0].map(x=>x[0]),['company','name','email','phone','website','niche','location','quoted_price']);
+ assert.deepEqual(LEAD_EDITOR_GROUPS.map(g=>g.length),[9,8,5]);
+ assert.deepEqual(LEAD_EDITOR_GROUPS[0].map(x=>x[0]),['company','name','email','phone','website','niche','location','quoted_price','subscription_plan']);
  assert.equal(LEAD_EDITOR_GROUPS[1][0][3][5].id,'closed_won');
 });
 test('all displayed fields written and server-managed fields retained',()=>{

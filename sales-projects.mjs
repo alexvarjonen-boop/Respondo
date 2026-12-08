@@ -1,10 +1,11 @@
 import {randomUUID} from 'node:crypto';
 import {withLeadActor} from './sales-leads.mjs';
-import {PROJECT_PHASES,BRIEF_STATUSES,QA_ITEMS,todayISO,ids,projectCreateInput} from './public/sales-logic.js';
+import {PROJECT_PHASES,BRIEF_STATUSES,SUBSCRIPTION_PLANS,QA_ITEMS,todayISO,ids,projectCreateInput} from './public/sales-logic.js';
 
 export const PROJECT_CHOICES=Object.freeze({
  project_phase:ids(PROJECT_PHASES),
- brief_status:ids(BRIEF_STATUSES)
+ brief_status:ids(BRIEF_STATUSES),
+ subscription_plan:ids(SUBSCRIPTION_PLANS)
 });
 const scope='(created_by=$1 OR $2::boolean)';
 export const projectSql=`
@@ -36,6 +37,7 @@ CREATE TABLE IF NOT EXISTS respondo_crm.client_projects (
  created_at timestamptz NOT NULL DEFAULT now(),
  updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE respondo_crm.client_projects ADD COLUMN IF NOT EXISTS subscription_plan text CHECK(subscription_plan IN ('monthly','yearly'));
 CREATE INDEX IF NOT EXISTS sales_projects_creator_updated_idx ON respondo_crm.client_projects(created_by,updated_at DESC,id);
 CREATE INDEX IF NOT EXISTS sales_projects_phase_idx ON respondo_crm.client_projects(created_by,project_phase);
 CREATE INDEX IF NOT EXISTS sales_projects_deadline_idx ON respondo_crm.client_projects(created_by,deadline);
@@ -98,6 +100,7 @@ export function validateProject(input,{creating=false}={}){
    if(typeof value!=='string'||value.length>textFields[key])invalid(key);
    const clean=value.trim();if(key==='client_name'&&!clean)invalid(key);result[key]=clean||null;
   }else if(Object.hasOwn(PROJECT_CHOICES,key)){
+   if(key==='subscription_plan'&&value===null){result[key]=null;continue;}
    if(!PROJECT_CHOICES[key].includes(value))invalid(key);result[key]=value;
   }else if(booleans.includes(key)){
    if(value!==null&&typeof value!=='boolean')invalid(key);result[key]=value;

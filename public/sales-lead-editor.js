@@ -1,10 +1,10 @@
-import {PIPELINE_STAGES,PRIORITIES,CHANNELS,DEMO_STATUSES} from './sales-logic.js';
+import {PIPELINE_STAGES,PRIORITIES,CHANNELS,DEMO_STATUSES,SUBSCRIPTION_PLANS} from './sales-logic.js';
 import {LoadingSpinner} from './sales-ui.js';
 
 export const LEAD_EDITOR_GROUPS=Object.freeze([
- [['company','Company','text',300],['name','Contact name','text',200],['email','Email','email',320],['phone','Phone','tel',80],['website','Website','text',2048],['niche','Niche','text',300],['location','Location','text',300],['quoted_price','Quoted price','money']],
+ [['company','Company','text',300],['name','Contact name','text',200],['email','Email','email',320],['phone','Phone','tel',80],['website','Website','text',2048],['niche','Niche','text',300],['location','Location','text',300],['quoted_price','Quote (EUR/mo if plan selected)','money'],['subscription_plan','Subscription plan','select',SUBSCRIPTION_PLANS]],
  [['pipeline_stage','Stage','select',PIPELINE_STAGES],['priority','Priority','select',PRIORITIES],['outreach_channel','Channel','select',CHANNELS],['demo_status','Demo status','select',DEMO_STATUSES],['demo_url','Demo link','text',2048],['replies','Replies','number'],['calls_booked','Calls booked','number'],['next_action_date','Next action date','date']],
- [['next_action','Next action','text',2000],['current_site_weaknesses','What is weak about their current site','textarea',20000],['loss_reason','Why it was lost','textarea',2000],['notes','Notes','textarea',20000],['decision_maker','Speaking to the decision maker','checkbox']]
+ [['next_action','Next action','text',2000],['current_site_weaknesses','Verified customer service opportunities','textarea',20000],['loss_reason','Why it was lost','textarea',2000],['notes','Notes','textarea',20000],['decision_maker','Speaking to the decision maker','checkbox']]
 ].map(group=>Object.freeze(group.map(Object.freeze))));
 export const LEAD_EDITOR_FIELDS=Object.freeze(LEAD_EDITOR_GROUPS.flat());
 export function leadEditorPayload(controls,original=null){
@@ -33,7 +33,7 @@ function field(spec,lead){
  const input=el(type==='select'?'select':type==='textarea'?'textarea':'input');input.name=key;
  const value=lead?.[key]??(key==='pipeline_stage'?'new':key==='demo_status'?'not_offered':type==='number'?0:'');
  if(type==='select'){
-  if(['priority','outreach_channel'].includes(key)){const o=el('option','','Not set');o.value='';input.append(o);}
+  if(['priority','outreach_channel','subscription_plan'].includes(key)){const o=el('option','','Not set');o.value='';input.append(o);}
   for(const entry of arg){const o=el('option','',entry.label);o.value=entry.id;input.append(o);}
  }else if(type==='textarea'){input.rows=3;input.maxLength=arg;}
  else{
