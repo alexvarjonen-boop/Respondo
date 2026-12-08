@@ -8,6 +8,36 @@
   const googleSitesKey = String(script?.dataset?.sitesKey || '').trim();
 
   const serviceOrigin = new URL(script.src).origin;
+  // Only the authenticated first-party dashboard may mount a preview.
+  const previewHost=serviceOrigin===location.origin && location.pathname.replace(/\/+$/,'')==='/app' && script.dataset.previewTarget
+    ? document.getElementById(script.dataset.previewTarget) : null;
+  const isPreview=Boolean(previewHost && typeof previewHost.respondoPreviewChat==='function');
+  const nativeFetch=window.fetch.bind(window);
+  const testResult=()=>widgetLang==='sv'?'Test klart – ingenting skickades.':widgetLang==='en'?'Test complete – nothing was sent.':'Testi valmis – mitään ei lähetetty.';
+  let previewPhotoCount=0;
+  // Intercept all visitor writes in preview. No production widget token.
+  const fetch=async (url,options={})=>{
+    if(!isPreview)return nativeFetch(url,options);
+    const target=new URL(url,serviceOrigin);
+    const prefix='/api/public/'+encodeURIComponent(company);
+    if(target.origin!==serviceOrigin || !target.pathname.startsWith(prefix+'/'))throw Error('Invalid preview endpoint');
+    const endpoint=target.pathname.slice(prefix.length);
+    const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
+    if(endpoint==='/widget-token')return nativeFetch(serviceOrigin+'/api/app/widget-preview/'+encodeURIComponent(company)+'/widget-token?lang='+encodeURIComponent(widgetLang),{credentials:'same-origin',cache:'no-store'});
+    if(endpoint==='/chat'){
+      const body=JSON.parse(options.body||'{}');
+      return reply(await previewHost.respondoPreviewChat({...body,signal:options.signal}));
+    }
+    if(endpoint==='/booking-slots')return nativeFetch(serviceOrigin+'/api/app/widget-preview/'+encodeURIComponent(company)+'/booking-slots',{credentials:'same-origin',cache:'no-store'});
+    if(endpoint==='/sales-photo'){
+      if(previewPhotoCount>=3)return reply({ok:false,error:testResult()},400);
+      return reply({ok:true,count:++previewPhotoCount,atPhotoStep:false});
+    }
+    if(endpoint==='/action-request'||endpoint==='/lead')return reply({ok:true,customerMessage:testResult()});
+    if(endpoint==='/handoff')return reply({requested:true,availableNow:false,preview:true});
+    if(endpoint==='/action-event'||endpoint==='/feedback')return reply({ok:true});
+    return reply({error:testResult()},400);
+  };
   const side = script.dataset.side === 'left' ? 'left' : 'right';
   // Existing embeds automatically receive Smart Assist; Classic and
   // Immersive can be selected with data-experience on the same script.
@@ -27,7 +57,7 @@
   // Swedish or English. If the host page does not declare a supported language,
   // fall back to the embed setting / saved browser language instead of silently
   // forcing Finnish.
-  const widgetLang = pageLang
+  const widgetLang = isPreview ? normalizeLang(requestedLang) : pageLang
     ? pageLang
     : requestedLang === 'auto'
       ? normalizeLang(storedLang || navigator.language)
@@ -163,7 +193,12 @@
     bottom: '18px',
     [side]: '18px',
   });
-  document.body.appendChild(root);
+  if(isPreview){
+    root.id='respondo-ai-widget-preview';
+    root.setAttribute('data-preview','');
+    Object.assign(root.style,{position:'relative',display:'block',zIndex:'auto',bottom:'auto',left:'auto',right:'auto',width:'max-content',maxWidth:'100%'});
+    previewHost.appendChild(root);
+  }else document.body.appendChild(root);
 
   const shadow = root.attachShadow({ mode: 'open' });
   shadow.innerHTML = `
@@ -440,6 +475,8 @@
       .wrap .actions{display:flex;align-self:flex-start;max-width:90%;gap:6px;flex-wrap:wrap}
       .wrap .actions a,.wrap .actions button{min-height:36px;padding:8px 11px;border-radius:14px;border:1px solid #d7d7dc;background:#fff;color:#0069d9;font-weight:600}
       @media(max-width:520px){.wrap .panel,.wrap.experience-expanded .panel{width:calc(100vw - 36px);height:min(660px,calc(100dvh - 36px));border-radius:23px}.wrap .chat{padding:12px}.wrap .composer{padding:8px;gap:5px}.wrap .composer input{padding:8px 10px}}
+      :host([data-preview]) .wrap .panel{max-width:100%;margin-inline:auto}
+      :host([data-preview]) .wrap .launcher{margin-inline:auto}
       @media(max-width:350px){.wrap .composer .attachment-btn,.wrap .composer .voice-btn,.wrap .composer button[type=submit]{width:30px;height:30px;flex-basis:30px}}
     </style>
     <div class="wrap experience-${experienceMode}">
@@ -573,6 +610,7 @@
   campaignPanel.style.cssText='padding:8px 12px;font-size:12px;line-height:1.45;flex-shrink:0';
   status.insertAdjacentElement('afterend',campaignPanel);
   function renderWidgetCampaign(){
+    if(isPreview){campaignPanel.hidden=true;return;}
     if(!ready||!panel.classList.contains('open'))return;
     let consent=null;
     try{
@@ -756,8 +794,8 @@
 
   try {
     const key = 'respondo-visitor-' + company;
-    visitorRef = sessionStorage.getItem(key) || crypto.randomUUID();
-    sessionStorage.setItem(key, visitorRef);
+    visitorRef = isPreview ? crypto.randomUUID() : (sessionStorage.getItem(key) || crypto.randomUUID());
+    if(!isPreview)sessionStorage.setItem(key, visitorRef);
   } catch {
     visitorRef = String(Date.now()) + Math.random().toString(36).slice(2);
   }
@@ -797,7 +835,7 @@
   let replayingSession = false;
 
   function storeSessionSnapshot() {
-    if (!visitorRef || !sessionTranscript.length) return;
+    if (isPreview || !visitorRef || !sessionTranscript.length) return;
     try {
       sessionStorage.setItem(SESSION_HISTORY_KEY, JSON.stringify({
         version:1, visitorRef, savedAt:Date.now(),
@@ -817,6 +855,7 @@
   }
 
   function restoreSessionTranscript() {
+    if(isPreview)return false;
     try {
       const raw=sessionStorage.getItem(SESSION_HISTORY_KEY);
       if (!raw) return false;
@@ -1513,7 +1552,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Lähetys epäonnistui');
-        box.querySelector('.lead-ok').textContent = contactText('Kiitos, yhteystiedot on lähetetty.','Tack, kontaktuppgifterna har skickats.','Thank you. Your contact details were sent.');
+        box.querySelector('.lead-ok').textContent = isPreview ? testResult() : contactText('Kiitos, yhteystiedot on lähetetty.','Tack, kontaktuppgifterna har skickats.','Thank you. Your contact details were sent.');
         box.querySelectorAll('input,button').forEach((el) => el.disabled = true);
         button.textContent = contactText('Lähetetty','Skickat','Sent');
       } catch {
@@ -1544,6 +1583,7 @@
   // existing tenant-scoped grounded-answer path.
   let experienceConversationStarted = false;
   function currentPageTopic() {
+    if(isPreview)return '';
     const heading = document.querySelector('main h1, h1');
     const candidate = String(heading?.textContent || document.title || '').replace(/\s+/g,' ').trim();
     if (candidate.length < 5 || candidate.length > 78) return '';
@@ -1658,7 +1698,7 @@
       });
       const data=await res.json().catch(()=>({}));
       if(!res.ok||!data.requested)throw new Error('Handoff not available');
-      status.textContent=data.availableNow
+      status.textContent=isPreview ? testResult() : data.availableNow
         ?experienceText('Pyyntö lähetetty asiakaspalvelijalle','Begäran har skickats till kundtjänsten','Request sent to the team')
         :experienceText('Pyyntö tallennettu. Työntekijä ei ole juuri nyt paikalla.','Begäran registrerad. Ingen är tillgänglig just nu.','Request saved. No staff member is currently online.');
       addMessage(status.textContent);
@@ -1762,7 +1802,7 @@
       restoreSessionTranscript();
       renderExperienceHome();
       renderWidgetCampaign();
-      startLivePolling();
+      if(!isPreview)startLivePolling();
     } catch {
       ready = false;
       launcher.classList.remove('ready');
@@ -2096,5 +2136,6 @@
   });
 
 
+  if(isPreview){panel.classList.add('open');launcher.setAttribute('aria-expanded','true');}
   activate();
 })();
