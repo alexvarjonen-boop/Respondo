@@ -34,6 +34,6 @@ export async function buildBrandContext(pool,sales){
  return withLeadActor(pool,sales,async(c,who)=>{
   const profile=(await c.query('SELECT * FROM respondo_crm.brand_profiles WHERE created_by=$1 ORDER BY updated_at DESC,id LIMIT 1',[who.id])).rows[0]??null;
   const stories=(await c.query('SELECT id,title,text FROM respondo_crm.stories WHERE created_by=$1 ORDER BY updated_at DESC,id LIMIT 20',[who.id])).rows;
-  return {profile,context:assembleBrandContext(profile,stories)};
+  return {profile,context:assembleBrandContext(profile,stories),storyTitles:stories.map(s=>oneLine(s.title)).filter(Boolean)};
  });
 }

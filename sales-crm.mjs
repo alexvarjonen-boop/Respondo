@@ -14,6 +14,7 @@ import { brandStorySql,mountBrandStoryRoutes } from './sales-brand-story.mjs';
 import { offerProofSql,mountOfferProofRoutes } from './sales-offer-proof.mjs';
 import { outreachCallSql,mountOutreachCallRoutes } from './sales-outreach-call.mjs';
 import { mountCallQueueRoutes } from './sales-call-queue.mjs';
+import { mountWriteOutreachRoutes } from './sales-write-outreach.mjs';
 import { dailySql,mountDailyRoutes } from './sales-daily.mjs';
 
 const random = () => crypto.randomBytes(32).toString('hex');
@@ -253,6 +254,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   mountOfferProofRoutes(api,pool);
   mountOutreachCallRoutes(api,pool);
   mountCallQueueRoutes(api,pool);
+  mountWriteOutreachRoutes(api,pool);
   mountDailyRoutes(api,pool);
 
   api.post('/me/password',limiter,async(req,res)=>{
