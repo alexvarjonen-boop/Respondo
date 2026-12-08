@@ -387,3 +387,23 @@ dialog.sales-add-lead-dialog::backdrop { background:#0009; }
 .sales-add-lead-grid .wide { grid-column:1/-1; }
 .sales-add-lead-actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; }
 @media(max-width:370px){.sales-add-lead-grid { grid-template-columns:minmax(0,1fr); }dialog.sales-add-lead-dialog { padding:18px; }}
+
+/* Prompt 24: Call queue */
+.sales-call-sections,.sales-call-section { display:grid; gap:12px; min-width:0; }
+.sales-call-sections { gap:28px; }
+.sales-call-section-head { display:flex; align-items:center; gap:10px; }
+.sales-call-section-head h2 { font-size:17px; font-weight:600; margin:0; }
+.sales-call-row { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:16px; min-width:0; }
+.sales-call-info { flex:1; min-width:0; display:grid; gap:6px; }
+.sales-call-name-row,.sales-call-actions { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+.sales-call-name { width:auto; padding:0; background:none; border:0; font-size:14px; font-weight:500; text-align:left; color:hsl(var(--sales-foreground)); overflow-wrap:anywhere; }
+.sales-call-name:hover { text-decoration:underline; }
+.sales-call-muted,.sales-call-note { color:hsl(var(--sales-muted-foreground)); font-size:12px; margin:0; overflow-wrap:anywhere; line-height:1.45; }
+.sales-call-note { font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sales-call-actions { justify-content:flex-end; flex-shrink:0; }
+.sales-call-icon,.sales-call-dial { display:inline-flex; align-items:center; justify-content:center; gap:7px; text-decoration:none; white-space:nowrap; }
+.sales-call-icon { padding:8px; }
+.sales-call-icon svg,.sales-call-dial svg { width:16px; height:16px; }
+a.sales-call-dial { background:hsl(var(--sales-primary)); color:hsl(var(--sales-primary-foreground)); border-radius:9px; padding:10px 12px; font-size:13px; font-weight:600; }
+@media(max-width:900px){.sales-call-row { flex-direction:column; align-items:stretch; }.sales-call-actions { justify-content:flex-start; flex-shrink:1; }}
+@media(max-width:420px){.sales-call-actions { gap:6px; }.sales-call-dial { white-space:normal; overflow-wrap:anywhere; }}

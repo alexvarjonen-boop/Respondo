@@ -6,6 +6,7 @@ import {createMyAgencyPage} from './sales-my-agency.js';
 import {createFindLeadsPage} from './sales-find-leads.js';
 import {createPipelinePage} from './sales-pipeline.js';
 import {createLeadEditor} from './sales-lead-editor.js';
+import {createCallQueuePage} from './sales-call-queue.js';
 const $=id=>document.getElementById(id);
 const labels={reserved:'Varattu',no_answer:'Ei vastannut',no_sale:'Ei kauppaa',callback:'Soita myöhemmin',trial:'Kokeilujakso / tilaus aloitettu',sale:'Maksettu kauppa',do_not_call:'Markkinointikielto',registry_archived:'Arkistoitu',registry_restored:'Palautettu listalle'};
 const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};
@@ -22,7 +23,7 @@ function cell(tr,...nodes){const td=el('td');for(const n of nodes)td.append(type
 async function run(fn){try{await fn();}catch(e){notice(e.message,true);}}
 function fillSelect(select,values){select.replaceChildren(...values.map(([value,text])=>{const o=el('option',text);o.value=value;return o;}))}
 fillSelect($('filter'),[['','Kaikki vaiheet'],['lead','Uudet liidit'],['interested','Kiinnostuneet'],['unanswered','Ei vastannut'],['trial','Kokeilut'],['paid','Maksetut kaupat'],...Object.entries(outcomes)]);
-function showLogin(){leadEditor.reset();findLeads.reset();findLeads.hide();pipeline.reset();pipeline.hide();myAgency.reset();myAgency.hide();document.body.classList.remove('sales-authenticated');me=null;growthUI.reset(null);summarySequence++;$('avatar').hidden=true;$('roleLabel').textContent='';$('login').hidden=false;$('app').hidden=true;$('activate').hidden=true;$('settingsName').textContent='';$('settingsEmail').textContent='';$('passwordChangeForm').reset();$('terminationStatus').textContent='';$('logout').hidden=true;$('who').textContent='';}
+function showLogin(){callQueue.reset();leadEditor.reset();findLeads.reset();findLeads.hide();pipeline.reset();pipeline.hide();myAgency.reset();myAgency.hide();document.body.classList.remove('sales-authenticated');me=null;growthUI.reset(null);summarySequence++;$('avatar').hidden=true;$('roleLabel').textContent='';$('login').hidden=false;$('app').hidden=true;$('activate').hidden=true;$('settingsName').textContent='';$('settingsEmail').textContent='';$('passwordChangeForm').reset();$('terminationStatus').textContent='';$('logout').hidden=true;$('who').textContent='';}
 async function initialize(){if(location.hash.startsWith('#invite=')){$('activate').hidden=false;return;}try{me=await api('/me');}catch(e){if(e.status===401||e.status===403){showLogin();return;}throw e;} $('login').hidden=true;$('activate').hidden=true;$('app').hidden=false;document.body.classList.add('sales-authenticated');$('who').textContent=me.name;$('avatar').textContent=me.name.slice(0,1).toUpperCase();$('avatar').hidden=false;$('roleLabel').textContent=me.admin?'Ylläpitäjä':'Myyntikumppani';$('workspaceLabel').textContent=me.admin?'Ylläpitäjän näkymä':'Myyjän näkymä';$('logout').hidden=me.admin;$('adminTab').hidden=!me.admin;$('settingsTab').hidden=me.admin;for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab==='discovery'));for(const id of [...['discovery','companies','commissions','materials','training','sellers','settings'],'growth'])$(id).hidden=id!=='discovery';$('add').hidden=false;$('export').hidden=!me.admin;growthUI.reset(me);await Promise.all([loadCompanies(),loadSummary(),growthUI.events(),showSalesRoute()]);}
 function formData(form){return Object.fromEntries(new FormData(form));}
 $('loginForm').onsubmit=e=>{e.preventDefault();run(async()=>{await api('/login','POST',formData(e.target));e.target.reset();notice();await initialize();});};
@@ -175,6 +176,8 @@ const myAgency=createMyAgencyPage({container:$('salesMyAgency'),header:$('salesR
 const findLeads=createFindLeadsPage({container:$('salesFindLeads'),header:$('salesRouteHeader'),legacy:$('discovery'),api,getMe:()=>me,notice});
 const leadEditor=createLeadEditor({api,getMe:()=>me,notice,onChanged:change=>{pipeline.applyLeadChange(change);document.dispatchEvent(new CustomEvent('sales:lead-changed',{detail:change}));},onState:()=>pipeline.refreshControls()});
 const pipeline=createPipelinePage({container:$('salesImportedLeads'),header:$('salesRouteHeader'),legacy:$('companies'),api,getMe:()=>me,notice,editor:leadEditor,openLegacy:()=>showLegacySalesView('companies')});
+const callQueue=createCallQueuePage({container:$('salesCallQueue'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onChanged:change=>document.dispatchEvent(new CustomEvent('sales:call-logged',{detail:change}))});
+document.addEventListener('sales:lead-changed',()=>void callQueue.refresh());
 document.addEventListener('click',event=>{const target=event.target.closest?.('[data-open-lead]');if(!target||!me||!target.dataset.openLead)return;event.preventDefault();void leadEditor.open(target.dataset.openLead);});
 const salesViewIds=['discovery','companies','commissions','materials','training','sellers','settings','growth'];
 async function showLegacySalesView(view){
@@ -195,6 +198,7 @@ async function showSalesRoute(){
   if(route.path!=='/my-agency'){myAgency.hide();renderRouteHeader($('salesRouteHeader'),route);}
   if(route.path!=='/find-leads')findLeads.hide();
   if(route.path!=='/pipeline')pipeline.hide();
+  if(route.path!=='/call-queue')callQueue.hide();
   $('overview').hidden=route.view!=='overview';
   $('salesLegacyTabs').hidden=route.path!=='/sales';
   $('salesLegacyHeader').hidden=true;
@@ -202,6 +206,7 @@ async function showSalesRoute(){
   if(route.path==='/my-agency'){await myAgency.show();return;}
   if(route.path==='/find-leads'){findLeads.show();return;}
   if(route.path==='/pipeline'){pipeline.show();return;}
+  if(route.path==='/call-queue'){callQueue.show();return;}
   if(route.view&&route.view!=='overview')await showLegacySalesView(route.view);
 }
 const salesNavigation=mountSalesNavigation({
@@ -214,7 +219,7 @@ const salesNavigation=mountSalesNavigation({
   }),
   onSignOut:()=>run(async()=>{
     if(!me)return;
-    if(leadEditor.isBusy()||pipeline.isAdding())throw Error('Lead update in progress.');
+    if(leadEditor.isBusy()||pipeline.isAdding()||callQueue.isBusy())throw Error('Lead update in progress.');
     leadEditor.close();
     if(!await myAgency.flush())throw Error('Profile changes could not be saved. Retry before signing out.');
     if(me.admin){
