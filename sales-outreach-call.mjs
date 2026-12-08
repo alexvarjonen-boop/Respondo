@@ -8,7 +8,7 @@ export const OUTREACH_FORMATS=ids(LABELLED_OUTREACH_FORMATS);
 export const OUTREACH_STATUSES=ids(LABELLED_OUTREACH_STATUSES);
 export const CALL_OUTCOMES=ids(LABELLED_CALL_OUTCOMES);
 const models=Object.freeze({
- outreach:Object.freeze({table:'outreach',required:'title',fields:Object.freeze({title:300,content:100000,lead_company:300,story_used:2000}),choices:Object.freeze({format:OUTREACH_FORMATS,status:OUTREACH_STATUSES})}),
+ outreach:Object.freeze({table:'outreach',required:'title',fields:Object.freeze({title:340,content:100000,lead_company:300,story_used:2000}),choices:Object.freeze({format:OUTREACH_FORMATS,status:OUTREACH_STATUSES})}),
  call:Object.freeze({table:'call_logs',required:'lead_id',fields:Object.freeze({company:300,phone:80,notes:100000}),choices:Object.freeze({outcome:CALL_OUTCOMES})})
 });
 const scope='(created_by=$1 OR $2::boolean)';

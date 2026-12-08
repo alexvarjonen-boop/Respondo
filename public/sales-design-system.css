@@ -416,3 +416,19 @@ a.sales-call-dial { background:hsl(var(--sales-primary)); color:hsl(var(--sales-
 .sales-call-outcome-details .sales-lead-check { min-height:40px; }
 .sales-call-outcome-dialog h2 { overflow-wrap:anywhere; }
 @media(max-width:350px){.sales-call-outcome-details { grid-template-columns:1fr; }}
+
+/* Prompt 28: Create outreach */
+.sales-create-controls { display:grid; gap:16px; padding:20px; min-width:0; }
+.sales-create-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.sales-create-grid select { text-overflow:ellipsis; }
+.sales-create-muted { color:hsl(var(--sales-muted-foreground)); font-size:12px; line-height:1.55; margin:0; overflow-wrap:anywhere; }
+.sales-create-muted a { color:hsl(var(--sales-foreground)); text-decoration:underline; }
+.sales-create-weakness { background:hsl(var(--sales-muted)); border:1px solid hsl(var(--sales-border)); border-radius:10px; padding:12px 14px; font-size:13px; color:hsl(var(--sales-muted-foreground)); line-height:1.6; overflow-wrap:anywhere; white-space:pre-wrap; }
+.sales-create-known { color:hsl(var(--sales-foreground)); font-weight:400; }
+.sales-create-write { justify-self:start; }
+.sales-create-output { display:grid; gap:10px; min-width:0; }
+.sales-create-output:empty,#salesCreate>div:empty { display:none; }
+.sales-create-result { display:grid; gap:16px; padding:20px; min-width:0; }
+.sales-create-message { white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; line-height:1.7; font-size:14px; }
+.sales-create-actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; }
+@media(max-width:650px){.sales-create-grid { grid-template-columns:minmax(0,1fr); }.sales-create-controls,.sales-create-result { padding:16px; }.sales-create-write { width:100%; }}
