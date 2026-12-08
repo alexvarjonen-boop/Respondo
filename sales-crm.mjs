@@ -17,6 +17,7 @@ import { mountCallQueueRoutes } from './sales-call-queue.mjs';
 import { mountWriteOutreachRoutes } from './sales-write-outreach.mjs';
 import { mountWriteSalesSectionRoutes } from './sales-write-section.mjs';
 import { mountObjectionContentRoutes } from './sales-objection-content.mjs';
+import { mountOnboardingFormRoutes } from './sales-onboarding-form.mjs';
 import { dailySql,mountDailyRoutes } from './sales-daily.mjs';
 
 const random = () => crypto.randomBytes(32).toString('hex');
@@ -259,6 +260,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   mountWriteOutreachRoutes(api,pool);
   mountWriteSalesSectionRoutes(api,pool);
   mountObjectionContentRoutes(api,pool);
+  mountOnboardingFormRoutes(api,pool);
   mountDailyRoutes(api,pool);
 
   api.post('/me/password',limiter,async(req,res)=>{
