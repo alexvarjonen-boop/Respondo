@@ -70,3 +70,35 @@ export function projectCreateInput(lead){
 export function qaCreateInput(project,now=new Date()){
  const {items_passed,items_failed,...input}=emptyQaRecord(project,now);return input;
 }
+
+// Shared CSV export; no network request or page is needed.
+function csvCell(value){
+ if(value==null)return '';
+ let cell=typeof value==='object'?JSON.stringify(value):String(value);
+ // Prevent untrusted strings from executing spreadsheet formulas.
+ // Numeric values (including negative numbers) remain numeric.
+ if(typeof value==='string'&&(/^\s*[=+@-]/.test(cell)||/^[\t\r\n]/.test(cell)))cell="'"+cell;
+ return /[",\r\n]/.test(cell)?'"'+cell.replace(/"/g,'""')+'"':cell;
+}
+export function recordsToCsv(records,fields){
+ if(!Array.isArray(records)||!Array.isArray(fields)||!fields.every(f=>typeof f==='string'&&f.length>0))throw new TypeError('Expected records and field names');
+ return [fields.map(csvCell).join(','),...records.map(record=>fields.map(field=>csvCell(record!=null&&Object.hasOwn(record,field)?record[field]:null)).join(','))].join('\r\n');
+}
+export function exportCsv(filename,records,fields){
+ if(typeof filename!=='string'||!filename.trim())throw new TypeError('Filename required');
+ const name=filename.trim().replace(/[/\\\u0000-\u001f\u007f]/g,'_');
+ const blob=new Blob(['\uFEFF',recordsToCsv(records,fields)],{type:'text/csv;charset=utf-8'});
+ const anchor=document.createElement('a');
+ const url=URL.createObjectURL(blob);
+ try{
+  anchor.href=url;
+  anchor.download=/\.csv$/i.test(name)?name:name+'.csv';
+  anchor.hidden=true;
+  document.body.append(anchor);
+  anchor.click();
+ }finally{
+  anchor.remove();
+  // Delay revocation until the browser has started processing the download.
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+}
