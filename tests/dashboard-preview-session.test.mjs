@@ -17,10 +17,10 @@ test('dashboard preview loads session cookies using the installed manual cookie 
   assert.match(route,/previewIsFirstPartyRespondo=isFirstPartyRespondoTenant/);
   assert.match(route,/body\.dashboardPreview === true/);
 
-  const previewStart=frontend.indexOf('const previewHistory = [];');
+  const previewStart=frontend.indexOf('previewHost.respondoPreviewChat=async');
   assert.ok(previewStart>=0);
-  const dashboardPreview=frontend.slice(previewStart,frontend.indexOf("$('#previewForm')?.addEventListener('submit'",previewStart)+2000);
-  assert.match(dashboardPreview,/dashboardPreview: true/);
+  const dashboardPreview=frontend.slice(previewStart,frontend.indexOf('const script=document.createElement',previewStart));
+  assert.match(dashboardPreview,/dashboardPreview:\s*true/);
   assert.doesNotMatch(dashboardPreview,/loadPreviewFacts|customFacts/);
 });
 
