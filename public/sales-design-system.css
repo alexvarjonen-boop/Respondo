@@ -620,3 +620,19 @@ dialog.sales-project-dialog { width:min(660px,calc(100vw - 28px)); }
 @media(max-width:1250px){.sales-performance-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); }.sales-performance-demo-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); }}
 @media(max-width:650px){.sales-performance-tiles,.sales-performance-demo-tiles,.sales-performance-small-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }.sales-performance-card-body { padding:14px; }}
 @media(max-width:370px){.sales-performance-tiles,.sales-performance-demo-tiles,.sales-performance-small-tiles { grid-template-columns:minmax(0,1fr); }}
+
+/* Prompt 46: scoped assistant chat */
+.sales-assistant-card { max-width:860px; margin-inline:auto; display:grid; gap:14px; padding:16px; }
+.sales-assistant-toolbar,.sales-assistant-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.sales-assistant-toolbar select { flex:1; min-width:0; }
+.sales-assistant-messages { display:flex; flex-direction:column; gap:12px; min-height:180px; max-height:56vh; overflow-y:auto; padding:8px; }
+.sales-assistant-message { max-width:88%; border:1px solid hsl(var(--sales-border)); border-radius:14px; padding:12px; overflow-wrap:anywhere; }
+.sales-assistant-message.is-user { align-self:flex-end; background:hsl(var(--sales-border) / .55); }
+.sales-assistant-message.is-assistant { align-self:flex-start; }
+.sales-assistant-message p,.sales-assistant-proposal p { white-space:pre-wrap; margin:4px 0 0; font-size:14px; line-height:1.55; }
+.sales-assistant-proposal { border:1px solid hsl(var(--sales-border)); border-radius:12px; padding:12px; display:grid; gap:10px; }
+.sales-assistant-form { display:grid; gap:10px; }
+.sales-assistant-form textarea { width:100%; min-width:0; resize:vertical; }
+.sales-assistant-form>button { justify-self:end; }
+.sales-assistant-research { display:flex; align-items:center; gap:8px; font-size:12px; }
+@media(max-width:500px){.sales-assistant-card { padding:10px; }.sales-assistant-message { max-width:95%; }}
