@@ -219,3 +219,47 @@ dialog { background-color: hsl(var(--sales-popover)); border-color: var(--line);
   .sales-stat-link { transition: none; }
   .sales-stat-link:hover { transform: none; }
 }
+
+/* Prompt 08: authenticated app shell. The legacy login header remains unchanged. */
+body.sales-authenticated > header { display: none; }
+body.sales-authenticated > main { max-width: none; padding: 0 20px 56px; }
+body.sales-authenticated #app, body.sales-authenticated > main > #notice { max-width: 1150px; margin-inline: auto; }
+.sales-sidebar { color: hsl(var(--sales-foreground)); background: hsl(var(--sales-sidebar-background)); }
+.sales-shell-brand { display:flex; align-items:center; gap:9px; min-width:0; }
+.sales-shell-brand img { border-radius:8px; object-fit:contain; flex:none; }
+.sales-shell-wordmark { font-size:21px; line-height:1.2; font-weight:600; letter-spacing:-.02em; white-space:nowrap; }
+.sales-shell-accent { color:hsl(var(--sales-primary)); }
+.sales-shell-tagline { font-size:10px; margin:9px 0 23px; letter-spacing:.14em; }
+.sales-nav-group { display:grid; gap:3px; margin-bottom:15px; }
+.sales-nav-label { margin:0 0 5px 10px; font-size:11px; }
+.sales-nav-link { position:relative; display:flex; align-items:center; gap:10px; padding:8px 11px; min-height:36px; border-radius:8px; color:hsl(var(--sales-muted-foreground)); text-decoration:none; font-size:13px; white-space:nowrap; transition:background-color 200ms,color 200ms; }
+.sales-nav-link svg,.sales-shell-logout svg { width:16px; height:16px; flex:none; }
+.sales-nav-link:hover { background:hsl(var(--sales-primary) / .05); color:hsl(var(--sales-foreground)); }
+.sales-nav-link[aria-current="page"] { color:hsl(var(--sales-foreground)); background:hsl(var(--sales-primary) / .10); font-weight:500; box-shadow:inset 1px 0 0 hsl(var(--sales-primary)); }
+.sales-nav-link[aria-current="page"] svg { color:hsl(var(--sales-primary)); }
+.sales-shell-footer { margin-top:auto; padding-top:12px; border-top:1px solid hsl(var(--sales-sidebar-border)); }
+.sales-shell-logout { display:flex; align-items:center; gap:10px; padding:8px 10px; width:100%; border:0; border-radius:8px; background:transparent; color:hsl(var(--sales-muted-foreground)); font-size:13px; transition:color 200ms,background-color 200ms; text-align:left; }
+.sales-shell-logout:hover:not(:disabled) { color:hsl(var(--sales-primary)); background:hsl(var(--sales-primary) / .05); }
+#salesRouteHeader { padding-top:28px; }
+#salesLegacyTabs [data-tab="discovery"],#salesLegacyTabs [data-tab="companies"] { display:none; }
+@media (min-width:900px) {
+  body.sales-authenticated > main { margin-left:256px; padding:32px clamp(24px,4vw,60px) 72px; }
+  .sales-sidebar { position:fixed; z-index:50; left:0; top:0; bottom:0; width:256px; display:flex; flex-direction:column; padding:24px 18px 16px; border-right:1px solid hsl(var(--sales-sidebar-border)); }
+  .sales-shell-nav { min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+  #salesRouteHeader { padding-top:0; }
+}
+@media (max-width:899px) {
+  #salesShell { position:sticky; top:0; z-index:50; margin-inline:-20px; }
+  .sales-sidebar { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0 8px; padding:12px 16px 8px; border-bottom:1px solid hsl(var(--sales-sidebar-border)); background:hsl(var(--sales-sidebar-background) / .94); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+  .sales-shell-brand { grid-column:1; grid-row:1; }
+  .sales-shell-wordmark { font-size:19px; }
+  .sales-shell-tagline,.sales-nav-label { display:none; }
+  .sales-shell-nav { grid-column:1/-1; grid-row:2; display:flex; overflow-x:auto; min-width:0; gap:4px; padding:10px 0 3px; scrollbar-width:thin; overscroll-behavior-x:contain; }
+  .sales-nav-group { display:contents; }
+  .sales-nav-link { flex:0 0 auto; padding:7px 10px; }
+  .sales-nav-link[aria-current="page"] { box-shadow:none; color:hsl(var(--sales-primary)); }
+  .sales-shell-footer { grid-column:2; grid-row:1; margin:0; padding:0; border:0; }
+  .sales-shell-logout { font-size:12px; padding:7px; }
+  .sales-shell-logout svg { width:15px; height:15px; }
+}
+@media (prefers-reduced-motion:reduce) { .sales-nav-link,.sales-shell-logout { transition:none; } }

@@ -15,3 +15,7 @@ Import Card, CardHeader, PageHeader, StatTile, Pill, EmptyState, AiNotice and Lo
 All components use sales-design-system.css. Accent means Respondo off-white, not gold. Red, amber and emerald are reserved for semantic states. AiNotice defaults to Finnish and supports English and Swedish; the quota guidance does not encourage buying credits. It is for nonfatal AI failures only and should not be used as evidence that unrelated services are healthy. Pass a safe, user-facing error message, not raw credentials or stack traces.
 
 Example: `container.append(Card({ children: [CardHeader({ title: 'Liidit' }), StatTile({ label: 'Uudet', value: 12, link: '#companies' })] }));`
+
+## App shell (prompt 08)
+
+The 15 requested routes live under /sales to avoid collisions with the public website. /sales is Dashboard and /sales/sales is Sales. English navigation labels and groups retain the source prompt's order; the brand remains Respondo Sales. Existing Dashboard, Find leads, Pipeline and Sales functionality remains available rather than being erased. Other routes contain only a page header until their respective build prompts. The Sales view retains the existing tools, commissions, materials, training and role-specific settings or seller administration. The shell is mounted only after /api/sales-crm/me succeeds; direct URL loads and browser history use the same route registry. Onboarding and referral URLs remain independent. Owner sign-out uses the existing owner auth logout endpoint; seller sign-out uses existing sales session logout.

@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import {fileURLToPath} from 'node:url';
 import {growthSql,mountGrowth} from './sales-growth.mjs';
 import {agencyCandidate,looseName} from './sales-discovery.mjs';
+import { SALES_ROUTES } from './public/sales-routes.js';
 
 const random = () => crypto.randomBytes(32).toString('hex');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -144,6 +145,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   const api=express.Router();
   const page=fileURLToPath(new URL('./public/sales.html',import.meta.url));
   router.get('/',(req,res)=>{res.set('X-Robots-Tag','noindex, nofollow');res.set('Cache-Control','no-store');res.sendFile(page);});
+  router.get(SALES_ROUTES.filter(route=>route.path!=='/').map(route=>route.path),(req,res)=>{res.set('X-Robots-Tag','noindex, nofollow');res.set('Cache-Control','no-store');res.sendFile(page);});
   router.get('/onboarding',(req,res)=>{res.set({'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.sendFile(page);});
   router.get('/ref/:token',async(req,res)=>{
     const token=string(req.params.token,64);
