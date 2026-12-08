@@ -66,7 +66,7 @@ async function checkLinks(c,who,kind,data){
 export async function listOfferProof(pool,sales,kind,{limit=100,offset=0}={}){
  const m=model(kind);
  if(!Number.isInteger(limit)||limit<1||limit>200||!Number.isInteger(offset)||offset<0||offset>100000)throw new OfferProofInputError('Virheellinen sivutus.');
- return withLeadActor(pool,sales,async(c,who)=>(await c.query('SELECT * FROM respondo_crm.'+m.table+' WHERE '+scope+' ORDER BY updated_at DESC,id LIMIT $3 OFFSET $4',[who.id,who.admin,limit,offset])).rows);
+ return withLeadActor(pool,sales,async(c,who)=>(await c.query('SELECT * FROM respondo_crm.'+m.table+' WHERE '+scope+' ORDER BY '+(kind==='objection'?'created_at':'updated_at')+' DESC,id LIMIT $3 OFFSET $4',[who.id,who.admin,limit,offset])).rows);
 }
 export async function getOfferProof(pool,sales,kind,id){
  const m=model(kind);
@@ -130,6 +130,17 @@ export async function saveOfferSection(pool,sales,id,section,input){
   return (await c.query('UPDATE respondo_crm.offers SET sales_page=jsonb_set(sales_page,ARRAY[$4::text],to_jsonb($5::text),true) WHERE '+scope+' AND id=$3 RETURNING *',[...args,section,input.content])).rows[0]||null;
  });
 }
+export async function saveObjectionAnswer(pool,sales,id,input){
+ if(!validId(id))return null;
+ if(!object(input)||Object.keys(input).some(k=>!['content','expected_content'].includes(k))||!text(input.content,100000)||!text(input.expected_content,100000))throw new OfferProofInputError('Invalid objection answer.');
+ return withLeadActor(pool,sales,async(c,who)=>{
+  const args=[who.id,who.admin,id];
+  const row=(await c.query('SELECT * FROM respondo_crm.objections WHERE '+scope+' AND id=$3 FOR UPDATE',args)).rows[0];
+  if(!row)return null;
+  if((row.answer??'')!==input.expected_content)throw new OfferProofInputError('This answer changed elsewhere. Reload before saving.',409);
+  return (await c.query('UPDATE respondo_crm.objections SET answer=$4 WHERE '+scope+' AND id=$3 RETURNING *',[...args,input.content])).rows[0]||null;
+ });
+}
 export function mountOfferProofRoutes(api,pool){
  const handle=fn=>async(req,res,next)=>{
   try{await fn(req,res);}catch(e){
@@ -140,6 +151,7 @@ export function mountOfferProofRoutes(api,pool){
   }
  };
  const missing=res=>res.status(404).json({error:'Tietuetta ei löytynyt.'});
+ api.patch('/objections/:id/answer',handle(async(req,res)=>{const row=await saveObjectionAnswer(pool,req.sales,req.params.id,req.body);return row?res.json(row):missing(res);}));
  api.patch('/offers/:id/sections/:section',handle(async(req,res)=>{const offer=await saveOfferSection(pool,req.sales,req.params.id,req.params.section,req.body);return offer?res.json(offer):missing(res);}));
  for(const [kind,path,key] of [['offer','/offers','offers'],['testimonial','/testimonials','testimonials'],['objection','/objections','objections']]){
   api.get(path,handle(async(req,res)=>res.json({[key]:await listOfferProof(pool,req.sales,kind,{limit:Number(req.query.limit??100),offset:Number(req.query.offset??0)})})));

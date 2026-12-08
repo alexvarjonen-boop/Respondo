@@ -503,3 +503,14 @@ dialog.sales-offer-dialog { width:min(700px,calc(100vw - 28px)); }
 .sales-builder-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; align-items:center; }
 .sales-builder-error:empty { display:none; }
 @media(max-width:480px){.sales-page-builder>.sales-card { padding:12px; }.sales-builder-row { padding:10px; }.sales-builder-row-head h3 { flex-basis:100%; }}
+
+/* Prompt 35: objections */
+.sales-objection-form { display:grid; grid-template-columns:minmax(0,2fr) minmax(130px,1fr) auto; align-items:end; gap:12px; padding:18px 20px; }
+.sales-objection-form .sales-objection-error { grid-column:1/-1; }
+.sales-objection-error:empty { display:none; }
+.sales-objection-card { display:grid; gap:12px; padding:18px 20px; min-width:0; }
+.sales-objection-head,.sales-objection-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.sales-objection-head h3 { font-size:15px; font-weight:500; margin:0; flex:1; white-space:pre-wrap; overflow-wrap:anywhere; }
+.sales-objection-answer { color:hsl(var(--sales-foreground)); white-space:pre-wrap; resize:vertical; line-height:1.55; }
+.sales-objection-actions { justify-content:flex-end; }
+@media(max-width:600px){.sales-objection-form { grid-template-columns:minmax(0,1fr); padding:16px; }.sales-objection-card { padding:16px; }.sales-objection-actions { justify-content:flex-start; }}
