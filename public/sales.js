@@ -176,7 +176,7 @@ const myAgency=createMyAgencyPage({container:$('salesMyAgency'),header:$('salesR
 const findLeads=createFindLeadsPage({container:$('salesFindLeads'),header:$('salesRouteHeader'),legacy:$('discovery'),api,getMe:()=>me,notice});
 const leadEditor=createLeadEditor({api,getMe:()=>me,notice,onChanged:change=>{pipeline.applyLeadChange(change);document.dispatchEvent(new CustomEvent('sales:lead-changed',{detail:change}));},onState:()=>pipeline.refreshControls()});
 const pipeline=createPipelinePage({container:$('salesImportedLeads'),header:$('salesRouteHeader'),legacy:$('companies'),api,getMe:()=>me,notice,editor:leadEditor,openLegacy:()=>showLegacySalesView('companies')});
-const callQueue=createCallQueuePage({container:$('salesCallQueue'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onChanged:change=>document.dispatchEvent(new CustomEvent('sales:call-logged',{detail:change}))});
+const callQueue=createCallQueuePage({container:$('salesCallQueue'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onChanged:change=>{pipeline.applyLeadChange(change);document.dispatchEvent(new CustomEvent('sales:call-logged',{detail:change}));}});
 document.addEventListener('sales:lead-changed',()=>void callQueue.refresh());
 document.addEventListener('click',event=>{const target=event.target.closest?.('[data-open-lead]');if(!target||!me||!target.dataset.openLead)return;event.preventDefault();void leadEditor.open(target.dataset.openLead);});
 const salesViewIds=['discovery','companies','commissions','materials','training','sellers','settings','growth'];

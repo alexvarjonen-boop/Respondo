@@ -102,3 +102,17 @@ export function exportCsv(filename,records,fields){
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
 }
+
+// Call outcome rules: the server applies this patch to the locked current lead.
+const followUpDays=Object.freeze({no_answer:1,gatekeeper:2,call_back:2,interested:1,meeting_booked:1,not_interested:null,wrong_number:null});
+export function callOutcomePatch(lead,outcome,spokeToDecisionMaker=false,now=new Date()){
+ if(!Object.hasOwn(followUpDays,outcome))throw new TypeError('Invalid call outcome');
+ const days=followUpDays[outcome],dead=days===null;
+ const stage=dead?'closed_lost':outcome==='meeting_booked'?'qualified':lead.pipeline_stage==='new'?'contacted':lead.pipeline_stage;
+ const action=dead?'':outcome==='call_back'?'Call back as agreed':outcome==='interested'?'Send follow-up and demo':outcome==='meeting_booked'?'Prepare for meeting':'Call again';
+ const patch={touch_count:Number(lead.touch_count??0)+1,last_contacted:todayISO(now),pipeline_stage:stage,
+  calls_booked:Number(lead.calls_booked??0)+(outcome==='meeting_booked'?1:0),
+  decision_maker:!!(lead.decision_maker||spokeToDecisionMaker),next_action_date:dead?null:datePlusDays(days,now),next_action:action};
+ if(dead&&lead.pipeline_stage!=='closed_lost')patch.loss_reason=outcome==='wrong_number'?'Wrong number':'Not interested';
+ return patch;
+}

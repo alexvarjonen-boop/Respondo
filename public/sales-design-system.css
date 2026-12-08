@@ -407,3 +407,12 @@ dialog.sales-add-lead-dialog::backdrop { background:#0009; }
 a.sales-call-dial { background:hsl(var(--sales-primary)); color:hsl(var(--sales-primary-foreground)); border-radius:9px; padding:10px 12px; font-size:13px; font-weight:600; }
 @media(max-width:900px){.sales-call-row { flex-direction:column; align-items:stretch; }.sales-call-actions { justify-content:flex-start; flex-shrink:1; }}
 @media(max-width:420px){.sales-call-actions { gap:6px; }.sales-call-dial { white-space:normal; overflow-wrap:anywhere; }}
+
+/* Prompt 25: call outcome dialog */
+.sales-call-outcomes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.sales-call-outcome { width:100%; min-height:40px; white-space:normal; text-align:center; }
+.sales-call-outcome[aria-pressed="true"],.sales-call-outcome[aria-pressed="true"]:hover:not(:disabled) { background:hsl(var(--sales-primary)); color:hsl(var(--sales-primary-foreground)); border-color:hsl(var(--sales-primary)); }
+.sales-call-outcome-details { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:12px; align-items:end; }
+.sales-call-outcome-details .sales-lead-check { min-height:40px; }
+.sales-call-outcome-dialog h2 { overflow-wrap:anywhere; }
+@media(max-width:350px){.sales-call-outcome-details { grid-template-columns:1fr; }}

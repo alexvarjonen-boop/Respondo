@@ -70,30 +70,43 @@ export function createCallQueuePage({container,header,api,getMe,notice,onChanged
  }
  function openLog(lead){
   if(!visible||busy||dialog?.open||!getMe())return;
-  const token=epoch;
-  if(!dialog){dialog=el('dialog','sales-add-lead-dialog');container.append(dialog);dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});}
-  const title=el('h2','','Log call');title.id='salesCallLogTitle';dialog.setAttribute('aria-labelledby',title.id);
-  const form=el('form','sales-add-lead-form'),outcome=el('select'),date=el('input'),duration=el('input'),decision=el('input'),notes=el('textarea');
-  const placeholder=el('option','','Select outcome');placeholder.value='';outcome.append(placeholder);outcome.required=true;
-  for(const entry of CALL_OUTCOMES){const option=el('option','',entry.label);option.value=entry.id;outcome.append(option);}
-  date.type='date';date.value=todayISO();date.required=true;duration.type='number';duration.min='0';duration.step='0.01';duration.max='99999999.99';decision.type='checkbox';notes.rows=3;notes.maxLength=100000;
+  const token=epoch,requestId=crypto.randomUUID();
+  if(!dialog){dialog=el('dialog','sales-add-lead-dialog sales-call-outcome-dialog');container.append(dialog);dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});}
+  const title=el('h2','','How did the call with '+lead.company+' go?');title.id='salesCallLogTitle';dialog.setAttribute('aria-labelledby',title.id);
+  const form=el('form','sales-add-lead-form'),outcomes=el('div','sales-call-outcomes'),duration=el('input'),decision=el('input'),notes=el('textarea');
+  let chosen=null;const choices=[];
+  outcomes.setAttribute('role','group');outcomes.setAttribute('aria-label','Call outcome');
+  for(const entry of CALL_OUTCOMES){
+   const button=btn(entry.label,()=>{chosen=entry.id;sync();},'sales-agency-quiet sales-call-outcome');
+   button.setAttribute('aria-pressed','false');outcomes.append(button);choices.push({button,id:entry.id});
+  }
+  duration.type='number';duration.min='0';duration.step='0.01';duration.max='99999999.99';decision.type='checkbox';notes.rows=3;notes.maxLength=100000;
+  notes.placeholder='What they said, objections, what you promised';
   function field(label,input,check=false){const wrap=el('label',check?'sales-lead-field sales-lead-check':'sales-lead-field');if(check)wrap.append(input,el('span','',label));else wrap.append(el('span','',label),input);return wrap;}
+  const details=el('div','sales-call-outcome-details');details.append(field('Minutes',duration),field('Spoke to decision maker',decision,true));
   const error=el('p','sales-pipeline-error');error.hidden=true;error.setAttribute('role','alert');
-  const save=el('button','primary','Save call');save.type='submit';save.disabled=true;
+  const save=el('button','primary','Save');save.type='submit';save.disabled=true;
   const cancel=btn('Cancel',()=>{if(!busy)dialog.close();},'sales-agency-quiet');
   const actions=el('div','sales-add-lead-actions');actions.append(cancel,save);
-  form.append(el('p','sales-call-muted',lead.company),field('Outcome',outcome),field('Date',date),field('Duration (minutes)',duration),field('Spoke to the decision maker',decision,true),field('Notes',notes),error,actions);
-  const sync=()=>{save.disabled=busy||!outcome.value;cancel.disabled=busy;for(const c of [outcome,date,duration,decision,notes])c.disabled=busy;};
-  outcome.addEventListener('change',sync);
+  form.append(outcomes,details,field('Notes',notes),error,actions);
+  function sync(){
+   save.disabled=busy||!chosen;save.textContent=busy?'Saving…':'Save';cancel.disabled=busy;
+   for(const c of [duration,decision,notes])c.disabled=busy;
+   for(const {button,id} of choices){button.disabled=busy;button.setAttribute('aria-pressed',String(chosen===id));}
+  }
   form.addEventListener('submit',async e=>{
-   e.preventDefault();if(busy||!current(token)||!form.reportValidity()||!outcome.value)return;
-   const payload={lead_id:lead.id,called_date:date.value,outcome:outcome.value,duration_minutes:duration.value===''?null:Number(duration.value),spoke_to_decision_maker:decision.checked,notes:notes.value};
+   e.preventDefault();if(busy||!current(token)||!form.reportValidity()||!chosen)return;
+   const payload={request_id:requestId,outcome:chosen,duration_minutes:duration.value===''?null:Number(duration.value),spoke_to_decision_maker:decision.checked,notes:notes.value};
    busy=true;sync();error.hidden=true;
-   try{const log=await api('/call-logs','POST',payload);if(!current(token))return;if(!log?.id)throw Error('Invalid call log response.');dialog.close();notice('Call logged.');onChanged({kind:'call',id:lead.id,call:log});await refresh();}
-   catch(e){if(current(token)){error.textContent=e.message;error.hidden=false;}}
+   try{
+    const result=await api('/call-queue/'+encodeURIComponent(lead.id)+'/outcome','POST',payload);
+    if(!current(token))return;
+    if(!result?.call?.id||!result?.lead?.id)throw Error('Invalid call response.');
+    dialog.close();notice('Call logged.');onChanged({kind:'call',id:lead.id,call:result.call,lead:result.lead});await refresh();
+   }catch(e){if(current(token)){error.textContent=e.message;error.hidden=false;}}
    finally{if(current(token)){busy=false;sync();}}
   });
-  dialog.replaceChildren(title,form);dialog.showModal();outcome.focus();
+  dialog.replaceChildren(title,form);sync();dialog.showModal();choices[0].button.focus();
  }
  function show(){
   const me=getMe();if(!me)return;

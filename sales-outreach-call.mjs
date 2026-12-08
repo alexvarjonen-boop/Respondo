@@ -59,7 +59,7 @@ async function linkedLead(c,who,leadId){
 }
 // A call log records a call that already occurred. Its exclusion is permanent;
 // deleting or editing the log does not make the company callable again.
-async function rememberCall(c,lead){
+export async function rememberCall(c,lead){
  const key=looseName(lead.company);
  if(!key)return;
  await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-contact:'||$1))",[key]);
