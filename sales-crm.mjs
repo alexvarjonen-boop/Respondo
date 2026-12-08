@@ -7,6 +7,7 @@ import {growthSql,mountGrowth} from './sales-growth.mjs';
 import {agencyCandidate,looseName} from './sales-discovery.mjs';
 import { SALES_ROUTES } from './public/sales-routes.js';
 import { leadSql,mountLeadRoutes } from './sales-leads.mjs';
+import { projectSql,mountProjectRoutes } from './sales-projects.mjs';
 
 const random = () => crypto.randomBytes(32).toString('hex');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -130,6 +131,7 @@ ALTER TABLE respondo_crm.onboarding ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON ALL TABLES IN SCHEMA respondo_crm FROM PUBLIC;
 ${growthSql}
 ${leadSql}
+${projectSql}
 `;
 export async function initSales(pool) {
   if(!enabled()||!pool) return;
@@ -231,6 +233,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   });
   api.get('/me',(req,res)=>res.json(req.sales));
   mountLeadRoutes(api,pool);
+  mountProjectRoutes(api,pool);
 
   api.post('/me/password',limiter,async(req,res)=>{
     if(req.sales.admin)return err(res,403,'Vain myyjätunnukselle.');
