@@ -190,7 +190,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   app.use((req,res,next)=>{
    if(!isPrivateSalesAsset(req.path))return next();
    if(req.path==='/sales-auth.html')return res.redirect(303,'/sales/sign-in');
-   return guard(req,res,()=>next());
+   return guard(req,res,next);
   });
   router.get('/ref/:token',async(req,res)=>{
     const token=string(req.params.token,64);
@@ -228,7 +228,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     const token=string(req.body?.token,64), password=req.body?.password;
     if(!/^[a-f0-9]{64}$/.test(token)||!validSellerPassword(password))return err(res,400,'Use a valid invitation and a password of at least 12 characters (maximum 72 bytes).');
     const hash=await bcrypt.hash(password,12);
-    const r=await pool.query('UPDATE respondo_crm.sellers SET password_hash=$1,invite_hash=NULL,invite_until=NULL WHERE invite_hash=$2 AND invite_until>now() AND active AND role='user' RETURNING id',[hash,digest(token)]);
+    const r=await pool.query("UPDATE respondo_crm.sellers SET password_hash=$1,invite_hash=NULL,invite_until=NULL WHERE invite_hash=$2 AND invite_until>now() AND active AND role='user' RETURNING id",[hash,digest(token)]);
     if(!r.rowCount)return err(res,400,'This invitation has expired or has already been used.');
     return res.json({ok:true});
   });

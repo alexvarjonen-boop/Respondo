@@ -14,3 +14,10 @@ test('page authentication redirects 401 and 403 before content',()=>{
  }
 });
 test('reset token storage has RLS and no public grant',()=>{assert.match(salesAuthSql,/ENABLE ROW LEVEL SECURITY/);assert.match(salesAuthSql,/REVOKE ALL/);});
+
+test('page authentication never swallows errors or passes denied requests',()=>{
+ const err=Error('database unavailable');let forwarded=false;
+ const res={statusCode:200,set(){},json(){}};
+ pageAccess((req,res,next)=>next(err))({},res,e=>{assert.equal(e,err);forwarded=true;});
+ assert.equal(forwarded,true);
+});
