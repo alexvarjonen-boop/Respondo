@@ -15757,6 +15757,133 @@ app.get('/api/public/:slug/widget-token', publicReadLimiter, async (req, res) =>
 });
 
 
+// Owner-only visual preview. This route never issues a production visitor token.
+async function authenticatedWidgetPreviewTenant(req){
+  const active=await q('SELECT t.* FROM tenants t WHERE t.owner_user_id=$1 AND t.id=active_tenant_for_user($1) AND t.slug=$2 AND t.active=true',[req.user.sub,req.params.slug]);
+  return active.rows[0]||null;
+}
+app.get('/api/app/widget-preview/:slug/widget-token',auth,ownerOnly,subscribed,publicReadLimiter,async(req,res)=>{
+  try{
+    const tenant=await authenticatedWidgetPreviewTenant(req);
+    if(!tenant)return res.status(403).json({error:'Ei käyttöoikeutta.'});
+    res.setHeader('Cache-Control','no-store');
+    const token='dashboard-preview';
+    const lang = ['fi','sv','en'].includes(String(req.query.lang || '').toLowerCase()) ? String(req.query.lang).toLowerCase() : 'fi';
+    const kr = await q(
+      `SELECT title
+         FROM knowledge
+        WHERE tenant_id=$1
+          AND approved=true
+          AND quick_reply_order IS NOT NULL
+        ORDER BY quick_reply_order ASC
+        LIMIT 3`,
+      [tenant.id],
+    );
+
+    const sourceQuickReplies = kr.rows
+      .map((x) => String(x.title || '').trim())
+      .filter(Boolean)
+      .slice(0, 3);
+    const quickReplies = lang === 'fi'
+      ? sourceQuickReplies
+      : (await Promise.all(sourceQuickReplies.map((title) => forceAnswerLanguage(title, lang)))).filter(Boolean);
+
+    const sourceGreeting = String(tenant.greeting || 'Hei! Miten voin auttaa?').trim();
+    const ownerGrowth=await growthSettings(pool,tenant.id);
+    const translatedGreeting = lang === 'fi' ? sourceGreeting : await forceAnswerLanguage(sourceGreeting, lang);
+    const regularGreeting = translatedGreeting || (lang === 'en'
+      ? 'Hi! How can I help?'
+      : lang === 'sv'
+        ? 'Hej! Hur kan jag hjälpa?'
+        : 'Hei! Miten voin auttaa?');
+    // Only adapt the default greeting. Never overwrite an owner's custom copy.
+    const customGreeting=Boolean(tenant.greeting) && ![
+      'Hei! Miten voin auttaa?','Hi! How can I help?','Hej! Hur kan jag hjälpa?'
+    ].includes(sourceGreeting);
+    const greeting=suggestedGreeting(ownerGrowth.tone,lang,regularGreeting,customGreeting);
+    const followupCampaign=null;
+    return res.json({
+      token,
+      ...(followupCampaign?{followupCampaign}:{}),
+      name: tenant.bot_name || 'RESPONDO AI',
+      avatar: tenant.bot_avatar || 'robot-1',
+      greeting,
+      accent: tenant.accent,
+      quickReplies,
+      quoteDistanceRequired:Number(tenant.quote_distance_price)>0 && planEntitlements(tenant.subscription_plan).allCurrentFeatures,
+      ...(chatImageText.enabled ? {imageTextMaxBytes:CHAT_IMAGE_MAX_BYTES} : {}),
+      ...(chatImageText.objectsEnabled ? {imageObjectMaxBytes:CHAT_IMAGE_MAX_BYTES} : {}),
+      ...(chatImageText.windowsEnabled ? {imageWindowMaxBytes:CHAT_IMAGE_MAX_BYTES} : {}),
+    });
+  }catch(error){
+    console.error('Dashboard widget preview config failed',error?.name||'error');
+    return res.status(500).json({error:'Chatin käynnistäminen ei onnistunut.'});
+  }
+});
+app.get('/api/app/widget-preview/:slug/booking-slots', auth,ownerOnly,subscribed,publicChatLimiter, async (req,res) => {
+  try {
+    const tenant=await authenticatedWidgetPreviewTenant(req);
+    if(!tenant)return res.status(403).json({error:'Ei käyttöoikeutta.'});
+    res.setHeader('Cache-Control','no-store');
+
+    const rows = await q(
+      `SELECT id,starts_at,ends_at
+         FROM booking_slots
+        WHERE booking_slots.tenant_id=$1 AND booking_slots.status='open'
+          AND booking_slots.starts_at >= NOW()
+          AND NOT EXISTS(
+            SELECT 1 FROM booking_slots occupied
+            WHERE occupied.tenant_id=booking_slots.tenant_id AND occupied.status='booked'
+              AND occupied.starts_at<booking_slots.ends_at
+              AND occupied.ends_at>booking_slots.starts_at
+          )
+        ORDER BY booking_slots.starts_at ASC
+        LIMIT 200`,
+      [tenant.id],
+    );
+
+    let slots = rows.rows;
+    const visitorRef='';
+    const activeServiceRules=(await listServiceRules(pool,tenant.id)).filter(x=>x.enabled);
+    if(activeServiceRules.length){
+      // A booking without an identified service and approved duration is NOT free capacity.
+      const state=visitorRef?await q(`SELECT facts FROM respondo_service_dialogues
+        WHERE tenant_id=$1 AND visitor_ref=$2 AND updated_at>NOW()-INTERVAL '45 minutes'`,
+        [tenant.id,visitorRef]):{rows:[]};
+      const facts=state.rows[0]?.facts;
+      const matchedRule=activeServiceRules.find(x=>
+        x.serviceKey===(facts?._serviceKey||'window_cleaning'));
+      const estimate=matchedRule?estimateServiceDuration(matchedRule,facts):null;
+      slots=estimate?.status==='estimated'?fitServiceSlots(slots,estimate.minutes):[];
+    }
+    const bookingAccess = planEntitlements(tenant.subscription_plan);
+    if (bookingAccess.googleCalendar && slots.length && (tenant.google_calendar_refresh_token || tenant.google_calendar_access_token)) {
+      try {
+        const events = await googleCalendarEvents(
+          tenant,
+          slots[0].starts_at,
+          slots[slots.length - 1].ends_at,
+        );
+        slots = slots.filter((slot) => {
+          const start = new Date(slot.starts_at).getTime();
+          const end = new Date(slot.ends_at).getTime();
+          return !events.some((event) => event.start.getTime() < end && event.end.getTime() > start);
+        });
+      } catch (e) {
+        // Never imply free time when the connected calendar cannot be checked.
+        console.error('Google Calendar availability filter failed',e?.name||'error');
+        return res.status(503).json({error:'Kalenterin vapaita aikoja ei voitu varmistaa.'});
+      }
+    }
+
+    return res.json({ slots:slots.slice(0,40) });
+  } catch {
+    return res.status(500).json({ error:'Vapaita aikoja ei saatu.' });
+  }
+});
+
+
+
 app.get('/api/public/:slug', publicReadLimiter, async (req, res) => {
   try {
     const r = await publicTenant(req.params.slug);
