@@ -8,6 +8,7 @@ import {agencyCandidate,looseName} from './sales-discovery.mjs';
 import { SALES_ROUTES } from './public/sales-routes.js';
 import { leadSql,mountLeadRoutes } from './sales-leads.mjs';
 import { projectSql,mountProjectRoutes } from './sales-projects.mjs';
+import { mountPipelineRoutes } from './sales-pipeline.mjs';
 import { qaSql,mountQARoutes } from './sales-delivery-qa.mjs';
 import { brandStorySql,mountBrandStoryRoutes } from './sales-brand-story.mjs';
 import { offerProofSql,mountOfferProofRoutes } from './sales-offer-proof.mjs';
@@ -245,6 +246,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   api.get('/me',(req,res)=>res.json(req.sales));
   mountLeadRoutes(api,pool);
   mountProjectRoutes(api,pool);
+  mountPipelineRoutes(api,pool);
   mountQARoutes(api,pool);
   mountBrandStoryRoutes(api,pool);
   mountOfferProofRoutes(api,pool);
