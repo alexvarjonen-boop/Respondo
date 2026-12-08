@@ -547,3 +547,18 @@ dialog.sales-project-dialog { width:min(660px,calc(100vw - 28px)); }
 .sales-project-edit-grid .wide { grid-column:1/-1; }
 @media(max-width:700px){.sales-project-card-top { flex-direction:column; align-items:stretch; }.sales-project-meta { justify-content:flex-start; }.sales-project-card-body { padding:16px; }}
 @media(max-width:370px){.sales-project-edit-grid { grid-template-columns:1fr; }}
+
+/* Prompt 38: assistant setup drawer, shared 512px right-hand panel */
+.sales-project-editor-form { gap:18px; }
+.sales-project-editor-block { display:grid; gap:14px; min-width:0; border:1px solid hsl(var(--sales-border)); border-radius:12px; padding:16px; }
+.sales-project-editor-block h3 { font:600 16px/1.35 var(--sales-font); margin:0; letter-spacing:-.01em; }
+.sales-project-editor-block h4 { font-size:13px; font-weight:500; margin:12px 0 6px; }
+.sales-project-quote-summary { display:flex; flex-wrap:wrap; gap:6px; align-items:baseline; margin:0; font-size:13px; color:hsl(var(--sales-muted-foreground)); }
+.sales-project-quote-summary strong { color:hsl(var(--sales-foreground)); font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.sales-project-onboarding-panel { border:1px solid hsl(var(--sales-border)); border-radius:8px; padding:12px; min-width:0; }
+.sales-project-onboarding-panel p { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.sales-project-onboarding-preview summary { cursor:pointer; font-size:13px; }
+.sales-project-onboarding-preview ul { margin:8px 0; padding-left:20px; font-size:13px; overflow-wrap:anywhere; }
+.sales-project-onboarding-preview .sales-project-onboarding-text { margin-top:12px; font-size:13px; }
+.sales-project-drawer .sales-lead-footer { padding-bottom:env(safe-area-inset-bottom,0px); }
+@media(max-width:370px){.sales-project-editor-block { padding:12px; }}

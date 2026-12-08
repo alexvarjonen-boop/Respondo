@@ -174,7 +174,10 @@ export async function updateProject(pool,sales,id,input){
    if(!data.completed_date){
     const current=(await c.query('SELECT completed_date FROM respondo_crm.client_projects WHERE '+scope+' AND id=$3',[who.id,who.admin,id])).rows[0];
     const date=current?.completed_date;
-    if(!date)fields.push(['completed_date',todayISO()]);
+    const field=fields.find(f=>f[0]==='completed_date');
+    // Explicit null must not erase a date or produce duplicate SET assignments.
+    if(field)field[1]=date||todayISO();
+    else if(!date)fields.push(['completed_date',todayISO()]);
    }
   }else if(data.project_phase&&data.project_phase!=='complete'){
    // Reopening removes the historical completion date from the current status.
