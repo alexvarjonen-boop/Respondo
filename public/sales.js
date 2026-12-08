@@ -1,6 +1,7 @@
 import {createGrowthUI} from './sales-growth.js?v=20261207-industry';
 import {SALES_ROUTES,salesHref,salesRoute} from './sales-routes.js';
 import {mountSalesNavigation,renderRouteHeader} from './sales-shell.js';
+import {fmtMoney} from './sales-logic.js';
 const $=id=>document.getElementById(id);
 const labels={reserved:'Varattu',no_answer:'Ei vastannut',no_sale:'Ei kauppaa',callback:'Soita myöhemmin',trial:'Kokeilujakso / tilaus aloitettu',sale:'Maksettu kauppa',do_not_call:'Markkinointikielto',registry_archived:'Arkistoitu',registry_restored:'Palautettu listalle'};
 const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};
@@ -8,7 +9,7 @@ const callDate=v=>v?new Date(v).toLocaleDateString('fi-FI',{timeZone:'Europe/Hel
 const commissionStates={confirmed:'Vahvistettu',reversed:'Peruttu',review:'Tarkistettava',paid:'Maksettu myyjälle'};
 let me=null,rows=[],sequence=0,searchTimer,summarySequence=0;
 const date=v=>v?new Date(v).toLocaleString('fi-FI'):'–';
-const money=v=>(v/100).toLocaleString('fi-FI',{style:'currency',currency:'EUR'});
+const money=v=>fmtMoney(v/100);
 function notice(s='',error=false){$('notice').textContent=s;$('notice').classList.toggle('error',error);}
 async function api(path,method='GET',body){const r=await fetch('/api/sales-crm'+path,{method,credentials:'same-origin',cache:'no-store',...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});let data;try{data=await r.json()}catch{data={}}if(!r.ok)throw Object.assign(new Error(data.error||'Toiminto epäonnistui.'),{status:r.status});return data;}
 const el=(tag,text,cls)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;};

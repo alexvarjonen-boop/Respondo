@@ -17,7 +17,7 @@ test('required fields, exact choices and draft default',()=>{
  assert.throws(()=>validateOutreachCall('call',{},{creating:true}));
  assert.deepEqual(OUTREACH_FORMATS,['cold_dm','cold_email','call_opener','follow_up']);
  assert.deepEqual(OUTREACH_STATUSES,['draft','sent','replied','archived']);
- assert.deepEqual(CALL_OUTCOMES,['no_answer','gatekeeper','not_interested','call_back','interested','meeting_booked','wrong_number']);
+ assert.deepEqual(CALL_OUTCOMES,['no_answer','gatekeeper','call_back','interested','meeting_booked','not_interested','wrong_number']);
  assert.match(outreachCallSql,/status text NOT NULL DEFAULT 'draft'/);
 });
 test('types and original message content',()=>{

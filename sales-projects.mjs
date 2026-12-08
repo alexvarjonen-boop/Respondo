@@ -1,9 +1,10 @@
 import {randomUUID} from 'node:crypto';
 import {withLeadActor} from './sales-leads.mjs';
+import {PROJECT_PHASES,BRIEF_STATUSES,ids,projectCreateInput} from './public/sales-logic.js';
 
 export const PROJECT_CHOICES=Object.freeze({
- project_phase:Object.freeze(['onboarding','content','brief_sent','in_build','qa','revisions','handover','complete']),
- brief_status:Object.freeze(['not_started','drafted','sent','accepted','in_progress','delivered'])
+ project_phase:ids(PROJECT_PHASES),
+ brief_status:ids(BRIEF_STATUSES)
 });
 const scope='(created_by=$1 OR $2::boolean)';
 export const projectSql=`
@@ -137,6 +138,53 @@ export async function createProject(pool,sales,input){
   const vals=[randomUUID(),who.id,...fields.map(([,v])=>v)];
   const r=await c.query('INSERT INTO respondo_crm.client_projects ('+cols.join(',')+') VALUES ('+vals.map((_,i)=>'$'+(i+1)).join(',')+') RETURNING *',vals);
   return r.rows[0];
+ });
+}
+export async function convertClosedLead(pool,sales,leadId){
+ if(!validId(leadId))return null;
+ return withLeadActor(pool,sales,async(c,who)=>{
+  const lead=(await c.query('SELECT * FROM respondo_crm.leads WHERE '+scope+' AND id=$3 FOR UPDATE',[who.id,who.admin,leadId])).rows[0];
+  if(!lead)return null;
+  if(lead.pipeline_stage!=='closed_won')throw new ProjectInputError('Vain voitetusta liidistä voidaan luoda asiakasprojekti.',409);
+  const existing=(await c.query('SELECT * FROM respondo_crm.client_projects WHERE '+scope+' AND lead_id=$3',[who.id,who.admin,leadId])).rows[0];
+  if(existing)return {project:existing,created:false};
+  const data=validateProject(projectCreateInput(lead),{creating:true}),fields=Object.entries(data);
+  const cols=['id','created_by',...fields.map(([k])=>k)],vals=[randomUUID(),who.id,...fields.map(([,v])=>v)];
+  const r=await c.query('INSERT INTO respondo_crm.client_projects ('+cols.join(',')+') VALUES ('+vals.map((_,i)=>'
+ const data=validateProject(input),fields=Object.entries(data);
+ if(!validId(id))return null;
+ if(!fields.length)return getProject(pool,sales,id);
+ return withLeadActor(pool,sales,async(c,who)=>{
+  const target=await c.query('SELECT id FROM respondo_crm.client_projects WHERE '+scope+' AND id=$3 FOR UPDATE',[who.id,who.admin,id]);
+  if(!target.rowCount)return null;
+  await checkLead(c,who,data.lead_id);
+  const r=await c.query('UPDATE respondo_crm.client_projects SET '+fields.map(([k],i)=>k+'=$'+(i+4)).join(',')+' WHERE '+scope+' AND id=$3 RETURNING *',[who.id,who.admin,id,...fields.map(([,v])=>v)]);
+  return r.rows[0]||null;
+ });
+}
+export async function deleteProject(pool,sales,id){
+ if(!validId(id))return false;
+ return withLeadActor(pool,sales,async(c,who)=>(await c.query('DELETE FROM respondo_crm.client_projects WHERE '+scope+' AND id=$3 RETURNING id',[who.id,who.admin,id])).rowCount===1);
+}
+export function mountProjectRoutes(api,pool){
+ const handle=fn=>async(req,res,next)=>{
+  try{await fn(req,res);}catch(e){
+   if(e instanceof ProjectInputError)return res.status(e.status).json({error:e.message});
+   if(e.code==='23505')return res.status(409).json({error:'Liidiin on jo liitetty projekti.'});
+   if(e.code==='23503')return res.status(409).json({error:req.method==='DELETE'?'Poista projektin linkitetyt QA-tarkistukset ja asiakassuositukset ensin.':'Liidi ei ole enää käytettävissä.'});
+   next(e);
+  }
+ };
+ const missing=res=>res.status(404).json({error:'Projektia ei löytynyt.'});
+ api.get('/projects',handle(async(req,res)=>res.json({projects:await listProjects(pool,req.sales,{limit:Number(req.query.limit??100),offset:Number(req.query.offset??0)})})));
+ api.get('/projects/:id',handle(async(req,res)=>{const project=await getProject(pool,req.sales,req.params.id);return project?res.json(project):missing(res);}));
+ api.post('/leads/:id/convert-to-project',handle(async(req,res)=>{const result=await convertClosedLead(pool,req.sales,req.params.id);return result?res.status(result.created?201:200).json(result):missing(res);}));
+ api.post('/projects',handle(async(req,res)=>res.status(201).json(await createProject(pool,req.sales,req.body))));
+ api.patch('/projects/:id',handle(async(req,res)=>{const project=await updateProject(pool,req.sales,req.params.id,req.body);return project?res.json(project):missing(res);}));
+ api.delete('/projects/:id',handle(async(req,res)=>await deleteProject(pool,req.sales,req.params.id)?res.json({ok:true}):missing(res)));
+}
++(i+1)).join(',')+') RETURNING *',vals);
+  return {project:r.rows[0],created:true};
  });
 }
 export async function updateProject(pool,sales,id,input){

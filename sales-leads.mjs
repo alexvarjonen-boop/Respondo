@@ -1,10 +1,11 @@
 import {randomUUID} from 'node:crypto';
+import {PIPELINE_STAGES,CHANNELS,DEMO_STATUSES,PRIORITIES,ids,logTouch} from './public/sales-logic.js';
 
 export const LEAD_CHOICES = Object.freeze({
-  outreach_channel: Object.freeze(['cold_call','instagram_dm','facebook_dm','linkedin_dm','email','referral','walk_in']),
-  pipeline_stage: Object.freeze(['new','contacted','qualified','proposal_sent','negotiation','closed_won','closed_lost']),
-  demo_status: Object.freeze(['not_offered','demo_promised','demo_built','demo_presented','demo_declined']),
-  priority: Object.freeze(['low','medium','high','hot'])
+  outreach_channel:ids(CHANNELS),
+  pipeline_stage:ids(PIPELINE_STAGES),
+  demo_status:ids(DEMO_STATUSES),
+  priority:ids(PRIORITIES)
 });
 
 export const leadSql = `
@@ -170,6 +171,16 @@ export async function updateLead(pool,sales,id,input){
     return r.rows[0]||null;
   });
 }
+export async function recordLeadTouch(pool,sales,id,now=new Date()){
+  if(!validId(id))return null;
+  return withLeadActor(pool,sales,async(c,who)=>{
+    const row=(await c.query('SELECT * FROM respondo_crm.leads WHERE '+scope+' AND id=$3 FOR UPDATE',[who.id,who.admin,id])).rows[0];
+    if(!row)return null;
+    const touch=logTouch(row,now);
+    const data=validateLead({touch_count:touch.touch_count,last_contacted:touch.last_contacted,next_action_date:touch.next_action_date,pipeline_stage:touch.pipeline_stage});
+    return (await c.query('UPDATE respondo_crm.leads SET touch_count=$4,last_contacted=$5,next_action_date=$6,pipeline_stage=$7 WHERE '+scope+' AND id=$3 RETURNING *',[who.id,who.admin,id,data.touch_count,data.last_contacted,data.next_action_date,data.pipeline_stage])).rows[0]||null;
+  });
+}
 export async function deleteLead(pool,sales,id){
   if(!validId(id))return false;
   return withLeadActor(pool,sales,async(c,who)=>{
@@ -185,6 +196,7 @@ export function mountLeadRoutes(api,pool){
   api.get('/leads',handle(async(req,res)=>res.json({leads:await listLeads(pool,req.sales,{limit:Number(req.query.limit??100),offset:Number(req.query.offset??0)})})));
   api.get('/leads/:id',handle(async(req,res)=>{const lead=await getLead(pool,req.sales,req.params.id);return lead?res.json(lead):missing(res);}));
   api.post('/leads',handle(async(req,res)=>res.status(201).json(await createLead(pool,req.sales,req.body))));
+  api.post('/leads/:id/touch',handle(async(req,res)=>{const lead=await recordLeadTouch(pool,req.sales,req.params.id);return lead?res.json(lead):missing(res);}));
   api.patch('/leads/:id',handle(async(req,res)=>{const lead=await updateLead(pool,req.sales,req.params.id,req.body);return lead?res.json(lead):missing(res);}));
   api.delete('/leads/:id',handle(async(req,res)=>await deleteLead(pool,req.sales,req.params.id)?res.json({ok:true}):missing(res)));
 }
