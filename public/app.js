@@ -4798,7 +4798,7 @@ async function dashboard(options = {}) {
             <div><small>${appText('ASIAKASPALVELUBOTTI','KUNDSERVICEBOT','CUSTOMER SERVICE BOT')}</small><h2>${appText('Testaa bottia','Testa botten','Test the bot')}</h2><p>${appText('Kokeile, miten botti vastaa asiakkaidesi kysymyksiin.','Testa hur botten svarar på kundernas frågor.','Test how the bot answers customer questions.')}</p></div>
             <span class="preview-live"><i></i> ${appText('Käytössä','Aktiv','Active')}</span>
           </div>
-          <div class="preview-device">
+          ${isDemo ? `<div class="preview-device">
             <div class="preview-device-top">
               <span class="preview-avatar" id="previewAvatarVisual">${botAvatarMarkup(t.bot_avatar || 'robot-1')}</span>
               <div><b id="previewBotName">${esc(t.bot_name || 'RESPONDO AI')}</b><small>${appText('paikalla nyt','online nu','online now')}</small></div>
@@ -4810,8 +4810,9 @@ async function dashboard(options = {}) {
               <input name="question" autocomplete="off" placeholder="${appText('Kysy esim. “Paljonko maksaa?”','Fråga t.ex. ”Vad kostar det?”','Ask e.g. “How much does it cost?”')}">
               <button type="submit">→</button>
             </form>
-          </div>
-          <p class="preview-note">${appText('Tämä kokeilu käyttää yllä olevia tietoja ja jo tallentamiasi vastauksia.','Testet använder uppgifterna ovan och svar som du redan har sparat.','This test uses the information above and answers you have already saved.')}</p>
+          </div>` : `<div id="productionWidgetPreview" data-company="${esc(t.slug)}" data-experience="${esc(installExperienceMode(t.id))}" style="display:grid;justify-items:center;min-width:0;width:100%"></div>`}
+          ${!isDemo ? `<p class="preview-note">${appText('Testitila: sama ulkoasu kuin verkkosivullasi. Liitteet, liidit ja varaukset eivät siirry tuotantoon.','Testläge: samma utseende som på din webbplats. Bilagor, leads och bokningar skickas inte till produktionen.','Test mode: the same appearance as on your website. Attachments, leads and bookings are not sent to production.')}</p>` : ``}
+          <p class="preview-note" ${!isDemo ? 'hidden' : ''}>${appText('Tämä kokeilu käyttää yllä olevia tietoja ja jo tallentamiasi vastauksia.','Testet använder uppgifterna ovan och svar som du redan har sparat.','This test uses the information above and answers you have already saved.')}</p>
         </aside>
       </section>
 
@@ -7414,6 +7415,7 @@ async function route() {
           if(displayAvatar)displayAvatar.innerHTML=botAvatarMarkup(String(values.get('botAvatar')||'robot-1'));
           const greetingBubble=$('#previewChat .preview-bubble.bot');
           if(greetingBubble && $('#previewChat')?.children.length===1)greetingBubble.textContent=String(values.get('greeting')||'');
+          mountProductionWidgetPreview();
           activateRespondoWorkspace({view:'bot', autoReview:true});
           if(message) message.textContent = appText('Botti valmis. Haetaan verkkosivun tiedot…','Botten är klar. Hämtar webbplatsuppgifter…','Bot ready. Scanning your website…');
           requestAnimationFrame(()=>{
@@ -7489,106 +7491,41 @@ async function route() {
       });
     });
 
-    const previewHistory = [];
-    const previewCompanyName = $('.dashboard-workspace b')?.textContent || 'Yritys';
-    // Dashboard preview reads approved tenant knowledge on the server from
-    // the authenticated session. Do not copy incomplete/unapproved knowledge
-    // from the dashboard API into a separate anonymous profile.
-    $('#previewForm')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const input = e.currentTarget.elements.question;
-      const question = String(input?.value || '').trim();
-      if (!question) return;
-      const speechMessageLang = ['fi','sv','en'].includes(input.dataset.respondoVoiceLang)
-        ? input.dataset.respondoVoiceLang : currentLang();
-      delete input.dataset.respondoVoiceLang;
-      const chat = $('#previewChat');
-      chat?.insertAdjacentHTML('beforeend', '<div class="preview-bubble user"></div>');
-      if (chat?.lastElementChild) chat.lastElementChild.textContent = question;
-      input.value = '';
-
-      chat?.insertAdjacentHTML('beforeend', '<div class="preview-bubble bot preview-thinking">' + appText('Haetaan hyväksytyistä tiedoista…','Söker i godkänd information…','Searching approved information…') + '</div>');
-      const bubble = chat?.lastElementChild;
-      try {
-        const profileForm = $('#businessProfileForm');
-        const values = Object.fromEntries(new FormData(profileForm).entries());
-        const result = await api('/api/public/demo-chat', {
-          method: 'POST',
-          body: JSON.stringify({
-            message: question,
-            lang: speechMessageLang,
-            dashboardPreview: true,
-            profile: {
-              companyName: previewCompanyName,
-              greeting: values.greeting,
-              tone: values.tone,
-              pricing: values.pricing,
-              hours: values.hours,
-              phone: values.phone,
-              email: values.email,
-              services: values.services,
-              serviceArea: values.serviceArea,
-              address: values.address,
-              website: values.website,
-              quoteRequestUrl: values.quoteRequestUrl,
-              bookingUrl: values.bookingUrl,
-              notes: values.notes,
-            },
-            history: previewHistory.slice(-6),
-          }),
+    // Mount the production widget rather than maintaining a second chat UI.
+    const previewHost = $('#productionWidgetPreview');
+    const mountProductionWidgetPreview = () => {
+      if(!previewHost?.dataset.company)return;
+      const previousHistory=[];
+      previewHost.replaceChildren();
+      previewHost.respondoPreviewChat=async ({message,lang,signal})=>{
+        const profileForm=$('#businessProfileForm');
+        const values=profileForm ? Object.fromEntries(new FormData(profileForm).entries()) : {};
+        const result=await api('/api/public/demo-chat',{
+          method:'POST',signal,body:JSON.stringify({
+            message,lang,dashboardPreview:true,
+            profile:{companyName:$('.dashboard-workspace b')?.textContent||'Yritys',
+              greeting:values.greeting,tone:values.tone,pricing:values.pricing,hours:values.hours,
+              phone:values.phone,email:values.email,services:values.services,serviceArea:values.serviceArea,
+              address:values.address,website:values.website,quoteRequestUrl:values.quoteRequestUrl,
+              bookingUrl:values.bookingUrl,notes:values.notes},
+            history:previousHistory.slice(-6)
+          })
         });
-        if (bubble) {
-          bubble.classList.remove('preview-thinking');
-          bubble.textContent = result.answer || appText('En löydä tähän vielä varmaa vastausta.','Jag hittar inget säkert svar på detta ännu.','I cannot find a reliable answer to this yet.');
-          const hasProducts = appendPreviewProductCards(bubble,result.products,result.language||currentLang());
-          const actions = previewWithOwnerSubscribe(result.actions,question,currentLang()).filter((action)=>!hasProducts || action?.type!=='product');
-          // Phone and email actions must appear in dashboard preview too,
-          // not just https links. The server sends only validated contact URLs.
-          const links = actions.filter((action) => action?.url && /^(?:https?:\/\/|tel:|mailto:)/i.test(action.url));
-          if (links.length) {
-            const actionWrap = document.createElement('div');
-            actionWrap.className = 'preview-actions';
-            links.forEach((action) => {
-              const link = document.createElement('a');
-              link.className = 'preview-action-link';
-              link.href = action.url;
-              if (/^https?:\/\//i.test(action.url)) {
-                link.target = '_blank';
-                link.rel = 'noopener noreferrer';
-              }
-              link.textContent = action.label || appText('Avaa linkki','Öppna länken','Open link');
-              // Make actions look and behave like actual CTA buttons even when
-              // the surrounding dashboard stylesheet has no dedicated rule.
-              Object.assign(link.style, {
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginTop: '10px',
-                padding: '11px 16px',
-                borderRadius: '12px',
-                background: '#111',
-                color: '#fff',
-                textDecoration: 'none',
-                fontWeight: '700',
-                lineHeight: '1.2'
-              });
-              actionWrap.appendChild(link);
-            });
-            bubble.appendChild(actionWrap);
-          }
-        }
         if(result.hybridStatus)document.dispatchEvent(new CustomEvent('respondo:hybrid-runtime',{detail:result.hybridStatus}));
-        if (result.canLeaveContact || result.handoff) showPreviewLeadForm(chat,question,result.language||currentLang());
-        previewHistory.push({ question, answer: result.answer || '' });
-        if (previewHistory.length > 8) previewHistory.splice(0, previewHistory.length - 8);
-      } catch (err) {
-        if (bubble) {
-          bubble.classList.remove('preview-thinking');
-          bubble.textContent = err.message || appText('Vastaaminen epäonnistui. Yritä uudelleen.','Det gick inte att svara. Försök igen.','Reply failed. Please try again.');
-        }
-      }
-      if (chat) chat.scrollTop = chat.scrollHeight;
-    });
+        previousHistory.push({question:message,answer:result.answer||''});
+        if(previousHistory.length>6)previousHistory.shift();
+        return {...result,actions:previewWithOwnerSubscribe(result.actions,message,result.language||lang)};
+      };
+      const script=document.createElement('script');
+      script.src='/widget.js?v=20261208-live-dashboard-imessage-v1';
+      script.dataset.company=previewHost.dataset.company;
+      script.dataset.experience=$('#installExperienceMode')?.value||previewHost.dataset.experience||'smart';
+      script.dataset.lang=currentLang();
+      script.dataset.previewTarget=previewHost.id;
+      script.onerror=()=>{previewHost.textContent=appText('Chatin lataaminen epäonnistui. Päivitä sivu.','Chatten kunde inte laddas. Uppdatera sidan.','Chat could not load. Refresh the page.');};
+      previewHost.appendChild(script);
+    };
+    mountProductionWidgetPreview();
 
     $('#installDone')?.addEventListener('click', (e) => {
       const tenantId = e.currentTarget.dataset.tenantId;
@@ -9358,6 +9295,7 @@ async function route() {
         code.textContent=String(code.textContent||'').replace(/data-experience="(?:classic|smart|immersive)"/,'data-experience="'+mode+'"');
       }
       try{localStorage.setItem('respondo-install-experience-'+String(select.dataset.tenantId||''),mode);}catch{}
+      mountProductionWidgetPreview();
     });
 
     $('#copyCode')?.addEventListener('click', async (e) => {
