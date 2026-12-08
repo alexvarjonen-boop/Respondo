@@ -20,6 +20,7 @@ import { mountObjectionContentRoutes } from './sales-objection-content.mjs';
 import { mountOnboardingFormRoutes } from './sales-onboarding-form.mjs';
 import { mountPerformanceInsightRoutes } from './sales-performance-insight.mjs';
 import { dailySql,mountDailyRoutes } from './sales-daily.mjs';
+import { assistantSql,mountAssistantRoutes } from './sales-assistant.mjs';
 
 const random = () => crypto.randomBytes(32).toString('hex');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -149,6 +150,7 @@ ${brandStorySql}
 ${offerProofSql}
 ${outreachCallSql}
 ${dailySql}
+${assistantSql}
 `;
 export async function initSales(pool) {
   if(!enabled()||!pool) return;
@@ -264,6 +266,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   mountOnboardingFormRoutes(api,pool);
   mountPerformanceInsightRoutes(api);
   mountDailyRoutes(api,pool);
+  mountAssistantRoutes(api,{pool,fetchPublicHtml});
 
   api.post('/me/password',limiter,async(req,res)=>{
     if(req.sales.admin)return err(res,403,'Vain myyjätunnukselle.');
