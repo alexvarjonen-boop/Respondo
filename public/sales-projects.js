@@ -1,6 +1,7 @@
 import {Card,PageHeader,Pill,EmptyState,LoadingSpinner} from './sales-ui.js';
 import {PROJECT_PHASES,BRIEF_STATUSES,SUBSCRIPTION_PLANS,projectBlockers,labelOf,todayISO,monthlyQuoteLabel,quotedMonthlyAmount,exportCsv} from './sales-logic.js';
 import {salesHref} from './sales-routes.js';
+import {createOnboardingPanel} from './sales-onboarding-panel.js';
 
 export const PROJECT_EXPORT_FIELDS=Object.freeze(['client_name','contact_name','contact_email','niche','project_phase','subscription_plan','quoted_monthly_price','unclassified_quote','assigned_developer','deadline','site_url','completed_date']);
 export const NEW_PROJECT=Object.freeze({client_name:'New client',project_phase:'onboarding',brief_status:'not_started',deal_value:0,developer_share:0});
@@ -65,16 +66,6 @@ function makeField(spec,p){
  if(key==='client_name')input.required=true;
  return {wrap,input};
 }
-function onboardingPanel(project){
- const panel=el('div','sales-project-onboarding-panel');panel.dataset.onboardingFormPanel=project.id;
- const saved=project.onboarding_form;
- if(!saved||!Array.isArray(saved.sections)){panel.append(el('p','sales-create-muted','No onboarding questionnaire saved yet. Record the customer’s requirements below.'));return panel;}
- const details=el('details','sales-project-onboarding-preview');details.append(el('summary','','View saved onboarding questionnaire'));
- if(saved.intro)details.append(el('p','sales-project-onboarding-text',saved.intro));
- for(const section of saved.sections){details.append(el('h4','',section.title??''));if(section.why)details.append(el('p','sales-create-muted',section.why));const list=el('ul');for(const q of Array.isArray(section.questions)?section.questions:[])list.append(el('li','',q));details.append(list);}
- if(Array.isArray(saved.assets_needed)&&saved.assets_needed.length){details.append(el('h4','','Requested information and assets'));const list=el('ul');for(const asset of saved.assets_needed)list.append(el('li','',asset));details.append(list);}
- panel.append(details);return panel;
-}
 function inputValue(input,type){return type==='checkbox'?input.checked:type==='money'?input.value===''?null:Number(input.value):input.value.trim()||null;}
 export function createProjectsPage({container,header,api,getMe,notice,onChanged=()=>{}}){
  let owner=null,epoch=0,request=0,visible=false,loading=false,loaded=false,busy=false,records=[],ui=null,dialog=null;
@@ -135,7 +126,8 @@ export function createProjectsPage({container,header,api,getMe,notice,onChanged=
   const billing=el('p','sales-create-muted','Record the agreed monthly equivalent, not a payment or invoice. An annual plan can have different billing terms.');
   const qa=el('p','sales-create-muted','All assistant QA checks must pass before marking setup complete. ');qa.append(qaLink());
   const setupDate=el('p','sales-create-muted');setupDate.hidden=true;
-  const onboarding=el('section','sales-project-editor-block');onboarding.append(el('h3','','Onboarding'),onboardingPanel(p));
+  const onboarding=el('section','sales-project-editor-block');onboarding.append(el('h3','','Onboarding'));
+  let onboardingUI=null;
   addFields(onboarding,PROJECT_EDITOR_GROUPS.onboarding);
   const configuration=el('section','sales-project-editor-block');configuration.append(el('h3','','Assistant configuration'));
   const configGrid=el('div','sales-project-edit-grid');addFields(configGrid,PROJECT_EDITOR_GROUPS.configuration);configGrid.lastElementChild.classList.add('wide');configuration.append(configGrid);
@@ -149,6 +141,8 @@ export function createProjectsPage({container,header,api,getMe,notice,onChanged=
   const initial=Object.fromEntries([...controls].map(([k,c])=>[k,c.initial]));
   const values=()=>Object.fromEntries([...controls].map(([k,c])=>[k,inputValue(c.input,c.type)]));
   const changed=()=>Object.entries(values()).some(([k,v])=>v!==initial[k]);
+  onboardingUI=createOnboardingPanel({project:p,api,isCurrent:()=>current(token)&&!!dialog?.open&&form.isConnected,isEditorBusy:()=>busy,isEditorDirty:changed,notice,onBusyChange:state=>{busy=state;syncForm();draw();},onSaved:generated=>{const cached=records.find(r=>r.id===p.id)??p;remember({...cached,onboarding_form:generated});}});
+  onboarding.insertBefore(onboardingUI.root,onboarding.children[1]??null);
   function requestClose(){
    if(busy)return;
    if(changed()&&!confirm('Discard unsaved setup changes?'))return;
@@ -162,7 +156,7 @@ export function createProjectsPage({container,header,api,getMe,notice,onChanged=
    quote.replaceChildren(el('span','','Agreed monthly value: '),el('strong','',monthlyQuoteLabel(terms,'deal_value')));
    const complete=val('project_phase')==='complete';setupDate.hidden=!complete;
    if(complete)setupDate.textContent=p.completed_date?'Setup completed '+String(p.completed_date).slice(0,10):'The completion date is recorded automatically after QA passes.';
-   dialog.setAttribute('aria-busy',String(busy));
+   dialog.setAttribute('aria-busy',String(busy));onboardingUI?.sync();
   }
   form.addEventListener('input',syncForm);form.addEventListener('change',syncForm);
   async function mutate(kind){

@@ -562,3 +562,17 @@ dialog.sales-project-dialog { width:min(660px,calc(100vw - 28px)); }
 .sales-project-onboarding-preview .sales-project-onboarding-text { margin-top:12px; font-size:13px; }
 .sales-project-drawer .sales-lead-footer { padding-bottom:env(safe-area-inset-bottom,0px); }
 @media(max-width:370px){.sales-project-editor-block { padding:12px; }}
+
+/* Prompt 40: tailored onboarding questionnaire */
+.sales-project-onboarding-panel { display:grid; gap:12px; }
+.sales-onboarding-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.sales-onboarding-content { display:grid; gap:10px; min-width:0; }
+.sales-onboarding-intro { font-size:14px; color:hsl(var(--sales-foreground)); line-height:1.55; }
+.sales-onboarding-section { display:grid; gap:8px; min-width:0; border:1px solid hsl(var(--sales-border)); border-radius:9px; padding:12px; }
+.sales-project-editor-block .sales-onboarding-section h4 { font-size:13px; font-weight:500; margin:0; overflow-wrap:anywhere; }
+.sales-onboarding-section ol { margin:0; padding-left:20px; font-size:13px; line-height:1.55; overflow-wrap:anywhere; }
+.sales-onboarding-section ol li+li { margin-top:5px; }
+.sales-onboarding-checklist { display:grid; gap:7px; padding:0; margin:0; list-style:none; font-size:13px; line-height:1.45; }
+.sales-onboarding-checklist li { display:flex; align-items:flex-start; gap:8px; overflow-wrap:anywhere; min-width:0; }
+.sales-onboarding-checklist li>span:last-child { min-width:0; flex:1; }
+.sales-onboarding-square { flex:0 0 13px; height:13px; border:1px solid hsl(var(--sales-muted-foreground)); border-radius:3px; margin-top:3px; }
