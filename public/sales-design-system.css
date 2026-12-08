@@ -576,3 +576,20 @@ dialog.sales-project-dialog { width:min(660px,calc(100vw - 28px)); }
 .sales-onboarding-checklist li { display:flex; align-items:flex-start; gap:8px; overflow-wrap:anywhere; min-width:0; }
 .sales-onboarding-checklist li>span:last-child { min-width:0; flex:1; }
 .sales-onboarding-square { flex:0 0 13px; height:13px; border:1px solid hsl(var(--sales-muted-foreground)); border-radius:3px; margin-top:3px; }
+
+/* Prompt 41: assistant QA workflow */
+.sales-qa-project-select { width:min(224px,100%); min-width:0; }
+.sales-qa-layout { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); align-items:start; gap:16px; }
+.sales-qa-main,.sales-qa-side { display:grid; gap:12px; min-width:0; }
+.sales-qa-main>.sales-card,.sales-qa-side>.sales-card { padding:16px; display:grid; gap:12px; }
+.sales-qa-rows { display:grid; gap:8px; }
+.sales-qa-check { display:flex; align-items:center; gap:12px; border:1px solid hsl(var(--sales-border)); border-radius:9px; padding:12px; font-size:13px; line-height:1.5; cursor:pointer; transition:border-color .15s; }
+.sales-qa-check:hover,.sales-qa-check:focus-within { border-color:hsl(var(--sales-pill-accent)); }
+.sales-qa-check input { flex:0 0 17px; width:17px; height:17px; accent-color:hsl(var(--sales-primary)); }
+.sales-qa-check:has(input:disabled) { cursor:default; }
+.sales-qa-status,.sales-qa-field { display:grid; gap:10px; min-width:0; }
+.sales-qa-status p { margin:0; }
+.sales-qa-status strong { font-weight:500; }
+.sales-qa-site { color:hsl(var(--sales-foreground)); text-decoration:underline; overflow-wrap:anywhere; font-size:13px; }
+.sales-qa-action { width:100%; }
+@media(max-width:850px){.sales-qa-layout { grid-template-columns:minmax(0,1fr); }}
