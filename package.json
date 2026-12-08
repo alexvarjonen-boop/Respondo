@@ -11,7 +11,8 @@
     "audit:live": "NODE_ENV=test node scripts/importer-live-audit.mjs",
     "migrate:leads": "node scripts/migrate-qualified-leads.mjs",
     "crm:process": "node scripts/process-crm-outbox.mjs",
-    "benchmark:answers": "NODE_ENV=test node scripts/benchmark-answer-quality.mjs"
+    "benchmark:answers": "NODE_ENV=test node scripts/benchmark-answer-quality.mjs",
+    "test:sales-security": "NODE_ENV=test node --test tests/sales-auth.test.mjs tests/sales-rls-integration.test.mjs"
   },
   "engines": {
     "node": ">=24.10.0 <25"

@@ -27,7 +27,7 @@ let me=null,rows=[],sequence=0,searchTimer,summarySequence=0;
 const date=v=>v?new Date(v).toLocaleString('fi-FI'):'–';
 const money=v=>fmtMoney(v/100);
 function notice(s='',error=false){$('notice').textContent=s;$('notice').classList.toggle('error',error);}
-async function api(path,method='GET',body){const r=await fetch('/api/sales-crm'+path,{method,credentials:'same-origin',cache:'no-store',...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});let data;try{data=await r.json()}catch{data={}}if(!r.ok)throw Object.assign(new Error(data.error||'Toiminto epäonnistui.'),{status:r.status});return data;}
+async function api(path,method='GET',body){const r=await fetch('/api/sales-crm'+path,{method,credentials:'same-origin',cache:'no-store',...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});let data;try{data=await r.json()}catch{data={}}if(r.status===401&&me){$('app').hidden=true;location.replace('/sales/sign-in');}if(!r.ok)throw Object.assign(new Error(data.error||'Toiminto epäonnistui.'),{status:r.status});return data;}
 const el=(tag,text,cls)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;};
 function action(text,fn){const b=el('button',text);b.type='button';b.addEventListener('click',()=>run(fn));return b;}
 function cell(tr,...nodes){const td=el('td');for(const n of nodes)td.append(typeof n==='string'?document.createTextNode(n):n);tr.append(td);return td;}

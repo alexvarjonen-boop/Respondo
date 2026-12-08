@@ -9,7 +9,7 @@ export function isPrivateSalesAsset(path){
  try{const p=decodeURIComponent(path).replace(/\\/g,'/');return /(?:^|\/)sales(?:[-.][^/]+)?\.(?:html|js|css|mjs|map)$/i.test(p)||/(?:^|\/)sales\.html$/i.test(p);}
  catch{return true;}
 }
-export function pageAccess(authenticate,authPage){
+export function pageAccess(authenticate){
  return (req,res,next)=>{
   const json=res.json;
   res.set({'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'});
