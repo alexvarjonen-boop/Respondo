@@ -488,3 +488,18 @@ dialog.sales-offer-dialog { width:min(700px,calc(100vw - 28px)); }
 .sales-offer-dialog textarea { resize:vertical; }
 @media(max-width:650px){.sales-offer-item { grid-template-columns:repeat(2,minmax(0,1fr)); }.sales-offer-summary { padding:16px; }}
 @media(max-width:370px){.sales-offer-fields,.sales-offer-item { grid-template-columns:1fr; }}
+
+/* Prompt 34: sales page builder */
+.sales-page-builder { margin-top:24px; min-width:0; }
+.sales-page-builder>.sales-card { padding:16px; display:grid; gap:12px; }
+.sales-page-builder .sales-card-header { padding:0 0 6px; flex-wrap:wrap; gap:10px; }
+.sales-builder-list { display:grid; gap:8px; min-width:0; }
+.sales-builder-row { border:1px solid hsl(var(--sales-border)); border-radius:10px; padding:12px; display:grid; gap:10px; min-width:0; }
+.sales-builder-row-head { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.sales-builder-row-head h3 { font-size:13px; font-weight:500; margin:0; flex:1; min-width:100px; overflow-wrap:anywhere; }
+.sales-builder-write { display:inline-flex; gap:6px; align-items:center; justify-content:center; min-width:70px; }
+.sales-builder-body { display:grid; gap:10px; min-width:0; }
+.sales-builder-body textarea { width:100%; min-width:0; white-space:pre-wrap; resize:vertical; line-height:1.55; }
+.sales-builder-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; align-items:center; }
+.sales-builder-error:empty { display:none; }
+@media(max-width:480px){.sales-page-builder>.sales-card { padding:12px; }.sales-builder-row { padding:10px; }.sales-builder-row-head h3 { flex-basis:100%; }}
