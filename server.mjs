@@ -101,7 +101,8 @@ import {freeQualityScenarios,runFreeQualitySuite} from './respondo-free-quality-
 import {reliabilityOverview} from './respondo-reliability-lab.mjs';
 import {ensureScheduledQualitySchema,claimScheduledQualityRun,executeScheduledQualityRun,scheduledQualityOverview} from './respondo-scheduled-quality.mjs';
 import {ensureOwnerSalesSchema,ownerSalesOverview,recordOwnerSale,retractOwnerSale} from './respondo-sales-evidence.mjs';
-import {initSales,mountSales,salesCheckoutMetadata,salesStripeEvent} from './sales-crm.mjs';
+import {initSales,mountSales,salesCheckoutMetadata,salesStripeEvent,nameKey as salesNameKey} from './sales-crm.mjs';
+import {startMorningBriefingSchedule} from './sales-morning-briefing.mjs';
 import {salesPartnerProgramActive,salesPartnerForCheckout,savePartnerCheckout,partnerCheckoutCompleted,partnerInvoicePaid,ensureSalesPartnerSchema,installSalesPartnerRoutes} from './sales-partners.mjs';
 import {capabilityHealthOverview} from './respondo-capability-health.mjs';
 import {listManualVersions,createManualVersion,restoreManualVersion} from './respondo-manual-versions.mjs';
@@ -19733,6 +19734,7 @@ async function start() {
   salesMaintenanceTimer.unref();
   void runSalesMaintenance();
   if(process.env.NODE_ENV==='production'){
+    if(pool&&process.env.SALES_CRM_ENABLED==='1'&&process.env.SALES_MORNING_BRIEFING_ENABLED!=='0')startMorningBriefingSchedule({pool,fetchPublicHtml,nameKey:salesNameKey});
     const cleanupVisitorAnalytics=()=>{if(pool)void q("DELETE FROM site_visits WHERE created_at < NOW() - INTERVAL '90 days'").catch(e=>console.error('Analytics retention cleanup failed',e?.name||'error'));};
     const analyticsRetentionTimer=setInterval(cleanupVisitorAnalytics,24*60*60*1000);
     analyticsRetentionTimer.unref();

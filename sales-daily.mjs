@@ -87,13 +87,12 @@ export async function writeDailyBriefing(pool,ownerId,input){
    ? await c.query("SELECT email FROM users WHERE lower(email)=lower($1) AND status='active' LIMIT 1",[process.env.OWNER_EMAIL||process.env.SUPPORT_EMAIL||''])
    : await c.query("SELECT email FROM respondo_crm.sellers WHERE id=$1 AND active AND role='user'",[ownerId]);
   if(!target.rowCount)throw new DailyInputError('Käyttäjää ei löytynyt.',404);
-  // A briefing cannot reference a lead belonging to a different owner. Admin
-  // may include globally visible leads, consistent with the existing Lead ACL.
+  // A briefing is private to one owner, including the synthetic admin owner.
   if(data.follow_ups){
    const ids=[...new Set(JSON.parse(data.follow_ups).map(x=>x.lead_id))];
    if(ids.length){
     await c.query("SELECT set_config('respondo.lead_actor',$1,true),set_config('respondo.lead_admin',$2,true)",[ownerId,String(ownerId==='admin')]);
-    const rows=await c.query('SELECT id FROM respondo_crm.leads WHERE (created_by=$1 OR $2::boolean) AND id=ANY($3::uuid[])',[ownerId,ownerId==='admin',ids]);
+    const rows=await c.query('SELECT id FROM respondo_crm.leads WHERE created_by=$1 AND id=ANY($2::uuid[])',[ownerId,ids]);
     if(rows.rowCount!==ids.length)throw new DailyInputError('Katsauksessa on liidi, johon käyttäjällä ei ole oikeutta.',409);
    }
   }
