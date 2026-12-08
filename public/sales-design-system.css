@@ -1,0 +1,72 @@
+/* Respondo Sales: shared design tokens. Only loaded by sales.html. */
+:root {
+  color-scheme: dark;
+  --sales-background: 0 0% 3.53%;
+  --sales-foreground: 0 0% 96.47%;
+  --sales-card: 0 0% 7.06%;
+  --sales-popover: 0 0% 7.84%;
+  --sales-primary: 0 0% 96.08%;
+  --sales-primary-foreground: 0 0% 6.67%;
+  --sales-secondary: 0 0% 9.8%;
+  --sales-muted: 0 0% 9.8%;
+  --sales-muted-foreground: 0 0% 63.92%;
+  --sales-accent: 0 0% 13%;
+  --sales-destructive: 0 62% 55%;
+  --sales-border: 0 0% 16.08%;
+  --sales-input: 0 0% 16.08%;
+  --sales-ring: 0 0% 83%;
+  --sales-sidebar-background: 0 0% 4.31%;
+  --sales-sidebar-border: 0 0% 14%;
+  --sales-radius: 0.875rem;
+  --sales-chart-1: 0 0% 96%;
+  --sales-chart-2: 0 0% 70%;
+  --sales-chart-3: 0 0% 84%;
+  --sales-chart-4: 0 0% 43%;
+  --sales-chart-5: 0 62% 55%;
+  --sales-font: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --sales-elevation: inset 0 1px 0 hsl(0 0% 100% / .04), 0 18px 48px hsl(0 0% 0% / .26);
+  --sales-hairline: linear-gradient(90deg, transparent, hsl(var(--sales-primary) / .35), transparent);
+  /* Compatibility aliases used by existing Sales views. */
+  --bg: hsl(var(--sales-background));
+  --surface: hsl(var(--sales-card));
+  --raised: hsl(var(--sales-secondary));
+  --line: hsl(var(--sales-border));
+  --text: hsl(var(--sales-foreground));
+  --muted: hsl(var(--sales-muted-foreground));
+  font-family: var(--sales-font);
+  font-variant-numeric: tabular-nums;
+}
+body {
+  font-family: var(--sales-font);
+  font-variant-numeric: tabular-nums;
+  background-color: var(--bg);
+  background-image: radial-gradient(ellipse 85% 65% at 50% 0%, hsl(0 0% 12% / .58), transparent 92%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+button, input, select, textarea { font-family: inherit; font-variant-numeric: inherit; }
+h1, h2, h3, h4, h5, h6 { letter-spacing: -.02em; }
+button, label, th, h1, h2, h3, h4, h5, h6 { text-transform: none; }
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid hsl(var(--sales-ring));
+  outline-offset: 3px;
+}
+.surface-elevated, .panel, .metric, .materials-card {
+  box-shadow: var(--sales-elevation);
+}
+.hairline-top, .panel, .metric, .materials-card {
+  background-image: var(--sales-hairline);
+  background-size: 100% 1px;
+  background-position: top center;
+  background-repeat: no-repeat;
+}
+.panel, .metric, .materials-card { border-radius: var(--sales-radius); }
+.eyebrow {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: hsl(var(--sales-muted-foreground) / .8);
+}
+header { background-color: hsl(var(--sales-sidebar-background)); }
+button.primary { background-color: hsl(var(--sales-primary)); color: hsl(var(--sales-primary-foreground)); border-color: hsl(var(--sales-primary)); }
+dialog { background-color: hsl(var(--sales-popover)); border-color: var(--line); border-radius: var(--sales-radius); }
