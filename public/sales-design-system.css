@@ -470,3 +470,21 @@ a.sales-call-dial { background:hsl(var(--sales-primary)); color:hsl(var(--sales-
 .sales-demo-step-dialog h2 { overflow-wrap:anywhere; }
 .sales-demo-step-dialog textarea { resize:vertical; }
 .sales-demo-step-dialog .sales-add-lead-form { min-width:0; }
+
+/* Prompt 32: Offer hub */
+.sales-offer-list { display:grid; gap:12px; min-width:0; }
+.sales-offer-summary-card { cursor:pointer; }
+.sales-offer-summary { display:grid; gap:9px; padding:18px 20px; min-width:0; }
+.sales-offer-summary-top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.sales-offer-summary-top h3 { font-size:15px; font-weight:500; margin:0; min-width:0; overflow-wrap:anywhere; }
+.sales-offer-price { margin-left:auto; font-size:16px; font-weight:500; }
+.sales-offer-promise { white-space:pre-wrap; overflow-wrap:anywhere; }
+dialog.sales-offer-dialog { width:min(700px,calc(100vw - 28px)); }
+.sales-offer-fields { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; }
+.sales-offer-items { display:grid; gap:10px; min-width:0; }
+.sales-offer-item { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(80px,.5fr) auto; gap:10px; align-items:start; border:1px solid hsl(var(--sales-border)); border-radius:10px; padding:12px; }
+.sales-offer-item>button { align-self:center; }
+.sales-offer-total { color:hsl(var(--sales-foreground)); font-weight:500; margin:0; text-align:right; font-size:14px; }
+.sales-offer-dialog textarea { resize:vertical; }
+@media(max-width:650px){.sales-offer-item { grid-template-columns:repeat(2,minmax(0,1fr)); }.sales-offer-summary { padding:16px; }}
+@media(max-width:370px){.sales-offer-fields,.sales-offer-item { grid-template-columns:1fr; }}
