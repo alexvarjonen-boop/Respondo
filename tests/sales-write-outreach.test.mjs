@@ -10,7 +10,7 @@ test('format fallback and angle clamp',()=>{
  assert.equal(Object.keys(FORMAT_RULES).length,4);
 });
 test('lead description, ordered sections and shared style rules',()=>{
- assert.equal(describeLead(lead),['Company: Test Oy','Contact: Contact','Niche: Moving','Location: Turku','Website: https://example.test','What is weak: Quote request content observed','A demo site already exists for them: https://example.test/demo','Previous touches: 2'].join('\n'));
+ assert.equal(describeLead(lead),['Company: Test Oy','Contact: Contact','Niche: Moving','Location: Turku','Website: https://example.test','Verified customer service observation: Quote request content observed','Existing assistant demo: https://example.test/demo','Previous touches: 2'].join('\n'));
  assert.equal(describeLead({company:'Test'}),'Company: Test\nWebsite: none found\nThis is the first contact');
  const p=makeOutreachPrompt({context:'Agency: Respondo AI',lead,format:'cold_email',angle:'Quote requests'});
  assert.ok(p.indexOf('\n\nAGENCY\n\n')<p.indexOf('\n\nLEAD\n\n'));

@@ -1,7 +1,7 @@
 import {withLeadActor} from './sales-leads.mjs';
 
 export const HOUSE_STYLE_RULES = "Style rules: sentence case only, no all caps, no emojis, no exclamation marks, no hype words, no gradients of enthusiasm. Direct, specific, human. Short sentences. Never start with 'I hope this finds you well'.";
-const FALLBACK = 'No agency profile filled in yet. Write in a calm, direct, professional voice.';
+const FALLBACK = 'No brand profile filled in yet. Write in a calm, direct, professional voice.';
 const STORY_HEADER = 'Story bank (use one only if it genuinely fits, and name which one you used):';
 const FIELDS = Object.freeze([
  ['agency_name','Agency'],['owner_name','Owner'],['niche','Niche served'],['main_offer','Main offer'],

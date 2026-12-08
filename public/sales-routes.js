@@ -10,7 +10,7 @@ export const SALES_GROUPS = Object.freeze([
     ['/assistant','Assistant','sparkle']
   ]),
   group('Voice', [
-    ['/my-agency','My agency','building'],
+    ['/my-agency','Brand & voice','building'],
     ['/create','Create','plus'],
     ['/outreach','Outreach library','mail']
   ]),

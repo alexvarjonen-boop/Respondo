@@ -2,7 +2,7 @@ import {Card,CardHeader,PageHeader,Pill,EmptyState,LoadingSpinner} from './sales
 import {exportCsv} from './sales-logic.js';
 
 export const PROFILE_FIELDS=Object.freeze([
- ['agency_name','Agency name','What you call yourself when you introduce the business.',0,300],
+ ['agency_name','Brand name','What you call yourself when you introduce the business.',0,300],
  ['owner_name','Your name','Used to greet you and to sign your outreach.',0,200],
  ['niche','Niche you serve','One trade or industry beats everyone. It makes every message sharper.',0,300],
  ['main_offer','Main offer','In one line: what you offer and what it does for the customer.',0,1000],
@@ -75,7 +75,7 @@ export function createMyAgencyPage({container,header,api,getMe,notice}){
   status=el('span','sales-agency-save-status','Loading');
   status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   retry=button('Retry',()=>void autosave?.flushAll(),'sales-agency-quiet');retry.hidden=true;
-  header.replaceChildren(PageHeader({title:'My agency',subtitle:'Fill this in once and every writing tool here starts sounding like you.',buttons:[status,retry]}));
+  header.replaceChildren(PageHeader({title:'Brand & voice',subtitle:'Fill this in once and every writing tool here starts sounding like you.',buttons:[status,retry]}));
   if(autosave)setStatus(autosave.dirty()?'Saving':'Saved');
  }
  async function fetchStories(token){
@@ -204,7 +204,7 @@ export function createMyAgencyPage({container,header,api,getMe,notice}){
   })();
   return loadPromise;
  }
- function hide(){container.hidden=true;if(autosave?.dirty())void autosave.flushAll().then(ok=>{if(!ok&&session!==null)notice('Profile changes could not be saved. Return to My agency to retry.',true);});}
+ function hide(){container.hidden=true;if(autosave?.dirty())void autosave.flushAll().then(ok=>{if(!ok&&session!==null)notice('Profile changes could not be saved. Return to Brand & voice to retry.',true);});}
  function beforeUnload(event){if(autosave?.dirty()){event.preventDefault();event.returnValue='';}}
  window.addEventListener('beforeunload',beforeUnload);
  return {show,hide,reset,flush:()=>autosave?.flushAll()??Promise.resolve(true)};

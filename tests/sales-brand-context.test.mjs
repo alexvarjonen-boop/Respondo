@@ -10,7 +10,7 @@ test('all populated fields, ordering, voice and pillars',()=>{
  assert.equal(assembleBrandContext(profile),['Agency: Respondo AI','Owner: Owner','Niche served: IT','Main offer: Chatbot','Mission: Better service','Dream client: Local business','What we stand against: Unreliable service','Tone: Direct','Voice samples (match this style closely):\n  Original sample.\nSecond line.  ','Content pillars: Service — Practical advice; Sales — Examples'].join('\n'));
 });
 test('empty profiles and whitespace fields use fallback; story bank appended',()=>{
- const fallback='No agency profile filled in yet. Write in a calm, direct, professional voice.';
+ const fallback='No brand profile filled in yet. Write in a calm, direct, professional voice.';
  assert.equal(assembleBrandContext(null),fallback);
  assert.equal(assembleBrandContext({id:'metadata',agency_name:'  ',voice_samples:'\n',pillars:[{name:'',description:' '}] }),fallback);
  assert.equal(assembleBrandContext({agency_name:'A',owner_name:null,niche:' ' }),'Agency: A');

@@ -1,12 +1,12 @@
 import {Card,CardHeader,PageHeader,Pill,EmptyState,LoadingSpinner} from './sales-ui.js';
-import {fmtMoney} from './sales-logic.js';
+import {fmtMoney,SUBSCRIPTION_PLANS,monthlyQuoteLabel} from './sales-logic.js';
 import {createSalesPageBuilder} from './sales-page-builder.js';
 export const OFFER_TEXT_FIELDS=Object.freeze([['promise','Promise'],['transformation','Transformation'],['for_who','Who it is for'],['not_for','Who it is not for']].map(Object.freeze));
 export function includedTotal(items){
  return items.reduce((sum,item)=>{const n=Number(item.value);return sum+(Number.isFinite(n)&&n>=0?Math.round(n*100):0);},0)/100;
 }
-export function offerFormPayload({name,price,is_main,promise,transformation,for_who,not_for,included}){
- return {name:name.trim(),price:price===''||price==null?null:Number(price),is_main:!!is_main,promise:promise.trim(),transformation:transformation.trim(),for_who:for_who.trim(),not_for:not_for.trim(),included:included.map(i=>({name:i.name.trim(),description:i.description.trim(),value:i.value===''?0:Number(i.value)}))};
+export function offerFormPayload({name,price,subscription_plan,is_main,promise,transformation,for_who,not_for,included}){
+ return {name:name.trim(),price:price===''||price==null?null:Number(price),...(subscription_plan===undefined?{}:{subscription_plan:subscription_plan||null}),is_main:!!is_main,promise:promise.trim(),transformation:transformation.trim(),for_who:for_who.trim(),not_for:not_for.trim(),included:included.map(i=>({name:i.name.trim(),description:i.description.trim(),value:i.value===''?0:Number(i.value)}))};
 }
 export async function fetchOffers(api){
  const all=[];
@@ -39,7 +39,7 @@ export function createOfferHub({container,header,api,getMe,notice,onSaved=()=>{}
    const body=el('div','sales-offer-summary'),top=el('div','sales-offer-summary-top'),name=el('h3','',offer.name);
    const nameButton=btn(offer.name,()=>openEditor(offer),'sales-call-name');nameButton.disabled=busy||loading;nameButton.setAttribute('aria-label','Edit '+offer.name);name.replaceChildren(nameButton);top.append(name);
    if(offer.is_main)top.append(Pill({label:'Main offer',tone:'accent'}));
-   const price=el('strong','sales-offer-price',offer.price==null?'Price not set':fmtMoney(offer.price));
+   const price=el('strong','sales-offer-price',monthlyQuoteLabel({...offer,quoted_price:offer.price}));
    top.append(price);body.append(top);
    if(offer.promise)body.append(el('p','sales-create-muted sales-offer-promise',offer.promise));
    const n=Array.isArray(offer.included)?offer.included.length:0;
@@ -65,7 +65,9 @@ export function createOfferHub({container,header,api,getMe,notice,onSaved=()=>{}
   const form=el('form','sales-add-lead-form'),head=el('div','sales-offer-fields'),controls={};
   const name=el('input');name.required=true;name.maxLength=300;name.value=offer?.name??'';
   const price=el('input');price.type='number';price.min='0';price.step='0.01';price.max='9999999999.99';price.value=offer?.price??'';
-  head.append(field('Name',name),field('Price (EUR)',price));form.append(head);
+  const plan=el('select'),none=el('option','','Not specified');none.value='';plan.append(none);
+  for(const p of SUBSCRIPTION_PLANS){const o=el('option','',p.label);o.value=p.id;plan.append(o);}plan.value=offer?.subscription_plan??'';
+  head.append(field('Name',name),field('Price (EUR/mo if plan selected)',price),field('Subscription plan',plan));form.append(head);
   const check=el('input');check.type='checkbox';check.checked=!!offer?.is_main;
   const checkLabel=el('label','sales-lead-field sales-lead-check');checkLabel.append(check,el('span','','This is my main offer'));form.append(checkLabel);
   for(const [key,label] of OFFER_TEXT_FIELDS){
@@ -92,13 +94,13 @@ export function createOfferHub({container,header,api,getMe,notice,onSaved=()=>{}
   const err=el('p','sales-pipeline-error');err.hidden=true;err.setAttribute('role','alert');
   const save=el('button','primary','Save');save.type='submit';const cancel=btn('Cancel',()=>{if(!busy&&!builder?.isBusy()&&(!builder?.isDirty()||confirm('Discard unsaved section edits?')))dialog.close();},'sales-agency-quiet');
   const actions=el('div','sales-add-lead-actions');actions.append(cancel,save);form.append(err,actions);
-  const readPayload=()=>offerFormPayload({name:name.value,price:price.value,is_main:check.checked,...Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v.value])),included:itemValues()});
+  const readPayload=()=>offerFormPayload({name:name.value,price:price.value,subscription_plan:plan.value,is_main:check.checked,...Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v.value])),included:itemValues()});
   const initialPayload=JSON.stringify(readPayload());
   const offerDirty=()=>JSON.stringify(readPayload())!==initialPayload;
   function sync(){
    const sectionBusy=!!builder?.isBusy();
    save.disabled=busy||sectionBusy||!!builder?.isDirty()||!name.value.trim();save.textContent=busy?'Saving…':'Save';cancel.disabled=busy||sectionBusy;
-   for(const input of [name,price,check,...Object.values(controls),...itemRows.flatMap(r=>[r.name,r.description,r.value,r.remove])])input.disabled=busy;
+   for(const input of [name,price,plan,check,...Object.values(controls),...itemRows.flatMap(r=>[r.name,r.description,r.value,r.remove])])input.disabled=busy;
    updateTotal();dialog.setAttribute('aria-busy',String(busy));
   }
   name.addEventListener('input',sync);
@@ -109,7 +111,7 @@ export function createOfferHub({container,header,api,getMe,notice,onSaved=()=>{}
   form.addEventListener('submit',async e=>{
    e.preventDefault();if(!current(token)||busy||builder?.isBusy()||builder?.isDirty()||!name.value.trim()||!form.reportValidity())return;
    if(itemRows.some(r=>!r.name.value.trim())){err.textContent='Each included item needs a name.';err.hidden=false;return;}
-   const payload=offerFormPayload({name:name.value,price:price.value,is_main:check.checked,...Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v.value])),included:itemValues()});
+   const payload=offerFormPayload({name:name.value,price:price.value,subscription_plan:plan.value,is_main:check.checked,...Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v.value])),included:itemValues()});
    busy=true;err.hidden=true;sync();draw();let success=false;
    try{
     const result=await api(offer?'/offers/'+encodeURIComponent(offer.id):'/offers',offer?'PATCH':'POST',payload);
@@ -137,7 +139,7 @@ export function createOfferHub({container,header,api,getMe,notice,onSaved=()=>{}
   const user=getMe();if(!user)return;
   if(owner!==user.id){reset();owner=user.id;}
   visible=true;container.hidden=false;if(!ui)build();
-  header.replaceChildren(PageHeader({title:'Offer hub',subtitle:'Define what you sell, then build the sales page section by section.',buttons:ui.add}));
+  header.replaceChildren(PageHeader({title:'Offer hub',subtitle:'Define Respondo AI subscription offers and reusable sales copy.',buttons:ui.add}));
   if(busy)draw();else void refresh();
  }
  return {show,hide,reset,refresh,isBusy:()=>busy||!!builder?.isBusy()||!!builder?.isDirty()};

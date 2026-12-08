@@ -113,7 +113,7 @@ export function createWritingPage({container,header,api,getMe,notice,onSaved=()=
   const lead=el('select'),format=el('select'),angle=el('textarea');
   const emptyOption=el('option','','Choose a lead');emptyOption.value='';lead.append(emptyOption);
   for(const entry of OUTREACH_FORMATS){const option=el('option','',entry.label);option.value=entry.id;format.append(option);}
-  format.value='cold_dm';angle.rows=2;angle.maxLength=500;angle.placeholder='Lead with the missing click-to-call. Mention I built a demo already.';
+  format.value='cold_dm';angle.rows=2;angle.maxLength=500;angle.placeholder='Focus on repetitive questions or quote intake. Mention an existing assistant demo if available.';
   const grid=el('div','sales-create-grid');grid.append(field('Lead',lead),field('Format',format));
   const empty=el('p','sales-create-muted','No open leads. Start with '),find=el('a','','Find leads');find.href=salesHref('/find-leads');empty.append(find,document.createTextNode('.'));
   const loadingLine=el('p','sales-create-muted','Loading leads…');loadingLine.setAttribute('role','status');
