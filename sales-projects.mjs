@@ -135,7 +135,7 @@ export async function getProject(pool,sales,id){
 }
 export async function createProject(pool,sales,input){
  const data=validateProject(input,{creating:true}),fields=Object.entries(data);
- if(data.project_phase==='complete')throw new ProjectInputError('Pass QA before completing a project.',409);
+ if(['handover','complete'].includes(data.project_phase))throw new ProjectInputError('Pass assistant QA before activation review or setup completion.',409);
  return withLeadActor(pool,sales,async(c,who)=>{
   await checkLead(c,who,data.lead_id);
   const cols=['id','created_by',...fields.map(([k])=>k)];
@@ -168,6 +168,10 @@ export async function updateProject(pool,sales,id,input){
   const target=await c.query('SELECT id FROM respondo_crm.client_projects WHERE '+scope+' AND id=$3 FOR UPDATE',[who.id,who.admin,id]);
   if(!target.rowCount)return null;
   await checkLead(c,who,data.lead_id);
+  if(data.project_phase==='handover'){
+   const approved=(await c.query("SELECT id FROM respondo_crm.delivery_qa WHERE "+scope+" AND project_id=$3 AND qa_status='approved_for_handover' AND items_passed=$4 FOR SHARE",[who.id,who.admin,id,QA_ITEMS.length])).rows[0];
+   if(!approved)throw new ProjectInputError('Approve assistant QA before moving to activation review.',409);
+  }
   if(data.project_phase==='complete'){
    const qa=(await c.query("SELECT id FROM respondo_crm.delivery_qa WHERE "+scope+" AND project_id=$3 AND qa_status IN ('passed','approved_for_handover') AND items_passed=$4 FOR SHARE",[who.id,who.admin,id,QA_ITEMS.length])).rows[0];
    if(!qa)throw new ProjectInputError('Pass all QA checks before completing this project.',409);

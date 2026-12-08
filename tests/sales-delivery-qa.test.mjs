@@ -21,7 +21,7 @@ test('only project id is required; derived counters and owner cannot be written'
  assert.throws(()=>validateQA({project_id:id}));assert.throws(()=>validateQA({checked_date:'2026-02-30'}));
  assert.equal(validateQA({checked_date:'2026-12-08'}).checked_date,'2026-12-08');
 });
-test('unchecked is neither passed nor failed',()=>{
+test('unchecked counts as not passing',()=>{
  assert.deepEqual(countQA({assistant_widget_loads:true,assistant_mobile_usable:false,assistant_knowledge_ready:null}),{items_passed:1,items_failed:11});
  assert.deepEqual(countQA(Object.fromEntries(QA_ITEMS.map(k=>[k,true]))),{items_passed:12,items_failed:0});
 });

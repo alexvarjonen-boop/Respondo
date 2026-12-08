@@ -33,6 +33,8 @@ export function createQAPage({container,header,api,getMe,notice,onChanged=()=>{}
   const main=el('div','sales-qa-main'),right=el('div','sales-qa-side'),rows=el('div','sales-qa-rows');
   for(const item of QA_ITEMS){
    const label=el('label','sales-qa-check'),check=el('input');check.type='checkbox';check.checked=record[item.id]===true;check.disabled=busy||approved;
+   // Include unsaved text in the same patch instead of racing a blur save.
+   label.addEventListener('pointerdown',e=>{if(!check.disabled&&dirty())e.preventDefault();});
    check.addEventListener('change',()=>void mutate('save',{[item.id]:check.checked}));
    label.append(check,el('span','',item.label));rows.append(label);
   }

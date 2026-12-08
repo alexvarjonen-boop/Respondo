@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {QA_ITEMS,countQA,qaWorkflowPatch,ensureProjectQA,saveQAWorkflow,qaSql} from '../sales-delivery-qa.mjs';
+import {createProject,updateProject} from '../sales-projects.mjs';
 import {activeQAProjects,qaProgress,safeQAWebsite} from '../public/sales-qa.js';
 const actor={id:'seller-a',admin:false},id='11111111-2222-4333-8444-555555555555',qaId='22222222-3333-4444-8555-666666666666',now=new Date('2026-12-08T22:30:00Z');
 const all=Object.fromEntries(QA_ITEMS.map(k=>[k,true]));
@@ -39,4 +40,17 @@ test('approve and send fixes update project in the same transaction',async()=>{
 test('page active projects, progress and safe links',()=>{
  assert.deepEqual(activeQAProjects([project,{...project,project_phase:'complete'}]),[project]);
  assert.deepEqual(qaProgress(all),{passed:12,failed:0});assert.equal(safeQAWebsite('javascript:alert(1)'),null);assert.equal(safeQAWebsite('https://example.test'),'https://example.test/');
+});
+
+test('direct project editor cannot bypass activation approval',async()=>{
+ const calls=[],pool={connect:async()=>({query:async(sql,params)=>{
+  calls.push({sql,params});
+  if(sql.startsWith('SELECT id FROM respondo_crm.client_projects'))return {rows:[{id}],rowCount:1};
+  return {rows:[]};
+ },release(){}})};
+ await assert.rejects(createProject(pool,actor,{client_name:'Test',project_phase:'handover'}),{status:409});
+ await assert.rejects(updateProject(pool,actor,id,{project_phase:'handover'}),{status:409});
+ assert.ok(calls.some(c=>c.sql.includes("qa_status='approved_for_handover'")));
+ assert.ok(!calls.some(c=>c.sql.startsWith('UPDATE ')));
+ assert.equal(calls.at(-1).sql,'ROLLBACK');
 });
