@@ -179,7 +179,7 @@ export async function deleteLead(pool,sales,id){
 }
 export function mountLeadRoutes(api,pool){
   const handle=fn=>async(req,res,next)=>{
-    try{await fn(req,res);}catch(e){if(e instanceof LeadInputError)return res.status(400).json({error:e.message});next(e);}
+    try{await fn(req,res);}catch(e){if(e instanceof LeadInputError)return res.status(400).json({error:e.message});if(e.code==='23503')return res.status(409).json({error:'Poista liidin linkitetyt viestit ja puhelulokit ensin.'});next(e);}
   };
   const missing=res=>res.status(404).json({error:'Liidiä ei löytynyt.'});
   api.get('/leads',handle(async(req,res)=>res.json({leads:await listLeads(pool,req.sales,{limit:Number(req.query.limit??100),offset:Number(req.query.offset??0)})})));
