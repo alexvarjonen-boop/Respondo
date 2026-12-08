@@ -1,4 +1,5 @@
 import {Card,PageHeader,Pill,EmptyState,LoadingSpinner} from './sales-ui.js';
+import {createAddLeadDialog} from './sales-add-lead.js';
 import {PIPELINE_STAGES,DEMO_STATUSES,labelOf,todayISO,exportCsv} from './sales-logic.js';
 export const PIPELINE_EXPORT_FIELDS=Object.freeze(['company','name','email','phone','website','niche','location','pipeline_stage','demo_status','touch_count','replies','calls_booked','quoted_price','next_action','next_action_date','loss_reason']);
 export const isOverdue=(lead,now=new Date())=>!!lead.next_action_date&&String(lead.next_action_date).slice(0,10)<todayISO(now);
@@ -13,9 +14,16 @@ function downloadIcon(){
 export function createPipelinePage({container,header,legacy,api,getMe,notice,openLegacy,editor}){
  let owner=null,epoch=0,records=[],pending=new Set(),drag=null,dragUntil=0,loaded=false,loading=false,advanced=false,ui=null,toastTimer=null;
  const current=t=>epoch===t&&owner!==null&&getMe()?.id===owner;
+ const addDialog=createAddLeadDialog({api,getMe,onState:draw,onCreated:lead=>{
+  if(owner!==getMe()?.id)return;
+  applyLeadChange({kind:'create',id:lead.id,lead});
+  toast('Lead added',lead.company);
+  document.dispatchEvent(new CustomEvent('sales:lead-changed',{detail:{kind:'create',id:lead.id,lead}}));
+ }});
+ const interactionOpen=()=>editor.isOpen()||addDialog.isOpen();
  function reset(){
   epoch++;owner=null;records=[];pending.clear();drag=null;dragUntil=0;loaded=false;loading=false;advanced=false;
-  clearTimeout(toastTimer);container.replaceChildren();ui=null;legacy.hidden=true;
+  clearTimeout(toastTimer);ui=null;addDialog.reset();container.replaceChildren();legacy.hidden=true;
  }
  function toast(title,description){
   if(!ui)return;ui.toast.replaceChildren(el('strong','',title),el('p','',description));ui.toast.hidden=false;clearTimeout(toastTimer);
@@ -28,7 +36,7 @@ export function createPipelinePage({container,header,legacy,api,getMe,notice,ope
  }
  async function move(id,stage){
   const before=records.find(r=>r.id===id);
-  if(!before||before.pipeline_stage===stage||pending.has(id)||editor.isOpen()||!loaded)return;
+  if(!before||before.pipeline_stage===stage||pending.has(id)||interactionOpen()||!loaded)return;
   const token=epoch;pending.add(id);replaceRecord({...before,pipeline_stage:stage});error('');draw();
   // Loss editor opens immediately, but its save waits for the stage write.
   if(stage==='closed_lost'){void editor.open({...before,pipeline_stage:stage},{waiting:true,focusLoss:true});toast('Add the loss reason','Knowing why deals die is how the next pitch gets better.');}
@@ -43,8 +51,8 @@ export function createPipelinePage({container,header,legacy,api,getMe,notice,ope
  function draw(){
   if(!ui)return;
   const scroll=ui.board.scrollLeft;ui.board.replaceChildren();
-  ui.export.disabled=!loaded||!records.length||pending.size>0||editor.isOpen();
-  ui.add.disabled=!loaded||editor.isOpen();
+  ui.export.disabled=!loaded||!records.length||pending.size>0||interactionOpen();
+  ui.add.disabled=!loaded||interactionOpen();
   if(!loaded)return;
   if(!records.length){ui.empty.replaceChildren(EmptyState({title:'No leads yet',hint:'Use Find leads to pull in real businesses from one niche, or add a lead by hand.'}));ui.empty.hidden=false;ui.board.hidden=true;return;}
   ui.empty.hidden=true;ui.board.hidden=false;
@@ -52,11 +60,11 @@ export function createPipelinePage({container,header,legacy,api,getMe,notice,ope
    const col=el('section','sales-pipeline-column');col.dataset.stage=stage.id;
    const head=el('div','sales-pipeline-column-head');head.append(el('h2','',stage.label),el('span','sales-pipeline-muted',String(stage.leads.length)));col.append(head);
    const list=el('div','sales-pipeline-cards');col.append(list);
-   col.addEventListener('dragover',e=>{if(!drag||pending.has(drag)||editor.isOpen())return;e.preventDefault();e.dataTransfer.dropEffect='move';col.classList.add('is-over');});
+   col.addEventListener('dragover',e=>{if(!drag||pending.has(drag)||interactionOpen())return;e.preventDefault();e.dataTransfer.dropEffect='move';col.classList.add('is-over');});
    col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget))col.classList.remove('is-over');});
    col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('is-over');const id=drag;drag=null;dragUntil=Date.now()+300;if(id)void move(id,stage.id);});
    for(const lead of stage.leads){
-    const card=el('article','sales-pipeline-card');card.draggable=!pending.has(lead.id)&&!editor.isOpen();card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Edit '+lead.company);
+    const card=el('article','sales-pipeline-card');card.draggable=!pending.has(lead.id)&&!interactionOpen();card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','Edit '+lead.company);
     if(pending.has(lead.id))card.classList.add('is-saving');
     card.append(el('div','sales-pipeline-company',lead.company),el('div','sales-pipeline-muted',[lead.niche,(lead.touch_count??0)+' touches'].filter(Boolean).join(' · ')));
     const badges=el('div','sales-pipeline-pills');
@@ -65,7 +73,7 @@ export function createPipelinePage({container,header,legacy,api,getMe,notice,ope
     if(badges.childNodes.length)card.append(badges);
     card.addEventListener('click',()=>{if(!drag&&Date.now()>=dragUntil&&!pending.has(lead.id))void editor.open(lead);});
     card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!pending.has(lead.id))void editor.open(lead);}});
-    card.addEventListener('dragstart',e=>{if(pending.has(lead.id)||editor.isOpen()){e.preventDefault();return;}drag=lead.id;e.dataTransfer.setData('text/plain',lead.id);e.dataTransfer.effectAllowed='move';card.classList.add('is-dragging');});
+    card.addEventListener('dragstart',e=>{if(pending.has(lead.id)||interactionOpen()){e.preventDefault();return;}drag=lead.id;e.dataTransfer.setData('text/plain',lead.id);e.dataTransfer.effectAllowed='move';card.classList.add('is-dragging');});
     card.addEventListener('dragend',()=>{drag=null;dragUntil=Date.now()+300;card.classList.remove('is-dragging');for(const c of ui.board.querySelectorAll('.is-over'))c.classList.remove('is-over');});
     list.append(card);
    }
@@ -90,11 +98,11 @@ export function createPipelinePage({container,header,legacy,api,getMe,notice,ope
  function build(){
   const board=el('div','sales-pipeline-board'),empty=el('div'),err=el('p','sales-pipeline-error');err.hidden=true;err.setAttribute('role','alert');
   const toastEl=el('div','sales-find-toast');toastEl.hidden=true;toastEl.setAttribute('role','status');
-  const exportButton=btn('Export',()=>{if(loaded&&!pending.size&&!editor.isOpen())exportCsv('respondo-pipeline.csv',records,PIPELINE_EXPORT_FIELDS);},'sales-agency-quiet sales-pipeline-export');
-  exportButton.prepend(downloadIcon());const add=btn('Add lead',()=>void editor.open(),'primary');
+  const exportButton=btn('Export',()=>{if(loaded&&!pending.size&&!interactionOpen())exportCsv('respondo-pipeline.csv',records,PIPELINE_EXPORT_FIELDS);},'sales-agency-quiet sales-pipeline-export');
+  exportButton.prepend(downloadIcon());const add=btn('Add lead',()=>addDialog.open(),'primary');
   const legacyBtn=btn('Company register',async()=>{advanced=!advanced;legacyBtn.textContent=advanced?'Hide company register':'Company register';legacyBtn.setAttribute('aria-expanded',String(advanced));legacy.hidden=!advanced;if(advanced)await openLegacy();},'sales-agency-quiet');
   legacyBtn.setAttribute('aria-expanded','false');
-  container.replaceChildren(err,empty,board,legacyBtn,toastEl);
+  container.replaceChildren(err,empty,board,legacyBtn,toastEl,addDialog.dialog);
   ui={board,empty,error:err,toast:toastEl,export:exportButton,add};
  }
  function show(){
@@ -104,14 +112,14 @@ export function createPipelinePage({container,header,legacy,api,getMe,notice,ope
   header.replaceChildren(PageHeader({title:'Pipeline',subtitle:'Drag a lead to move it. Closing one as won opens a project for it.',buttons:[ui.export,ui.add]}));
   container.hidden=false;legacy.hidden=!advanced;
   if(advanced)void openLegacy();
-  if(!loading&&!pending.size&&!editor.isOpen())void load();else draw();
+  if(!loading&&!pending.size&&!interactionOpen())void load();else draw();
  }
- function hide(){container.hidden=true;legacy.hidden=true;}
+ function hide(){if(addDialog.isOpen()&&!addDialog.isBusy())addDialog.close();container.hidden=true;legacy.hidden=true;}
  function applyLeadChange(change){
   if(owner!==getMe()?.id)return;
   if(change.kind==='delete')records=records.filter(r=>r.id!==change.id);
   else if(change.lead)replaceRecord(change.lead);
   draw();
  }
- return {show,hide,reset,applyLeadChange,refreshControls:draw};
+ return {show,hide,reset,applyLeadChange,refreshControls:draw,isAdding:addDialog.isBusy};
 }

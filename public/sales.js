@@ -214,7 +214,7 @@ const salesNavigation=mountSalesNavigation({
   }),
   onSignOut:()=>run(async()=>{
     if(!me)return;
-    if(leadEditor.isBusy())throw Error('Lead update in progress.');
+    if(leadEditor.isBusy()||pipeline.isAdding())throw Error('Lead update in progress.');
     leadEditor.close();
     if(!await myAgency.flush())throw Error('Profile changes could not be saved. Retry before signing out.');
     if(me.admin){

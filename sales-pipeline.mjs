@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {withLeadActor,validateLead,LeadInputError} from './sales-leads.mjs';
 import {ensureProjectForLead,ProjectInputError} from './sales-projects.mjs';
-import {PIPELINE_STAGES,ids} from './public/sales-logic.js';
+import {PIPELINE_STAGES,ids,datePlusDays} from './public/sales-logic.js';
 const stages=ids(PIPELINE_STAGES),scope='(created_by=$1 OR $2::boolean)';
 const validId=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 export class PipelineError extends Error{
@@ -31,7 +31,21 @@ export async function savePipelineLead(pool,sales,id,input){
   return {lead:record,project:conversion?.project??null,project_created:conversion?.created??false};
  });
 }
+export function manualLeadInput(input,now=new Date()){
+ if(!input||typeof input!=='object'||Array.isArray(input))throw new PipelineError('Invalid lead.');
+ const allowed=new Set(['company','name','phone','website','niche','location','outreach_channel']);
+ for(const key of Object.keys(input))if(!allowed.has(key))throw new PipelineError('Invalid manual lead field: '+key);
+ return validateLead({...input,source:'Added by hand',pipeline_stage:'new',demo_status:'not_offered',touch_count:0,replies:0,calls_booked:0,next_action:'Make first contact',next_action_date:datePlusDays(1,now)},{creating:true});
+}
+export async function createManualLead(pool,sales,input,now=new Date()){
+ // Reuse the authenticated creation transaction; defaults cannot be overridden by the browser.
+ return savePipelineLead(pool,sales,null,manualLeadInput(input,now));
+}
 export function mountPipelineRoutes(api,pool){
+ api.post('/pipeline/leads/manual',async(req,res,next)=>{
+  try{res.status(201).json(await createManualLead(pool,req.sales,req.body));}
+  catch(e){if(e instanceof PipelineError||e instanceof LeadInputError)return res.status(e.status||400).json({error:e.message});next(e);}
+ });
  const handler=id=>async(req,res,next)=>{
   try{const result=await savePipelineLead(pool,req.sales,id?req.params.id:null,req.body);return result?res.status(id?200:201).json(result):res.status(404).json({error:'Lead not found.'});}
   catch(e){if(e instanceof PipelineError||e instanceof LeadInputError||e instanceof ProjectInputError)return res.status(e.status||400).json({error:e.message});if(e.code==='23505')return res.status(409).json({error:'A project is already linked to this lead.'});next(e);}
