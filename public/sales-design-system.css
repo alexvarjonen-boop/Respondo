@@ -432,3 +432,18 @@ a.sales-call-dial { background:hsl(var(--sales-primary)); color:hsl(var(--sales-
 .sales-create-message { white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; line-height:1.7; font-size:14px; }
 .sales-create-actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; }
 @media(max-width:650px){.sales-create-grid { grid-template-columns:minmax(0,1fr); }.sales-create-controls,.sales-create-result { padding:16px; }.sales-create-write { width:100%; }}
+
+/* Prompt 29: Outreach library */
+.sales-outreach-filters,.sales-outreach-pills,.sales-outreach-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.sales-outreach-filter[aria-pressed="true"],.sales-outreach-filter[aria-pressed="true"]:hover:not(:disabled) { background:hsl(var(--sales-primary)); color:hsl(var(--sales-primary-foreground)); border-color:hsl(var(--sales-primary)); }
+.sales-outreach-list { display:grid; gap:12px; min-width:0; }
+.sales-outreach-card-body { display:grid; gap:10px; padding:18px 20px; min-width:0; }
+.sales-outreach-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.sales-outreach-card-head h3 { font-size:15px; font-weight:500; margin:0; overflow-wrap:anywhere; min-width:0; }
+.sales-outreach-content { white-space:pre-wrap; overflow-wrap:anywhere; color:hsl(var(--sales-muted-foreground)); background:hsl(var(--sales-muted) / .55); border-radius:9px; padding:12px; font-size:13px; line-height:1.6; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; }
+.sales-outreach-content.is-expanded { display:block; overflow:visible; -webkit-line-clamp:unset; }
+.sales-outreach-toggle { justify-self:start; width:auto; font-size:12px; padding:2px 0; border:0; background:transparent; color:hsl(var(--sales-muted-foreground)); }
+.sales-outreach-toggle:hover { text-decoration:underline; }
+.sales-outreach-actions { justify-content:flex-end; }
+.sales-outreach-status { width:auto; max-width:100%; min-width:90px; font-size:12px; }
+@media(max-width:600px){.sales-outreach-card-body { padding:16px; }.sales-outreach-actions { justify-content:flex-start; }}

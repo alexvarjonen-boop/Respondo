@@ -68,7 +68,7 @@ export async function rememberCall(c,lead){
 export async function listOutreachCall(pool,sales,kind,{limit=100,offset=0,leadId=null}={}){
  const m=model(kind);
  if(!Number.isInteger(limit)||limit<1||limit>200||!Number.isInteger(offset)||offset<0||offset>100000||(leadId!==null&&!validId(leadId)))throw new OutreachCallInputError('Virheellinen haku.');
- return withLeadActor(pool,sales,async(c,who)=>(await c.query('SELECT * FROM respondo_crm.'+m.table+' WHERE '+scope+' AND ($5::uuid IS NULL OR lead_id=$5::uuid) ORDER BY updated_at DESC,id LIMIT $3 OFFSET $4',[who.id,who.admin,limit,offset,leadId])).rows);
+ return withLeadActor(pool,sales,async(c,who)=>(await c.query('SELECT * FROM respondo_crm.'+m.table+' WHERE '+scope+' AND ($5::uuid IS NULL OR lead_id=$5::uuid) ORDER BY '+(kind==='outreach'?'created_at':'updated_at')+' DESC,id LIMIT $3 OFFSET $4',[who.id,who.admin,limit,offset,leadId])).rows);
 }
 export async function getOutreachCall(pool,sales,kind,id){
  const m=model(kind);if(!validId(id))return null;
@@ -99,7 +99,14 @@ export async function updateOutreachCall(pool,sales,kind,id,input){
   const lead=await linkedLead(c,who,data.lead_id);
   if(kind==='outreach'&&Object.hasOwn(data,'lead_id')&&!Object.hasOwn(data,'lead_company'))data.lead_company=lead?.company??null;
   const fields=Object.entries(data);
-  return (await c.query('UPDATE respondo_crm.'+m.table+' SET '+fields.map(([k],i)=>k+'=$'+(i+4)).join(',')+' WHERE '+scope+' AND id=$3 RETURNING *',[who.id,who.admin,id,...fields.map(([,v])=>v)])).rows[0]||null;
+  const updated=(await c.query('UPDATE respondo_crm.'+m.table+' SET '+fields.map(([k],i)=>k+'=$'+(i+4)).join(',')+' WHERE '+scope+' AND id=$3 RETURNING *',[who.id,who.admin,id,...fields.map(([,v])=>v)])).rows[0]||null;
+  // Row lock serializes status transitions; repeated PATCH replied is a no-op
+  // for the reply counter. Count each actual transition, not every request.
+  if(kind==='outreach'&&updated&&row.status!=='replied'&&updated.status==='replied'&&updated.lead_id){
+   const bumped=await c.query('UPDATE respondo_crm.leads SET replies=replies+1 WHERE '+scope+' AND id=$3 RETURNING id',[who.id,who.admin,updated.lead_id]);
+   if(!bumped.rowCount)throw new OutreachCallInputError('Linked lead not found.',404);
+  }
+  return updated;
  });
 }
 export async function deleteOutreachCall(pool,sales,kind,id){
