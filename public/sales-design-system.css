@@ -263,3 +263,36 @@ body.sales-authenticated #app, body.sales-authenticated > main > #notice { max-w
   .sales-shell-logout svg { width:15px; height:15px; }
 }
 @media (prefers-reduced-motion:reduce) { .sales-nav-link,.sales-shell-logout { transition:none; } }
+
+/* Prompt 18: My agency */
+.sales-agency-page { display:grid; gap:20px; min-width:0; }
+.sales-agency-body { padding:20px; min-width:0; }
+.sales-agency-position,.sales-agency-fields { display:grid; gap:18px; min-width:0; }
+.sales-agency-position { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.sales-agency-field { display:grid; gap:7px; min-width:0; }
+.sales-agency-label { font-size:13px; font-weight:500; color:hsl(var(--sales-foreground)); }
+.sales-agency-field input,.sales-agency-field textarea { width:100%; min-width:0; background:hsl(var(--sales-input) / .40); border:1px solid hsl(var(--sales-border)); font-size:14px; line-height:1.55; }
+.sales-agency-field textarea { resize:vertical; min-height:84px; }
+.sales-agency-hint { color:hsl(var(--sales-muted-foreground)); font-size:12px; line-height:1.5; margin:0; overflow-wrap:anywhere; }
+.sales-agency-save-status { color:hsl(var(--sales-muted-foreground)); font-size:12px; white-space:nowrap; }
+.sales-agency-save-status[data-state="error"],.sales-agency-error { color:hsl(var(--sales-pill-danger)); }
+.sales-agency-error { margin:0; font-size:13px; }
+.sales-agency-quiet { font-size:12px; width:fit-content; padding:8px 12px; background:transparent; color:hsl(var(--sales-foreground)); border:1px solid hsl(var(--sales-border)); }
+.sales-agency-quiet:hover:not(:disabled) { background:hsl(var(--sales-primary) / .07); }
+.sales-agency-danger { color:hsl(var(--sales-pill-danger)); }
+.sales-agency-pillar { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto; gap:10px; align-items:end; }
+.sales-agency-pillar button { min-height:42px; }
+.sales-agency-story-list { display:grid; gap:12px; }
+.sales-agency-story { border:1px solid hsl(var(--sales-border)); border-radius:12px; padding:16px; min-width:0; }
+.sales-agency-story-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.sales-agency-story-head h3 { margin:0; font-size:15px; font-weight:600; overflow-wrap:anywhere; min-width:0; }
+.sales-agency-story-text { white-space:pre-wrap; overflow-wrap:anywhere; color:hsl(var(--sales-muted-foreground)); font-size:14px; line-height:1.65; margin:10px 0; }
+.sales-agency-tags,.sales-agency-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.sales-agency-tags .sales-pill { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.sales-agency-story-form { padding:16px; border:1px solid hsl(var(--sales-border)); border-radius:12px; }
+@media(max-width:767px) {
+ .sales-agency-position { grid-template-columns:minmax(0,1fr); }
+ .sales-agency-body { padding:16px; }
+ .sales-agency-pillar { grid-template-columns:minmax(0,1fr); padding-bottom:12px; border-bottom:1px solid hsl(var(--sales-border)); }
+ .sales-agency-pillar button { min-height:36px; }
+}
