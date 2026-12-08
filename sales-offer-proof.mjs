@@ -66,7 +66,7 @@ async function checkLinks(c,who,kind,data){
 export async function listOfferProof(pool,sales,kind,{limit=100,offset=0}={}){
  const m=model(kind);
  if(!Number.isInteger(limit)||limit<1||limit>200||!Number.isInteger(offset)||offset<0||offset>100000)throw new OfferProofInputError('Virheellinen sivutus.');
- return withLeadActor(pool,sales,async(c,who)=>(await c.query('SELECT * FROM respondo_crm.'+m.table+' WHERE '+scope+' ORDER BY '+(kind==='objection'?'created_at':'updated_at')+' DESC,id LIMIT $3 OFFSET $4',[who.id,who.admin,limit,offset])).rows);
+ return withLeadActor(pool,sales,async(c,who)=>(await c.query('SELECT * FROM respondo_crm.'+m.table+' WHERE '+scope+' ORDER BY '+(kind==='testimonial'?'favorite DESC,created_at':kind==='objection'?'created_at':'updated_at')+' DESC,id LIMIT $3 OFFSET $4',[who.id,who.admin,limit,offset])).rows);
 }
 export async function getOfferProof(pool,sales,kind,id){
  const m=model(kind);

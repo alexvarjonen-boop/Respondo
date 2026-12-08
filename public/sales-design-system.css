@@ -514,3 +514,18 @@ dialog.sales-offer-dialog { width:min(700px,calc(100vw - 28px)); }
 .sales-objection-answer { color:hsl(var(--sales-foreground)); white-space:pre-wrap; resize:vertical; line-height:1.55; }
 .sales-objection-actions { justify-content:flex-end; }
 @media(max-width:600px){.sales-objection-form { grid-template-columns:minmax(0,1fr); padding:16px; }.sales-objection-card { padding:16px; }.sales-objection-actions { justify-content:flex-start; }}
+
+/* Prompt 36: testimonial proof library */
+.sales-testimonial-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; min-width:0; }
+.sales-testimonial-list>.sales-empty-state,.sales-testimonial-list>.sales-loading { grid-column:1/-1; }
+.sales-testimonial-card { display:grid; gap:12px; min-width:0; padding:20px; }
+.sales-testimonial-quote { margin:0; font-size:17px; line-height:1.55; font-weight:400; white-space:pre-wrap; overflow-wrap:anywhere; }
+.sales-testimonial-client { margin:0; font-weight:500; font-size:14px; overflow-wrap:anywhere; }
+.sales-testimonial-pills,.sales-testimonial-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.sales-testimonial-pills .sales-pill { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.sales-testimonial-actions { justify-content:flex-end; padding-top:4px; }
+.sales-testimonial-favorite[aria-pressed="true"] { border-color:hsl(var(--sales-primary) / .55); background:hsl(var(--sales-primary) / .09); }
+dialog.sales-testimonial-dialog { width:min(520px,calc(100vw - 28px)); }
+.sales-testimonial-dialog textarea { resize:vertical; }
+@media(max-width:850px){.sales-testimonial-list { grid-template-columns:1fr; }}
+@media(max-width:480px){.sales-testimonial-card { padding:16px; }.sales-testimonial-actions { justify-content:flex-start; }}
