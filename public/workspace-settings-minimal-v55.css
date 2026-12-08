@@ -582,3 +582,57 @@
 @media (prefers-reduced-motion:reduce){
   #app #respondoWorkspace.respondo-workspace[data-demo="false"] .respondo-workspace-content #rsWorkspaceOrbit.rs-owner-five-orbit :is(.rs-studio-orbit-art,.rs-studio-orbit-icon){transition:none!important}
 }
+
+
+/* Hybrid settings: constrain intrinsic native-select and grid sizing. */
+#app .rs-hybrid-preview,
+#app .rs-hybrid-controls,
+#app .rs-hybrid-controls > * {
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+}
+#app .rs-hybrid-controls {
+  grid-template-columns:minmax(0,1fr);
+}
+#app .rs-hybrid-controls .website-refresh-control {
+  min-width:0;
+  max-width:100%;
+}
+#app .rs-hybrid-controls #tenantLocalAiMode {
+  box-sizing:border-box;
+  flex:1 1 0;
+  width:100%;
+  min-width:0!important;
+  max-width:100%!important;
+  text-overflow:ellipsis;
+}
+#app .rs-hybrid-controls .field-hint,
+#app .rs-hybrid-preview #rsHybridRuntime {
+  min-width:0;
+  max-width:100%;
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+}
+@media (max-width:760px) {
+  #app .rs-hybrid-preview {
+    width:100%;
+    padding-inline:12px;
+  }
+  #app .rs-hybrid-preview summary {
+    flex-wrap:wrap;
+    gap:4px 10px;
+  }
+  #app .rs-hybrid-controls .website-refresh-control {
+    display:flex!important;
+    flex-direction:column;
+    align-items:stretch;
+    width:100%;
+  }
+  #app .rs-hybrid-controls #tenantLocalAiMode {
+    flex:none;
+    width:100%!important;
+    min-height:44px;
+    font-size:16px!important;
+  }
+}
