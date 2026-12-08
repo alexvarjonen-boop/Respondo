@@ -1,3 +1,4 @@
+import {scrapeLeads,ScrapeLeadsError} from './sales-scrape-leads.mjs';
 import crypto from 'node:crypto';
 import rateLimit from 'express-rate-limit';
 import {discover,buildPlan,inspectCompanySite,discoverAgency,looseName} from './sales-discovery.mjs';
@@ -59,6 +60,12 @@ export function prhCompanies(data,nameKey){
  });
 }
 export function mountGrowth(api,{pool,admin,nameKey,fetchPublicHtml}){
+ const scrapeLimit=rateLimit({windowMs:60000,limit:3,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>req.sales.id});
+ api.post('/scrape-leads',scrapeLimit,async(req,res)=>{
+  try{res.json(await scrapeLeads({sales:req.sales,input:req.body,pool,parse:data=>prhCompanies(data,nameKey),fetchPublicHtml}));}
+  catch(e){if(e instanceof ScrapeLeadsError)return err(res,e.status,e.message);return err(res,502,'Yrityshaku epäonnistui.');}
+ });
+
  const limit=rateLimit({windowMs:60000,limit:12,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>req.sales.id});
  api.get('/growth/overview',admin,async(req,res)=>{
   const summary=await pool.query(`SELECT
