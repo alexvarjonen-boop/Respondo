@@ -99,7 +99,7 @@ export async function writeDailyBriefing(pool,ownerId,input){
     if(rows.rowCount!==ids.length)throw new DailyInputError('Katsauksessa on liidi, johon käyttäjällä ei ole oikeutta.',409);
    }
   }
-  await c.query("SELECT set_config('respondo.briefing_writer','true',true)");
+  await c.query("SELECT set_config('respondo.lead_actor',$1,true),set_config('respondo.lead_admin',$2,true),set_config('respondo.briefing_writer','true',true)",[ownerId,String(ownerId==='admin')]);
   const fields=Object.entries(data),cols=['id','owner_id','owner_email',...fields.map(([k])=>k)],vals=[randomUUID(),ownerId,target.rows[0].email,...fields.map(([,v])=>v)];
   const r=await c.query('INSERT INTO respondo_crm.daily_briefings ('+cols.join(',')+') VALUES ('+vals.map((_,i)=>'$'+(i+1)).join(',')+') ON CONFLICT(owner_id,date) DO NOTHING',vals);
   await c.query('COMMIT');

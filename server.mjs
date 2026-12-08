@@ -1367,7 +1367,7 @@ async function sendHomepageContactEmail({ name, email, message, attachment }) {
   return { sent:true, id:data?.id || null };
 }
 
-async function sendPasswordResetEmail({ email, token, language = 'en' }) {
+async function sendPasswordResetEmail({ email, token, language = 'en', sales = false }) {
   const apiKey = String(process.env.RESEND_API_KEY || '').trim();
   if (!apiKey) return { sent:false, reason:'resend_not_configured' };
 
@@ -1377,7 +1377,7 @@ async function sendPasswordResetEmail({ email, token, language = 'en' }) {
   const lang = ['fi','sv','en'].includes(String(language || '').toLowerCase())
     ? String(language).toLowerCase()
     : 'fi';
-  const resetUrl = BASE + '/kirjaudu?reset=' + encodeURIComponent(token);
+  const resetUrl = BASE + (sales ? '/sales/reset-password#token=' : '/kirjaudu?reset=') + encodeURIComponent(token);
   const from = String(
     process.env.PASSWORD_RESET_FROM ||
     process.env.CONTACT_NOTIFICATION_FROM ||
@@ -9909,7 +9909,7 @@ app.get(/^\/opas(?:\/|$)/, (req,res) => {
   return res.status(410).type('text/plain').send('Tämä sivu on poistettu.');
 });
 
-mountSales(app,{pool,stripe,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE,fetchPublicHtml});
+mountSales(app,{pool,stripe,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE,fetchPublicHtml,sendReset:sendPasswordResetEmail});
 app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'));
 
 // Alternate search wording gets a permanent redirect to the single canonical article.
