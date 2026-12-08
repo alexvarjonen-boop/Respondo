@@ -30,6 +30,29 @@ CREATE TABLE IF NOT EXISTS respondo_crm.leads (
  updated_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS source_business_id text;
+ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS demo_status_changed_at timestamptz;
+ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS won_at timestamptz;
+CREATE OR REPLACE FUNCTION respondo_crm.lead_demo_clock() RETURNS trigger LANGUAGE plpgsql AS $demo_clock$
+ BEGIN
+  IF TG_OP='INSERT' THEN
+   NEW.demo_status_changed_at=CASE WHEN NEW.demo_status<>'not_offered' THEN now() ELSE NULL END;
+   NEW.won_at=CASE WHEN NEW.pipeline_stage='closed_won' THEN now() ELSE NULL END;
+  ELSE
+   IF NEW.demo_status IS DISTINCT FROM OLD.demo_status THEN
+    NEW.demo_status_changed_at=CASE WHEN NEW.demo_status<>'not_offered' THEN now() ELSE NULL END;
+   ELSE NEW.demo_status_changed_at=OLD.demo_status_changed_at;
+   END IF;
+   IF NEW.pipeline_stage IS DISTINCT FROM OLD.pipeline_stage THEN
+    NEW.won_at=CASE WHEN NEW.pipeline_stage='closed_won' THEN now() ELSE NULL END;
+   ELSE NEW.won_at=OLD.won_at;
+   END IF;
+  END IF;
+  RETURN NEW;
+ END;
+$demo_clock$;
+DROP TRIGGER IF EXISTS lead_demo_clock ON respondo_crm.leads;
+CREATE TRIGGER lead_demo_clock BEFORE INSERT OR UPDATE ON respondo_crm.leads
+ FOR EACH ROW EXECUTE FUNCTION respondo_crm.lead_demo_clock();
 CREATE UNIQUE INDEX IF NOT EXISTS sales_leads_source_business_idx ON respondo_crm.leads(created_by,source_business_id) WHERE source_business_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS sales_leads_creator_updated_idx ON respondo_crm.leads(created_by,updated_at DESC,id);
 CREATE INDEX IF NOT EXISTS sales_leads_stage_idx ON respondo_crm.leads(created_by,pipeline_stage);

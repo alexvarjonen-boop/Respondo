@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {withLeadActor,validateLead,LeadInputError} from './sales-leads.mjs';
 import {ensureProjectForLead,ProjectInputError} from './sales-projects.mjs';
-import {PIPELINE_STAGES,ids,datePlusDays} from './public/sales-logic.js';
+import {PIPELINE_STAGES,DEMO_STATUSES,ids,datePlusDays} from './public/sales-logic.js';
 const stages=ids(PIPELINE_STAGES),scope='(created_by=$1 OR $2::boolean)';
 const validId=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 export class PipelineError extends Error{
@@ -9,9 +9,10 @@ export class PipelineError extends Error{
 }
 export async function savePipelineLead(pool,sales,id,input){
  if(!input||typeof input!=='object'||Array.isArray(input))throw new PipelineError('Invalid lead.');
- const {expected_stage,...raw}=input;
+ const {expected_stage,expected_demo_status,...raw}=input;
  if(id!==null&&!validId(id))return null;
  if(expected_stage!==undefined&&!stages.includes(expected_stage))throw new PipelineError('Invalid previous stage.');
+ if(expected_demo_status!==undefined&&!DEMO_STATUSES.some(x=>x.id===expected_demo_status))throw new PipelineError('Invalid previous demo status.');
  const fields=Object.entries(validateLead(raw,{creating:id===null}));
  return withLeadActor(pool,sales,async(c,who)=>{
   let record,previous=null;
@@ -22,6 +23,7 @@ export async function savePipelineLead(pool,sales,id,input){
    previous=(await c.query('SELECT * FROM respondo_crm.leads WHERE '+scope+' AND id=$3 FOR UPDATE',[who.id,who.admin,id])).rows[0];
    if(!previous)return null;
    if(expected_stage!==undefined&&previous.pipeline_stage!==expected_stage)throw new PipelineError('The lead changed elsewhere. Refresh and try again.',409);
+   if(expected_demo_status!==undefined&&previous.demo_status!==expected_demo_status)throw new PipelineError('The demo changed elsewhere. Refresh and try again.',409);
    record=fields.length?(await c.query('UPDATE respondo_crm.leads SET '+fields.map(([k],i)=>k+'=$'+(i+4)).join(',')+' WHERE '+scope+' AND id=$3 RETURNING *',[who.id,who.admin,id,...fields.map(([,v])=>v)])).rows[0]:previous;
   }
   // Stage changes and project creation commit together. Existing projects are

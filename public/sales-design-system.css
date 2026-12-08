@@ -447,3 +447,21 @@ a.sales-call-dial { background:hsl(var(--sales-primary)); color:hsl(var(--sales-
 .sales-outreach-actions { justify-content:flex-end; }
 .sales-outreach-status { width:auto; max-width:100%; min-width:90px; font-size:12px; }
 @media(max-width:600px){.sales-outreach-card-body { padding:16px; }.sales-outreach-actions { justify-content:flex-start; }}
+
+/* Prompt 30: demo funnel */
+.sales-demo-content { display:grid; gap:16px; min-width:0; }
+.sales-demo-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+.sales-demo-stats .sales-stat-tile { min-width:0; padding:16px; }
+.sales-demo-stats .sales-stat-value { font-size:clamp(20px,2.1vw,30px); overflow-wrap:anywhere; }
+.sales-demo-stats .sales-stat-label { letter-spacing:.05em; }
+.sales-demo-board { display:grid; grid-template-columns:repeat(4,minmax(220px,1fr)); gap:12px; overflow-x:auto; min-width:0; padding-bottom:12px; }
+.sales-demo-column { width:auto; min-width:220px; min-height:300px; }
+.sales-demo-column .sales-pipeline-column-head { padding-bottom:5px; }
+.sales-demo-rule { font-size:11px; color:hsl(var(--sales-muted-foreground)); margin:0 2px 14px; }
+.sales-demo-card-body { display:grid; gap:10px; padding:12px; min-width:0; }
+.sales-demo-card-head,.sales-demo-card-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.sales-demo-card-actions button { font-size:12px; padding:8px 10px; }
+.sales-demo-link { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; white-space:normal; }
+@media(max-width:1150px){.sales-demo-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }}
+@media(max-width:650px){.sales-demo-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }.sales-demo-board { grid-template-columns:repeat(4,240px); }}
+@media(max-width:370px){.sales-demo-stats { grid-template-columns:1fr; }}
