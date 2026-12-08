@@ -593,3 +593,30 @@ dialog.sales-project-dialog { width:min(660px,calc(100vw - 28px)); }
 .sales-qa-site { color:hsl(var(--sales-foreground)); text-decoration:underline; overflow-wrap:anywhere; font-size:13px; }
 .sales-qa-action { width:100%; }
 @media(max-width:850px){.sales-qa-layout { grid-template-columns:minmax(0,1fr); }}
+
+/* Prompt 43: recurring assistant sales performance */
+.sales-performance-content,.sales-performance-review { display:grid; gap:16px; min-width:0; }
+.sales-performance-review:empty { display:none; }
+.sales-performance-tiles { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; }
+.sales-performance-demo-tiles { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+.sales-performance-small-tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.sales-performance-card-body { padding:18px 20px; min-width:0; }
+.sales-performance-stages,.sales-performance-losses,.sales-performance-insight { display:grid; gap:12px; }
+.sales-performance-stage { display:grid; gap:7px; }
+.sales-performance-stage-label,.sales-performance-loss { display:flex; justify-content:space-between; align-items:baseline; gap:16px; font-size:13px; overflow-wrap:anywhere; }
+.sales-performance-stage-label strong,.sales-performance-loss strong { font-weight:500; font-variant-numeric:tabular-nums; }
+.sales-performance-track { height:4px; background:hsl(var(--sales-border)); border-radius:4px; overflow:hidden; }
+.sales-performance-fill { height:100%; background:hsl(var(--sales-primary)); border-radius:4px; }
+.sales-performance-chart { width:100%; overflow-x:auto; }
+.sales-performance-chart svg { display:block; width:100%; min-width:470px; height:auto; font-family:var(--sales-font); font-size:12px; }
+.sales-performance-chart-grid { stroke:hsl(var(--sales-border)); stroke-width:1; }
+.sales-performance-chart-axis { fill:hsl(var(--sales-muted-foreground)); }
+.sales-performance-chart-bar { fill:hsl(var(--sales-primary)); stroke:none; }
+.sales-performance-chart-value { fill:hsl(var(--sales-foreground)); font-weight:500; }
+.sales-performance-loss { padding:8px 0; border-bottom:1px solid hsl(var(--sales-border)); }
+.sales-performance-insight p,.sales-performance-insight ol { margin:0; font-size:14px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+.sales-performance-insight ol { padding-left:20px; }
+.sales-performance-insight li+li { margin-top:8px; }
+@media(max-width:1250px){.sales-performance-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); }.sales-performance-demo-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); }}
+@media(max-width:650px){.sales-performance-tiles,.sales-performance-demo-tiles,.sales-performance-small-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }.sales-performance-card-body { padding:14px; }}
+@media(max-width:370px){.sales-performance-tiles,.sales-performance-demo-tiles,.sales-performance-small-tiles { grid-template-columns:minmax(0,1fr); }}

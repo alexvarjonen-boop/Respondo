@@ -24,6 +24,15 @@ export function demoFunnel(leads){
  return {promised:promised.length,outstanding:outstanding.length,built:built.length,pitched:pitched.length,won:won.length,pitchedWon,revenue,unknown,average:known.length?revenue/known.length:null,
   columns:{promised:outstanding,built:open.filter(l=>l.demo_status==='demo_built'),pitched:open.filter(l=>l.demo_status==='demo_presented'),closed:won}};
 }
+export function demoStatTiles(f){
+ return [
+   {label:'Demos promised',value:f.promised,hint:f.outstanding?f.outstanding+' still to build':'All built',tone:f.outstanding?'danger':'neutral'},
+   {label:'Built',value:f.built,hint:funnelRate(f.built,f.promised)+' of promised'},
+   {label:'Pitched',value:f.pitched,hint:funnelRate(f.pitched,f.built)+' of built'},
+   {label:'Agreed subscriptions',value:f.won,hint:funnelRate(f.pitchedWon,f.pitched)+' agreement rate after pitching',tone:f.won?'accent':'neutral'},
+   {label:'Agreed monthly value',value:fmtMoney(f.revenue),hint:f.unknown?f.unknown+' missing plan or quote':f.average===null?'No agreed subscriptions':fmtMoney(f.average)+'/mo average'}
+  ];
+}
 export function stepAge(lead,now=new Date()){
  const value=lead.pipeline_stage==='closed_won'?lead.won_at:lead.demo_status_changed_at;
  if(!value)return {days:null,overdue:false};
@@ -145,13 +154,7 @@ export function createDemoSalesPage({container,header,legacy,legacyTabs,api,getM
   if(loading&&!loaded){ui.content.append(LoadingSpinner({label:'Loading demos'}));return;}
   if(!loaded)return;
   const f=demoFunnel(leads),stats=el('div','sales-demo-stats');
-  const tiles=[
-   {label:'Demos promised',value:f.promised,hint:f.outstanding?f.outstanding+' still to build':'All built',tone:f.outstanding?'danger':'neutral'},
-   {label:'Built',value:f.built,hint:funnelRate(f.built,f.promised)+' of promised'},
-   {label:'Pitched',value:f.pitched,hint:funnelRate(f.pitched,f.built)+' of built'},
-   {label:'Agreed subscriptions',value:f.won,hint:funnelRate(f.pitchedWon,f.pitched)+' agreement rate after pitching',tone:f.won?'accent':'neutral'},
-   {label:'Agreed monthly value',value:fmtMoney(f.revenue),hint:f.unknown?f.unknown+' missing plan or quote':f.average===null?'No agreed subscriptions':fmtMoney(f.average)+'/mo average'}
-  ];
+  const tiles=demoStatTiles(f);
   for(const tile of tiles)stats.append(StatTile(tile));ui.content.append(stats);
   ui.content.append(el('p','sales-create-muted','Monthly value includes only agreed quotes with a known subscription plan. These are not verified payments or active subscriptions. Use existing sales tools for payment tracking.'));
   if(!f.promised&&!f.columns.closed.length){
