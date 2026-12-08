@@ -9669,19 +9669,25 @@ async function publicTenant(slugValue) {
 }
 
 
-app.get('/api/public/:slug/widget-token', publicReadLimiter, async (req, res) => {
+async function previewTenantAllowed(req,tenant) {
+  if(!req.user || String(tenant.owner_user_id)!==String(req.user.sub)) return false;
+  const active=await q('SELECT active_tenant_for_user($1) AS id',[req.user.sub]);
+  return String(active.rows[0]?.id)===String(tenant.id);
+}
+async function handleWidgetToken(req,res,preview=false) {
   try {
     const tr = await publicTenant(req.params.slug);
     if (!tr.rowCount) return res.status(404).json({ error: 'Yritystä ei löytynyt.' });
     const tenant = tr.rows[0];
 
-    if (!widgetOriginAllowed(req, tenant)) {
+    if (preview ? !(await previewTenantAllowed(req,tenant)) : !widgetOriginAllowed(req, tenant)) {
       return res.status(403).json({ error: 'Tämä RESPONDO AI -lisenssi on sidottu toiseen verkkosivuun.' });
     }
 
-    setWidgetCors(req, res);
+    if(!preview) setWidgetCors(req, res);
+    else res.setHeader('Cache-Control','no-store');
     const origin = requestOrigin(req);
-    const token = jwt.sign(
+    const token = preview ? 'preview' : jwt.sign(
       {
         kind: 'widget',
         slug: tenant.slug,
@@ -9730,8 +9736,9 @@ app.get('/api/public/:slug/widget-token', publicReadLimiter, async (req, res) =>
     console.error('Widget token failed', e);
     return res.status(500).json({ error: 'Chatin käynnistäminen ei onnistunut.' });
   }
-});
-
+}
+app.get('/api/public/:slug/widget-token',publicReadLimiter,(req,res)=>handleWidgetToken(req,res));
+app.get('/api/app/widget-preview/:slug/widget-token',auth,ownerOnly,subscribed,publicReadLimiter,(req,res)=>handleWidgetToken(req,res,true));
 
 app.get('/api/public/:slug', publicReadLimiter, async (req, res) => {
   try {
@@ -10483,7 +10490,21 @@ app.get('/api/app/leads/:leadId/photos/:photoId',auth,ownerOnly,subscribed,async
   }catch{return res.sendStatus(404);}
 });
 
-app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
+const widgetPreviewSessions=new Map();
+function widgetPreviewSession(tenantId,visitorRef) {
+  const now=Date.now();
+  for(const [key,value] of widgetPreviewSessions) if(value.expires<=now) widgetPreviewSessions.delete(key);
+  const key=String(tenantId)+':'+visitorRef;
+  let session=widgetPreviewSessions.get(key);
+  if(!session){
+    if(widgetPreviewSessions.size>=500) widgetPreviewSessions.delete(widgetPreviewSessions.keys().next().value);
+    session={history:[],sales:null,expires:now+30*60*1000};
+    widgetPreviewSessions.set(key,session);
+  }
+  session.expires=now+30*60*1000;
+  return session;
+}
+async function handleWidgetChat(req,res,preview=false) {
   let requestLang = 'fi';
   try {
     const tr = await publicTenant(req.params.slug);
@@ -10497,16 +10518,18 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     const lang = ['fi','sv','en'].includes(String(body.lang || '').toLowerCase()) ? String(body.lang).toLowerCase() : 'fi';
     requestLang = lang;
 
-    if (!validWidgetToken(req,t,body.widgetToken)) {
+    if (preview ? !(await previewTenantAllowed(req,t)) : !validWidgetToken(req,t,body.widgetToken)) {
       return res.status(403).json({ error:'Chat ei ole käytössä tällä verkkosivulla.' });
     }
-    setWidgetCors(req,res);
+    if(!preview) setWidgetCors(req,res);
+    else res.setHeader('Cache-Control','no-store');
 
     const message = String(body.message || '').trim().slice(0, 1200);
     if (!message) return res.status(400).json({ error: lang === 'en' ? 'Type a question.' : lang === 'sv' ? 'Skriv en fråga.' : 'Kirjoita kysymys.' });
     const visitorRef = String(body.visitorRef || '').trim().slice(0, 160);
     const detectedLang=detectConversationLanguage(message,lang);
-    const thread = visitorRef ? await getOrCreateThread(t.id,'website',visitorRef,visitorRef) : null;
+    const testSession = preview ? widgetPreviewSession(t.id,visitorRef) : null;
+    const thread = !preview && visitorRef ? await getOrCreateThread(t.id,'website',visitorRef,visitorRef) : null;
     if (thread && thread.language !== detectedLang && !thread.assigned_agent_id) {
       await q('UPDATE chat_threads SET language=$1,updated_at=NOW() WHERE id=$2 AND tenant_id=$3',[detectedLang,thread.id,t.id]);
       thread.language=detectedLang;
@@ -10541,8 +10564,8 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     }
 
     const kr = await q('SELECT * FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC, created_at DESC', [t.id]);
-    let history = [];
-    if (visitorRef) {
+    let history = testSession ? testSession.history.slice(-6) : [];
+    if (!preview && visitorRef) {
       const hr = await q(
         `SELECT question, answer, handoff
            FROM conversations
@@ -10568,9 +10591,17 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     const firstPartyFaq = firstPartyRespondo
       ? respondoProductFaqMatch(message, detectedLang, history)
       : null;
-    const sales = thread && !firstPartyRespondo
+    let sales = thread && !firstPartyRespondo
       ? await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext,safeKnowledgeRows)
       : null;
+    if(testSession && !firstPartyRespondo){
+      const previous=testSession.sales;
+      const knowledge=safeKnowledgeRows.slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
+      sales=salesTurn({state:previous,message,lang:detectedLang,context:t.name,knowledge,newId:uid()});
+      if(sales?.state?.phase==='offer' && sales.state.id!==previous?.id) sales.state=await planLocalSalesFields({state:sales.state,knowledge:knowledge.slice(0,30),endpoint:process.env.SALES_OLLAMA_URL,model:process.env.SALES_OLLAMA_MODEL});
+      if(sales || (previous && previous.expires<=Date.now())) testSession.sales=sales?.state||null;
+      if(sales?.lead) sales.answer=detectedLang==='sv'?'Test klart – ingen riktig förfrågan skickades.':detectedLang==='en'?'Test complete – no real request was sent.':'Testi valmis – oikeaa yhteydenottopyyntöä ei lähetetty.';
+    }
     const result = sales?.answer
       ? {answer:sales.answer,handoff:false,confidence:1,intent:'Sales qualification',sourceIds:[],selected:[]}
       : firstPartyFaq
@@ -10641,7 +10672,8 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
         metadata:{ handoff,intent:result.intent,verified:!handoff && !sales },
       });
     }
-    await q(
+    if(testSession){testSession.history.push({question:message,answer,handoff});testSession.history=testSession.history.slice(-6);}
+    else await q(
       `INSERT INTO conversations(id,tenant_id,question,answer,intent,confidence,source_ids,handoff,visitor_ref,page_url,page_title,source_channel,external_contact_id)
        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'website',$12)`,
       [
@@ -10675,21 +10707,21 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
           : 'Vastausta ei saatu juuri nyt.'
     });
   }
-});
+}
+app.post('/api/public/:slug/chat',publicChatLimiter,(req,res)=>handleWidgetChat(req,res));
+app.post('/api/app/widget-preview/:slug/chat',auth,ownerOnly,subscribed,publicChatLimiter,(req,res)=>handleWidgetChat(req,res,true));
 
-
-
-
-app.get('/api/public/:slug/booking-slots', publicChatLimiter, async (req,res) => {
+async function handleWidgetBookingSlots(req,res,preview=false) {
   try {
     const tr = await publicTenant(req.params.slug);
     if (!tr.rowCount) return res.status(404).json({ error:'Yritystä ei löytynyt.' });
     const tenant = tr.rows[0];
 
-    if (!validWidgetToken(req,tenant,req.query.widgetToken)) {
+    if (preview ? !(await previewTenantAllowed(req,tenant)) : !validWidgetToken(req,tenant,req.query.widgetToken)) {
       return res.status(403).json({ error:'Chat ei ole käytössä tällä verkkosivulla.' });
     }
-    setWidgetCors(req,res);
+    if(!preview) setWidgetCors(req,res);
+    else res.setHeader('Cache-Control','no-store');
 
     const rows = await q(
       `SELECT id,starts_at,ends_at
@@ -10723,7 +10755,9 @@ app.get('/api/public/:slug/booking-slots', publicChatLimiter, async (req,res) =>
   } catch {
     return res.status(500).json({ error:'Vapaita aikoja ei saatu.' });
   }
-});
+}
+app.get('/api/public/:slug/booking-slots',publicChatLimiter,(req,res)=>handleWidgetBookingSlots(req,res));
+app.get('/api/app/widget-preview/:slug/booking-slots',auth,ownerOnly,subscribed,publicChatLimiter,(req,res)=>handleWidgetBookingSlots(req,res,true));
 
 app.get('/api/public/payment/verify', paymentVerifyLimiter, async (req,res) => {
   try {

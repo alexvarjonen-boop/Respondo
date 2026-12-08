@@ -216,7 +216,7 @@ test('public non-chat endpoints are rate limited', () => {
   assert.match(server, /const channelApiLimiter = rateLimit/);
   assert.ok(server.includes("app.post('/api/public/site-visit', siteVisitLimiter, async"));
   assert.ok(server.includes("app.get('/api/public/config', publicReadLimiter, async"));
-  assert.ok(server.includes("app.get('/api/public/:slug/widget-token', publicReadLimiter, async"));
+  assert.match(server,/app\.get\('\/api\/public\/:slug\/widget-token',\s*publicReadLimiter,\s*\(req,res\)=>handleWidgetToken\(req,res\)\)/);
   assert.ok(server.includes("app.get('/api/public/:slug', publicReadLimiter, async"));
   assert.ok(server.includes("app.get('/api/public/payment/verify', paymentVerifyLimiter, async"));
   assert.ok(server.includes("app.post('/api/channel/:slug/message', channelApiLimiter, async"));

@@ -134,9 +134,13 @@ test('tenant public widget routes always require a signed host-bound token', () 
 test('first-party Respondo homepage can mint a signed widget token without a saved website', () => {
   assert.match(server,/if \(allowedHost && originHost === allowedHost\) return true/);
   assert.match(server,/isFirstPartyRespondoTenant\(tenant\) && respondoFirstPartyWebsiteAllowed\(originHost\)/);
-  const tokenStart=server.indexOf("app.get('/api/public/:slug/widget-token'");
+  const tokenStart=server.indexOf("async function handleWidgetToken(");
   const tokenEnd=server.indexOf("app.get('/api/public/:slug'",tokenStart);
   const tokenBlock=server.slice(tokenStart,tokenEnd);
   assert.doesNotMatch(tokenBlock,/if \(!tenant\.website\)/);
-  assert.match(tokenBlock,/if \(!widgetOriginAllowed\(req, tenant\)\)/);
+  assert.match(tokenBlock,/if \(preview \? !\(await previewTenantAllowed\(req,tenant\)\) : !widgetOriginAllowed\(req, tenant\)\)/);
+  assert.match(tokenBlock,/app\.get\('\/api\/app\/widget-preview\/:slug\/widget-token',auth,ownerOnly,subscribed,publicReadLimiter/);
+  assert.match(tokenBlock,/const token = preview \? 'preview' : jwt\.sign\(/);
+  assert.match(server,/String\(tenant\.owner_user_id\)!==String\(req\.user\.sub\)/);
+  assert.match(server,/String\(active\.rows\[0\]\?\.id\)===String\(tenant\.id\)/);
 });

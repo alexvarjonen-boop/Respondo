@@ -4,6 +4,28 @@
   if (!company) return;
 
   const serviceOrigin = new URL(script.src).origin;
+  const previewHost = serviceOrigin === location.origin && location.pathname === '/app' && script.dataset.previewTarget ? document.getElementById(script.dataset.previewTarget) : null;
+  const isPreview = Boolean(previewHost);
+  const publicApi = serviceOrigin + '/api/public/' + encodeURIComponent(company);
+  const previewApi = serviceOrigin + '/api/app/widget-preview/' + encodeURIComponent(company);
+  let previewPhotoCount=0, previewPhotoFlow='';
+  async function widgetFetch(url, options = {}) {
+    if (!isPreview) return fetch(url, options);
+    const target = new URL(url);
+    const endpoint = target.pathname.slice(new URL(publicApi).pathname.length);
+    if (['/widget-token','/chat','/booking-slots'].includes(endpoint)) {
+      return fetch(previewApi + endpoint + target.search, { ...options, mode:'same-origin', credentials:'same-origin', ...(endpoint==='/chat'?{headers:{'Content-Type':'application/json'}}:{}) });
+    }
+    const body = JSON.parse(options.body || '{}');
+    const mock = data => new Response(JSON.stringify(data), {status:200,headers:{'Content-Type':'application/json'}});
+    if (endpoint === '/sales-photo') {
+      if(previewPhotoFlow!==body.flowId){previewPhotoFlow=body.flowId;previewPhotoCount=0;}
+      return mock({ok:true,count:Math.min(3,++previewPhotoCount)});
+    }
+    if (endpoint === '/lead') return mock({ok:true});
+    if (endpoint === '/action-request') return mock({customerMessage:widgetLang==='sv'?'Test klart – ingen riktig begäran skickades.':widgetLang==='en'?'Test complete – no real request was sent.':'Testi valmis – oikeaa pyyntöä ei lähetetty.'});
+    return mock({ok:true});
+  }
   const side = script.dataset.side === 'left' ? 'left' : 'right';
   const fallbackAccent = script.dataset.accent || '#111113';
   const normalizeLang = (value) => {
@@ -18,7 +40,7 @@
   // Swedish or English. If the host page does not declare a supported language,
   // fall back to the embed setting / saved browser language instead of silently
   // forcing Finnish.
-  const widgetLang = pageLang
+  const widgetLang = isPreview ? normalizeLang(requestedLang) : pageLang
     ? pageLang
     : requestedLang === 'auto'
       ? normalizeLang(storedLang || navigator.language)
@@ -132,7 +154,12 @@
     bottom: '18px',
     [side]: '18px',
   });
-  document.body.appendChild(root);
+  if (isPreview) {
+    root.id = 'respondo-ai-widget-preview';
+    root.setAttribute('data-preview','');
+    Object.assign(root.style, {position:'relative',zIndex:'auto',bottom:'auto',left:'auto',right:'auto',width:'max-content',maxWidth:'100%'});
+    previewHost.appendChild(root);
+  } else document.body.appendChild(root);
 
   const shadow = root.attachShadow({ mode: 'open' });
   shadow.innerHTML = `
@@ -142,6 +169,8 @@
       .wrap{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;color:#111113}
       .panel{width:min(410px,calc(100vw - 24px));height:min(640px,calc(100vh - 92px));background:#fff;border:1px solid rgba(0,0,0,.11);border-radius:24px;box-shadow:0 30px 90px rgba(0,0,0,.24);overflow:hidden;display:none;flex-direction:column;margin-bottom:10px}
       .panel.open{display:flex}
+      :host([data-preview]) .panel{max-width:100%;margin-inline:auto}
+      :host([data-preview]) .launcher{margin-inline:auto}
       .head{padding:17px 18px;border-bottom:1px solid #e7e7e9;display:flex;align-items:center;gap:11px;background:#fff}
       .mark{width:34px;height:34px;border-radius:10px;overflow:hidden;display:grid;place-items:center;flex:0 0 auto}.mark svg,.mark img{display:block;width:34px;height:34px;object-fit:cover}
       .headcopy{min-width:0;flex:1}
@@ -259,8 +288,8 @@
 
   try {
     const key = 'respondo-visitor-' + company;
-    visitorRef = sessionStorage.getItem(key) || crypto.randomUUID();
-    sessionStorage.setItem(key, visitorRef);
+    visitorRef = isPreview ? crypto.randomUUID() : (sessionStorage.getItem(key) || crypto.randomUUID());
+    if (!isPreview) sessionStorage.setItem(key, visitorRef);
   } catch {
     visitorRef = String(Date.now()) + Math.random().toString(36).slice(2);
   }
@@ -296,6 +325,7 @@
   }
 
   function trackAction(action) {
+    if (isPreview) return;
     try {
       fetch(serviceOrigin + '/api/public/' + encodeURIComponent(company) + '/action-event', {
         method: 'POST',
@@ -481,7 +511,7 @@
     if (action.mode === 'booking_form') {
       const slotSelect = box.elements.slotId;
       const submitButton = box.querySelector('button[type="submit"]');
-      fetch(
+      widgetFetch(
         serviceOrigin + '/api/public/' + encodeURIComponent(company) +
         '/booking-slots?widgetToken=' + encodeURIComponent(token) + '&lang=' + encodeURIComponent(widgetLang),
         { method:'GET', mode:'cors', credentials:'omit' }
@@ -531,7 +561,7 @@
           action.mode === 'booking_form' ? 'booking' :
           'order_status';
 
-        const res = await fetch(serviceOrigin + '/api/public/' + encodeURIComponent(company) + '/action-request', {
+        const res = await widgetFetch(serviceOrigin + '/api/public/' + encodeURIComponent(company) + '/action-request', {
           method:'POST',
           mode:'cors',
           credentials:'omit',
@@ -632,7 +662,7 @@
       const email = contact.includes('@') ? contact : '';
       const phone = email ? '' : contact;
       try {
-        const res = await fetch(serviceOrigin + '/api/public/' + encodeURIComponent(company) + '/lead', {
+        const res = await widgetFetch(serviceOrigin + '/api/public/' + encodeURIComponent(company) + '/lead', {
           method: 'POST',
           mode: 'cors',
           credentials: 'omit',
@@ -641,7 +671,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Lähetys epäonnistui');
-        box.querySelector('.lead-ok').textContent = t('Kiitos — yhteystiedot on lähetetty ✓', 'Thank you — your contact details were sent ✓');
+        box.querySelector('.lead-ok').textContent = isPreview ? (widgetLang==='sv'?'Test klart – inga uppgifter skickades.':widgetLang==='en'?'Test complete – no details were sent.':'Testi valmis – tietoja ei lähetetty.') : t('Kiitos — yhteystiedot on lähetetty ✓', 'Thank you — your contact details were sent ✓');
         box.querySelectorAll('input,button').forEach((el) => el.disabled = true);
         button.textContent = t('Lähetetty ✓', 'Sent ✓');
       } catch {
@@ -738,7 +768,7 @@
 
   async function activate() {
     try {
-      const res = await fetch(
+      const res = await widgetFetch(
         serviceOrigin + '/api/public/' + encodeURIComponent(company) + '/widget-token?lang=' + encodeURIComponent(widgetLang),
         { method: 'GET', mode: 'cors', credentials: 'omit' }
       );
@@ -756,7 +786,7 @@
       status.classList.add('ready');
       renderQuickReplies(data.quickReplies || []);
       addMessage(data.greeting || t('Hei! Miten voin auttaa?', 'Hi! How can I help?'));
-      startLivePolling();
+      if (!isPreview) startLivePolling();
     } catch {
       ready = false;
       status.textContent = t('Chat ei ole käytössä tällä verkkosivulla.', 'The widget is not active on this website.');
@@ -797,7 +827,7 @@
           let jpeg='';
           for(const quality of [.82,.65,.45,.25]){jpeg=canvas.toDataURL('image/jpeg',quality).split(',')[1];if(jpeg.length<=666000)break;}
           if(jpeg.length>666000)throw Error('size');
-          const response=await fetch(serviceOrigin+'/api/public/'+encodeURIComponent(company)+'/sales-photo',{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({jpeg,flowId,visitorRef,widgetToken:token})});
+          const response=await widgetFetch(serviceOrigin+'/api/public/'+encodeURIComponent(company)+'/sales-photo',{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({jpeg,flowId,visitorRef,widgetToken:token})});
           const data=await response.json();if(!response.ok||!data.ok)throw Error('upload');
           count=data.count;
           status.textContent=count+(widgetLang==='sv'?' bild(er) bifogade':widgetLang==='en'?' photo(s) attached':' kuvaa liitetty');
@@ -810,7 +840,7 @@
 
   async function sendMessage(rawMessage) {
     const message = String(rawMessage || '').trim();
-    if (!message || !ready) return;
+    if (!message || !ready || input.disabled) return;
 
     addMessage(message, 'user');
     input.value = '';
@@ -820,7 +850,7 @@
     chat.scrollTop = chat.scrollHeight;
 
     try {
-      const res = await fetch(
+      const res = await widgetFetch(
         serviceOrigin + '/api/public/' + encodeURIComponent(company) + '/chat',
         {
           method: 'POST',
@@ -861,5 +891,15 @@
   });
 
 
-  activate();
+  if (isPreview) {
+    panel.classList.add('open');
+    launcher.classList.add('open');
+    launcher.setAttribute('aria-expanded','true');
+  }
+  activate().then(() => {
+    if (isPreview && panel.classList.contains('open')) {
+      launcherLabel.textContent=t('Sulje','Close');
+      launcher.setAttribute('aria-label',t('Sulje','Close'));
+    }
+  });
 })();
