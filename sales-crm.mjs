@@ -12,6 +12,7 @@ import { qaSql,mountQARoutes } from './sales-delivery-qa.mjs';
 import { brandStorySql,mountBrandStoryRoutes } from './sales-brand-story.mjs';
 import { offerProofSql,mountOfferProofRoutes } from './sales-offer-proof.mjs';
 import { outreachCallSql,mountOutreachCallRoutes } from './sales-outreach-call.mjs';
+import { dailySql,mountDailyRoutes } from './sales-daily.mjs';
 
 const random = () => crypto.randomBytes(32).toString('hex');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -140,6 +141,7 @@ ${qaSql}
 ${brandStorySql}
 ${offerProofSql}
 ${outreachCallSql}
+${dailySql}
 `;
 export async function initSales(pool) {
   if(!enabled()||!pool) return;
@@ -217,11 +219,12 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   api.use(async(req,res,next)=>{
     const token=cookie(req,sessionCookie);
     if(token){
-      const r=await pool.query('SELECT s.id,s.name,s.email,s.termination_requested_at FROM respondo_crm.sessions x JOIN respondo_crm.sellers s ON s.id=x.seller_id WHERE x.token_hash=$1 AND x.expires_at>now() AND s.active',[digest(token)]);
+      const r=await pool.query('SELECT s.id,s.name,s.email,s.termination_requested_at,s.role FROM respondo_crm.sessions x JOIN respondo_crm.sellers s ON s.id=x.seller_id WHERE x.token_hash=$1 AND x.expires_at>now() AND s.active',[digest(token)]);
       if(!r.rowCount){res.clearCookie(sessionCookie,{...cookieOptions,path:'/api/sales-crm'});return err(res,401,'Istunto on vanhentunut.');}
-      req.sales={...r.rows[0],admin:false};return next();
+      if(r.rows[0].role!=='user')return err(res,403,'Myyjätunnuksen rooli ei ole sallittu.');
+      req.sales={...r.rows[0],role:'user',admin:false};return next();
     }
-    return ownerAuth(req,res,()=>{if(req.user?.role==='agent')return err(res,403,'Ei käyttöoikeutta.');return ownerOnly(req,res,()=>{req.sales={id:'admin',name:'Ylläpitäjä',admin:true};next();});});
+    return ownerAuth(req,res,()=>{if(req.user?.role==='agent')return err(res,403,'Ei käyttöoikeutta.');return ownerOnly(req,res,()=>{req.sales={id:'admin',name:'Ylläpitäjä',role:'admin',admin:true};next();});});
   });
   const admin=(req,res,next)=>req.sales.admin?next():err(res,403,'Vain ylläpitäjälle.');
   api.post('/onboarding/invites',admin,async(req,res)=>{
@@ -246,6 +249,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   mountBrandStoryRoutes(api,pool);
   mountOfferProofRoutes(api,pool);
   mountOutreachCallRoutes(api,pool);
+  mountDailyRoutes(api,pool);
 
   api.post('/me/password',limiter,async(req,res)=>{
     if(req.sales.admin)return err(res,403,'Vain myyjätunnukselle.');
