@@ -71,6 +71,54 @@ export async function getAssistantThread(pool,sales,id){
 export async function listAssistantThreads(pool,sales){
  const owner=own(sales);return withLeadActor(pool,sales,async c=>(await c.query("SELECT id,updated_at,left(coalesce(messages->0->>'content','Conversation'),100) AS title FROM respondo_crm.assistant_threads WHERE owner_id=$1 ORDER BY updated_at DESC,id LIMIT 50",[owner])).rows);
 }
+export async function ensureAssistantThread(pool,sales,{new_thread=false}={}){
+ const owner=own(sales);
+ if(typeof new_thread!=='boolean')throw new AssistantError('Invalid conversation request.');
+ return withLeadActor(pool,sales,async c=>{
+  await c.query("SELECT pg_advisory_xact_lock(hashtext('sales-assistant-thread:'||$1))",[owner]);
+  if(!new_thread){
+   const existing=(await c.query('SELECT id,messages,pending,version FROM respondo_crm.assistant_threads WHERE owner_id=$1 ORDER BY updated_at DESC,id LIMIT 1',[owner])).rows[0];
+   if(existing)return publicThread(existing,existing.id);
+  }
+  const id=randomUUID();
+  const created=(await c.query('INSERT INTO respondo_crm.assistant_threads(owner_id,id) VALUES($1,$2) RETURNING messages,pending,version',[owner,id])).rows[0];
+  return publicThread(created,id);
+ });
+}
+// Short-lived authenticated SSE subscriptions reauthenticate on every reconnect.
+// Polling is shared by no other owner, and no DB connection is held between reads.
+const subscriptions=new Map();
+export function streamAssistantThread(pool,sales,id,res,{interval=2000,lifetime=25000}={}){
+ const owner=own(sales);if(!validId(id))throw new AssistantError('Invalid conversation.');
+ if((subscriptions.get(owner)??0)>=3)throw new AssistantError('Too many open conversation subscriptions.',429);
+ subscriptions.set(owner,(subscriptions.get(owner)??0)+1);
+ let stopped=false,reading=false,lastVersion=-1,timer,expiry;
+ function stop(){
+  if(stopped)return;stopped=true;clearInterval(timer);clearTimeout(expiry);
+  const n=(subscriptions.get(owner)??1)-1;if(n>0)subscriptions.set(owner,n);else subscriptions.delete(owner);
+  if(!res.writableEnded)res.end();
+ }
+ res.on('close',stop);res.on('error',stop);
+ res.setHeader('Content-Type','text/event-stream; charset=utf-8');
+ res.setHeader('Cache-Control','no-store, no-transform');
+ res.setHeader('X-Accel-Buffering','no');
+ res.flushHeaders();
+ res.write('retry: 2000\n\n');
+ async function send(){
+  if(stopped||reading)return;reading=true;
+  try{
+   const thread=await getAssistantThread(pool,sales,id);
+   if(stopped)return;
+   if(thread.version!==lastVersion){
+    lastVersion=thread.version;
+    if(!res.write('event: thread\ndata: '+JSON.stringify(thread)+'\n\n'))stop();
+   }else if(!res.write(': heartbeat\n\n'))stop();
+  }catch{stop();}finally{reading=false;}
+ }
+ timer=setInterval(()=>void send(),interval);expiry=setTimeout(stop,lifetime);
+ timer.unref?.();expiry.unref?.();void send();
+ return stop;
+}
 export async function readAssistantContext(pool,sales,message,date=todayISO()){
  const owner=own(sales);
  return withLeadActor(pool,sales,async c=>{
@@ -112,6 +160,7 @@ export async function agency_assistant({pool,sales,input,fetchPublicHtml,channel
  if(!validId(id)||!message||typeof input.message!=='string'||input.message.length>4000)throw new AssistantError('Enter a message and a valid conversation.');
  if(!['app','whatsapp'].includes(channel))throw new AssistantError('Invalid channel.');
  const thread=await getAssistantThread(pool,sales,id);
+ if(thread.pending)throw new AssistantError('Confirm or discard the pending change first.',409);
  const context=await readAssistantContext(pool,sales,message);
  const matches=context.leads.filter(l=>l.company&&message.toLocaleLowerCase('fi').includes(l.company.toLocaleLowerCase('fi')));
  let research=null;
@@ -167,6 +216,9 @@ export function mountAssistantRoutes(api,{pool,fetchPublicHtml}){
  const handle=fn=>async(req,res,next)=>{try{res.json(await fn(req));}catch(e){if(e instanceof AssistantError||e.status===400||e.status===409)return res.status(e.status||400).json({error:e.message});next(e);}};
  const limiter=rateLimit({windowMs:60000,limit:8,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>req.sales.id,message:{error:'Too many assistant requests. Try again shortly.'}});
  api.get('/assistant/threads',handle(req=>listAssistantThreads(pool,req.sales)));
+ api.post('/assistant/threads',limiter,handle(req=>ensureAssistantThread(pool,req.sales,req.body??{})));
+ api.get('/assistant/connection',handle(req=>{own(req.sales);return {whatsapp_url:null,connected:false,message:'WhatsApp is not configured for this sales assistant.'};}));
+ api.get('/assistant/threads/:id/events',(req,res,next)=>{try{streamAssistantThread(pool,req.sales,req.params.id,res);}catch(e){if(e instanceof AssistantError&&!res.headersSent)return res.status(e.status).json({error:e.message});if(!res.headersSent)next(e);else res.end();}});
  api.get('/assistant/threads/:id',handle(req=>getAssistantThread(pool,req.sales,req.params.id)));
  api.post('/assistant/message',limiter,handle(req=>agency_assistant({pool,sales:req.sales,input:req.body,fetchPublicHtml})));
  api.post('/assistant/confirm',handle(req=>confirmAssistantAction(pool,req.sales,req.body?.thread_id,req.body?.pending_id,req.body?.approve)));

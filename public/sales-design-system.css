@@ -636,3 +636,24 @@ dialog.sales-project-dialog { width:min(660px,calc(100vw - 28px)); }
 .sales-assistant-form>button { justify-self:end; }
 .sales-assistant-research { display:flex; align-items:center; gap:8px; font-size:12px; }
 @media(max-width:500px){.sales-assistant-card { padding:10px; }.sales-assistant-message { max-width:95%; }}
+
+/* Prompt 47: full-height assistant conversation, monochrome Respondo accents */
+#salesAssistant { min-width:0; }
+#salesAssistant>.sales-create-muted { max-width:860px; margin:0 auto 8px; }
+.sales-assistant-card { box-sizing:border-box; display:flex; flex-direction:column; height:calc(100dvh - 190px); min-height:340px; overflow:hidden; }
+.sales-assistant-toolbar { flex:0 0 auto; }
+.sales-assistant-messages { flex:1 1 0; min-height:0; max-height:none; overflow:auto; overscroll-behavior:contain; }
+.sales-assistant-message { flex:0 0 auto; }
+.sales-assistant-message.is-user { background:hsl(var(--sales-primary) / .09); border-color:hsl(var(--sales-primary) / .18); }
+.sales-assistant-message.is-assistant { background:hsl(var(--sales-card, var(--sales-background))); }
+.sales-assistant-empty { display:grid; gap:10px; align-self:center; width:min(100%,420px); padding:18px; margin:auto 0; border:1px dashed hsl(var(--sales-border)); border-radius:14px; }
+.sales-assistant-empty h3 { font:500 15px/1.4 var(--sales-font); margin:0 0 4px; }
+.sales-assistant-empty button { white-space:normal; text-align:left; }
+.sales-assistant-card>div:empty { display:none; }
+.sales-assistant-proposal { max-height:24dvh; overflow:auto; }
+.sales-assistant-form { flex:0 0 auto; padding-top:10px; border-top:1px solid hsl(var(--sales-border)); }
+.sales-assistant-composer { display:flex; gap:8px; align-items:flex-end; }
+.sales-assistant-composer textarea { flex:1; width:auto; min-width:0; resize:none; max-height:110px; }
+.sales-assistant-icon-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+.sales-assistant-icon-button svg { width:17px; height:17px; flex:0 0 17px; }
+@media(max-width:700px){.sales-assistant-card { height:calc(100dvh - 240px); min-height:300px; padding:10px; }.sales-assistant-empty { padding:12px; }.sales-assistant-composer { gap:6px; }}
