@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {withLeadActor} from './sales-leads.mjs';
-import {PROJECT_PHASES,BRIEF_STATUSES,ids,projectCreateInput} from './public/sales-logic.js';
+import {PROJECT_PHASES,BRIEF_STATUSES,QA_ITEMS,todayISO,ids,projectCreateInput} from './public/sales-logic.js';
 
 export const PROJECT_CHOICES=Object.freeze({
  project_phase:ids(PROJECT_PHASES),
@@ -132,6 +132,7 @@ export async function getProject(pool,sales,id){
 }
 export async function createProject(pool,sales,input){
  const data=validateProject(input,{creating:true}),fields=Object.entries(data);
+ if(data.project_phase==='complete')throw new ProjectInputError('Pass QA before completing a project.',409);
  return withLeadActor(pool,sales,async(c,who)=>{
   await checkLead(c,who,data.lead_id);
   const cols=['id','created_by',...fields.map(([k])=>k)];
@@ -164,6 +165,19 @@ export async function updateProject(pool,sales,id,input){
   const target=await c.query('SELECT id FROM respondo_crm.client_projects WHERE '+scope+' AND id=$3 FOR UPDATE',[who.id,who.admin,id]);
   if(!target.rowCount)return null;
   await checkLead(c,who,data.lead_id);
+  if(data.project_phase==='complete'){
+   const qa=(await c.query("SELECT id FROM respondo_crm.delivery_qa WHERE "+scope+" AND project_id=$3 AND qa_status IN ('passed','approved_for_handover') AND items_passed=$4 FOR SHARE",[who.id,who.admin,id,QA_ITEMS.length])).rows[0];
+   if(!qa)throw new ProjectInputError('Pass all QA checks before completing this project.',409);
+   if(!data.completed_date){
+    const current=(await c.query('SELECT completed_date FROM respondo_crm.client_projects WHERE '+scope+' AND id=$3',[who.id,who.admin,id])).rows[0];
+    const date=current?.completed_date;
+    if(!date)fields.push(['completed_date',todayISO()]);
+   }
+  }else if(data.project_phase&&data.project_phase!=='complete'){
+   // Reopening removes the historical completion date from the current status.
+   const existing=fields.find(f=>f[0]==='completed_date');
+   if(existing)existing[1]=null;else fields.push(['completed_date',null]);
+  }
   const r=await c.query('UPDATE respondo_crm.client_projects SET '+fields.map(([k],i)=>k+'=$'+(i+4)).join(',')+' WHERE '+scope+' AND id=$3 RETURNING *',[who.id,who.admin,id,...fields.map(([,v])=>v)]);
   return r.rows[0]||null;
  });

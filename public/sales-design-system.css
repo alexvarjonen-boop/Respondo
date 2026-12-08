@@ -529,3 +529,21 @@ dialog.sales-testimonial-dialog { width:min(520px,calc(100vw - 28px)); }
 .sales-testimonial-dialog textarea { resize:vertical; }
 @media(max-width:850px){.sales-testimonial-list { grid-template-columns:1fr; }}
 @media(max-width:480px){.sales-testimonial-card { padding:16px; }.sales-testimonial-actions { justify-content:flex-start; }}
+
+/* Prompt 37: Projects */
+.sales-project-list { display:grid; gap:12px; min-width:0; }
+.sales-project-card { cursor:pointer; }
+.sales-project-card-body { display:grid; gap:12px; padding:16px 20px; min-width:0; }
+.sales-project-card-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.sales-project-info { display:grid; gap:6px; min-width:0; flex:1; }
+.sales-project-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; }
+.sales-project-blocker { margin:0; font-size:12px; color:hsl(var(--sales-muted-foreground)); line-height:1.5; overflow-wrap:anywhere; }
+.sales-project-blocker.is-blocked { color:hsl(var(--sales-pill-warn)); }
+.sales-project-completed { font-size:12px; font-weight:500; color:hsl(var(--sales-muted-foreground)); margin:12px 0 0; }
+.sales-project-action { display:inline-flex; align-items:center; gap:7px; }
+.sales-project-action svg { width:16px; height:16px; }
+dialog.sales-project-dialog { width:min(660px,calc(100vw - 28px)); }
+.sales-project-edit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.sales-project-edit-grid .wide { grid-column:1/-1; }
+@media(max-width:700px){.sales-project-card-top { flex-direction:column; align-items:stretch; }.sales-project-meta { justify-content:flex-start; }.sales-project-card-body { padding:16px; }}
+@media(max-width:370px){.sales-project-edit-grid { grid-template-columns:1fr; }}
