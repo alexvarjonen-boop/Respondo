@@ -10,6 +10,7 @@ import { leadSql,mountLeadRoutes } from './sales-leads.mjs';
 import { projectSql,mountProjectRoutes } from './sales-projects.mjs';
 import { qaSql,mountQARoutes } from './sales-delivery-qa.mjs';
 import { brandStorySql,mountBrandStoryRoutes } from './sales-brand-story.mjs';
+import { offerProofSql,mountOfferProofRoutes } from './sales-offer-proof.mjs';
 
 const random = () => crypto.randomBytes(32).toString('hex');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -136,6 +137,7 @@ ${leadSql}
 ${projectSql}
 ${qaSql}
 ${brandStorySql}
+${offerProofSql}
 `;
 export async function initSales(pool) {
   if(!enabled()||!pool) return;
@@ -240,6 +242,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   mountProjectRoutes(api,pool);
   mountQARoutes(api,pool);
   mountBrandStoryRoutes(api,pool);
+  mountOfferProofRoutes(api,pool);
 
   api.post('/me/password',limiter,async(req,res)=>{
     if(req.sales.admin)return err(res,403,'Vain myyjätunnukselle.');
