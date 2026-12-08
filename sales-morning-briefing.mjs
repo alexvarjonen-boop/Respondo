@@ -119,28 +119,60 @@ export async function morningBriefing({pool,fetchPublicHtml,nameKey,now=new Date
  }
  return {created,date,failed,skipped,search_failures:searchFailures,...(limited?{note:'Snapshot limit reached; counts may be incomplete.'}:{})};
 }
-const helsinkiHour=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Helsinki',hour:'2-digit',hourCycle:'h23'});
-export function morningDue(now){return Number(helsinkiHour.format(now))>=8;}
-export function startMorningBriefingSchedule({pool,fetchPublicHtml,nameKey,run=morningBriefing,clock=()=>new Date(),logger=console}){
- let busy=false,finishedDate='';
+export const MORNING_BRIEFING_AUTOMATION=Object.freeze({
+ name:'Morning briefing',
+ description:"Every weekday at 7am builds the day's briefing: follow-ups due, demos owed, projects at risk and fresh leads in the agency's niche.",
+ cron:'0 7 * * 1-5',
+ timezone:'Europe/Helsinki',
+ steps:Object.freeze([Object.freeze({function:'morningBriefing',args:Object.freeze([])})])
+});
+const helsinkiTime=new Intl.DateTimeFormat('en-GB',{
+ timeZone:MORNING_BRIEFING_AUTOMATION.timezone,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+});
+export function morningDue(now){
+ const parts=Object.fromEntries(helsinkiTime.formatToParts(now).map(p=>[p.type,p.value]));
+ return !['Sat','Sun'].includes(parts.weekday)&&parts.hour==='07'&&parts.minute==='00';
+}
+// Locate the next weekday 07:00 in local time, not a fixed UTC hour.
+// Hourly UTC candidates are sufficient for Europe/Helsinki's whole-hour offsets.
+export function nextMorningRun(now){
+ const time=now.getTime();
+ if(!Number.isFinite(time))throw Error('Invalid schedule date.');
+ const first=Math.floor(time/3600000)*3600000+3600000;
+ for(let i=0;i<24*8;i++){
+  const candidate=new Date(first+i*3600000);
+  if(morningDue(candidate))return candidate;
+ }
+ throw Error('Could not resolve the next morning briefing.');
+}
+export function startMorningBriefingSchedule({pool,fetchPublicHtml,nameKey,clock=()=>new Date(),run=()=>morningBriefing({pool,fetchPublicHtml,nameKey,now:clock()}),logger=console,setTimer=setTimeout,clearTimer=clearTimeout}){
+ let busy=false,finishedDate='',stopped=false,timer=null;
+ // The workflow itself is one call without arguments. The scheduler binds
+ // server dependencies and handles mutual exclusion, not additional workflow steps.
  async function tick(){
   const now=clock(),date=todayISO(now);
-  if(busy||finishedDate===date||!morningDue(now))return;
-  busy=true;let c,locked=false,destroy=false;
+  if(stopped||busy||finishedDate===date||!morningDue(now))return;
+  busy=true;finishedDate=date;
+  let c,locked=false,destroy=false;
   try{
    c=await pool.connect();
    locked=(await c.query("SELECT pg_try_advisory_lock(hashtext('respondo_morning_briefing_v1')) AS locked")).rows[0]?.locked===true;
    if(!locked)return;
-   const result=await run({pool,fetchPublicHtml,nameKey,now});
-   // Retry failures on the next scheduled cycle; completed owners are skipped.
-   if(!result.failed)finishedDate=date;
-   logger.info('Sales morning briefing', {date,created:result.created,failed:result.failed,skipped:result.skipped,search_failures:result.search_failures??0});
-  }catch(e){logger.error('Sales morning briefing failed',e?.name??'Error');}
+   const result=await run();
+   logger.info('Morning briefing',{date,created:result.created,failed:result.failed,skipped:result.skipped,search_failures:result.search_failures??0});
+  }catch(e){logger.error('Morning briefing failed',e?.name??'Error');}
   finally{
    if(c){if(locked)try{await c.query("SELECT pg_advisory_unlock(hashtext('respondo_morning_briefing_v1'))");}catch{destroy=true;}c.release(destroy);}
    busy=false;
   }
  }
- const timer=setInterval(()=>void tick(),15*60*1000);timer.unref?.();void tick();
- return {tick,stop:()=>clearInterval(timer)};
+ function arm(){
+  if(stopped)return;
+  const now=clock(),next=nextMorningRun(now);
+  timer=setTimer(()=>{timer=null;arm();void tick();},Math.max(1,next.getTime()-now.getTime()));
+  timer?.unref?.();
+ }
+ // No startup catch-up, weekend execution or retry branches.
+ arm();
+ return {tick,stop:()=>{stopped=true;if(timer!==null)clearTimer(timer);timer=null;}};
 }
