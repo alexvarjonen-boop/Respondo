@@ -87,7 +87,9 @@ export function AiNotice({ error, lang = 'fi' } = {}) {
   const panel = node('div', 'sales-ai-notice');
   panel.setAttribute('role', 'alert');
   panel.append(node('div', 'sales-ai-notice-title', copy[0]));
-  const message = error && typeof error === 'object' && 'message' in error ? error.message : error;
+  const detail = error && typeof error === 'object' && 'message' in error ? error.message : error;
+  // Avoid exposing raw provider errors, stack traces or credentials in the UI.
+  const message = /credit|quota|rate.limit|429/i.test(String(detail ?? '')) ? ({fi:'Käyttökiintiö voi olla täynnä.',en:'The usage quota may have been reached.',sv:'Användningskvoten kan vara uppnådd.'}[lang] || 'The usage quota may have been reached.') : '';
   if (message !== undefined && message !== null && String(message).trim()) {
     panel.append(node('p', 'sales-ai-notice-message', message));
   }
