@@ -656,10 +656,10 @@ Object.assign(pages, {
 Object.assign(pages, {
   "/rakennusliike-chatbot": {
     "fi": {
-      "title": "AI-chatbot: rakennusliikkeet | Respondo AI",
+      "title": "AI-chatbot rakennusliikkeelle – uudisrakentamisen tarjouspyyntö | Respondo AI",
       "description": "Uudisrakentamisen tarjouspyyntö. Esittele yrityksen toteuttamat rakennustyöt, urakkamuodot ja palvelualueet hyväksyttyjen tietojen perusteella.",
       "tag": "RAKENNUSLIIKKEET",
-      "h1": "AI-chatbot: rakennusliikkeet",
+      "h1": "AI-chatbot rakennusliikkeelle",
       "lead": "Respondo AI voi auttaa verkkosivujen asiakkaita yrityksesi omilla hyväksytyillä tiedoilla.",
       "introTitle": "Uudisrakentamisen tarjouspyyntö",
       "intro": "Rakennushankkeen alkuvaiheessa asiakas tarvitsee usein tietoa urakan laajuudesta, toimialueesta ja siitä, mitä suunnitelmia tarjouksen laatiminen edellyttää.",
@@ -678,7 +678,7 @@ Object.assign(pages, {
         ],
         [
           "Laskennallinen ajansäästö",
-          "Jos kuukaudessa on 30 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 10 minuutista 4 minuuttiin, laskennallinen säästö on 180 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
+          "30 × (10 − 4) = 180 min/kk. Jos kuukaudessa on 30 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 10 minuutista 4 minuuttiin, laskennallinen säästö on 180 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
         ],
         [
           "Rajaukset ja ihmisen rooli",
@@ -724,7 +724,7 @@ Object.assign(pages, {
         ],
         [
           "Beräknad tidsbesparing",
-          "Om 30 sådana frågor eller förfrågningar per månad tar 4 minuter istället för 10, blir den beräknade besparingen 180 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
+          "30 × (10 − 4) = 180 min/mån. Om 30 sådana frågor eller förfrågningar per månad tar 4 minuter istället för 10, blir den beräknade besparingen 180 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
         ],
         [
           "Begränsningar och personalens roll",
@@ -770,7 +770,7 @@ Object.assign(pages, {
         ],
         [
           "Illustrative time savings",
-          "With 30 such enquiries or questions per month, reducing handling time from 10 to 4 minutes gives an illustrative saving of 180 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
+          "30 × (10 − 4) = 180 min/month. With 30 such enquiries or questions per month, reducing handling time from 10 to 4 minutes gives an illustrative saving of 180 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
         ],
         [
           "Limits and human review",
@@ -796,10 +796,10 @@ Object.assign(pages, {
   },
   "/kiinteistonvalittaja-chatbot": {
     "fi": {
-      "title": "AI-chatbot: kiinteistönvälittäjät | Respondo AI",
+      "title": "AI-chatbot kiinteistönvälittäjälle – asunnon myynti ja esittelyt | Respondo AI",
       "description": "Asunnon myynti ja esittelyt. Kerro julkaistut välityspalvelut, toimialueet ja kohdekohtaiset yhteystiedot; linkitä ajantasaisiin myynti-ilmoituksiin.",
       "tag": "KIINTEISTÖNVÄLITTÄJÄT",
-      "h1": "AI-chatbot: kiinteistönvälittäjät",
+      "h1": "AI-chatbot kiinteistönvälittäjälle",
       "lead": "Respondo AI voi auttaa verkkosivujen asiakkaita yrityksesi omilla hyväksytyillä tiedoilla.",
       "introTitle": "Asunnon myynti ja esittelyt",
       "intro": "Asunnon myyjä haluaa selvittää välityspalvelun, alueen ja arviointikäynnin. Ostaja puolestaan etsii tietoa esittelystä, kohteesta ja yhteyshenkilöstä.",
@@ -818,7 +818,7 @@ Object.assign(pages, {
         ],
         [
           "Laskennallinen ajansäästö",
-          "Jos kuukaudessa on 35 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 8 minuutista 3 minuuttiin, laskennallinen säästö on 175 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
+          "35 × (8 − 3) = 175 min/kk. Jos kuukaudessa on 35 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 8 minuutista 3 minuuttiin, laskennallinen säästö on 175 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
         ],
         [
           "Rajaukset ja ihmisen rooli",
@@ -864,7 +864,7 @@ Object.assign(pages, {
         ],
         [
           "Beräknad tidsbesparing",
-          "Om 35 sådana frågor eller förfrågningar per månad tar 3 minuter istället för 8, blir den beräknade besparingen 175 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
+          "35 × (8 − 3) = 175 min/mån. Om 35 sådana frågor eller förfrågningar per månad tar 3 minuter istället för 8, blir den beräknade besparingen 175 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
         ],
         [
           "Begränsningar och personalens roll",
@@ -910,7 +910,7 @@ Object.assign(pages, {
         ],
         [
           "Illustrative time savings",
-          "With 35 such enquiries or questions per month, reducing handling time from 8 to 3 minutes gives an illustrative saving of 175 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
+          "35 × (8 − 3) = 175 min/month. With 35 such enquiries or questions per month, reducing handling time from 8 to 3 minutes gives an illustrative saving of 175 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
         ],
         [
           "Limits and human review",
@@ -936,10 +936,10 @@ Object.assign(pages, {
   },
   "/autoliike-chatbot": {
     "fi": {
-      "title": "AI-chatbot: autoliikkeet | Respondo AI",
+      "title": "AI-chatbot autoliikkeelle – ajoneuvokyselyt ja koeajot | Respondo AI",
       "description": "Ajoneuvokyselyt ja koeajot. Ohjaa ajantasaiseen ajoneuvoilmoitukseen ja kerro vahvistetut varusteet, hinta ja liikkeen yhteystiedot.",
       "tag": "AUTOLIIKKEET",
-      "h1": "AI-chatbot: autoliikkeet",
+      "h1": "AI-chatbot autoliikkeelle",
       "lead": "Respondo AI voi auttaa verkkosivujen asiakkaita yrityksesi omilla hyväksytyillä tiedoilla.",
       "introTitle": "Ajoneuvokyselyt ja koeajot",
       "intro": "Auton ostaja vertailee varustelua, käyttövoimaa ja hintaa sekä etsii koeajomahdollisuutta. Myyjä tarvitsee lähtötiedot ennen vaihtoauton arviointia.",
@@ -958,7 +958,7 @@ Object.assign(pages, {
         ],
         [
           "Laskennallinen ajansäästö",
-          "Jos kuukaudessa on 50 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 6 minuutista 2 minuuttiin, laskennallinen säästö on 200 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
+          "50 × (6 − 2) = 200 min/kk. Jos kuukaudessa on 50 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 6 minuutista 2 minuuttiin, laskennallinen säästö on 200 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
         ],
         [
           "Rajaukset ja ihmisen rooli",
@@ -1004,7 +1004,7 @@ Object.assign(pages, {
         ],
         [
           "Beräknad tidsbesparing",
-          "Om 50 sådana frågor eller förfrågningar per månad tar 2 minuter istället för 6, blir den beräknade besparingen 200 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
+          "50 × (6 − 2) = 200 min/mån. Om 50 sådana frågor eller förfrågningar per månad tar 2 minuter istället för 6, blir den beräknade besparingen 200 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
         ],
         [
           "Begränsningar och personalens roll",
@@ -1050,7 +1050,7 @@ Object.assign(pages, {
         ],
         [
           "Illustrative time savings",
-          "With 50 such enquiries or questions per month, reducing handling time from 6 to 2 minutes gives an illustrative saving of 200 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
+          "50 × (6 − 2) = 200 min/month. With 50 such enquiries or questions per month, reducing handling time from 6 to 2 minutes gives an illustrative saving of 200 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
         ],
         [
           "Limits and human review",
@@ -1076,10 +1076,10 @@ Object.assign(pages, {
   },
   "/kauneushoitola-chatbot": {
     "fi": {
-      "title": "AI-chatbot: kauneushoitolat | Respondo AI",
+      "title": "AI-chatbot kauneushoitolalle – hoitojen sisältö ja ajanvaraus | Respondo AI",
       "description": "Hoitojen sisältö ja ajanvaraus. Kerro julkaistut palvelukuvaukset, hinnat ja yleiset varausohjeet. Ohjaa asiakkaat yrityksen omaan ajanvaraukseen.",
       "tag": "KAUNEUSHOITOLAT",
-      "h1": "AI-chatbot: kauneushoitolat",
+      "h1": "AI-chatbot kauneushoitolalle",
       "lead": "Respondo AI voi auttaa verkkosivujen asiakkaita yrityksesi omilla hyväksytyillä tiedoilla.",
       "introTitle": "Hoitojen sisältö ja ajanvaraus",
       "intro": "Asiakkaat kyselevät hoitojen kestosta, hinnoista, valmistautumisesta ja peruutusehdoista. Hoitaja ei aina voi vastata kesken hoidon.",
@@ -1098,7 +1098,7 @@ Object.assign(pages, {
         ],
         [
           "Laskennallinen ajansäästö",
-          "Jos kuukaudessa on 45 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 5 minuutista 2 minuuttiin, laskennallinen säästö on 135 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
+          "45 × (5 − 2) = 135 min/kk. Jos kuukaudessa on 45 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 5 minuutista 2 minuuttiin, laskennallinen säästö on 135 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
         ],
         [
           "Rajaukset ja ihmisen rooli",
@@ -1144,7 +1144,7 @@ Object.assign(pages, {
         ],
         [
           "Beräknad tidsbesparing",
-          "Om 45 sådana frågor eller förfrågningar per månad tar 2 minuter istället för 5, blir den beräknade besparingen 135 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
+          "45 × (5 − 2) = 135 min/mån. Om 45 sådana frågor eller förfrågningar per månad tar 2 minuter istället för 5, blir den beräknade besparingen 135 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
         ],
         [
           "Begränsningar och personalens roll",
@@ -1190,7 +1190,7 @@ Object.assign(pages, {
         ],
         [
           "Illustrative time savings",
-          "With 45 such enquiries or questions per month, reducing handling time from 5 to 2 minutes gives an illustrative saving of 135 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
+          "45 × (5 − 2) = 135 min/month. With 45 such enquiries or questions per month, reducing handling time from 5 to 2 minutes gives an illustrative saving of 135 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
         ],
         [
           "Limits and human review",
@@ -1216,10 +1216,10 @@ Object.assign(pages, {
   },
   "/matkailuyritys-chatbot": {
     "fi": {
-      "title": "AI-chatbot: matkailuyritykset | Respondo AI",
+      "title": "AI-chatbot matkailuyritykselle – retket, aktiviteetit ja ryhmät | Respondo AI",
       "description": "Retket, aktiviteetit ja ryhmät. Kerro yrityksen vahvistamat retkikuvaukset, kausien ajankohdat, varusteohjeet ja peruutusehdot.",
       "tag": "MATKAILUYRITYKSET",
-      "h1": "AI-chatbot: matkailuyritykset",
+      "h1": "AI-chatbot matkailuyritykselle",
       "lead": "Respondo AI voi auttaa verkkosivujen asiakkaita yrityksesi omilla hyväksytyillä tiedoilla.",
       "introTitle": "Retket, aktiviteetit ja ryhmät",
       "intro": "Matkailija suunnittelee retkeä ja tarvitsee tietoa reitistä, kestosta, lähtöpaikasta, kielistä ja siitä, mitä hintaan sisältyy.",
@@ -1238,7 +1238,7 @@ Object.assign(pages, {
         ],
         [
           "Laskennallinen ajansäästö",
-          "Jos kuukaudessa on 40 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 7 minuutista 3 minuuttiin, laskennallinen säästö on 160 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
+          "40 × (7 − 3) = 160 min/kk. Jos kuukaudessa on 40 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 7 minuutista 3 minuuttiin, laskennallinen säästö on 160 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
         ],
         [
           "Rajaukset ja ihmisen rooli",
@@ -1284,7 +1284,7 @@ Object.assign(pages, {
         ],
         [
           "Beräknad tidsbesparing",
-          "Om 40 sådana frågor eller förfrågningar per månad tar 3 minuter istället för 7, blir den beräknade besparingen 160 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
+          "40 × (7 − 3) = 160 min/mån. Om 40 sådana frågor eller förfrågningar per månad tar 3 minuter istället för 7, blir den beräknade besparingen 160 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
         ],
         [
           "Begränsningar och personalens roll",
@@ -1330,7 +1330,7 @@ Object.assign(pages, {
         ],
         [
           "Illustrative time savings",
-          "With 40 such enquiries or questions per month, reducing handling time from 7 to 3 minutes gives an illustrative saving of 160 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
+          "40 × (7 − 3) = 160 min/month. With 40 such enquiries or questions per month, reducing handling time from 7 to 3 minutes gives an illustrative saving of 160 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
         ],
         [
           "Limits and human review",
@@ -1356,10 +1356,10 @@ Object.assign(pages, {
   },
   "/ravintola-chatbot": {
     "fi": {
-      "title": "AI-chatbot: ravintolat | Respondo AI",
+      "title": "AI-chatbot ravintolalle – ruokalistat ja ryhmävaraukset | Respondo AI",
       "description": "Ruokalistat ja ryhmävaraukset. Linkitä julkaistuun ruokalistaan, kerro vahvistetut aukioloajat ja varausehdot. Ohjaa allergeenikysymykset henkilökunnalle, jos tieto on epävarmaa.",
       "tag": "RAVINTOLAT",
-      "h1": "AI-chatbot: ravintolat",
+      "h1": "AI-chatbot ravintolalle",
       "lead": "Respondo AI voi auttaa verkkosivujen asiakkaita yrityksesi omilla hyväksytyillä tiedoilla.",
       "introTitle": "Ruokalistat ja ryhmävaraukset",
       "intro": "Ravintolaan tulee erityisesti ruuhka-aikoina kysymyksiä aukioloista, menusta, ryhmistä ja pöytävarauksista.",
@@ -1378,7 +1378,7 @@ Object.assign(pages, {
         ],
         [
           "Laskennallinen ajansäästö",
-          "Jos kuukaudessa on 60 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 4 minuutista 1 minuuttiin, laskennallinen säästö on 180 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
+          "60 × (4 − 1) = 180 min/kk. Jos kuukaudessa on 60 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 4 minuutista 1 minuuttiin, laskennallinen säästö on 180 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
         ],
         [
           "Rajaukset ja ihmisen rooli",
@@ -1424,7 +1424,7 @@ Object.assign(pages, {
         ],
         [
           "Beräknad tidsbesparing",
-          "Om 60 sådana frågor eller förfrågningar per månad tar 1 minuter istället för 4, blir den beräknade besparingen 180 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
+          "60 × (4 − 1) = 180 min/mån. Om 60 sådana frågor eller förfrågningar per månad tar 1 minuter istället för 4, blir den beräknade besparingen 180 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
         ],
         [
           "Begränsningar och personalens roll",
@@ -1470,7 +1470,7 @@ Object.assign(pages, {
         ],
         [
           "Illustrative time savings",
-          "With 60 such enquiries or questions per month, reducing handling time from 4 to 1 minutes gives an illustrative saving of 180 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
+          "60 × (4 − 1) = 180 min/month. With 60 such enquiries or questions per month, reducing handling time from 4 to 1 minutes gives an illustrative saving of 180 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
         ],
         [
           "Limits and human review",
@@ -1496,10 +1496,10 @@ Object.assign(pages, {
   },
   "/kuntosali-chatbot": {
     "fi": {
-      "title": "AI-chatbot: kuntosalit | Respondo AI",
+      "title": "AI-chatbot kuntosalille – jäsenyydet ja tutustuminen | Respondo AI",
       "description": "Jäsenyydet ja tutustuminen. Kerro vahvistetut jäsenhinnat, sopimuskaudet, kulkutavat ja ryhmäliikunnan aikataulut. Linkitä ajantasaisiin ehtoihin.",
       "tag": "KUNTOSALIT",
-      "h1": "AI-chatbot: kuntosalit",
+      "h1": "AI-chatbot kuntosalille",
       "lead": "Respondo AI voi auttaa verkkosivujen asiakkaita yrityksesi omilla hyväksytyillä tiedoilla.",
       "introTitle": "Jäsenyydet ja tutustuminen",
       "intro": "Uusi asiakas haluaa verrata jäsenyyden ehtoja, kulkuaikoja, ryhmäliikuntaa ja kokeilumahdollisuuksia.",
@@ -1518,7 +1518,7 @@ Object.assign(pages, {
         ],
         [
           "Laskennallinen ajansäästö",
-          "Jos kuukaudessa on 40 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 5 minuutista 2 minuuttiin, laskennallinen säästö on 120 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
+          "40 × (5 − 2) = 120 min/kk. Jos kuukaudessa on 40 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 5 minuutista 2 minuuttiin, laskennallinen säästö on 120 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
         ],
         [
           "Rajaukset ja ihmisen rooli",
@@ -1564,7 +1564,7 @@ Object.assign(pages, {
         ],
         [
           "Beräknad tidsbesparing",
-          "Om 40 sådana frågor eller förfrågningar per månad tar 2 minuter istället för 5, blir den beräknade besparingen 120 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
+          "40 × (5 − 2) = 120 min/mån. Om 40 sådana frågor eller förfrågningar per månad tar 2 minuter istället för 5, blir den beräknade besparingen 120 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
         ],
         [
           "Begränsningar och personalens roll",
@@ -1610,7 +1610,7 @@ Object.assign(pages, {
         ],
         [
           "Illustrative time savings",
-          "With 40 such enquiries or questions per month, reducing handling time from 5 to 2 minutes gives an illustrative saving of 120 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
+          "40 × (5 − 2) = 120 min/month. With 40 such enquiries or questions per month, reducing handling time from 5 to 2 minutes gives an illustrative saving of 120 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
         ],
         [
           "Limits and human review",
@@ -1636,10 +1636,10 @@ Object.assign(pages, {
   },
   "/tilitoimisto-chatbot": {
     "fi": {
-      "title": "AI-chatbot: tilitoimistot | Respondo AI",
+      "title": "AI-chatbot tilitoimistolle – palveluiden kartoitus ja tarjouspyynnöt | Respondo AI",
       "description": "Palveluiden kartoitus ja tarjouspyynnöt. Kerro toimiston vahvistamat palvelukokonaisuudet, hinnoitteluperusteet ja yhteydenottotavat. Erottele julkaistut hinnat yksilöllisestä tarjouksesta.",
       "tag": "TILITOIMISTOT",
-      "h1": "AI-chatbot: tilitoimistot",
+      "h1": "AI-chatbot tilitoimistolle",
       "lead": "Respondo AI voi auttaa verkkosivujen asiakkaita yrityksesi omilla hyväksytyillä tiedoilla.",
       "introTitle": "Palveluiden kartoitus ja tarjouspyynnöt",
       "intro": "Yrittäjä haluaa tietää, hoitaako tilitoimisto kirjanpidon, palkanlaskennan ja taloushallinnon järjestelmät sekä mitä palvelut maksavat.",
@@ -1658,7 +1658,7 @@ Object.assign(pages, {
         ],
         [
           "Laskennallinen ajansäästö",
-          "Jos kuukaudessa on 25 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 12 minuutista 5 minuuttiin, laskennallinen säästö on 175 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
+          "25 × (12 − 5) = 175 min/kk. Jos kuukaudessa on 25 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 12 minuutista 5 minuuttiin, laskennallinen säästö on 175 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
         ],
         [
           "Rajaukset ja ihmisen rooli",
@@ -1704,7 +1704,7 @@ Object.assign(pages, {
         ],
         [
           "Beräknad tidsbesparing",
-          "Om 25 sådana frågor eller förfrågningar per månad tar 5 minuter istället för 12, blir den beräknade besparingen 175 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
+          "25 × (12 − 5) = 175 min/mån. Om 25 sådana frågor eller förfrågningar per månad tar 5 minuter istället för 12, blir den beräknade besparingen 175 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
         ],
         [
           "Begränsningar och personalens roll",
@@ -1750,7 +1750,7 @@ Object.assign(pages, {
         ],
         [
           "Illustrative time savings",
-          "With 25 such enquiries or questions per month, reducing handling time from 12 to 5 minutes gives an illustrative saving of 175 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
+          "25 × (12 − 5) = 175 min/month. With 25 such enquiries or questions per month, reducing handling time from 12 to 5 minutes gives an illustrative saving of 175 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
         ],
         [
           "Limits and human review",
@@ -1776,10 +1776,10 @@ Object.assign(pages, {
   },
   "/lakitoimisto-chatbot": {
     "fi": {
-      "title": "AI-chatbot: lakitoimistot | Respondo AI",
+      "title": "AI-chatbot lakitoimistolle – palvelualat ja yhteydenottokanavat | Respondo AI",
       "description": "Palvelualat ja yhteydenottokanavat. Kerro toimiston julkaisemat oikeudenalat, yleiset ajanvaraus- ja hinnoittelukäytännöt sekä viralliset yhteydenottotavat.",
       "tag": "LAKITOIMISTOT",
-      "h1": "AI-chatbot: lakitoimistot",
+      "h1": "AI-chatbot lakitoimistolle",
       "lead": "Respondo AI voi auttaa verkkosivujen asiakkaita yrityksesi omilla hyväksytyillä tiedoilla.",
       "introTitle": "Palvelualat ja yhteydenottokanavat",
       "intro": "Asiakas etsii oikeaan oikeudenalaan perehtynyttä juristia ja haluaa tietää, miten ensimmäinen tapaaminen järjestetään.",
@@ -1798,7 +1798,7 @@ Object.assign(pages, {
         ],
         [
           "Laskennallinen ajansäästö",
-          "Jos kuukaudessa on 20 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 10 minuutista 4 minuuttiin, laskennallinen säästö on 120 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
+          "20 × (10 − 4) = 120 min/kk. Jos kuukaudessa on 20 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 10 minuutista 4 minuuttiin, laskennallinen säästö on 120 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
         ],
         [
           "Rajaukset ja ihmisen rooli",
@@ -1844,7 +1844,7 @@ Object.assign(pages, {
         ],
         [
           "Beräknad tidsbesparing",
-          "Om 20 sådana frågor eller förfrågningar per månad tar 4 minuter istället för 10, blir den beräknade besparingen 120 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
+          "20 × (10 − 4) = 120 min/mån. Om 20 sådana frågor eller förfrågningar per månad tar 4 minuter istället för 10, blir den beräknade besparingen 120 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
         ],
         [
           "Begränsningar och personalens roll",
@@ -1890,7 +1890,7 @@ Object.assign(pages, {
         ],
         [
           "Illustrative time savings",
-          "With 20 such enquiries or questions per month, reducing handling time from 10 to 4 minutes gives an illustrative saving of 120 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
+          "20 × (10 − 4) = 120 min/month. With 20 such enquiries or questions per month, reducing handling time from 10 to 4 minutes gives an illustrative saving of 120 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
         ],
         [
           "Limits and human review",
@@ -1916,10 +1916,10 @@ Object.assign(pages, {
   },
   "/terveyspalvelut-chatbot": {
     "fi": {
-      "title": "AI-chatbot: terveyspalvelut | Respondo AI",
+      "title": "AI-chatbot terveyspalveluille – vastaanoton käytännöt ja ajanvaraus | Respondo AI",
       "description": "Vastaanoton käytännöt ja ajanvaraus. Kerro julkiset vastaanottoajat, osoitteet, palvelut, julkaistu hinnasto ja viralliset ajanvarauslinkit.",
       "tag": "TERVEYSPALVELUT",
-      "h1": "AI-chatbot: terveyspalvelut",
+      "h1": "AI-chatbot terveyspalveluille",
       "lead": "Respondo AI voi auttaa verkkosivujen asiakkaita yrityksesi omilla hyväksytyillä tiedoilla.",
       "introTitle": "Vastaanoton käytännöt ja ajanvaraus",
       "intro": "Potilas haluaa löytää oikean vastaanoton, yhteystiedon tai ajanvarauskanavan ilman, että henkilöstön täytyy vastata samoihin käytännön kysymyksiin.",
@@ -1938,7 +1938,7 @@ Object.assign(pages, {
         ],
         [
           "Laskennallinen ajansäästö",
-          "Jos kuukaudessa on 50 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 4 minuutista 1 minuuttiin, laskennallinen säästö on 150 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
+          "50 × (4 − 1) = 150 min/kk. Jos kuukaudessa on 50 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 4 minuutista 1 minuuttiin, laskennallinen säästö on 150 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
         ],
         [
           "Rajaukset ja ihmisen rooli",
@@ -1984,7 +1984,7 @@ Object.assign(pages, {
         ],
         [
           "Beräknad tidsbesparing",
-          "Om 50 sådana frågor eller förfrågningar per månad tar 1 minuter istället för 4, blir den beräknade besparingen 150 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
+          "50 × (4 − 1) = 150 min/mån. Om 50 sådana frågor eller förfrågningar per månad tar 1 minuter istället för 4, blir den beräknade besparingen 150 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
         ],
         [
           "Begränsningar och personalens roll",
@@ -2030,7 +2030,7 @@ Object.assign(pages, {
         ],
         [
           "Illustrative time savings",
-          "With 50 such enquiries or questions per month, reducing handling time from 4 to 1 minutes gives an illustrative saving of 150 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
+          "50 × (4 − 1) = 150 min/month. With 50 such enquiries or questions per month, reducing handling time from 4 to 1 minutes gives an illustrative saving of 150 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
         ],
         [
           "Limits and human review",
@@ -2056,10 +2056,10 @@ Object.assign(pages, {
   },
   "/palveluyritys-chatbot": {
     "fi": {
-      "title": "AI-chatbot: palveluyritykset | Respondo AI",
+      "title": "AI-chatbot palveluyritykselle – palveluiden esittely ja tarjouspyynnöt | Respondo AI",
       "description": "Palveluiden esittely ja tarjouspyynnöt. Kokoa hyväksytyt palvelukuvaukset, palvelualue, hinnastoperusteet ja aukioloajat. Vastaa vain vahvistettuihin tietoihin.",
       "tag": "PALVELUYRITYKSET",
-      "h1": "AI-chatbot: palveluyritykset",
+      "h1": "AI-chatbot palveluyritykselle",
       "lead": "Respondo AI voi auttaa verkkosivujen asiakkaita yrityksesi omilla hyväksytyillä tiedoilla.",
       "introTitle": "Palveluiden esittely ja tarjouspyynnöt",
       "intro": "Pieni palveluyritys saa usein samat kysymykset eri kanavista: mitä palvelu sisältää, missä yritys toimii ja miten hinta määräytyy.",
@@ -2078,7 +2078,7 @@ Object.assign(pages, {
         ],
         [
           "Laskennallinen ajansäästö",
-          "Jos kuukaudessa on 30 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 8 minuutista 3 minuuttiin, laskennallinen säästö on 150 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
+          "30 × (8 − 3) = 150 min/kk. Jos kuukaudessa on 30 tällaista yhteydenottoa tai kysymystä ja käsittely lyhenee 8 minuutista 3 minuuttiin, laskennallinen säästö on 150 minuuttia kuukaudessa. Oletus: työntekijä tarkistaa tarvittavat tiedot. Todellinen säästö riippuu vastausten laadusta ja käyttömäärästä."
         ],
         [
           "Rajaukset ja ihmisen rooli",
@@ -2124,7 +2124,7 @@ Object.assign(pages, {
         ],
         [
           "Beräknad tidsbesparing",
-          "Om 30 sådana frågor eller förfrågningar per månad tar 3 minuter istället för 8, blir den beräknade besparingen 150 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
+          "30 × (8 − 3) = 150 min/mån. Om 30 sådana frågor eller förfrågningar per månad tar 3 minuter istället för 8, blir den beräknade besparingen 150 minuter per månad. Antagande: personalen kontrollerar nödvändiga uppgifter. Det faktiska utfallet beror på svarskvalitet och användning."
         ],
         [
           "Begränsningar och personalens roll",
@@ -2170,7 +2170,7 @@ Object.assign(pages, {
         ],
         [
           "Illustrative time savings",
-          "With 30 such enquiries or questions per month, reducing handling time from 8 to 3 minutes gives an illustrative saving of 150 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
+          "30 × (8 − 3) = 150 min/month. With 30 such enquiries or questions per month, reducing handling time from 8 to 3 minutes gives an illustrative saving of 150 minutes per month. Assumption: staff review the necessary information. Actual results depend on response quality and usage."
         ],
         [
           "Limits and human review",
