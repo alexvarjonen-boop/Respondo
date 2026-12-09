@@ -17,7 +17,7 @@ import {createProjectsPage} from './sales-projects.js';
 import {createQAPage} from './sales-qa.js';
 import {createPerformancePage} from './sales-performance.js';
 import {createAssistantPage} from './sales-assistant.js';
-import {createDashboardPage} from './sales-dashboard.js?v=20261209-ceo';
+import {createDashboardPage} from './sales-dashboard.js?v=20261210-personal-greeting';
 const $=id=>document.getElementById(id);
 const labels={reserved:'Varattu',no_answer:'Ei vastannut',no_sale:'Ei kauppaa',callback:'Soita myöhemmin',trial:'Kokeilujakso / tilaus aloitettu',sale:'Maksettu kauppa',do_not_call:'Markkinointikielto',registry_archived:'Arkistoitu',registry_restored:'Palautettu listalle'};
 const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Ei kauppaa',demo:'Demo'};

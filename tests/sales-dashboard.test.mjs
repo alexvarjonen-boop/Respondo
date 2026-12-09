@@ -8,6 +8,11 @@ test('dashboard counts open leads and only known completed monthly quotes',()=>{
  const n=dashboardNumbers([{id:'1',pipeline_stage:'new',next_action_date:'2026-12-08',demo_status:'demo_promised'},{id:'2',pipeline_stage:'closed_won',next_action_date:'2026-12-08'}],[{project_phase:'complete',completed_date:'2026-12-01',subscription_plan:'yearly',deal_value:'200'},{project_phase:'complete',completed_date:'2026-12-02',deal_value:'250'},{project_phase:'qa'}],'2026-12-09');
  assert.equal(n.open,1);assert.equal(n.due.length,1);assert.equal(n.demos,1);assert.equal(n.active,1);assert.equal(n.monthly,200);assert.equal(n.unknown,1);assert.equal(greeting({name:'Anna Test'}),'Good to see you, Anna');
 });
+test('personal greeting preserves owner and ordinary seller greetings',()=>{
+ assert.equal(greeting({id:'seller-a',name:'Markus Example',dashboardGreeting:'Good to see you, Mr. Myynti-isukki'}),'Good to see you, Mr. Myynti-isukki');
+ assert.equal(greeting({id:'seller-b',name:'Markus Example'}),'Good to see you, Markus');
+ assert.equal(greeting({id:'admin',admin:true,dashboardGreeting:'Other'}),'Good to see you, Mr CEO');
+});
 test('morning import defaults and verified website',()=>{
  const r=mapMorningLead(fresh,now);assert.equal(r.data.source,'Morning briefing');assert.equal(r.data.priority,'medium');assert.equal(r.data.touch_count,0);assert.equal(r.businessId,'1234567-8');assert.throws(()=>mapMorningLead({...fresh,website:'javascript:alert(1)'},now));
 });

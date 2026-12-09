@@ -342,7 +342,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     if(!r.rowCount)return err(res,404,'Tietoja ei löytynyt.');
     res.json({ok:true});
   });
-  api.get('/me',(req,res)=>res.json(req.sales));
+  api.get('/me',(req,res)=>{const user=req.sales;const personalized=!user.admin&&typeof user.id==='string'&&digest(user.id)==='a5ba375b5037e35b9b69a7495d1da61e7e38f7eb633599a0cfe1f7e7738e3d31';res.json(personalized?{...user,dashboardGreeting:'Good to see you, Mr. Myynti-isukki'}:user);});
   mountLeadRoutes(api,pool);
   mountProjectRoutes(api,pool);
   mountPipelineRoutes(api,pool);
