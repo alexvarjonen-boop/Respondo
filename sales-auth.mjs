@@ -36,7 +36,18 @@ export function mountSellerReset(api,{pool,limiter,transaction,sendReset,clearSe
     await c.query('DELETE FROM respondo_crm.seller_password_resets WHERE seller_id=$1 OR expires_at<=now()',[row.id]);
     await c.query("INSERT INTO respondo_crm.seller_password_resets(token_hash,seller_id,expires_at) VALUES($1,$2,now()+interval '30 minutes')",[digest,row.id]);return row;
    });
-   if(seller){try{const result=await sendReset({email:seller.email,token,language:'en',sales:true});if(!result?.sent)throw Error('delivery');}catch{await pool.query('DELETE FROM respondo_crm.seller_password_resets WHERE token_hash=$1',[digest]);}}
+   if(seller){
+    try{
+     const result=await sendReset({email:seller.email,token,language:'en',sales:true});
+     if(!result?.sent)throw Error('delivery');
+     console.info('Sales password reset: provider accepted message');
+    }catch{
+     console.error('Sales password reset: delivery failed; invalidating unused token');
+     await pool.query('DELETE FROM respondo_crm.seller_password_resets WHERE token_hash=$1',[digest]);
+    }
+   }else{
+    console.info('Sales password reset: no eligible seller account');
+   }
    return res.json(generic);
   }catch(e){next(e);}
  });
