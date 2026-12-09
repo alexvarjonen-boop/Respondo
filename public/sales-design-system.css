@@ -679,3 +679,16 @@ dialog.sales-project-dialog { width:min(660px,calc(100vw - 28px)); }
 .sales-dashboard-routine .is-done { text-decoration:line-through; color:hsl(var(--sales-muted-foreground)); }
 @media(max-width:1150px){.sales-dashboard-tiles { grid-template-columns:repeat(3,minmax(0,1fr)); }}
 @media(max-width:720px){.sales-dashboard-lower { grid-template-columns:1fr; }.sales-dashboard-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }.sales-dashboard-body,.sales-dashboard-profile { padding:14px; }}
+
+/* Consistent narrow-screen containment and interactive focus. */
+body.sales-authenticated main, .sales-card, .sales-page-copy, .sales-page-actions { min-width: 0; }
+.sales-card { overflow-wrap: anywhere; }
+.sales-stat-link:focus-visible { outline: 2px solid hsl(var(--sales-primary)); outline-offset: 3px; }
+@media (max-width: 599px) {
+  body.sales-authenticated > main { padding-inline: 12px; }
+  .sales-page-actions { flex-wrap: wrap; max-width: 100%; }
+  .sales-page-actions button { max-width: 100%; white-space: normal; }
+  .sales-shell-nav, .sales-pipeline-board { max-width: 100%; }
+  dialog.sales-lead-drawer { max-width: 100vw; max-height: 100dvh; }
+  .sales-card input, .sales-card select, .sales-card textarea { min-width: 0; max-width: 100%; }
+}
