@@ -26,6 +26,19 @@ test('new commercial guides have correct HTTP status, server-rendered content, J
   t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
   const root='http://127.0.0.1:'+listener.address().port;
   const sitemap=await(await fetch(root+'/sitemap.xml')).text();
+  const llms=await(await fetch(root+'/llms.txt')).text();
+  for(const lang of ['fi','sv','en']){
+    const feed=await fetch(root+'/guides/feed.xml?lang='+lang);
+    assert.equal(feed.status,200);
+    assert.match(feed.headers.get('content-type'),/application\/rss\+xml/);
+    const xml=await feed.text();
+    assert.ok(xml.includes('<language>'+lang+'</language>'));
+    for(const path of paths){
+      const url=path+(lang==='en'?'':'?lang='+lang);
+      assert.ok(xml.includes(url+'</link>'),url);
+      if(lang!=='sv') assert.ok(llms.includes(url+')'),url);
+    }
+  }
   for(const path of paths) for(const lang of ['fi','sv','en']){
     const url=path+(lang==='en'?'':'?lang='+lang);
     const response=await fetch(root+url);
