@@ -19,8 +19,8 @@ test('owner and demo orbit buttons have real workspace pages and click handlers'
  const [ownerList,orbitList]=block(orbit,'  const sections=owner?[','  ];').split(']:[');
  const ownerIds=[...ownerList.matchAll(/\{id:'([^']+)'/g)].map(x=>x[1]);
  assert.deepEqual(ownerIds,['overview','bot','customers','automation','settings']);
- assert.match(workspace,/owner:true,navigate\(id\)/);
- assert.match(workspace,/navigateOwner\('section\/'\+group\)/);
+ assert.match(workspace,/customerSidebar=createCustomerSidebar\(/);
+ assert.match(workspace,/navigate:navigateOwner/);
  const pages=block(workspace,'  const pages={','  const tabs={');
  const ids=[...orbitList.matchAll(/\{id:'([^']+)'/g)].map(x=>x[1]);
  const pageIds=new Set([...pages.matchAll(/^\s+([a-z]+):translate\(/gm)].map(x=>x[1]));

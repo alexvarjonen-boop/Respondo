@@ -1,4 +1,5 @@
 import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47-owner-five-orbit-v1-owner-touch-v2';
+import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261209-sidebar-v1';
 // A single dark workspace after the five-card setup.
 // Keep existing chat, scan and billing DOM nodes intact so their event handlers,
 // authenticated API calls and tenant isolation are not replaced by demo stubs.
@@ -199,7 +200,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   const safe=(value)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let selected='bot';
   let activeGroup='all';
-  let orbit=null;
+  let orbit=null,customerSidebar=null;
   let activePanel=null;
   let activePlaceholder=null;
   let importedReviewNode=null;
@@ -693,6 +694,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
 
   function updateOwnerLocation(){
     if(demo)return;
+    customerSidebar?.sync();
     const locationBar=workspace.querySelector('.rs-workspace-location');
     if(!locationBar)return;
     const entry=entryForHash();
@@ -829,7 +831,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
       }
     });
     workspace.addEventListener('respondo:provider-availability',()=>{
-      if(selected==='overview')renderDirectory();
+      if(selected==='overview'){renderDirectory();if(activeGroup==='all')showOverviewMetrics();}
       if(!searchResults.hidden)render();
     });
   }
@@ -866,9 +868,9 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
         const names=workspaceGroups.find(([id])=>id===activeGroup)?.[1];
         const title=workspace.querySelector('[data-workspace-page="overview"] h1');
         const directory=workspace.querySelector('.rs-workspace-directory');
-        title.textContent=selected==='metrics'?pages.metrics:activeGroup==='all'?translate('Työtila','Arbetsyta','Workspace'):names?translate(...names):pages.overview;
+        title.textContent=selected==='metrics'?pages.metrics:activeGroup==='all'?translate('Yleiskatsaus','Översikt','Dashboard'):names?translate(...names):pages.overview;
         directory.hidden=selected==='metrics'||activeGroup==='all';
-        metricsHost.hidden=selected!=='metrics';
+        metricsHost.hidden=selected!=='metrics'&&!(selected==='overview'&&activeGroup==='all');
         const outcomes=workspace.querySelector('.rs-metrics-link');
         outcomes.hidden=selected!=='metrics';
         if(selected==='overview')renderDirectory();
@@ -1052,14 +1054,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   }
 
   if(demo)orbit=createWorkspaceOrbit({workspace,navigate:selectView,translate});
-  else orbit=createWorkspaceOrbit({workspace,translate,owner:true,navigate(id){
-    if(id==='overview'){
-      navigateOwner('section/overview');
-      return;
-    }
-    const group=id==='automation'?'sales':id;
-    navigateOwner('section/'+group);
-  }});
+  else customerSidebar=createCustomerSidebar({workspace,catalog,keyFor,isAvailable,translate,navigate:navigateOwner,activeKey:()=>hashKey()|| (selected==='overview'?'overview':keyFor(catalog.find(item=>item[1]===selected&&(!currentTab||item[2]===currentTab))||['',selected,currentTab]))});
   if(!demo && hashKey())showOwnerRoute(entryForHash(),false);
   else {selectView(view);if(!demo)updateOwnerLocation();}
   // OAuth redirects and deep links must land on the requested module rather
