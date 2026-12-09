@@ -221,7 +221,7 @@ const SEO_META = {
     '/kenelle-sopii': ['Kenelle Respondo AI sopii? | Toimialat ja käyttökohteet','Respondo AI sopii autokorjaamoille, LVI-yrityksille, verkkokaupoille sekä asiakaspalvelun ja ajanvarauksen tueksi. Tutustu ratkaisuihin.'],
     '/guides': ['AI-asiakaspalvelun oppaat | Respondo AI','Käytännön oppaita AI-asiakaspalveluboteista ja yrityksen verkkosivun tietopohjan rakentamisesta.'],
     '/guides/ai-chatbot-vs-live-chat': ["Chatbot vai lomake? Käytännön vertailu | Respondo AI","Chatbot vai yhteydenottolomake? Vertaa AI-botin, livechatin ja lomakkeen vastausnopeutta, kustannuksia ja käyttötapoja. Katso valintaopas."],
-    '/guides/ai-chatbot-pricing': ['AI-asiakaspalvelubotin hinta yritykselle | Respondo AI','Paljonko AI-chatbot maksaa? Vertaile Advanced-, Premium- ja Enterprise-hintoja sekä kuukausitilausta sekä botin kokonaiskustannuksia.'],
+    '/guides/ai-chatbot-pricing': ['AI-asiakaspalvelubotin hinta yritykselle | Respondo AI','Paljonko AI-chatbot maksaa yritykselle? Respondo AI 250 €/kk tai 200 €/kk vuositilauksella. Arvioi kokonaiskustannukset ja ajansäästö.'],
     '/guides/ai-customer-service-chatbot': ['Mikä on AI-asiakaspalvelubotti? | Opas yrityksille','Miten AI-asiakaspalvelubotti toimii? Opi käyttökohteet, tietopohjan merkitys ja ihmisen käsittelyyn siirtäminen.'],
     '/guides/website-chatbot-knowledge-base': ['Chatbotin tietopohja – käytännön opas | Respondo AI','Näin rakennat verkkosivun AI-botille luotettavan tietopohjan ja testaat vastaukset ennen käyttöönottoa.'],
     '/guides/multilingual-customer-support-chatbot': ["Monikielinen asiakaspalvelubotti: 8 testiä | Respondo AI","Käytännön opas monikielisen AI-chatbotin testaamiseen: suomi, ruotsi ja englanti, jatkokysymykset ja tietojen luotettavuus."],
@@ -373,6 +373,7 @@ function seoStructuredData(seo) {
       '@id':SEO_CANONICAL_ORIGIN + '/#organization',
       name:'Respondo AI',
       alternateName:['RESPONDO AI','RespondoAI'],
+      legalName:'Tmi Movexa',
       url:SEO_CANONICAL_ORIGIN + '/',
       description:'B2B customer service software for websites with automated answers, knowledge-base management, lead capture, bookings and human takeover.',
       logo:{ '@type':'ImageObject', url:SEO_CANONICAL_ORIGIN + '/respondo-approved-arrow-20261012.png' },
@@ -487,7 +488,7 @@ function seoStructuredData(seo) {
         '@id':seo.canonical + '#breadcrumbs',
         itemListElement:[
           { '@type':'ListItem', position:1, name:'Respondo AI', item:SEO_CANONICAL_ORIGIN + '/' },
-          { '@type':'ListItem', position:2, name:seo.title.replace(/\\s*\\|\\s*Respondo AI$/i,''), item:seo.canonical }
+          { '@type':'ListItem', position:2, name:seo.title.replace(/\s*\|\s*Respondo AI$/i,''), item:seo.canonical }
         ]
       });
     }
@@ -579,10 +580,7 @@ async function renderIndexHtml(req) {
   const verification = String(process.env.GOOGLE_SITE_VERIFICATION || '').trim();
   const extraHead = [
     '<link rel="canonical" href="' + escapeHtml(seo.canonical) + '">',
-    '<link rel="alternate" hreflang="fi" href="' + escapeHtml(seo.alternates.fi) + '" data-respondo-hreflang="1">',
-    '<link rel="alternate" hreflang="sv" href="' + escapeHtml(seo.alternates.sv) + '" data-respondo-hreflang="1">',
-    '<link rel="alternate" hreflang="en" href="' + escapeHtml(seo.alternates.en) + '" data-respondo-hreflang="1">',
-    '<link rel="alternate" hreflang="x-default" href="' + escapeHtml(seo.alternates.en) + '" data-respondo-hreflang="1">',
+    ...(!seo.robots.startsWith('index,') ? [] : ['fi','sv','en','x-default'].map(lang=>'<link rel="alternate" hreflang="'+lang+'" href="'+escapeHtml(seo.alternates[lang==='x-default'?'en':lang])+'" data-respondo-hreflang="1">')),
     '<meta property="og:url" content="' + escapeHtml(seo.canonical) + '">',
     '<meta property="og:image" content="' + escapeHtml(SEO_CANONICAL_ORIGIN + '/respondo-approved-arrow-20261012.png') + '">',
     '<meta property="og:image:alt" content="Respondo AI – upward white arrow on black">',
@@ -624,7 +622,7 @@ async function renderIndexHtml(req) {
   const homepageDiscovery = routePath === '/' ? '<footer class="footer"><div class="container"><nav aria-label="' +
     escapeHtml({fi:'Yritys',sv:'Företag',en:'Company'}[seo.lang])+'">'+
     [['/kenelle-sopii',{fi:'Toimialat',sv:'Branscher',en:'Industries'}],['/hinnat',{fi:'Hinnat',sv:'Priser',en:'Pricing'}],['/guides',{fi:'Oppaat',sv:'Guider',en:'Guides'}],['/yritystiedot',{fi:'Yritystiedot',sv:'Företagsuppgifter',en:'Company information'}],['/yhteystiedot',{fi:'Yhteystiedot',sv:'Kontakt',en:'Contact'}]]
-      .map(([href,labels])=>'<a href="'+escapeHtml(seoLanguageUrls(href)[seo.lang])+'">'+escapeHtml(labels[seo.lang])+'</a>').join(' · ')+'</nav></div></footer>' : '';
+      .map(([href,labels])=>'<a href="'+escapeHtml(seoLanguageUrls(href)[seo.lang])+'">'+escapeHtml(labels[seo.lang])+'</a>').join(' · ')+'</nav><nav aria-label="Language">'+[['fi','Suomi'],['sv','Svenska'],['en','English']].map(([lang,label])=>'<a lang="'+lang+'" hreflang="'+lang+'" href="'+escapeHtml(seoLanguageUrls('/')[lang])+'">'+label+'</a>').join(' · ')+'</nav></div></footer>' : '';
   html = html.replace('<div id="app"></div>', '<div id="app">' +
     (homepageFirstPaint || initialContent) + homepageDiscovery + '</div>');
 
@@ -9927,7 +9925,7 @@ app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'
 // Keep validated language context but never create a second indexable duplicate.
 app.get('/asiakaspalvelijabotti', (req,res) => {
   const lang=String(req.query.lang||'').toLowerCase();
-  const suffix=['sv','en'].includes(lang)?'?lang='+lang:'';
+  const suffix=['fi','sv'].includes(lang)?'?lang='+lang:'';
   return res.redirect(301, SEO_CANONICAL_ORIGIN + CUSTOMER_SERVICE_SEO_PATH + suffix);
 });
 
@@ -9935,7 +9933,7 @@ app.get('/robots.txt', (req,res) => {
   // Specific search crawler groups must inherit the same private path exclusions.
   // Leave the public workspace login shell crawlable so noindex can be seen.
   const rules = ['Allow: /','Disallow: /api/','Disallow: /app/'];
-  const robots = ['User-agent: OAI-SearchBot',...rules,'',
+  const robots = ['User-agent: OAI-SearchBot','User-agent: ChatGPT-User','User-agent: PerplexityBot',...rules,'',
     'User-agent: *',...rules,'',
     'Sitemap: ' + SEO_CANONICAL_ORIGIN + '/sitemap.xml',''].join('\n');
   res.setHeader('Cache-Control','public, max-age=3600');
