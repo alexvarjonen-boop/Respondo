@@ -5,6 +5,7 @@ import {validateOutreachCall,rememberCall} from './sales-outreach-call.mjs';
 import {morningWork,morningBriefingContent} from './sales-morning-briefing.mjs';
 import {todayISO,isClosed,callOutcomePatch,CALL_OUTCOMES} from './public/sales-logic.js';
 import {extractSiteEvidence} from './sales-discovery.mjs';
+import {getCallQueue} from './sales-call-queue.mjs';
 
 export const AGENCY_ASSISTANT=Object.freeze({
  name:'agency_assistant',description:'The Respondo AI owner’s sales assistant. Gives morning briefings, answers questions about leads and customer setup, and updates lead records on request.',
@@ -155,6 +156,58 @@ export async function generateAssistantReply({prompt,endpoint=process.env.SALES_
  }catch{throw new AssistantError('The assistant could not generate a response. Check the local AI connection.',502);}
 }
 const boundedJson=(v,max)=>JSON.stringify(v).slice(0,max);
+export function assistantReadIntent(message){
+ const m=String(message??'').trim().toLocaleLowerCase('fi').replace(/[?!.,]+$/,'');
+ if(/^(give me today['’]s briefing|today['’]s briefing|morning briefing|päivän katsaus|päivän myyntikatsaus|aamukatsaus|anna (minulle )?(tämän )?päivän (myynti)?katsaus|mitä tänään pitäisi tehdä|mitä teen tänään)$/.test(m))return 'briefing';
+ if(/^(who should i call first|who should i call today|kenelle (soitan|pitäisi soittaa|kannattaa soittaa) (ensin|tänään)|kenelle soittaa ensin|ketä (soitan|pitäisi kontaktoida) tänään)$/.test(m))return 'calls';
+ if(/^(which projects are at risk|which customer setups are at risk|mitkä (projektit|käyttöönotot) ovat (riskissä|myöhässä)|mitkä projektit ovat vaarassa)$/.test(m))return 'risks';
+ return null;
+}
+export function localAssistantRead({intent,context,queue,message,date=todayISO()}){
+ const fi=/[äö]|\b(päivän|aamukatsaus|anna|mitä|kenelle|mitkä|ketä)\b/i.test(message);
+ const cleanText=(v,n=160)=>typeof v==='string'?v.replace(/\s+/g,' ').trim().slice(0,n):'';
+ const leads=Array.isArray(context.leads)?context.leads:[];
+ const projects=Array.isArray(context.projects)?context.projects:[];
+ const safeDate=v=>v instanceof Date?v.toISOString().slice(0,10):String(v??'').slice(0,10);
+ const active=projects.filter(p=>p.project_phase!=='complete');
+ const qa=new Map((context.qa??[]).map(q=>[q.project_id,q]));
+ const risky=active.filter(p=>((safeDate(p.deadline)&&safeDate(p.deadline)<date)||['failed_sent_back'].includes(qa.get(p.id)?.qa_status)));
+ const owed=leads.filter(l=>!isClosed(l.pipeline_stage)&&l.demo_status==='demo_promised');
+ const due=queue?.due??[],fresh=queue?.fresh??[];
+ // Never recommend blocked or already contacted companies for another call.
+ const eligible=[...due,...fresh].filter(l=>!l.contact_blocked&&l.last_contacted==null&&cleanText(l.phone));
+ const calls=[...new Map(eligible.map(l=>[l.id,l])).values()].slice(0,5);
+ const names=rows=>rows.slice(0,5).map(l=>cleanText(l.company)).filter(Boolean).join(', ');
+ const capped=leads.length>=1000||projects.length>=500||(context.qa??[]).length>=100;
+ if(intent==='calls'){
+  const lines=calls.map((l,i)=>String(i+1)+'. '+cleanText(l.company)+' — '+cleanText(l.phone));
+  return {reply:(fi?'Soittojärjestys: vain uudet, estämättömät yritykset.':'Call priority: new, unblocked companies only.')+'\n'+(lines.length?lines.join('\n'):(fi?'Soittojonossa ei ole tällä hetkellä sopivaa uutta numeroa. Hae uusia yrityksiä Find leads -näkymässä.':'No eligible new numbers in the call queue. Find new companies in Find leads.')),action:null};
+ }
+ if(intent==='risks'){
+  const lines=risky.slice(0,8).map(p=>cleanText(p.client_name)+' — '+[safeDate(p.deadline)&&safeDate(p.deadline)<date?(fi?'määräaika ylittynyt':'past deadline')+' ('+safeDate(p.deadline)+')':'',qa.get(p.id)?.qa_status==='failed_sent_back'?(fi?'QA hylätty':'QA failed'):''].filter(Boolean).join(', '));
+  return {reply:(fi?'Käyttöönotot, joissa havaittu riski: ':'Customer setups with recorded risks: ')+risky.length+'\n'+(lines.length?lines.join('\n'):(fi?'Tarkastelluissa tiedoissa ei ole myöhässä olevia tai hylätyn QA:n käyttöönottoja.':'No overdue or failed-QA setups in the reviewed records.'))+(capped?(fi?'\nTietojen tarkasteluraja saavutettu.':'\nRecord limit reached.'):'') ,action:null};
+ }
+ const freshCount=context.savedBriefing&&Array.isArray(context.briefing?.fresh_leads)?context.briefing.fresh_leads.length:null;
+ const lines=fi?[
+ 'Päivän myyntikatsaus — '+date,
+ 'Erääntyneitä myyntitehtäviä soittojonossa: '+due.length+' (ei tarkoita lupaa soittaa uudelleen).',
+ 'Uusia soitettavia yrityksiä jonossa: '+calls.length+(calls.length===5?' (näytetään enintään 5)':'')+(calls.length?' — '+names(calls):'')+'.',
+ 'Luvattuja, keskeneräisiä demoja: '+owed.length+(owed.length?' — '+names(owed):'')+'.',
+ 'Riskissä olevia käyttöönottoja: '+risky.length+'.',
+ freshCount===null?'Tälle päivälle ei ole tallennettua aamun liidihakutulosta.':'Aamun tallennetussa haussa löytyneet uudet liidit: '+freshCount+'.',
+ 'Seuraavaksi: '+(owed.length?'valmistele luvatut demot; ':'')+(risky.length?'tarkista riskissä olevat käyttöönotot; ':'')+(calls.length?'käsittele uudet soitettavat yritykset.':'etsi uusia sopivia yrityksiä.')
+ ]:[
+ 'Today’s sales briefing — '+date,
+ 'Due sales tasks in call queue: '+due.length+' (not permission to call again).',
+ 'New eligible companies in queue: '+calls.length+(calls.length===5?' (showing up to 5)':'')+(calls.length?' — '+names(calls):'')+'.',
+ 'Promised demos still to build: '+owed.length+(owed.length?' — '+names(owed):'')+'.',
+ 'Customer setups at risk: '+risky.length+'.',
+ freshCount===null?'No saved fresh lead search for today.':'Fresh leads in saved morning search: '+freshCount+'.',
+ 'Next: '+(owed.length?'prepare promised demos; ':'')+(risky.length?'review at-risk setups; ':'')+(calls.length?'work the new eligible companies.':'find new suitable companies.')
+ ];
+ if(capped)lines.push(fi?'Tietojen tarkasteluraja saavutettu; luvut voivat olla vajaita.':'Record limit reached; counts may be incomplete.');
+ return {reply:lines.join('\n\n'),action:null};
+}
 export async function agency_assistant({pool,sales,input,fetchPublicHtml,channel='app',generate=generateAssistantReply}){
  const owner=own(sales),id=input?.thread_id,message=clean(input?.message,4000);
  if(!validId(id)||!message||typeof input.message!=='string'||input.message.length>4000)throw new AssistantError('Enter a message and a valid conversation.');
@@ -169,7 +222,19 @@ export async function agency_assistant({pool,sales,input,fetchPublicHtml,channel
   research=await researchAssistantLead(matches[0],fetchPublicHtml);
  }
  const prompt=['TODAY '+todayISO(),'TODAY BRIEFING FIRST '+boundedJson(context.briefing,6000),'RECENT OR MATCHING LEADS '+boundedJson(context.leads.slice(0,25),9000),'CUSTOMER SETUPS '+boundedJson(context.projects.slice(0,20),5000),'QA '+boundedJson(context.qa.slice(0,20),3500),'CALLS '+boundedJson(context.calls.slice(0,15),2500),'WEBSITE EVIDENCE '+boundedJson(research,5500),'MEMORY IN THIS THREAD '+boundedJson(thread.messages.slice(-12),6000),'CURRENT USER MESSAGE '+message,'Reply in the user’s language. Read-only unless the current message explicitly requests an update or reports a call. If ambiguous, ask for clarification. No more than 3 briefing actions. Only propose actions for existing lead IDs in the supplied context. '+(channel==='whatsapp'?'Maximum 200 words.':'Keep answers concise.')].join('\n\n');
- const result=await generate({prompt});
+ const intent=input.research===true?null:assistantReadIntent(message);
+ let result;
+ if(intent){
+  const queue=intent==='risks'?null:await getCallQueue(pool,sales);
+  result=localAssistantRead({intent,context,queue,message});
+ }else{
+  try{result=await generate({prompt});}
+  catch(e){
+   if(!(e instanceof AssistantError)||![502,503].includes(e.status))throw e;
+   const fi=/[äö]|\b(mikä|mitä|miten|kerro|anna|onko|paljonko|voiko|haluan)\b/i.test(message);
+   result={reply:fi?'Vapaa tekoälykeskustelu ei ole tällä hetkellä käytettävissä. Päivän katsaus, uusien yritysten soittojärjestys ja käyttöönottojen riskit toimivat edelleen. Kirjaa muutokset Pipeline- tai Call queue -näkymässä.':'Free-form AI is currently unavailable. Today’s briefing, new-company call priority and customer setup risks still work. Use Pipeline or Call queue to record changes.',action:null};
+  }
+ }
  if(!obj(result)||typeof result.reply!=='string'||!result.reply.trim()||result.reply.length>8000||!Object.hasOwn(result,'action'))throw new AssistantError('Invalid assistant response.',502);
  let reply=result.reply.trim();
  if(channel==='whatsapp'&&reply.split(/\s+/).length>200)reply=reply.split(/\s+/).slice(0,200).join(' ');

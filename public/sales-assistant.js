@@ -50,7 +50,12 @@ export function createAssistantPage({container,header,api,getMe,notice,onChanged
    const proposal=el('div','sales-assistant-proposal');proposal.append(el('strong','','Confirm record change'),el('p','',thread.pending.description));
    const actions=el('div','sales-assistant-actions'),accept=btn('Confirm',()=>void confirmAction(true),'primary'),discard=btn('Discard',()=>void confirmAction(false));accept.disabled=discard.disabled=busy;actions.append(discard,accept);proposal.append(actions);ui.pending.append(proposal);
   }
-  if(error)ui.errors.append(AiNotice({error,lang:'en'}));
+  if(error){
+   const panel=el('div','sales-ai-notice');
+   panel.setAttribute('role','alert');
+   panel.append(el('div','sales-ai-notice-title','Request could not be completed.'),el('p','sales-ai-notice-hint','Check the connection and try again. Your saved sales data remains available.'));
+   ui.errors.append(panel);
+  }
   if(!thread&&!loading)ui.errors.append(btn('Retry loading conversation',()=>void refresh()));
   if(busy)ui.messages.append(LoadingSpinner({label:'Working'}));
   ui.input.value=draft;ui.research.checked=research;sync();
