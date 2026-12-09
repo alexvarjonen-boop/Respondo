@@ -1,5 +1,5 @@
 import {Card,PageHeader,Pill,EmptyState,LoadingSpinner} from './sales-ui.js';
-import {PROJECT_PHASES,BRIEF_STATUSES,SUBSCRIPTION_PLANS,projectBlockers,labelOf,todayISO,monthlyQuoteLabel,quotedMonthlyAmount,exportCsv} from './sales-logic.js';
+import {PROJECT_PHASES,BRIEF_STATUSES,SUBSCRIPTION_PLANS,projectBlockers,labelOf,todayISO,monthlyQuoteLabel,quotedMonthlyAmount,exportCsv,fmtDate} from './sales-logic.js';
 import {salesHref} from './sales-routes.js';
 import {createOnboardingPanel} from './sales-onboarding-panel.js';
 
@@ -32,7 +32,7 @@ export function projectEditorPatch(original,initial,values){
 }
 export function groupProjects(rows){return {active:rows.filter(r=>r.project_phase!=='complete'),completed:rows.filter(r=>r.project_phase==='complete')};}
 export const projectPastDeadline=(p,date=todayISO())=>p.project_phase!=='complete'&&!!p.deadline&&String(p.deadline).slice(0,10)<date;
-export const projectSubtitle=p=>[p.niche,p.assigned_developer?'Setup: '+p.assigned_developer:null,p.deadline?'Due '+String(p.deadline).slice(0,10):null].filter(Boolean).join(' · ');
+export const projectSubtitle=p=>[p.niche,p.assigned_developer?'Setup: '+p.assigned_developer:null,p.deadline?'Due '+fmtDate(p.deadline):null].filter(Boolean).join(' · ');
 export const hasProjectBlocker=p=>!['Nothing blocking','Complete'].includes(projectBlockers(p));
 export function projectExportRows(rows){
  return rows.map(p=>({...p,quoted_monthly_price:quotedMonthlyAmount(p,'deal_value'),unclassified_quote:quotedMonthlyAmount(p,'deal_value')===null&&p.deal_value!=null?Number(p.deal_value):null,deadline:p.deadline?String(p.deadline).slice(0,10):'',completed_date:p.completed_date?String(p.completed_date).slice(0,10):''}));
@@ -155,7 +155,7 @@ export function createProjectsPage({container,header,api,getMe,notice,onChanged=
    const terms={subscription_plan:val('subscription_plan'),deal_value:val('deal_value')};
    quote.replaceChildren(el('span','','Agreed monthly value: '),el('strong','',monthlyQuoteLabel(terms,'deal_value')));
    const complete=val('project_phase')==='complete';setupDate.hidden=!complete;
-   if(complete)setupDate.textContent=p.completed_date?'Setup completed '+String(p.completed_date).slice(0,10):'The completion date is recorded automatically after QA passes.';
+   if(complete)setupDate.textContent=p.completed_date?'Setup completed '+fmtDate(p.completed_date):'The completion date is recorded automatically after QA passes.';
    dialog.setAttribute('aria-busy',String(busy));onboardingUI?.sync();
   }
   form.addEventListener('input',syncForm);form.addEventListener('change',syncForm);
