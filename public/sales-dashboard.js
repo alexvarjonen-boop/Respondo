@@ -12,7 +12,7 @@ export function dashboardNumbers(leads,projects,date=todayISO()){
  const prices=completed.map(p=>quotedMonthlyAmount(p,'deal_value')).filter(v=>v!==null);
  return {open:open.length,due,demos:open.filter(l=>l.demo_status==='demo_promised').length,active:projects.filter(p=>p.project_phase!=='complete').length,completed:completed.length,monthly:prices.reduce((s,v)=>s+Math.round(v*100),0)/100,unknown:completed.length-prices.length};
 }
-export function greeting(user){const first=typeof user?.name==='string'?user.name.trim().split(/\s+/)[0]:'';return first?'Good to see you, '+first:'Your command centre';}
+export function greeting(user){if(user?.id==='admin'&&user?.admin===true)return 'Good to see you, Mr CEO';const first=typeof user?.name==='string'?user.name.trim().split(/\s+/)[0]:'';return first?'Good to see you, '+first:'Your command centre';}
 const el=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
 const btn=(label,fn,cls='sales-agency-quiet')=>{const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b;};
 function link(label,path,cls='sales-agency-quiet'){const a=el('a',cls,label);a.href=salesHref(path);return a;}
