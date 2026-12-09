@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isPrivateSalesAsset,validSellerPassword,pageAccess,salesAuthSql} from '../sales-auth.mjs';
+import {isPrivateSalesAsset,validSellerPassword,pageAccess,salesAuthSql,mountSellerReset} from '../sales-auth.mjs';
 test('private static sales files are gated',()=>{
  for(const p of ['/sales.html','/sales.js','/sales-dashboard.js','/sales-design-system.css','/sales%2ehtml','/sales-assistant.js.map'])assert.equal(isPrivateSalesAsset(p),true,p);
  assert.equal(isPrivateSalesAsset('/app.js'),false);assert.equal(isPrivateSalesAsset('/sales/ref/token'),false);
@@ -38,4 +38,23 @@ test('seller registration requires a server-verified invitation and supports cho
  assert.ok(!html.includes('name="token"'));
  assert.ok(html.includes('name="username"'));
  assert.ok(html.includes("api('/invitation/open',{token:invite})"));
+});
+
+
+test('seller reset matches identifiers without redirecting delivery',async()=>{
+ const prior=process.env.RESEND_API_KEY;process.env.RESEND_API_KEY='mock-key';
+ try{
+  const handlers={};let matched=[],delivery=[],queries=[],responses=[];
+  const pool={query:async(sql,args)=>{queries.push({sql,args});return {rows:[]};}};
+  mountSellerReset({post:(path,limiter,fn)=>{handlers[path]=fn;}},{pool,limiter:()=>{},transaction:async(p,fn)=>fn({query:async(sql,args)=>{queries.push({sql,args});return {rows:sql.startsWith('SELECT')?matched:[]};}}),sendReset:async(payload)=>{delivery.push(payload);return {sent:true};},clearSession:()=>{}});
+  const request=async(body)=>handlers['/password-reset/request']({body},{json:x=>responses.push(x),status(){return this;}},e=>{throw e;});
+  matched=[{id:'seller-1',email:'registered@example.com'}];
+  await request({identifier:'  Seller.One  ',email:'other@example.com'});
+  assert.equal(queries[0].args[0],'seller.one');assert.match(queries[0].sql,/lower\(trim\(username\)\)/);
+  assert.equal(delivery.length,1);assert.equal(delivery[0].email,'registered@example.com');assert.equal(delivery[0].sales,true);assert.match(delivery[0].token,/^[a-f0-9]{64}$/);
+  assert.ok(queries.some(q=>q.sql.startsWith('INSERT')&&q.args[0]!==delivery[0].token));
+  matched=[];await request({email:'unknown@example.com'});assert.equal(delivery.length,1);
+  matched=[{id:'1',email:'a@example.com'},{id:'2',email:'b@example.com'}];await request({identifier:'ambiguous'});assert.equal(delivery.length,1);
+  assert.deepEqual(responses[0],responses[1]);assert.deepEqual(responses[1],responses[2]);
+ }finally{if(prior===undefined)delete process.env.RESEND_API_KEY;else process.env.RESEND_API_KEY=prior;}
 });
