@@ -1,26 +1,45 @@
 import {createGrowthUI} from './sales-growth.js?v=20261207-industry';
+import {SALES_ROUTES,salesHref,salesRoute} from './sales-routes.js';
+import {mountSalesNavigation,renderRouteHeader} from './sales-shell.js';
+import {fmtMoney,fmtDate} from './sales-logic.js';
+import {createMyAgencyPage} from './sales-my-agency.js';
+import {createFindLeadsPage} from './sales-find-leads.js';
+import {createPipelinePage} from './sales-pipeline.js';
+import {createLeadEditor} from './sales-lead-editor.js';
+import {createCallQueuePage} from './sales-call-queue.js';
+import {createWritingPage} from './sales-create.js';
+import {createOutreachLibrary} from './sales-outreach-library.js';
+import {createDemoSalesPage} from './sales-demo-funnel.js';
+import {createOfferHub} from './sales-offers.js';
+import {createObjectionsPage} from './sales-objections.js';
+import {createTestimonialsPage} from './sales-testimonials.js';
+import {createProjectsPage} from './sales-projects.js';
+import {createQAPage} from './sales-qa.js';
+import {createPerformancePage} from './sales-performance.js';
+import {createAssistantPage} from './sales-assistant.js';
+import {createDashboardPage} from './sales-dashboard.js';
 const $=id=>document.getElementById(id);
 const labels={reserved:'Varattu',no_answer:'Ei vastannut',no_sale:'Ei kauppaa',callback:'Soita myöhemmin',trial:'Kokeilujakso / tilaus aloitettu',sale:'Maksettu kauppa',do_not_call:'Markkinointikielto',registry_archived:'Arkistoitu',registry_restored:'Palautettu listalle'};
 const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};
-const callDate=v=>v?new Date(v).toLocaleDateString('fi-FI',{timeZone:'Europe/Helsinki'}):'–';
+const callDate=fmtDate;
 const commissionStates={confirmed:'Vahvistettu',reversed:'Peruttu',review:'Tarkistettava',paid:'Maksettu myyjälle'};
 let me=null,rows=[],sequence=0,searchTimer,summarySequence=0;
-const date=v=>v?new Date(v).toLocaleString('fi-FI'):'–';
-const money=v=>(v/100).toLocaleString('fi-FI',{style:'currency',currency:'EUR'});
+const date=fmtDate;
+const money=v=>fmtMoney(v/100);
 function notice(s='',error=false){$('notice').textContent=s;$('notice').classList.toggle('error',error);}
-async function api(path,method='GET',body){const r=await fetch('/api/sales-crm'+path,{method,credentials:'same-origin',cache:'no-store',...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});let data;try{data=await r.json()}catch{data={}}if(!r.ok)throw Object.assign(new Error(data.error||'Toiminto epäonnistui.'),{status:r.status});return data;}
+async function api(path,method='GET',body){const r=await fetch('/api/sales-crm'+path,{method,credentials:'same-origin',cache:'no-store',...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});let data;try{data=await r.json()}catch{data={}}if(r.status===401&&me){$('app').hidden=true;location.replace('/sales/sign-in');}if(!r.ok)throw Object.assign(new Error(data.error||'Toiminto epäonnistui.'),{status:r.status});return data;}
 const el=(tag,text,cls)=>{const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;};
 function action(text,fn){const b=el('button',text);b.type='button';b.addEventListener('click',()=>run(fn));return b;}
 function cell(tr,...nodes){const td=el('td');for(const n of nodes)td.append(typeof n==='string'?document.createTextNode(n):n);tr.append(td);return td;}
 async function run(fn){try{await fn();}catch(e){notice(e.message,true);}}
 function fillSelect(select,values){select.replaceChildren(...values.map(([value,text])=>{const o=el('option',text);o.value=value;return o;}))}
 fillSelect($('filter'),[['','Kaikki vaiheet'],['lead','Uudet liidit'],['interested','Kiinnostuneet'],['unanswered','Ei vastannut'],['trial','Kokeilut'],['paid','Maksetut kaupat'],...Object.entries(outcomes)]);
-function showLogin(){me=null;growthUI.reset(null);summarySequence++;$('avatar').hidden=true;$('roleLabel').textContent='';$('login').hidden=false;$('app').hidden=true;$('activate').hidden=true;$('settingsName').textContent='';$('settingsEmail').textContent='';$('passwordChangeForm').reset();$('terminationStatus').textContent='';$('logout').hidden=true;$('who').textContent='';}
-async function initialize(){if(location.hash.startsWith('#invite=')){$('activate').hidden=false;return;}try{me=await api('/me');}catch(e){if(e.status===401||e.status===403){showLogin();return;}throw e;} $('login').hidden=true;$('activate').hidden=true;$('app').hidden=false;$('who').textContent=me.name;$('avatar').textContent=me.name.slice(0,1).toUpperCase();$('avatar').hidden=false;$('roleLabel').textContent=me.admin?'Ylläpitäjä':'Myyntikumppani';$('workspaceLabel').textContent=me.admin?'Ylläpitäjän näkymä':'Myyjän näkymä';$('logout').hidden=me.admin;$('adminTab').hidden=!me.admin;$('settingsTab').hidden=me.admin;for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab==='discovery'));for(const id of [...['discovery','companies','commissions','materials','training','sellers','settings'],'growth'])$(id).hidden=id!=='discovery';$('add').hidden=false;$('export').hidden=!me.admin;growthUI.reset(me);await Promise.all([loadCompanies(),loadSummary(),growthUI.events()]);}
+function showLogin(){dashboardPage.reset();assistantPage.reset();performancePage.reset();qaPage.reset();projectsPage.reset();testimonialsPage.reset();objectionsPage.reset();offerHub.reset();demoSales.reset();outreachLibrary.reset();writingPage.reset();callQueue.reset();leadEditor.reset();findLeads.reset();findLeads.hide();pipeline.reset();pipeline.hide();myAgency.reset();myAgency.hide();document.body.classList.remove('sales-authenticated');me=null;growthUI.reset(null);summarySequence++;$('avatar').hidden=true;$('roleLabel').textContent='';$('login').hidden=false;$('app').hidden=true;$('activate').hidden=true;$('settingsName').textContent='';$('settingsEmail').textContent='';$('passwordChangeForm').reset();$('terminationStatus').textContent='';$('logout').hidden=true;$('who').textContent='';}
+async function initialize(){if(location.hash.startsWith('#invite=')){location.replace('/sales/register'+location.hash);return;}try{me=await api('/me');}catch(e){if(e.status===401||e.status===403){location.replace(e.status===403?'/sales/no-access':'/sales/sign-in');return;}throw e;} $('login').hidden=true;$('activate').hidden=true;$('app').hidden=false;document.body.classList.add('sales-authenticated');$('who').textContent=me.name;$('avatar').textContent=me.name.slice(0,1).toUpperCase();$('avatar').hidden=false;$('roleLabel').textContent=me.admin?'Ylläpitäjä':'Myyntikumppani';$('workspaceLabel').textContent=me.admin?'Ylläpitäjän näkymä':'Myyjän näkymä';$('logout').hidden=me.admin;$('adminTab').hidden=!me.admin;$('settingsTab').hidden=me.admin;for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab==='discovery'));for(const id of [...['discovery','companies','commissions','materials','training','sellers','settings'],'growth'])$(id).hidden=id!=='discovery';$('add').hidden=false;$('export').hidden=!me.admin;growthUI.reset(me);await Promise.all([loadCompanies(),loadSummary(),growthUI.events(),showSalesRoute()]);}
 function formData(form){return Object.fromEntries(new FormData(form));}
 $('loginForm').onsubmit=e=>{e.preventDefault();run(async()=>{await api('/login','POST',formData(e.target));e.target.reset();notice();await initialize();});};
 $('activateForm').onsubmit=e=>{e.preventDefault();run(async()=>{const token=location.hash.slice(8);await api('/activate','POST',{token,password:formData(e.target).password});history.replaceState(null,'',location.pathname);e.target.reset();notice('Tunnus aktivoitu. Kirjaudu sisään.');showLogin();});};
-$('logout').onclick=()=>run(async()=>{await api('/logout','POST',{});showLogin();notice();});
+$('logout').onclick=()=>run(async()=>{await api('/logout','POST',{});location.replace('/sales/sign-in');});
 
 async function loadSettings(){
  if(!me||me.admin)return;
@@ -37,7 +56,7 @@ $('passwordChangeForm').onsubmit=e=>{e.preventDefault();run(async()=>{
  const f=e.target,b=f.querySelector('button'),v=formData(f);
  if(v.newPassword!==v.confirmPassword)throw new Error('Uudet salasanat eivät täsmää.');
  b.disabled=true;
- try{await api('/me/password','POST',{currentPassword:v.currentPassword,newPassword:v.newPassword});f.reset();showLogin();notice('Salasana vaihdettu. Kirjaudu uudelleen.');}finally{b.disabled=false;}
+ try{await api('/me/password','POST',{currentPassword:v.currentPassword,newPassword:v.newPassword});f.reset();location.replace('/sales/sign-in');}finally{b.disabled=false;}
 });};
 $('terminationRequest').onclick=()=>run(async()=>{
  if(!me||me.admin||!confirm('Lähetetäänkö kirjallinen irtisanomisilmoitus? Ilmoitus tallennetaan ylläpitäjän käsiteltäväksi.'))return;
@@ -164,6 +183,106 @@ async function loadSellers(){await loadOnboarding();const sellers=await api('/se
 $('sellerForm').onsubmit=e=>{e.preventDefault();run(async()=>{const result=await api('/sellers','POST',{...formData(e.target),agreementConfirmed:e.target.elements.agreementConfirmed.checked});$('inviteLink').value=location.origin+result.invite;$('inviteBox').hidden=false;e.target.reset();await loadSellers();await loadSummary();notice('Myyjätunnus luotu.');});};
 $('copyInvite').onclick=()=>run(()=>copy($('inviteLink').value));
 const growthUI=createGrowthUI({api,getMe:()=>me,notice,run,formData,action,fillSelect,loadCompanies,loadSummary});
-for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>run(async()=>{for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t===b));for(const id of [...['discovery','companies','commissions','materials','training','sellers','settings'],'growth'])$(id).hidden=id!==b.dataset.tab;if(b.dataset.tab==='companies')await loadCompanies();if(b.dataset.tab==='commissions')await loadCommissions();if(b.dataset.tab==='sellers')await loadSellers();if(b.dataset.tab==='settings')await loadSettings();if(b.dataset.tab==='growth')await growthUI.load();});
+const myAgency=createMyAgencyPage({container:$('salesMyAgency'),header:$('salesRouteHeader'),api,getMe:()=>me,notice});
+const findLeads=createFindLeadsPage({container:$('salesFindLeads'),header:$('salesRouteHeader'),legacy:$('discovery'),api,getMe:()=>me,notice});
+const leadEditor=createLeadEditor({api,getMe:()=>me,notice,onChanged:change=>{pipeline.applyLeadChange(change);document.dispatchEvent(new CustomEvent('sales:lead-changed',{detail:change}));},onState:()=>pipeline.refreshControls()});
+const pipeline=createPipelinePage({container:$('salesImportedLeads'),header:$('salesRouteHeader'),legacy:$('companies'),api,getMe:()=>me,notice,editor:leadEditor,openLegacy:()=>showLegacySalesView('companies')});
+const callQueue=createCallQueuePage({container:$('salesCallQueue'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onChanged:change=>{pipeline.applyLeadChange(change);document.dispatchEvent(new CustomEvent('sales:call-logged',{detail:change}));}});
+const writingPage=createWritingPage({container:$('salesCreate'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onSaved:record=>document.dispatchEvent(new CustomEvent('sales:outreach-saved',{detail:record}))});
+const outreachLibrary=createOutreachLibrary({container:$('salesOutreach'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onChanged:change=>document.dispatchEvent(new CustomEvent('sales:lead-changed',{detail:change}))});
+const demoSales=createDemoSalesPage({container:$('salesDemoFunnel'),header:$('salesRouteHeader'),legacy:$('growth'),legacyTabs:$('salesLegacyTabs'),api,getMe:()=>me,notice,openLegacy:()=>showLegacySalesView('growth'),onChanged:change=>{pipeline.applyLeadChange(change);document.dispatchEvent(new CustomEvent('sales:lead-changed',{detail:change}));}});
+const offerHub=createOfferHub({container:$('salesOffers'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onSaved:offer=>document.dispatchEvent(new CustomEvent('sales:offer-saved',{detail:offer}))});
+const objectionsPage=createObjectionsPage({container:$('salesObjections'),header:$('salesRouteHeader'),api,getMe:()=>me,notice});
+const testimonialsPage=createTestimonialsPage({container:$('salesTestimonials'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onChanged:change=>document.dispatchEvent(new CustomEvent('sales:testimonial-changed',{detail:change}))});
+const projectsPage=createProjectsPage({container:$('salesProjects'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onChanged:project=>document.dispatchEvent(new CustomEvent('sales:project-changed',{detail:project}))});
+const qaPage=createQAPage({container:$('salesQA'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onChanged:project=>document.dispatchEvent(new CustomEvent('sales:project-changed',{detail:project}))});
+const performancePage=createPerformancePage({container:$('salesPerformance'),header:$('salesRouteHeader'),api,getMe:()=>me,notice});
+const assistantPage=createAssistantPage({container:$('salesAssistant'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onChanged:lead=>{const change={kind:'update',lead};pipeline.applyLeadChange(change);document.dispatchEvent(new CustomEvent('sales:lead-changed',{detail:change}));}});
+const dashboardPage=createDashboardPage({container:$('salesDashboard'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onImported:leads=>{for(const lead of leads){const change={kind:'create',id:lead.id,lead};pipeline.applyLeadChange(change);document.dispatchEvent(new CustomEvent('sales:lead-changed',{detail:change}));}}});
+document.addEventListener('sales:outreach-saved',()=>void outreachLibrary.refresh());
+document.addEventListener('sales:lead-changed',()=>{void callQueue.refresh();void writingPage.refresh();void demoSales.refresh();});
+document.addEventListener('sales:call-logged',()=>{void writingPage.refresh();void demoSales.refresh();});
+document.addEventListener('click',event=>{const target=event.target.closest?.('[data-open-lead]');if(!target||!me||!target.dataset.openLead)return;event.preventDefault();void leadEditor.open(target.dataset.openLead);});
+const salesViewIds=['discovery','companies','commissions','materials','training','sellers','settings','growth'];
+async function showLegacySalesView(view){
+  if(!me)return;
+  if((view==='sellers'&&!me.admin)||(view==='settings'&&me.admin))return;
+  for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab===view));
+  for(const id of salesViewIds)$(id).hidden=id!==view;
+  if(view==='companies')await loadCompanies();
+  if(view==='commissions')await loadCommissions();
+  if(view==='sellers')await loadSellers();
+  if(view==='settings')await loadSettings();
+  if(view==='growth')await growthUI.load();
+}
+async function showSalesRoute(){
+  if(!me)return;
+  const route=salesRoute(location.pathname)||SALES_ROUTES[0];
+  salesNavigation.setActive(route.path);
+  if(route.path!=='/my-agency'){myAgency.hide();renderRouteHeader($('salesRouteHeader'),route);}
+  if(route.path!=='/find-leads')findLeads.hide();
+  if(route.path!=='/pipeline')pipeline.hide();
+  if(route.path!=='/call-queue')callQueue.hide();
+  if(route.path!=='/create')writingPage.hide();
+  if(route.path!=='/outreach')outreachLibrary.hide();
+  if(route.path!=='/sales')demoSales.hide();
+  if(route.path!=='/offers')offerHub.hide();
+  if(route.path!=='/objections')objectionsPage.hide();
+  if(route.path!=='/testimonials')testimonialsPage.hide();
+  if(route.path!=='/projects')projectsPage.hide();
+  if(route.path!=='/qa')qaPage.hide();
+  if(route.path!=='/performance')performancePage.hide();
+  if(route.path!=='/assistant')assistantPage.hide();
+  if(route.path!=='/')dashboardPage.hide();
+  $('overview').hidden=true;
+  $('salesLegacyTabs').hidden=true;
+  $('salesLegacyHeader').hidden=true;
+  for(const id of salesViewIds)$(id).hidden=true;
+  if(route.path==='/'){dashboardPage.show();return;}
+  if(route.path==='/my-agency'){await myAgency.show();return;}
+  if(route.path==='/find-leads'){findLeads.show();return;}
+  if(route.path==='/pipeline'){pipeline.show();return;}
+  if(route.path==='/call-queue'){callQueue.show();return;}
+  if(route.path==='/create'){writingPage.show();return;}
+  if(route.path==='/outreach'){outreachLibrary.show();return;}
+  if(route.path==='/sales'){demoSales.show();return;}
+  if(route.path==='/offers'){offerHub.show();return;}
+  if(route.path==='/objections'){objectionsPage.show();return;}
+  if(route.path==='/testimonials'){testimonialsPage.show();return;}
+  if(route.path==='/projects'){projectsPage.show();return;}
+  if(route.path==='/qa'){qaPage.show();return;}
+  if(route.path==='/performance'){performancePage.show();return;}
+  if(route.path==='/assistant'){assistantPage.show();return;}
+  if(route.view&&route.view!=='overview')await showLegacySalesView(route.view);
+}
+const salesNavigation=mountSalesNavigation({
+  container:$('salesShell'),
+  onNavigate:path=>run(async()=>{
+    const href=salesHref(path);
+    if(location.pathname!==href)history.pushState(null,'',href);
+    window.scrollTo({top:0,behavior:'instant'});
+    await showSalesRoute();
+  }),
+  onSignOut:()=>run(async()=>{
+    if(!me)return;
+    if(leadEditor.isBusy()||pipeline.isAdding()||callQueue.isBusy()||writingPage.isSaving()||outreachLibrary.isBusy()||demoSales.isBusy()||offerHub.isBusy()||objectionsPage.isBusy()||testimonialsPage.isBusy()||projectsPage.isBusy()||qaPage.isBusy()||performancePage.isBusy()||assistantPage.isBusy()||dashboardPage.isBusy())throw Error('Lead update in progress.');
+    leadEditor.close();
+    if(!await myAgency.flush())throw Error('Profile changes could not be saved. Retry before signing out.');
+    if(me.admin){
+      const r=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});
+      if(!r.ok)throw Error('Uloskirjautuminen epäonnistui.');
+      location.replace('/sales/sign-in');
+    }else $('logout').click();
+  })
+});
+window.addEventListener('popstate',()=>{if(me)run(showSalesRoute);});
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>run(async()=>{
+  if(!me)return;
+  if(b.dataset.tab==='discovery'||b.dataset.tab==='companies'){
+    const path=b.dataset.tab==='discovery'?'/find-leads':'/pipeline';
+    history.pushState(null,'',salesHref(path));await showSalesRoute();return;
+  }
+  await showLegacySalesView(b.dataset.tab);
+});
 setInterval(()=>{if(me&&!document.hidden)run(()=>Promise.all([loadSummary(),growthUI.events(),...(!$('companies').hidden?[loadCompanies()]:[])]));},15000);
 if(location.pathname.replace(/\/$/,'')==='/sales/onboarding')initializeOnboarding();else run(initialize);

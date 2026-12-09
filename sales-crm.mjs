@@ -5,6 +5,23 @@ import rateLimit from 'express-rate-limit';
 import {fileURLToPath} from 'node:url';
 import {growthSql,mountGrowth} from './sales-growth.mjs';
 import {agencyCandidate,looseName} from './sales-discovery.mjs';
+import { SALES_ROUTES } from './public/sales-routes.js';
+import { leadSql,mountLeadRoutes } from './sales-leads.mjs';
+import { projectSql,mountProjectRoutes } from './sales-projects.mjs';
+import { mountPipelineRoutes } from './sales-pipeline.mjs';
+import { qaSql,mountQARoutes } from './sales-delivery-qa.mjs';
+import { brandStorySql,mountBrandStoryRoutes } from './sales-brand-story.mjs';
+import { offerProofSql,mountOfferProofRoutes } from './sales-offer-proof.mjs';
+import { outreachCallSql,mountOutreachCallRoutes } from './sales-outreach-call.mjs';
+import { mountCallQueueRoutes } from './sales-call-queue.mjs';
+import { mountWriteOutreachRoutes } from './sales-write-outreach.mjs';
+import { mountWriteSalesSectionRoutes } from './sales-write-section.mjs';
+import { mountObjectionContentRoutes } from './sales-objection-content.mjs';
+import { mountOnboardingFormRoutes } from './sales-onboarding-form.mjs';
+import { mountPerformanceInsightRoutes } from './sales-performance-insight.mjs';
+import { dailySql,mountDailyRoutes } from './sales-daily.mjs';
+import { assistantSql,mountAssistantRoutes } from './sales-assistant.mjs';
+import {salesAuthSql,isPrivateSalesAsset,pageAccess,mountSellerReset,validSellerPassword} from './sales-auth.mjs';
 
 const random = () => crypto.randomBytes(32).toString('hex');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
@@ -127,6 +144,15 @@ CREATE TABLE IF NOT EXISTS respondo_crm.onboarding (
 ALTER TABLE respondo_crm.onboarding ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON ALL TABLES IN SCHEMA respondo_crm FROM PUBLIC;
 ${growthSql}
+${leadSql}
+${projectSql}
+${qaSql}
+${brandStorySql}
+${offerProofSql}
+${outreachCallSql}
+${dailySql}
+${assistantSql}
+${salesAuthSql}
 `;
 export async function initSales(pool) {
   if(!enabled()||!pool) return;
@@ -138,13 +164,34 @@ const transaction=async(pool,fn)=>{const c=await pool.connect();try{await c.quer
 const err=(res,status,error)=>res.status(status).json({error});
 const actor=req=>req.sales.admin?'admin':req.sales.id;
 const log=(c,id,who,status,notes='')=>c.query('INSERT INTO respondo_crm.history(company_id,actor,status,notes) VALUES($1,$2,$3,$4)',[id,who,status,notes]);
-export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublicHtml}) {
-  if(!enabled()||!pool)return;
+export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublicHtml,sendReset}) {
+  // Block direct static access even when Sales is disabled.
+  if(!enabled()||!pool){app.use((req,res,next)=>isPrivateSalesAsset(req.path)?res.sendStatus(404):next());return;}
   const router=express.Router();
   const api=express.Router();
   const page=fileURLToPath(new URL('./public/sales.html',import.meta.url));
-  router.get('/',(req,res)=>{res.set('X-Robots-Tag','noindex, nofollow');res.set('Cache-Control','no-store');res.sendFile(page);});
-  router.get('/onboarding',(req,res)=>{res.set({'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.sendFile(page);});
+  const authPage=fileURLToPath(new URL('./public/sales-auth.html',import.meta.url));
+  const clearSession=res=>{res.clearCookie(sessionCookie,{...cookieOptions,path:'/'});res.clearCookie(sessionCookie,{...cookieOptions,path:'/api/sales-crm'});};
+  const authenticate=async(req,res,next)=>{
+    const token=cookie(req,sessionCookie);
+    if(token){
+      const r=await pool.query('SELECT s.id,s.name,s.email,s.termination_requested_at,s.role FROM respondo_crm.sessions x JOIN respondo_crm.sellers s ON s.id=x.seller_id WHERE x.token_hash=$1 AND x.expires_at>now() AND s.active',[digest(token)]);
+      if(!r.rowCount){clearSession(res);return err(res,401,'Your session has expired. Sign in again.');}
+      if(r.rows[0].role!=='user')return err(res,403,'You do not have access to Respondo Sales.');
+      req.sales={...r.rows[0],role:'user',admin:false};return next();
+    }
+    return ownerAuth(req,res,()=>{if(req.user?.role==='agent')return err(res,403,'You do not have access to Respondo Sales.');return ownerOnly(req,res,()=>{req.sales={id:'admin',name:'Ylläpitäjä',role:'admin',admin:true};next();});});
+  };
+  const guard=pageAccess(authenticate);
+  const authScreen=(req,res)=>{res.set({'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.sendFile(authPage);};
+  router.get(['/sign-in','/register','/forgot-password','/reset-password','/no-access','/onboarding'],authScreen);
+  router.get(SALES_ROUTES.map(route=>route.path),guard,(req,res)=>res.sendFile(page));
+  // Prevent direct static serving of the application shell or scripts to visitors.
+  app.use((req,res,next)=>{
+   if(!isPrivateSalesAsset(req.path))return next();
+   if(req.path==='/sales-auth.html')return res.redirect(303,'/sales/sign-in');
+   return guard(req,res,next);
+  });
   router.get('/ref/:token',async(req,res)=>{
     const token=string(req.params.token,64);
     if(!/^[a-f0-9]{64}$/.test(token))return res.sendStatus(404);
@@ -153,6 +200,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     res.cookie(referralCookie,token,{...cookieOptions,path:'/',maxAge:30*86400000});
     return res.redirect(303,'/tilaus');
   });
+  router.use((req,res)=>res.sendStatus(404));
   app.use('/sales',router);
   api.use((req,res,next)=>{
     res.set('Cache-Control','no-store');
@@ -177,38 +225,35 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     return res.json({ok:true});
   });
   api.post('/activate',limiter,async(req,res)=>{
-    const token=string(req.body?.token,64), password=string(req.body?.password,200);
-    if(!/^[a-f0-9]{64}$/.test(token)||password.length<12||Buffer.byteLength(password)>72)return err(res,400,'Virheellinen kutsu tai salasana (12–72 tavua).');
+    const token=string(req.body?.token,64), password=req.body?.password;
+    if(!/^[a-f0-9]{64}$/.test(token)||!validSellerPassword(password))return err(res,400,'Use a valid invitation and a password of at least 12 characters (maximum 72 bytes).');
     const hash=await bcrypt.hash(password,12);
-    const r=await pool.query('UPDATE respondo_crm.sellers SET password_hash=$1,invite_hash=NULL,invite_until=NULL WHERE invite_hash=$2 AND invite_until>now() AND active RETURNING id',[hash,digest(token)]);
-    if(!r.rowCount)return err(res,400,'Kutsu on vanhentunut tai käytetty.');
+    const r=await pool.query("UPDATE respondo_crm.sellers SET password_hash=$1,invite_hash=NULL,invite_until=NULL WHERE invite_hash=$2 AND invite_until>now() AND active AND role='user' RETURNING id",[hash,digest(token)]);
+    if(!r.rowCount)return err(res,400,'This invitation has expired or has already been used.');
     return res.json({ok:true});
   });
   api.post('/login',limiter,async(req,res)=>{
-    const email=string(req.body?.email).toLowerCase(),password=string(req.body?.password,200);
-    const r=await pool.query('SELECT id,password_hash FROM respondo_crm.sellers WHERE email=$1 AND active',[email]);
-    const seller=r.rows[0];
-    if(!seller?.password_hash||!password||Buffer.byteLength(password)>72||!await bcrypt.compare(password,seller.password_hash))return err(res,401,'Kirjautuminen epäonnistui.');
+    const email=string(req.body?.email,254).toLowerCase(),password=typeof req.body?.password==='string'?req.body.password:'';
+    if(!password||Buffer.byteLength(password)>72)return err(res,401,'Email or password is incorrect.');
     const token=random();
-    await pool.query("INSERT INTO respondo_crm.sessions(token_hash,seller_id,expires_at) VALUES($1,$2,now()+interval '12 hours')",[digest(token),seller.id]);
-    res.cookie(sessionCookie,token,{...cookieOptions,path:'/api/sales-crm',maxAge:12*3600000});
+    const accepted=await transaction(pool,async c=>{
+      const seller=(await c.query("SELECT id,password_hash FROM respondo_crm.sellers WHERE email=$1 AND active AND role='user' FOR UPDATE",[email])).rows[0];
+      if(!seller?.password_hash||!await bcrypt.compare(password,seller.password_hash))return false;
+      await c.query("INSERT INTO respondo_crm.sessions(token_hash,seller_id,expires_at) VALUES($1,$2,now()+interval '12 hours')",[digest(token),seller.id]);
+      return true;
+    });
+    if(!accepted)return err(res,401,'Email or password is incorrect.');
+    clearSession(res);res.cookie(sessionCookie,token,{...cookieOptions,path:'/',maxAge:12*3600000});
     res.json({ok:true});
   });
   api.post('/logout',async(req,res)=>{
     const token=cookie(req,sessionCookie);
     if(token)await pool.query('DELETE FROM respondo_crm.sessions WHERE token_hash=$1',[digest(token)]);
-    res.clearCookie(sessionCookie,{...cookieOptions,path:'/api/sales-crm'});
+    clearSession(res);
     res.json({ok:true});
   });
-  api.use(async(req,res,next)=>{
-    const token=cookie(req,sessionCookie);
-    if(token){
-      const r=await pool.query('SELECT s.id,s.name,s.email,s.termination_requested_at FROM respondo_crm.sessions x JOIN respondo_crm.sellers s ON s.id=x.seller_id WHERE x.token_hash=$1 AND x.expires_at>now() AND s.active',[digest(token)]);
-      if(!r.rowCount){res.clearCookie(sessionCookie,{...cookieOptions,path:'/api/sales-crm'});return err(res,401,'Istunto on vanhentunut.');}
-      req.sales={...r.rows[0],admin:false};return next();
-    }
-    return ownerAuth(req,res,()=>{if(req.user?.role==='agent')return err(res,403,'Ei käyttöoikeutta.');return ownerOnly(req,res,()=>{req.sales={id:'admin',name:'Ylläpitäjä',admin:true};next();});});
-  });
+  mountSellerReset(api,{pool,limiter,transaction,sendReset,clearSession});
+  api.use(authenticate);
   const admin=(req,res,next)=>req.sales.admin?next():err(res,403,'Vain ylläpitäjälle.');
   api.post('/onboarding/invites',admin,async(req,res)=>{
     const id=crypto.randomUUID(),token=random();
@@ -226,11 +271,26 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     res.json({ok:true});
   });
   api.get('/me',(req,res)=>res.json(req.sales));
+  mountLeadRoutes(api,pool);
+  mountProjectRoutes(api,pool);
+  mountPipelineRoutes(api,pool);
+  mountQARoutes(api,pool);
+  mountBrandStoryRoutes(api,pool);
+  mountOfferProofRoutes(api,pool);
+  mountOutreachCallRoutes(api,pool);
+  mountCallQueueRoutes(api,pool);
+  mountWriteOutreachRoutes(api,pool);
+  mountWriteSalesSectionRoutes(api,pool);
+  mountObjectionContentRoutes(api,pool);
+  mountOnboardingFormRoutes(api,pool);
+  mountPerformanceInsightRoutes(api);
+  mountDailyRoutes(api,pool);
+  mountAssistantRoutes(api,{pool,fetchPublicHtml});
 
   api.post('/me/password',limiter,async(req,res)=>{
     if(req.sales.admin)return err(res,403,'Vain myyjätunnukselle.');
-    const current=string(req.body?.currentPassword,200),next=string(req.body?.newPassword,200);
-    if(!current||Buffer.byteLength(current)>72||next.length<12||Buffer.byteLength(next)>72||next===current)
+    const current=typeof req.body?.currentPassword==='string'?req.body.currentPassword:'',next=typeof req.body?.newPassword==='string'?req.body.newPassword:'';
+    if(!current||Buffer.byteLength(current)>72||!validSellerPassword(next)||next===current)
       return err(res,400,'Valitse eri salasana (vähintään 12 merkkiä, enintään 72 tavua).');
     const changed=await transaction(pool,async c=>{
       const r=await c.query('SELECT password_hash FROM respondo_crm.sellers WHERE id=$1 AND active FOR UPDATE',[req.sales.id]);
@@ -238,10 +298,11 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
       const hash=await bcrypt.hash(next,12);
       await c.query('UPDATE respondo_crm.sellers SET password_hash=$1 WHERE id=$2',[hash,req.sales.id]);
       await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.sales.id]);
+      await c.query('DELETE FROM respondo_crm.seller_password_resets WHERE seller_id=$1',[req.sales.id]);
       return true;
     });
     if(!changed)return err(res,403,'Nykyinen salasana on väärä.');
-    res.clearCookie(sessionCookie,{...cookieOptions,path:'/api/sales-crm'});
+    clearSession(res);
     res.json({ok:true});
   });
   api.post('/me/termination',limiter,async(req,res)=>{
@@ -254,7 +315,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
 
   api.get('/summary',async(req,res)=>{
     const data=await pool.query(`SELECT
-      (SELECT count(*)::int FROM respondo_crm.companies WHERE NOT $1 OR registry_archived_at IS NULL OR status<>'do_not_call') AS companies,
+      (SELECT count(*)::int FROM respondo_crm.companies WHERE ($1 OR seller_id=$2) AND (NOT $1 OR registry_archived_at IS NULL OR status<>'do_not_call')) AS companies,
       (SELECT count(*)::int FROM respondo_crm.commissions WHERE ($1 OR seller_id=$2) AND state IN ('confirmed','paid')) AS sales,
       (SELECT coalesce(sum(cents),0)::bigint FROM respondo_crm.commissions WHERE ($1 OR seller_id=$2) AND state='confirmed') AS pending_cents,
       (SELECT count(DISTINCT company_id)::int FROM respondo_crm.attributions WHERE ($1 OR seller_id=$2) AND subscription_status='trialing') AS trials,
@@ -279,12 +340,12 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   });
   api.post('/sellers/:id/invite',admin,async(req,res)=>{
     const token=random();
-    const r=await transaction(pool,async c=>{const x=await c.query("UPDATE respondo_crm.sellers SET password_hash=NULL,invite_hash=$1,invite_until=now()+interval '72 hours' WHERE id=$2 AND active RETURNING id",[digest(token),req.params.id]);if(x.rowCount)await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.params.id]);return x;});
+    const r=await transaction(pool,async c=>{const x=await c.query("UPDATE respondo_crm.sellers SET password_hash=NULL,invite_hash=$1,invite_until=now()+interval '72 hours' WHERE id=$2 AND active RETURNING id",[digest(token),req.params.id]);if(x.rowCount){await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.params.id]);await c.query('DELETE FROM respondo_crm.seller_password_resets WHERE seller_id=$1',[req.params.id]);}return x;});
     if(!r.rowCount)return err(res,404,'Aktiivista myyjää ei löytynyt.');res.json({invite:'/sales#invite='+token});
   });
   api.patch('/sellers/:id',admin,async(req,res)=>{
     if(typeof req.body?.active!=='boolean')return err(res,400,'Virheellinen tila.');
-    const r=await transaction(pool,async c=>{const x=await c.query('UPDATE respondo_crm.sellers SET active=$1 WHERE id=$2 RETURNING id',[req.body.active,req.params.id]);if(!req.body.active)await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.params.id]);return x;});
+    const r=await transaction(pool,async c=>{const x=await c.query('UPDATE respondo_crm.sellers SET active=$1 WHERE id=$2 RETURNING id',[req.body.active,req.params.id]);if(!req.body.active){await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.params.id]);await c.query('DELETE FROM respondo_crm.seller_password_resets WHERE seller_id=$1',[req.params.id]);}return x;});
     if(!r.rowCount)return err(res,404,'Myyjää ei löytynyt.');res.json({ok:true});
   });
   // Owner corrections are intentionally separate from seller call recording.
@@ -360,7 +421,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
         password_hash=CASE WHEN $3 THEN NULL ELSE password_hash END,
         invite_hash=CASE WHEN $3 THEN NULL ELSE invite_hash END,
         invite_until=CASE WHEN $3 THEN NULL ELSE invite_until END WHERE id=$4`,[name,email,changed,req.params.id]);
-      if(changed)await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.params.id]);
+      if(changed){await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.params.id]);await c.query('DELETE FROM respondo_crm.seller_password_resets WHERE seller_id=$1',[req.params.id]);}
       return {ok:true,inviteRequired:changed};
     });
     if(!result.ok)return err(res,result.status,result.error);res.json(result);
@@ -392,7 +453,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
       CASE WHEN $3 OR c.seller_id=$4 THEN c.notes ELSE '' END AS notes,
       CASE WHEN c.seller_id=$4 AND c.status NOT IN ('sale','do_not_call') THEN c.ref_token ELSE NULL END AS ref_token
       FROM respondo_crm.companies c JOIN respondo_crm.sellers s ON s.id=c.seller_id
-      WHERE ($1='' OR strpos(lower(c.name||' '||c.city||' '||coalesce(c.business_id,'')||' '||c.website),lower($1))>0)
+      WHERE ($3 OR c.seller_id=$4) AND ($1='' OR strpos(lower(c.name||' '||c.city||' '||coalesce(c.business_id,'')||' '||c.website),lower($1))>0)
       AND ($2='' OR c.call_outcome=$2 OR ($2='lead' AND c.status='reserved') OR ($2='interested' AND c.status='callback' AND c.call_outcome IS NULL) OR ($2='unanswered' AND c.status='no_answer') OR ($2='trial' AND c.status='trial') OR ($2='paid' AND c.status='sale'))
       AND ($1<>'' OR NOT $3 OR c.registry_archived_at IS NULL OR c.status<>'do_not_call') ORDER BY c.updated_at DESC LIMIT 300`,[q,outcomes.has(filter)||['lead','interested','unanswered','trial','paid'].includes(filter)?filter:'',req.sales.admin,req.sales.id]);
     res.json(r.rows);
@@ -464,7 +525,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   api.get('/companies/:id/history',async(req,res)=>{
     const r=await pool.query(`SELECT h.status,h.at,COALESCE(s.name,'Ylläpitäjä / järjestelmä') AS actor,
       CASE WHEN $2 OR c.seller_id=$3 THEN h.notes ELSE '' END AS notes FROM respondo_crm.history h JOIN respondo_crm.companies c ON c.id=h.company_id
-      LEFT JOIN respondo_crm.sellers s ON s.id=h.actor WHERE h.company_id=$1 ORDER BY h.at DESC LIMIT 100`,[req.params.id,req.sales.admin,req.sales.id]);
+      LEFT JOIN respondo_crm.sellers s ON s.id=h.actor WHERE h.company_id=$1 AND ($2 OR c.seller_id=$3) ORDER BY h.at DESC LIMIT 100`,[req.params.id,req.sales.admin,req.sales.id]);
     res.json(r.rows);
   });
   api.post('/commissions/:id/paid',admin,async(req,res)=>{

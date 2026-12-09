@@ -1,0 +1,9 @@
+# ClientProject (prompt 10)
+
+Logical entity ClientProject; PostgreSQL table respondo_crm.client_projects. Initialized after Lead inside initSales. Only client_name is required on creation. ID, immutable creator and timestamps are server-generated. Project phase defaults to onboarding; brief status defaults to not_started; boolean flags default to false.
+
+Financial fields are EUR decimals, not cents. The database computes margin as deal_value minus developer_share; it is null until both values are provided and can be negative. Use a consistent VAT basis and period. Developer share represents actual Respondo implementation/delivery costs, not necessarily a third-party developer. This is a simple project contribution calculation, not actual recurring profit or Stripe payment verification.
+
+Onboarding form is JSONB with intro, sections [{title, why, questions: string[]}], assets_needed: string[]. Server validates every nested field and caps payload size; no submission or email is triggered by saving the form. Lead UUID is optional and unique, preventing duplicate linked projects. Linked leads must be visible to the authenticated actor. If a lead is deleted, the project remains and the lead link becomes null. Unlinked projects can be created for already-existing customers. No automatic conversion, payment confirmation or phase progression is performed in this phase.
+
+Same forced RLS policies and transaction-local identity as Lead; explicit API ownership filters; no client-supplied creator or computed margin. Admin has global read/update/delete privileges. API GET/POST /api/sales-crm/projects and GET/PATCH/DELETE /api/sales-crm/projects/:id; limit/offset supported. Existing records, subscriptions and commissions are untouched. No production migration or UI changes at this stage.

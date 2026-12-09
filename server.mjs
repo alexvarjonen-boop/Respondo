@@ -101,7 +101,8 @@ import {freeQualityScenarios,runFreeQualitySuite} from './respondo-free-quality-
 import {reliabilityOverview} from './respondo-reliability-lab.mjs';
 import {ensureScheduledQualitySchema,claimScheduledQualityRun,executeScheduledQualityRun,scheduledQualityOverview} from './respondo-scheduled-quality.mjs';
 import {ensureOwnerSalesSchema,ownerSalesOverview,recordOwnerSale,retractOwnerSale} from './respondo-sales-evidence.mjs';
-import {initSales,mountSales,salesCheckoutMetadata,salesStripeEvent} from './sales-crm.mjs';
+import {initSales,mountSales,salesCheckoutMetadata,salesStripeEvent,nameKey as salesNameKey} from './sales-crm.mjs';
+import {startMorningBriefingSchedule} from './sales-morning-briefing.mjs';
 import {salesPartnerProgramActive,salesPartnerForCheckout,savePartnerCheckout,partnerCheckoutCompleted,partnerInvoicePaid,ensureSalesPartnerSchema,installSalesPartnerRoutes} from './sales-partners.mjs';
 import {capabilityHealthOverview} from './respondo-capability-health.mjs';
 import {listManualVersions,createManualVersion,restoreManualVersion} from './respondo-manual-versions.mjs';
@@ -1366,7 +1367,7 @@ async function sendHomepageContactEmail({ name, email, message, attachment }) {
   return { sent:true, id:data?.id || null };
 }
 
-async function sendPasswordResetEmail({ email, token, language = 'en' }) {
+async function sendPasswordResetEmail({ email, token, language = 'en', sales = false }) {
   const apiKey = String(process.env.RESEND_API_KEY || '').trim();
   if (!apiKey) return { sent:false, reason:'resend_not_configured' };
 
@@ -1376,7 +1377,7 @@ async function sendPasswordResetEmail({ email, token, language = 'en' }) {
   const lang = ['fi','sv','en'].includes(String(language || '').toLowerCase())
     ? String(language).toLowerCase()
     : 'fi';
-  const resetUrl = BASE + '/kirjaudu?reset=' + encodeURIComponent(token);
+  const resetUrl = BASE + (sales ? '/sales/reset-password#token=' : '/kirjaudu?reset=') + encodeURIComponent(token);
   const from = String(
     process.env.PASSWORD_RESET_FROM ||
     process.env.CONTACT_NOTIFICATION_FROM ||
@@ -9908,7 +9909,7 @@ app.get(/^\/opas(?:\/|$)/, (req,res) => {
   return res.status(410).type('text/plain').send('Tämä sivu on poistettu.');
 });
 
-mountSales(app,{pool,stripe,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE,fetchPublicHtml});
+mountSales(app,{pool,stripe,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE,fetchPublicHtml,sendReset:sendPasswordResetEmail});
 app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'));
 
 // Alternate search wording gets a permanent redirect to the single canonical article.
@@ -19733,6 +19734,7 @@ async function start() {
   salesMaintenanceTimer.unref();
   void runSalesMaintenance();
   if(process.env.NODE_ENV==='production'){
+    if(pool&&process.env.SALES_CRM_ENABLED==='1'&&process.env.SALES_MORNING_BRIEFING_ENABLED!=='0')startMorningBriefingSchedule({pool,fetchPublicHtml,nameKey:salesNameKey});
     const cleanupVisitorAnalytics=()=>{if(pool)void q("DELETE FROM site_visits WHERE created_at < NOW() - INTERVAL '90 days'").catch(e=>console.error('Analytics retention cleanup failed',e?.name||'error'));};
     const analyticsRetentionTimer=setInterval(cleanupVisitorAnalytics,24*60*60*1000);
     analyticsRetentionTimer.unref();
