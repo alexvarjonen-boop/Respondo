@@ -21,3 +21,21 @@ test('page authentication never swallows errors or passes denied requests',()=>{
  pageAccess((req,res,next)=>next(err))({},res,e=>{assert.equal(e,err);forwarded=true;});
  assert.equal(forwarded,true);
 });
+
+test('seller registration requires a server-verified invitation and supports chosen usernames',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const server=await readFile(new URL('../sales-crm.mjs',import.meta.url),'utf8');
+ const html=await readFile(new URL('../public/sales-auth.html',import.meta.url),'utf8');
+ assert.ok(server.includes("router.get('/register',async"));
+ assert.ok(server.includes('if(!await invitationExists(cookie(req,invitationCookie)))'));
+ assert.ok(server.includes("api.post('/invitation/open',limiter"));
+ assert.ok(server.includes("const token=cookie(req,invitationCookie),username="));
+ assert.ok(server.includes('invite_hash=NULL,invite_until=NULL'));
+ assert.ok(server.includes('CREATE UNIQUE INDEX IF NOT EXISTS sellers_username_unique'));
+ assert.ok(server.includes('(email=$1 OR username=$1)'));
+ assert.ok(server.includes("invite:'/sales/sign-in#invite='+token"));
+ assert.ok(!html.includes('href="/sales/register"'));
+ assert.ok(!html.includes('name="token"'));
+ assert.ok(html.includes('name="username"'));
+ assert.ok(html.includes("api('/invitation/open',{token:invite})"));
+});

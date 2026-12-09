@@ -39,6 +39,11 @@ const cookie = (req,key) => (req.headers.cookie||'').split(';').map(s=>s.trim())
 const cookieOptions = {httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax'};
 const sessionCookie='respondo_sales_session';
 const referralCookie='respondo_sales_ref';
+const invitationCookie='respondo_sales_invitation';
+const invitationOptions={...cookieOptions,path:'/',sameSite:'strict'};
+const validInvite=token=>typeof token==='string'&&/^[a-f0-9]{64}$/.test(token);
+const normalizeUsername=value=>typeof value==='string'?value.trim().toLowerCase():'';
+const validUsername=value=>/^[a-z0-9][a-z0-9._-]{2,31}$/.test(value);
 export function businessKey(value) {
   const x=string(value,30).replace(/\s/g,'');
   if(!/^\d{7}-\d$/.test(x)) return '';
@@ -56,6 +61,8 @@ CREATE TABLE IF NOT EXISTS respondo_crm.sellers (
  invite_hash text UNIQUE, invite_until timestamptz, active boolean NOT NULL DEFAULT true,
  created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE respondo_crm.sellers ADD COLUMN IF NOT EXISTS username text;
+CREATE UNIQUE INDEX IF NOT EXISTS sellers_username_unique ON respondo_crm.sellers(username) WHERE username IS NOT NULL;
 CREATE TABLE IF NOT EXISTS respondo_crm.sessions (
  token_hash text PRIMARY KEY, seller_id text NOT NULL REFERENCES respondo_crm.sellers(id),
  expires_at timestamptz NOT NULL
@@ -183,7 +190,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   const authenticate=async(req,res,next)=>{
     const token=cookie(req,sessionCookie);
     if(token){
-      const r=await pool.query('SELECT s.id,s.name,s.email,s.termination_requested_at,s.role FROM respondo_crm.sessions x JOIN respondo_crm.sellers s ON s.id=x.seller_id WHERE x.token_hash=$1 AND x.expires_at>now() AND s.active',[digest(token)]);
+      const r=await pool.query('SELECT s.id,s.name,s.email,s.termination_requested_at,s.role,s.username FROM respondo_crm.sessions x JOIN respondo_crm.sellers s ON s.id=x.seller_id WHERE x.token_hash=$1 AND x.expires_at>now() AND s.active',[digest(token)]);
       if(!r.rowCount){clearSession(res);return err(res,401,'Your session has expired. Sign in again.');}
       if(r.rows[0].role!=='user')return err(res,403,'You do not have access to Respondo Sales.');
       req.sales={...r.rows[0],role:'user',admin:false};return next();
@@ -192,7 +199,16 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   };
   const guard=pageAccess(authenticate);
   const authScreen=(req,res)=>{res.set({'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.sendFile(authPage);};
-  router.get(['/sign-in','/register','/forgot-password','/reset-password','/no-access','/onboarding'],authScreen);
+  const invitationExists=async token=>validInvite(token)&&Boolean((await pool.query("SELECT id FROM respondo_crm.sellers WHERE invite_hash=$1 AND invite_until>now() AND active AND role='user' AND password_hash IS NULL",[digest(token)])).rowCount);
+  router.get(['/sign-in','/forgot-password','/reset-password','/no-access','/onboarding'],authScreen);
+  router.get('/register',async(req,res)=>{
+    res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'});
+    if(!await invitationExists(cookie(req,invitationCookie))){
+      res.clearCookie(invitationCookie,invitationOptions);
+      return res.redirect(303,'/sales/sign-in');
+    }
+    return authScreen(req,res);
+  });
   router.get(SALES_ROUTES.map(route=>route.path),guard,(req,res)=>{
     const route=SALES_ROUTES.find(r=>r.path===(req.path.replace(/\/+$/,'')||'/'));
     if(!canAccessSalesRoute(route,req.sales))return res.redirect(303,'/sales/no-access');
@@ -236,25 +252,37 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     if(!r.rowCount)return err(res,410,'Kutsu on vanhentunut tai jo käytetty. Pyydä uusi linkki Respondo AI:lta.');
     return res.json({ok:true});
   });
+  api.post('/invitation/open',limiter,async(req,res)=>{
+    const token=req.body?.token;
+    res.clearCookie(invitationCookie,invitationOptions);
+    if(!await invitationExists(token))return err(res,400,'Kutsu on virheellinen, vanhentunut tai jo käytetty. Pyydä uusi linkki Respondolta.');
+    res.cookie(invitationCookie,token,{...invitationOptions,maxAge:15*60000});
+    return res.json({ok:true});
+  });
   api.post('/activate',limiter,async(req,res)=>{
-    const token=string(req.body?.token,64), password=req.body?.password;
-    if(!/^[a-f0-9]{64}$/.test(token)||!validSellerPassword(password))return err(res,400,'Use a valid invitation and a password of at least 12 characters (maximum 72 bytes).');
+    const token=cookie(req,invitationCookie),username=normalizeUsername(req.body?.username),password=req.body?.password;
+    if(!await invitationExists(token))return err(res,403,'Avaa voimassa oleva henkilökohtainen kutsulinkki.');
+    if(!validUsername(username))return err(res,400,'Käyttäjätunnuksessa pitää olla 3–32 merkkiä: kirjaimia a–z, numeroita, pisteitä, alaviivoja tai yhdysmerkkejä.');
+    if(!validSellerPassword(password)||password!==req.body?.confirm)return err(res,400,'Salasanojen täytyy täsmätä. Käytä vähintään 12 merkkiä (enintään 72 tavua).');
     const hash=await bcrypt.hash(password,12);
-    const r=await pool.query("UPDATE respondo_crm.sellers SET password_hash=$1,invite_hash=NULL,invite_until=NULL WHERE invite_hash=$2 AND invite_until>now() AND active AND role='user' RETURNING id",[hash,digest(token)]);
-    if(!r.rowCount)return err(res,400,'This invitation has expired or has already been used.');
+    try{
+      const r=await pool.query("UPDATE respondo_crm.sellers SET username=$1,password_hash=$2,invite_hash=NULL,invite_until=NULL WHERE invite_hash=$3 AND invite_until>now() AND active AND role='user' AND password_hash IS NULL RETURNING id",[username,hash,digest(token)]);
+      if(!r.rowCount)return err(res,400,'Kutsu on vanhentunut tai jo käytetty.');
+    }catch(e){if(e.code==='23505')return err(res,409,'Käyttäjätunnus on jo käytössä. Valitse toinen.');throw e;}
+    res.clearCookie(invitationCookie,invitationOptions);
     return res.json({ok:true});
   });
   api.post('/login',limiter,async(req,res)=>{
-    const email=string(req.body?.email,254).toLowerCase(),password=typeof req.body?.password==='string'?req.body.password:'';
-    if(!password||Buffer.byteLength(password)>72)return err(res,401,'Email or password is incorrect.');
+    const email=string(req.body?.username??req.body?.email,254).toLowerCase(),password=typeof req.body?.password==='string'?req.body.password:'';
+    if(!password||Buffer.byteLength(password)>72)return err(res,401,'Käyttäjätunnus tai salasana on väärä.');
     const token=random();
     const accepted=await transaction(pool,async c=>{
-      const seller=(await c.query("SELECT id,password_hash FROM respondo_crm.sellers WHERE email=$1 AND active AND role='user' FOR UPDATE",[email])).rows[0];
+      const seller=(await c.query("SELECT id,password_hash FROM respondo_crm.sellers WHERE (email=$1 OR username=$1) AND active AND role='user' FOR UPDATE",[email])).rows[0];
       if(!seller?.password_hash||!await bcrypt.compare(password,seller.password_hash))return false;
       await c.query("INSERT INTO respondo_crm.sessions(token_hash,seller_id,expires_at) VALUES($1,$2,now()+interval '12 hours')",[digest(token),seller.id]);
       return true;
     });
-    if(!accepted)return err(res,401,'Email or password is incorrect.');
+    if(!accepted)return err(res,401,'Käyttäjätunnus tai salasana on väärä.');
     clearSession(res);res.cookie(sessionCookie,token,{...cookieOptions,path:'/',maxAge:12*3600000});
     res.json({ok:true});
   });
@@ -351,12 +379,12 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     const token=random(),id=crypto.randomUUID();
     const r=await pool.query("INSERT INTO respondo_crm.sellers(id,name,email,invite_hash,invite_until) VALUES($1,$2,$3,$4,now()+interval '72 hours') ON CONFLICT(email) DO NOTHING RETURNING id",[id,name,email,digest(token)]);
     if(!r.rowCount)return err(res,409,'Sähköposti on jo käytössä.');
-    res.json({id,invite:'/sales#invite='+token});
+    res.json({id,invite:'/sales/sign-in#invite='+token});
   });
   api.post('/sellers/:id/invite',admin,async(req,res)=>{
     const token=random();
     const r=await transaction(pool,async c=>{const x=await c.query("UPDATE respondo_crm.sellers SET password_hash=NULL,invite_hash=$1,invite_until=now()+interval '72 hours' WHERE id=$2 AND active RETURNING id",[digest(token),req.params.id]);if(x.rowCount){await c.query('DELETE FROM respondo_crm.sessions WHERE seller_id=$1',[req.params.id]);await c.query('DELETE FROM respondo_crm.seller_password_resets WHERE seller_id=$1',[req.params.id]);}return x;});
-    if(!r.rowCount)return err(res,404,'Aktiivista myyjää ei löytynyt.');res.json({invite:'/sales#invite='+token});
+    if(!r.rowCount)return err(res,404,'Aktiivista myyjää ei löytynyt.');res.json({invite:'/sales/sign-in#invite='+token});
   });
   api.patch('/sellers/:id',admin,async(req,res)=>{
     if(typeof req.body?.active!=='boolean')return err(res,400,'Virheellinen tila.');
