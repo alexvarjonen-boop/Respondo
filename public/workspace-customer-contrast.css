@@ -1,0 +1,66 @@
+
+/* Customer dashboard contrast: pair every surface with a readable foreground.
+   Loaded after the legacy themes; scoped so marketing, demo and widget stay unchanged. */
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] {
+  --rs-client-subcard: #1c1c1f;
+  --rs-client-field: #111113;
+  --rs-client-readable: #f5f5f5;
+  --rs-client-secondary: #bcbcc2;
+  --rs-client-stroke: #424247;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-item,.unanswered-empty,.gap-jump) {
+  background: var(--rs-client-subcard)!important;
+  color: var(--rs-client-readable)!important;
+  border:1px solid var(--rs-client-stroke)!important;
+  box-shadow:none!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-item h3,.unanswered-empty b,.gap-jump span,.gap-jump b,.rs-growth-title) {
+  color:var(--rs-client-readable)!important;
+  opacity:1!important;
+  -webkit-text-fill-color:currentColor!important;
+  overflow-wrap:anywhere;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-meta,.unanswered-meta span,.unanswered-meta small,.unanswered-actions>span,.unanswered-empty p,.rs-growth-kicker,.rs-growth-status,.mini-bar small) {
+  color:var(--rs-client-secondary)!important;
+  -webkit-text-fill-color:currentColor!important;
+  opacity:1!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-answer,.rs-growth-field) {
+  background:var(--rs-client-field)!important;
+  color:var(--rs-client-readable)!important;
+  border:1px solid var(--rs-client-stroke)!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-answer,.rs-growth-field)::placeholder {
+  color:var(--rs-client-secondary)!important;
+  -webkit-text-fill-color:currentColor!important;
+  opacity:1!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-actions .dashboard-action,.rs-growth-button) {
+  background:#f5f5f5!important;color:#171717!important;border:1px solid #dedede!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .unanswered-actions .dashboard-action span {
+  color:#171717!important;-webkit-text-fill-color:currentColor!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .unanswered-head>span {
+  background:#f5f5f5!important;color:#171717!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .gap-jump:hover {
+  background:#29292d!important;border-color:#77777c!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .mini-bar i {
+  background:linear-gradient(180deg,#e1e1e5,#8b8b92)!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-item,.gap-summary,.trend-panel,#respondoGrowthCenter) :is(button,input,textarea,select):focus-visible {
+  outline:2px solid #c9c9cf!important;outline-offset:3px;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-meta,.unanswered-actions>span) {
+  font-size:12px!important;line-height:1.5;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .unanswered-item h3 {
+  font-size:17px!important;line-height:1.45!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .gap-jump {
+  min-height:42px;text-align:left;
+}
