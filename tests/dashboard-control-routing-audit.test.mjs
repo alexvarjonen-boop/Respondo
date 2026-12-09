@@ -6,6 +6,7 @@ const read=(name)=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const app=read('public/app.js');
 const workspace=read('public/workspace-continuation-v24.js');
 const orbit=read('public/workspace-orbit-v28.js');
+const sidebar=read('public/workspace-customer-sidebar.js');
 const drawer=read('public/dashboard-drawer.js');
 const guide=read('public/integration-onboarding.js');
 const native=read('public/native-ai-operations.js');
@@ -23,12 +24,14 @@ const orbitLists=part(orbit,'const sections=owner?[','const orb=document.createE
 const [ownerOrbitIds,orbitIds]=orbitLists.map(list=>[...list.matchAll(/\{id:'([a-z-]+)',label:translate\(/g)].map(m=>m[1]));
 const tabTargets=[...tabs.matchAll(/\['([a-z0-9-]+)',translate\(/g)].map(m=>m[1]);
 
-test('all five owner and twelve demo orbit buttons are mapped to real workspace destinations',()=>{
+test('customer sidebar and twelve demo orbit buttons are mapped to real workspace destinations',()=>{
   assert.equal(orbitIds.length,12);
   assert.deepEqual(ownerOrbitIds,['overview','bot','customers','automation','settings']);
-  assert.match(workspace,/owner:true,navigate\(id\)/);
-  assert.match(workspace,/const group=id==='automation'\?'sales':id/);
-  assert.match(workspace,/navigateOwner\('section\/'\+group\)/);
+  assert.match(workspace,/else customerSidebar=createCustomerSidebar\(/);
+  assert.match(workspace,/navigate:navigateOwner/);
+  assert.match(sidebar,/isAvailable\(entry\)/);
+  assert.match(sidebar,/navigate\(k\)/);
+  assert.match(workspace,/const byKey=new Map\(catalog\.map/);
   for(const destination of [...orbitIds,...ownerOrbitIds]){
     assert.ok(pageIds.has(destination),'Orbit destination missing: '+destination);
   }
