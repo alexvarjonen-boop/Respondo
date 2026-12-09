@@ -1077,18 +1077,18 @@ async function sendSignupVerificationEmail({ email, code, language = 'en' }) {
     eyebrow:lang==='sv'?'Kontosäkerhet':lang==='en'?'Account security':'Tilin turvallisuus',
     title:subject,
     content:
-      '<p style="margin:0 0 24px;font-size:16px;line-height:1.75;color:#d6d8de">'+escapeEmailHtml(intro)+'</p>'+
-      '<table role="presentation" border="0" width="100%" cellspacing="0" cellpadding="0" style="border-spacing:0;margin:0 0 24px"><tr><td align="center" bgcolor="#252936" style="padding:23px 8px 26px;background-color:#252936;border:1px solid #455a83;border-radius:13px">'+
-        '<div style="font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#c7ccda;margin:0 0 14px">'+escapeEmailHtml(codeLabel)+'</div>'+
-        '<div style="font-family:Arial,Helvetica,sans-serif;font-size:34px;line-height:1.2;font-weight:800;letter-spacing:5px;color:#70aaff;white-space:nowrap">'+escapeEmailHtml(code)+'</div>'+
+      '<p style="margin:0 0 24px;font-size:16px;line-height:1.75;color:#e0e0e0">'+escapeEmailHtml(intro)+'</p>'+
+      '<table role="presentation" border="0" width="100%" cellspacing="0" cellpadding="0" style="border-spacing:0;margin:0 0 24px"><tr><td align="center" bgcolor="#000000" style="padding:23px 8px 26px;background-color:#000000;border:1px solid #3d3d3d;border-radius:13px">'+
+        '<div style="font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#bdbdbd;margin:0 0 14px">'+escapeEmailHtml(codeLabel)+'</div>'+
+        '<div style="font-family:Arial,Helvetica,sans-serif;font-size:34px;line-height:1.2;font-weight:800;letter-spacing:5px;color:#ffffff;white-space:nowrap">'+escapeEmailHtml(code)+'</div>'+
       '</td></tr></table>'+
-      '<p style="margin:0 0 25px;font-size:15px;line-height:1.75;color:#d0d3da">'+escapeEmailHtml(expiry)+'</p>'+
-      '<div style="border-top:1px solid #505056;margin:0 0 23px"></div>'+
-      '<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="border-spacing:0"><tr><td bgcolor="#292a2d" style="padding:18px 19px;background-color:#292a2d;border:1px solid #45454b;border-radius:13px">'+
+      '<p style="margin:0 0 25px;font-size:15px;line-height:1.75;color:#d0d0d0">'+escapeEmailHtml(expiry)+'</p>'+
+      '<div style="border-top:1px solid #303030;margin:0 0 23px"></div>'+
+      '<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="border-spacing:0"><tr><td bgcolor="#000000" style="padding:18px 19px;background-color:#000000;border:1px solid #333333;border-radius:13px">'+
         '<div style="font-size:14px;line-height:1.5;font-weight:800;color:#ffffff;margin:0 0 6px">'+escapeEmailHtml(securityLabel)+'</div>'+
-        '<p style="font-size:13px;line-height:1.7;margin:0;color:#c3c6cf">'+escapeEmailHtml(securityNote)+'</p>'+
+        '<p style="font-size:13px;line-height:1.7;margin:0;color:#c3c3c3">'+escapeEmailHtml(securityNote)+'</p>'+
       '</td></tr></table>'+
-      '<p style="margin:19px 0 0;font-size:12px;line-height:1.7;color:#b9bcc6">'+escapeEmailHtml(ignore)+'</p>'
+      '<p style="margin:19px 0 0;font-size:12px;line-height:1.7;color:#b9b9b9">'+escapeEmailHtml(ignore)+'</p>'
   });
   const response = await fetch('https://api.resend.com/emails', {
     method:'POST',
@@ -1135,15 +1135,15 @@ async function sendWelcomeEmailOnce(userId) {
       title:greeting,
       content:
         (firstName?'<p style="font-size:16px;font-weight:700;line-height:1.6;color:#ffffff;margin:0 0 22px">'+escapeEmailHtml(firstName)+',</p>':'')+
-        '<p style="font-size:15px;line-height:1.8;color:#d4d5da;margin:0 0 21px">'+escapeEmailHtml(intro)+'</p>'+
-        '<p style="font-size:15px;line-height:1.8;color:#d4d5da;margin:0 0 29px">'+escapeEmailHtml(steps)+'</p>'+
-        '<table role="presentation" border="0" cellspacing="0" cellpadding="0" style="border-spacing:0;margin:0 0 29px"><tr><td bgcolor="#3b64ed" style="background-color:#3b64ed;border-radius:12px">'+
+        '<p style="font-size:15px;line-height:1.8;color:#d6d6d6;margin:0 0 21px">'+escapeEmailHtml(intro)+'</p>'+
+        '<p style="font-size:15px;line-height:1.8;color:#d6d6d6;margin:0 0 29px">'+escapeEmailHtml(steps)+'</p>'+
+        '<table role="presentation" border="0" cellspacing="0" cellpadding="0" style="border-spacing:0;margin:0 0 29px"><tr><td bgcolor="#000000" style="background-color:#000000;border:1px solid #777777;border-radius:12px">'+
           '<a href="https://respondoai.fi/app" style="display:inline-block;padding:16px 23px;color:#ffffff;font-size:15px;font-weight:800;line-height:1.35;text-decoration:none">'+escapeEmailHtml(lang==='sv'?'Öppna kontrollpanelen':lang==='en'?'Open dashboard':'Avaa hallintapaneeli')+' →</a>'+
         '</td></tr></table>'+
-        (referralEligible?'<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="border-spacing:0;margin:0 0 27px"><tr><td bgcolor="#252936" style="padding:21px 19px;background-color:#252936;border:1px solid #455a83;border-radius:12px"><div style="font-size:13px;font-weight:700;color:#79aaff">'+escapeEmailHtml(lang==='sv'?'Din rekommendationskod · 20 %':lang==='en'?'Your referral code · 20%':'Suosittelukoodisi · 20 %')+'</div><p style="font-size:20px;line-height:1.4;font-weight:800;letter-spacing:1px;color:#ffffff;overflow-wrap:anywhere;word-break:break-word;margin:11px 0">'+escapeEmailHtml(user.referral_code)+'</p><p style="font-size:13px;line-height:1.7;color:#c7ccd6;margin:0">'+escapeEmailHtml(referralText)+'</p></td></tr></table>':'')+
-        '<div style="border-top:1px solid #505056;margin:0 0 24px"></div>'+
-        '<p style="font-size:13px;line-height:1.75;color:#c3c7d0;margin:0 0 15px">'+escapeEmailHtml(lang==='sv'?'Om du behöver hjälp kan du svara på detta meddelande.':lang==='en'?'If you need help, you can reply to this email.':'Jos tarvitset apua, voit vastata tähän sähköpostiin.')+'</p>'+
-        '<p style="font-size:13px;line-height:1.7;color:#d4d5da;margin:0">'+escapeEmailHtml(lang==='sv'?'Vänliga hälsningar,':lang==='en'?'Kind regards,':'Ystävällisin terveisin,')+'<br><strong style="color:#ffffff">Respondo AI</strong></p>'
+        (referralEligible?'<table role="presentation" border="0" cellspacing="0" cellpadding="0" width="100%" style="border-spacing:0;margin:0 0 27px"><tr><td bgcolor="#000000" style="padding:21px 19px;background-color:#000000;border:1px solid #3d3d3d;border-radius:12px"><div style="font-size:13px;font-weight:700;color:#eeeeee">'+escapeEmailHtml(lang==='sv'?'Din rekommendationskod · 20 %':lang==='en'?'Your referral code · 20%':'Suosittelukoodisi · 20 %')+'</div><p style="font-size:20px;line-height:1.4;font-weight:800;letter-spacing:1px;color:#ffffff;overflow-wrap:anywhere;word-break:break-word;margin:11px 0">'+escapeEmailHtml(user.referral_code)+'</p><p style="font-size:13px;line-height:1.7;color:#c7c7c7;margin:0">'+escapeEmailHtml(referralText)+'</p></td></tr></table>':'')+
+        '<div style="border-top:1px solid #303030;margin:0 0 24px"></div>'+
+        '<p style="font-size:13px;line-height:1.75;color:#c3c3c3;margin:0 0 15px">'+escapeEmailHtml(lang==='sv'?'Om du behöver hjälp kan du svara på detta meddelande.':lang==='en'?'If you need help, you can reply to this email.':'Jos tarvitset apua, voit vastata tähän sähköpostiin.')+'</p>'+
+        '<p style="font-size:13px;line-height:1.7;color:#d6d6d6;margin:0">'+escapeEmailHtml(lang==='sv'?'Vänliga hälsningar,':lang==='en'?'Kind regards,':'Ystävällisin terveisin,')+'<br><strong style="color:#ffffff">Respondo AI</strong></p>'
     });
     const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+String(process.env.RESEND_API_KEY).trim(),'Content-Type':'application/json'},body:JSON.stringify({from:String(process.env.EMAIL_VERIFICATION_FROM||'Respondo AI <noreply@respondoai.fi>').trim(),to:[user.email],subject:greeting,html})});
     if(!response.ok) throw new Error('Welcome email provider returned status '+response.status);
@@ -1429,10 +1429,10 @@ async function sendPasswordResetEmail({ email, token, language = 'en', sales = f
     eyebrow:lang==='sv'?'Kontosäkerhet':lang==='en'?'Account security':'Tilin turvallisuus',
     title:subject,
     content:
-      '<p style="margin:0 0 24px;font-size:16px;line-height:1.75;color:#d6d8de">' + escapeEmailHtml(intro) + '</p>' +
-      '<p style="margin:26px 0"><a href="' + escapeEmailHtml(resetUrl) + '" style="display:inline-block;background-color:#3b64ed;color:#fff;text-decoration:none;padding:14px 19px;border-radius:10px;font-weight:700">' + escapeEmailHtml(action) + '</a></p>' +
-      '<p style="color:#cfd2da;font-size:14px">' + escapeEmailHtml(expiry) + '</p>' +
-      '<p style="color:#bfc3cc;font-size:13px">' + escapeEmailHtml(ignore) + '</p>'
+      '<p style="margin:0 0 24px;font-size:16px;line-height:1.75;color:#e0e0e0">' + escapeEmailHtml(intro) + '</p>' +
+      '<p style="margin:26px 0"><a href="' + escapeEmailHtml(resetUrl) + '" style="display:inline-block;background-color:#000000;color:#fff;text-decoration:none;padding:16px 23px;border:1px solid #777777;border-radius:12px;font-weight:700">' + escapeEmailHtml(action) + '</a></p>' +
+      '<p style="color:#d0d0d0;font-size:14px">' + escapeEmailHtml(expiry) + '</p>' +
+      '<p style="color:#bfbfbf;font-size:13px">' + escapeEmailHtml(ignore) + '</p>'
   });
 
   let response;

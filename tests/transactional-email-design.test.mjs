@@ -9,10 +9,15 @@ test('transactional email shell is dark and uses the current Respondo logo',()=>
   const html=brandedEmailHtml({language:'fi',eyebrow:'Tilin turvallisuus',title:'Vahvista sähköpostiosoitteesi',content:'<p>OK</p>'});
   assert.match(html,/respondo-email-arrow-20261012-2fe95894\.png/);
   assert.doesNotMatch(html,/src="[^"]*respondo-email-logo\.png/);
-  assert.match(html,/background-color:#242426/);
-  assert.match(html,/background-color:#303032/);
+  assert.match(html,/background-color:#000000/);
+  assert.match(html,/background-color:#0a0a0a/);
   assert.match(html,/Respondo AI/);
   assert.match(html,/<h1/);
+  assert.match(html,/background-image:linear-gradient\(#000000,#000000\)/);
+  assert.match(html,/mix-blend-mode:screen/);
+  assert.match(html,/mix-blend-mode:difference/);
+  assert.match(html,/class="mail-body"/);
+  assert.doesNotMatch(html,/#7caaff|#83b6ff/);
   assert.match(html,/name="viewport"/);
   assert.match(html,/https:\/\/respondoai\.fi\/kayttoehdot/);
   assert.match(html,/https:\/\/respondoai\.fi\/tietosuoja/);
@@ -38,6 +43,7 @@ test('both live signup emails use the same email shell',()=>{
   assert.match(verification,/resend\.com\/emails/);
   assert.match(welcome,/resend\.com\/emails/);
   assert.match(verification,/codeLabel/);
+  assert.doesNotMatch(verification+welcome,/#3b64ed|#252936|#70aaff/);
   assert.match(welcome,/https:\/\/respondoai\.fi\/app/);
 });
 test('verification and welcome remain triggered in normal account flow',()=>{
