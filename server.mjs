@@ -9915,7 +9915,7 @@ app.get(/^\/opas(?:\/|$)/, (req,res) => {
 
 // Private and transactional routes must not become searchable, including static HTML.
 app.use((req,res,next) => {
-  if (/^\/(?:api|app|sales|kirjaudu|tilaus|maksu-valmis|kayttoonotto-vahvistettu|assistant|demo|traffic)(?:\/|\.|$)/i.test(req.path)) {
+  if (/^\/(?:api|app|sales|kirjaudu|tilaus|maksu-valmis|kayttoonotto-vahvistettu|assistant|demo|traffic)(?:\/|\.html$|$)/i.test(req.path)) {
     res.setHeader('X-Robots-Tag','noindex, nofollow');
   }
   next();
@@ -9932,9 +9932,11 @@ app.get('/asiakaspalvelijabotti', (req,res) => {
 });
 
 app.get('/robots.txt', (req,res) => {
-  // A single wildcard group also applies to search-specific AI crawlers.
-  // Leave noindex HTML crawlable so search engines can see its directives.
-  const robots = ['User-agent: *','Allow: /','Disallow: /api/','',
+  // Specific search crawler groups must inherit the same private path exclusions.
+  // Leave the public workspace login shell crawlable so noindex can be seen.
+  const rules = ['Allow: /','Disallow: /api/','Disallow: /app/'];
+  const robots = ['User-agent: OAI-SearchBot',...rules,'',
+    'User-agent: *',...rules,'',
     'Sitemap: ' + SEO_CANONICAL_ORIGIN + '/sitemap.xml',''].join('\n');
   res.setHeader('Cache-Control','public, max-age=3600');
   res.type('text/plain').send(robots);
