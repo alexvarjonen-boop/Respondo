@@ -9,7 +9,7 @@ import { VERTICAL_LANDING_PATHS, verticalMetaForPath, verticalLandingMarkup } fr
 import { customerServiceLandingMarkup } from './customer-service-landing.mjs?v=20261013-buyers-intent-v1-ai-links-v1-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250-no-public-demo-20261203';
 import { AI_TOPIC_PATHS, aiTopicMeta, aiTopicMarkup } from './ai-topic-pages.mjs?v=20261013-topics-v2-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250-no-public-demo-20261203';
 import { SEO_INTENT_PATHS, seoIntentMeta, seoIntentMarkup } from './seo-intent-pages.mjs?v=20261016-intents-v1-no-public-demo-20261203';
-import { ecommerceCustomerServiceMarkup } from './ecommerce-customer-service.mjs?v=20261016-gsc-en-fi-ecommerce-v1-no-public-demo-20261203';
+import { ecommerceCustomerServiceMarkup, ecommerceCustomerServiceMeta } from './ecommerce-customer-service.mjs?v=20261016-gsc-en-fi-ecommerce-v1-no-public-demo-20261203';
 import { FEATURE_GROUPS, FEATURE_COUNT, FEATURE_HIGHLIGHTS, featureAvailableForPublicPlan, publicPlanFeatureCount } from './features-data.js?v=20261031-plan-scoped-v1-verified-only-v1-booking-request-v2';
 import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-restored-20261201-week-trial-v1-20261202-dual-cta-orbit-cta-clean-v3-no-public-demo-20261203';
 // Public site navigation is handled by the Respondo assistant; keep legal footer links.
@@ -1941,7 +1941,7 @@ function updateDocumentLanguageMeta(lang) {
       en:["AI Chatbot vs Live Chat vs Contact Form | Respondo AI","Compare AI chatbots, live chat and contact forms for small business: answer accuracy, speed, human support and realistic costs."],
     },
     '/guides/ai-chatbot-pricing': {
-      fi:['AI-asiakaspalvelubotin hinta yritykselle | Respondo AI','Paljonko AI-chatbot maksaa? Vertaa kuukausi- ja vuositilausta, paketteja, käyttöönottoa ja kokonaiskustannuksia.'],
+      fi:['AI-asiakaspalvelubotin hinta yritykselle | Respondo AI','Paljonko AI-chatbot maksaa yritykselle? Respondo AI 250 €/kk tai 200 €/kk vuositilauksella. Arvioi kokonaiskustannukset ja ajansäästö.'],
       sv:['Vad kostar en AI-kundservicebot? | Respondo AI','Jämför priser för AI-chatbot till företag, månads- och årsabonnemang, uppstart och verkliga kostnader.'],
       en:['AI Customer Service Chatbot Pricing Guide | Respondo AI','How much does an AI chatbot cost? Compare monthly and annual subscriptions, setup work, hidden fees and realistic ROI.'],
     },
@@ -2045,7 +2045,7 @@ function updateDocumentLanguageMeta(lang) {
   const indexable = new Set(['/', '/ominaisuudet', '/features', '/funktioner', '/kenelle-sopii', ...GLOBAL_GUIDE_PATHS, '/asiakaspalvelubotti', ...AI_TOPIC_PATHS, ...SEO_INTENT_PATHS, '/verkkokauppa-chatbot', '/ajanvaraus-chatbot', '/autokorjaamo-chatbot', '/lvi-chatbot', ...VERTICAL_LANDING_PATHS, '/hinnat', '/yhteystiedot', '/tietoturva', '/kayttoehdot', '/yritystiedot', '/tietosuoja', '/evasteet', '/dpa']);
   const guideMeta = GLOBAL_GUIDE_PATHS.includes(metaPath) ? Object.fromEntries(['fi','sv','en'].map(l => { const article=globalGuideData(metaPath,l); return [l,article?[article.title+' | Respondo AI',article.subtitle]:null]; })) : null;
   const baseMeta = metaByPath[metaPath] || (guideMeta?.fi ? guideMeta : null) || verticalMetaForPath(metaPath) || (AI_TOPIC_PATHS.includes(metaPath) ? Object.fromEntries(['fi','sv','en'].map(l => [l,aiTopicMeta(metaPath,l)])) : null) || (SEO_INTENT_PATHS.includes(metaPath) ? Object.fromEntries(['fi','sv','en'].map(l => [l,seoIntentMeta(metaPath,l)])) : null) || metaByPath['/'];
-  const pair = baseMeta[lang] || baseMeta.fi;
+  const pair = (metaPath === '/verkkokauppa-chatbot' ? ecommerceCustomerServiceMeta(lang) : null) || baseMeta[lang] || baseMeta.fi;
   const pageTitle = pair[0];
   const metaDescription = pair[1];
   const robots = indexable.has(path)
@@ -2521,6 +2521,7 @@ function footer() {
           <a href="/tietoturva?lang=${currentLang()}">${appText("Tietoturva","Informationssäkerhet","Security")}</a>
           <a href="mailto:${esc(cfg.supportEmail)}">${esc(cfg.supportEmail)}</a>
           <span>${appText("Suomi","Finland","Finland")}</span>
+          <span aria-label="Language"><a href="/?lang=fi" lang="fi" hreflang="fi">Suomi</a> · <a href="/?lang=sv" lang="sv" hreflang="sv">Svenska</a> · <a href="/" lang="en" hreflang="en">English</a></span>
         </div>
         <div class="foot-col">
           <h4>${appText("Lakiasiat","Juridik","Legal")}</h4>
