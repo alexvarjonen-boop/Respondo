@@ -1906,7 +1906,7 @@ function updateDocumentLanguageMeta(lang) {
 
   const metaByPath = {
     '/': {
-      fi:['Respondo AI | AI-asiakaspalvelubotti yrityksille','Respondo AI vastaa verkkosivusi asiakkaiden kysymyksiin 24/7 yrityksesi tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta. Kokeile 7 päivää maksutta.'],
+      fi:['AI-chatbot yrityksille – tekoälyasiakaspalvelu | Respondo AI','Respondo AI vastaa verkkosivusi asiakkaiden kysymyksiin 24/7 yrityksesi tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta. Kokeile 7 päivää maksutta.'],
       sv:['Respondo AI | AI-kundservicebot för företag','Respondo AI svarar på webbplatsens kundfrågor dygnet runt med företagets egna uppgifter, samlar kontaktförfrågningar och stöder bokningar. Prova gratis i 7 dagar.'],
       en:['Respondo AI | AI Customer Service Bot for Businesses','Respondo AI answers website customer questions 24/7 using company-approved information, captures contact requests and supports bookings. Try it free for 7 days.'],
     },
@@ -1976,9 +1976,9 @@ function updateDocumentLanguageMeta(lang) {
       en:['Chatbot for Plumbing and HVAC Companies | Respondo AI','A plumbing and HVAC chatbot answers service, heating and maintenance questions using company-approved information and captures enquiries.'],
     },
     '/hinnat': {
-      fi:['Hinnat | Respondo AI','Respondo AI 250 €/kk ja seitsemän päivän maksuton kokeilu. Valinnainen käyttöönottopalvelu 200 €.'],
-      sv:['Priser | Respondo AI','Respondo AI 250 €/mån med sju dagars gratis provperiod. Valfri installationstjänst för 200 €.'],
-      en:['Pricing | Respondo AI','Respondo AI costs €250/month with a seven-day free trial. Optional assisted setup costs €200.'],
+      fi:['AI-chatbotin hinta yritykselle | Respondo AI','250 €/kk tai 200 €/kk vuositilauksella (2 400 €/vuosi, sis. ALV Suomessa). Seitsemän päivän maksuton kokeilu.'],
+      sv:['Priser för AI-chatbot | Respondo AI','250 €/mån eller 200 €/mån med årsabonnemang (2 400 €/år, inkl. moms i Finland). Sju dagars gratis provperiod.'],
+      en:['AI Chatbot Pricing | Respondo AI','€250/month or €200/month equivalent billed annually (€2,400/year, includes VAT in Finland). Seven-day free trial.'],
     },
     '/yhteystiedot': {
       fi:['Yhteystiedot | Respondo AI','Ota yhteyttä Respondo AI:hin. Asiakaspalvelu, verkkosivujen chatbotin käyttöönotto ja yritysten tarjouspyynnöt.'],
@@ -2517,7 +2517,7 @@ function footer() {
           <h4>${appText("Yritys","Företag","Company")}</h4>
           <a href="/yritystiedot?lang=${currentLang()}">${appText("Yritystiedot","Företagsuppgifter","Company information")}</a>
           <a href="/yhteystiedot?lang=${currentLang()}">${appText("Yhteystiedot","Kontakt","Contact")}</a>
-          ${location.pathname === '/' ? `<a href="/guides?lang=${currentLang()}">${appText('Oppaat','Guider','Guides')}</a>` : ''}
+          ${location.pathname === '/' ? `<a href="/kenelle-sopii?lang=${currentLang()}">${appText('Toimialat','Branscher','Industries')}</a><a href="/hinnat?lang=${currentLang()}">${appText('Hinnat','Priser','Pricing')}</a><a href="/guides?lang=${currentLang()}">${appText('Oppaat','Guider','Guides')}</a>` : ''}
           <a href="/tietoturva?lang=${currentLang()}">${appText("Tietoturva","Informationssäkerhet","Security")}</a>
           <a href="mailto:${esc(cfg.supportEmail)}">${esc(cfg.supportEmail)}</a>
           <span>${appText("Suomi","Finland","Finland")}</span>
@@ -3163,6 +3163,11 @@ function audienceHubPage() {
     ['/kampaamo-chatbot','04',appText('Kampaamot ja parturit','Frisörer och barberare','Hair salons and barbers'),appText('Palveluhinnat, ajanvaraus ja peruutusehdot yhdestä paikasta.','Prislistor, bokning och avbokningsvillkor på ett ställe.','Service prices, booking and cancellation policies in one place.'),appText('KAUNEUSPALVELUT','FRISÖRER','SALONS')],
     ['/siivousyritys-chatbot','05',appText('Siivousyritykset','Städföretag','Cleaning companies'),appText('Kotisiivous, muuttosiivous ja tarjouspyynnöt yrityksen tiedoilla.','Hemstädning, flyttstädning och offerter med företagets uppgifter.','Housekeeping, move-out cleaning and quote enquiries from company knowledge.'),appText('SIIVOUS','STÄDNING','CLEANING')]
   ];
+  for (const [i, href] of VERTICAL_LANDING_PATHS.entries()) {
+    if (industries.some(row=>row[0]===href)) continue;
+    const meta=verticalMetaForPath(href)?.[lang];
+    if (meta) industries.push([href,String(i+8).padStart(2,'0'),esc(meta[0].replace(/\s*\|\s*Respondo AI$/i,'')),esc(meta[1]),appText('TOIMIALA','BRANSCH','INDUSTRY')]);
+  }
   const uses=[
     ['/asiakaspalvelubotti','06',appText('AI-asiakaspalvelija ja asiakaspalvelijabotti','AI-kundservicebot','AI customer service chatbot'),appText('Toistuvat kysymykset, aukioloajat, palvelut ja yhteydenotot automaattisesti.','Vanliga frågor, öppettider, tjänster och kontaktförfrågningar.','FAQs, opening hours, services and customer enquiries.'),appText('ASIAKASPALVELU','KUNDSERVICE','CUSTOMER SUPPORT')],
     ['/ajanvaraus-chatbot','07',appText('Ajanvaraus-chatbot','Bokningschatbot','Booking chatbot'),appText('Ajanvarauksen kysymykset ja varauspyynnöt ilman turhaa odottamista.','Bokningsfrågor och tidsförfrågningar utan onödig väntan.','Appointment questions and booking requests without unnecessary delays.'),appText('AJANVARAUS','BOKNING','BOOKINGS')]
