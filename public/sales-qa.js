@@ -1,5 +1,5 @@
 import {Card,CardHeader,PageHeader,Pill,EmptyState,LoadingSpinner} from './sales-ui.js';
-import {QA_ITEMS,QA_STATUSES,labelOf} from './sales-logic.js';
+import {QA_ITEMS,QA_STATUSES,labelOf,fmtDate} from './sales-logic.js';
 import {fetchProjects} from './sales-projects.js';
 
 export const activeQAProjects=rows=>rows.filter(p=>p.project_phase!=='complete');
@@ -40,7 +40,7 @@ export function createQAPage({container,header,api,getMe,notice,onChanged=()=>{}
   }
   main.append(Card({children:[CardHeader({title:project.client_name,right:Pill({label:passed+' of '+QA_ITEMS.length+' passing',tone:failed?'warn':'good'})}),rows]}));
   const status=el('div','sales-qa-status');status.append(el('p','sales-create-muted','Status'),el('strong','',labelOf(QA_STATUSES,record.qa_status)));
-  if(record.checked_date)status.append(el('p','sales-create-muted','Checked '+String(record.checked_date).slice(0,10)));
+  if(record.checked_date)status.append(el('p','sales-create-muted','Checked '+fmtDate(record.checked_date)));
   const href=safeQAWebsite(project.site_url);
   if(href){const link=el('a','sales-qa-site',project.site_url);link.href=href;link.target='_blank';link.rel='noopener noreferrer';status.append(link);}
   right.append(Card({children:status}));
