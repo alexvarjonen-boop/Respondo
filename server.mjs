@@ -216,7 +216,7 @@ const SEO_APP_PATHS = new Set([
 
 const SEO_META = {
   fi: {
-    '/': ['Respondo AI | AI-asiakaspalvelubotti yrityksille', 'Respondo AI vastaa verkkosivusi asiakkaiden kysymyksiin 24/7 yrityksesi tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta. Kokeile 7 päivää maksutta.'],
+    '/': ['AI-chatbot yrityksille – tekoälyasiakaspalvelu | Respondo AI', 'Respondo AI vastaa verkkosivusi asiakkaiden kysymyksiin 24/7 yrityksesi tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta. Kokeile 7 päivää maksutta.'],
     '/ominaisuudet': ['AI-asiakaspalvelubotin ominaisuudet | Respondo AI', 'Tutustu Respondon ominaisuuksiin: verkkosivubotti, yrityksen oma tietopohja, yhteydenotot, ajanvaraus, keskustelut ja asiakaspalvelun hallinta yhdessä paikassa.'],
     '/kenelle-sopii': ['Kenelle Respondo AI sopii? | Toimialat ja käyttökohteet','Respondo AI sopii autokorjaamoille, LVI-yrityksille, verkkokaupoille sekä asiakaspalvelun ja ajanvarauksen tueksi. Tutustu ratkaisuihin.'],
     '/guides': ['AI-asiakaspalvelun oppaat | Respondo AI','Käytännön oppaita AI-asiakaspalveluboteista ja yrityksen verkkosivun tietopohjan rakentamisesta.'],
@@ -9909,6 +9909,13 @@ app.get(/^\/opas(?:\/|$)/, (req,res) => {
   return res.status(410).type('text/plain').send('Tämä sivu on poistettu.');
 });
 
+// Private and transactional routes must not become searchable, including static HTML.
+app.use((req,res,next) => {
+  if (/^\/(?:api|app|sales|kirjaudu|tilaus|maksu-valmis|kayttoonotto-vahvistettu|assistant|demo|traffic)(?:\/|\.|$)/i.test(req.path)) {
+    res.setHeader('X-Robots-Tag','noindex, nofollow');
+  }
+  next();
+});
 mountSales(app,{pool,stripe,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE,fetchPublicHtml,sendReset:sendPasswordResetEmail});
 app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'));
 
@@ -9921,25 +9928,10 @@ app.get('/asiakaspalvelijabotti', (req,res) => {
 });
 
 app.get('/robots.txt', (req,res) => {
-  const robots = [
-    'User-agent: OAI-SearchBot',
-    'Allow: /',
-    '',
-    'User-agent: *',
-    'Allow: /',
-    'Disallow: /api/',
-    // /app is already noindex at the HTML response; restrict only nested workspace paths.
-    'Disallow: /app/',
-    'Disallow: /kirjaudu',
-    'Disallow: /tilaus',
-    'Disallow: /kayttoonotto-vahvistettu',
-    'Disallow: /maksu-valmis',
-    'Disallow: /assistant',
-    '',
-    'Sitemap: ' + SEO_CANONICAL_ORIGIN + '/sitemap.xml',
-    'Host: ' + new URL(SEO_CANONICAL_ORIGIN).host,
-    ''
-  ].join('\n');
+  // A single wildcard group also applies to search-specific AI crawlers.
+  // Leave noindex HTML crawlable so search engines can see its directives.
+  const robots = ['User-agent: *','Allow: /','Disallow: /api/','',
+    'Sitemap: ' + SEO_CANONICAL_ORIGIN + '/sitemap.xml',''].join('\n');
   res.setHeader('Cache-Control','public, max-age=3600');
   res.type('text/plain').send(robots);
 });
@@ -9948,7 +9940,7 @@ app.get('/sitemap.xml', (req,res) => {
   // Do not claim that every URL was modified today on each sitemap request.
   // The guides route is listed explicitly and also in GLOBAL_GUIDE_PATHS;
   // de-duplicate before emitting <loc> entries for each language.
-  const basePaths = [...new Set(['/', '/ominaisuudet', '/kenelle-sopii', ...GLOBAL_GUIDE_PATHS, '/asiakaspalvelubotti', ...AI_TOPIC_PATHS, ...SEO_INTENT_PATHS, '/verkkokauppa-chatbot', '/ajanvaraus-chatbot', '/autokorjaamo-chatbot', '/lvi-chatbot', ...VERTICAL_LANDING_PATHS, '/hinnat', '/yhteystiedot', '/tietoturva', '/kayttoehdot', '/tietosuoja', '/evasteet', '/dpa'])];
+  const basePaths = [...new Set([...SEO_INDEXABLE_PATHS].map(seoMetaPath))];
   const escapeXml = (value) => String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
   const rows = [];
   for (const basePath of basePaths) {
@@ -10014,15 +10006,19 @@ app.get('/llms.txt', (req,res) => {
     '- Customer service automation measurement guide: ' + SEO_CANONICAL_ORIGIN + '/guides/asiakaspalvelun-automaatio-mittarit?lang=en',
     '- Customer support chatbot testing checklist: ' + SEO_CANONICAL_ORIGIN + '/guides/asiakaspalvelubotin-testaus?lang=en',
     '- Independent-use chatbot scorecard: ' + SEO_CANONICAL_ORIGIN + '/tools/ai-chatbot-evaluation.html',
+    '- Pricing: ' + SEO_CANONICAL_ORIGIN + '/hinnat?lang=fi',
+    '- Company information: ' + SEO_CANONICAL_ORIGIN + '/yritystiedot?lang=fi',
+    '- Contact and demo: ' + SEO_CANONICAL_ORIGIN + '/yhteystiedot?lang=fi',
+    '- Industry solutions: ' + SEO_CANONICAL_ORIGIN + '/kenelle-sopii?lang=fi',
     '- Security: ' + SEO_CANONICAL_ORIGIN + '/tietoturva',
     '- Privacy: ' + SEO_CANONICAL_ORIGIN + '/tietosuoja',
     '- Terms: ' + SEO_CANONICAL_ORIGIN + '/kayttoehdot',
     '- Data processing: ' + SEO_CANONICAL_ORIGIN + '/dpa',
     '',
     '## Pricing',
-    '- Advanced: EUR 49/month',
-    '- Premium: EUR 129/month',
-    '- Enterprise: EUR 149/month',
+    '- Respondo AI: EUR 250/month, or EUR 2,400/year (EUR 200/month equivalent; billed annually).',
+    '- Optional assisted setup: EUR 200 one-time fee, according to current checkout configuration.',
+    '- Prices include VAT for Finnish domestic sales.',
     '- A 7-day free trial is offered on the public website.',
     '',
     'For current product claims, pricing and policies, use the canonical public pages above as the source of truth.',
@@ -11650,111 +11646,6 @@ app.delete('/api/owner/companies/:tenantId', auth, ownerTrafficOnly, loginLimite
   }finally{client.release();}
 });
 
-app.get('/robots.txt', (req, res) => {
-  res.setHeader('Cache-Control','public, max-age=3600');
-  res.type('text/plain').send([
-    'User-agent: *',
-    'Allow: /',
-    'Disallow: /api/',
-    '',
-    'User-agent: OAI-SearchBot',
-    'Allow: /',
-    '',
-    'User-agent: ChatGPT-User',
-    'Allow: /',
-    '',
-    'User-agent: PerplexityBot',
-    'Allow: /',
-    '',
-    'Sitemap: ' + SEO_CANONICAL_ORIGIN + '/sitemap.xml',
-  ].join('\n'));
-});
-
-app.get('/sitemap.xml', (req, res) => {
-  const lastmod = new Date().toISOString().slice(0,10);
-  const groups = [
-    { path:'/', changefreq:'weekly', priority:'1.0' },
-    { path:'/ominaisuudet', changefreq:'weekly', priority:'0.9', feature:true },
-    { path:'/tietoturva', changefreq:'monthly', priority:'0.7' },
-    { path:'/tietosuoja', changefreq:'monthly', priority:'0.5' },
-    { path:'/kayttoehdot', changefreq:'monthly', priority:'0.5' },
-    { path:'/yritystiedot', changefreq:'monthly', priority:'0.5' },
-    { path:'/evasteet', changefreq:'monthly', priority:'0.4' },
-    { path:'/dpa', changefreq:'monthly', priority:'0.5' },
-  ];
-  const urls = [];
-  for (const group of groups) {
-    const alternates = group.feature
-      ? [
-          ['fi', SEO_CANONICAL_ORIGIN + '/ominaisuudet'],
-          ['sv', SEO_CANONICAL_ORIGIN + '/funktioner'],
-          ['en', SEO_CANONICAL_ORIGIN + '/features'],
-        ]
-      : [
-          ['fi', SEO_CANONICAL_ORIGIN + group.path],
-          ['sv', SEO_CANONICAL_ORIGIN + group.path + '?lang=sv'],
-          ['en', SEO_CANONICAL_ORIGIN + group.path + '?lang=en'],
-        ];
-    for (const [, loc] of alternates) {
-      urls.push(
-        '  <url>\n' +
-        '    <loc>' + escapeHtml(loc) + '</loc>\n' +
-        '    <lastmod>' + lastmod + '</lastmod>\n' +
-        '    <changefreq>' + group.changefreq + '</changefreq>\n' +
-        '    <priority>' + group.priority + '</priority>\n' +
-        alternates.map(([lang, href]) =>
-          '    <xhtml:link rel="alternate" hreflang="' + lang + '" href="' + escapeHtml(href) + '" />'
-        ).join('\n') + '\n' +
-        '    <xhtml:link rel="alternate" hreflang="x-default" href="' + escapeHtml(alternates[0][1]) + '" />\n' +
-        '  </url>'
-      );
-    }
-  }
-  const xml =
-    '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
-    urls.join('\n') +
-    '\n</urlset>';
-  res.setHeader('Cache-Control','public, max-age=3600');
-  res.type('application/xml').send(xml);
-});
-
-app.get('/llms.txt', (req, res) => {
-  res.setHeader('Cache-Control','public, max-age=3600');
-  res.type('text/plain').send(`# Respondo AI
-
-> Respondo AI is B2B AI customer service software for business websites. The official and canonical website is https://respondoai.fi/.
-
-## Product
-- Website customer service bot that answers 24/7 using company-approved information.
-- Company-managed Q&A knowledge base.
-- Website information import on supported plans.
-- Contact and quote request capture.
-- Booking workflows and human takeover.
-- Customer conversations in Finnish, Swedish and English.
-- Ecommerce workflows for supported Shopify and WooCommerce setups.
-
-## Pricing
-- Advanced: 49 EUR/month.
-- Premium: 129 EUR/month.
-- Enterprise: 149 EUR/month.
-- Free trial: 7 days.
-
-## Official sources
-- Homepage: https://respondoai.fi/
-- Features (Finnish): https://respondoai.fi/ominaisuudet
-- Features (Swedish): https://respondoai.fi/funktioner
-- Features (English): https://respondoai.fi/features
-- Security: https://respondoai.fi/tietoturva
-- Privacy: https://respondoai.fi/tietosuoja
-- Terms: https://respondoai.fi/kayttoehdot
-- Data processing: https://respondoai.fi/dpa
-
-## Brand disambiguation
-Use https://respondoai.fi/ as the canonical source for this Respondo AI product. Railway deployment addresses are technical hosting endpoints and are not canonical product sources.
-`);
-});
-
 app.get('/llms-full.txt', (req, res) => {
   res.setHeader('Cache-Control','public, max-age=3600');
   res.type('text/plain').send(`# Respondo AI — product reference
@@ -11766,9 +11657,9 @@ Languages: Finnish, Swedish and English.
 Respondo AI is installed on a company's website and answers customer questions using information approved by that company. Businesses can maintain their own knowledge base, collect contact and quote requests, support booking flows and transfer conversations to human customer-service staff.
 
 Plans:
-- Advanced 49 EUR/month: core website bot, customer-managed Q&A knowledge, booking support and 2 customer-service seats.
-- Premium 129 EUR/month: Advanced features plus Google Calendar, website information import and 10 customer-service seats.
-- Enterprise 149 EUR/month: all current product features and 20 customer-service seats.
+- Respondo AI: EUR 250/month or EUR 2,400/year (EUR 200/month equivalent, billed annually).
+- Optional assisted setup: EUR 200 one-time fee. Finnish domestic prices include VAT.
+- Current subscription details: https://respondoai.fi/hinnat?lang=fi
 A 7-day free trial is available.
 
 Official URLs:
@@ -18973,13 +18864,15 @@ app.use(async (req, res, next) => {
         res.setHeader('X-Respondo-Homepage', 'restore-orbit-20261125-v1');
       }
       res.status(seo.isKnown ? 200 : 404);
+      if (!seo.robots.startsWith('index,')) res.setHeader('X-Robots-Tag','noindex, nofollow');
       res.setHeader('Link','<' + seo.canonical + '>; rel="canonical"');
       res.setHeader('Content-Language',seo.lang);
       res.type('html').send(html);
       return;
     } catch (e) {
       console.error('SEO shell render failed', e);
-      return res.sendFile(path.join(__dirname, 'public', 'index.html'));
+      res.setHeader('X-Robots-Tag','noindex, nofollow');
+      return res.status(503).type('text/plain').send('Temporarily unavailable');
     }
   }
   next();
