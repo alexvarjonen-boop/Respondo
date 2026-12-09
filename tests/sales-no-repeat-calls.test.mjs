@@ -60,7 +60,9 @@ test('registry filter has four explicit outcomes and a clear filter option',()=>
  const server=readFileSync(new URL('../sales-crm.mjs',import.meta.url),'utf8');
  const growth=readFileSync(new URL('../public/sales-growth.js',import.meta.url),'utf8');
  assert.ok(js.includes("const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Ei kauppaa',demo:'Demo'}"));
- assert.ok(js.includes("fillSelect($('filter'),[['','Kaikki'],...Object.entries(outcomes)])"));
+ assert.ok(js.includes("fillSelect($('filter'),[['','Lopputulos'],...Object.entries(outcomes)])"));
+ assert.ok(js.includes("$('filter').options[0].hidden=true;$('filter').options[0].disabled=true;"));
+ assert.ok(js.includes("$('filter').value='';return Promise.all([loadCompanies(),loadSummary()])"));
  assert.equal((html.match(/<option value="demo">Demo<\/option>/g)||[]).length,3);
  assert.ok(server.includes("new Set(['monthly','yearly','lost','demo'])"));
  assert.ok(server.includes("CHECK(call_outcome IN ('monthly','yearly','lost','demo'))"));

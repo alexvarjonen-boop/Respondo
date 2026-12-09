@@ -33,7 +33,8 @@ function action(text,fn){const b=el('button',text);b.type='button';b.addEventLis
 function cell(tr,...nodes){const td=el('td');for(const n of nodes)td.append(typeof n==='string'?document.createTextNode(n):n);tr.append(td);return td;}
 async function run(fn){try{await fn();}catch(e){notice(e.message,true);}}
 function fillSelect(select,values){select.replaceChildren(...values.map(([value,text])=>{const o=el('option',text);o.value=value;return o;}))}
-fillSelect($('filter'),[['','Kaikki'],...Object.entries(outcomes)]);
+fillSelect($('filter'),[['','Lopputulos'],...Object.entries(outcomes)]);
+$('filter').options[0].hidden=true;$('filter').options[0].disabled=true;
 function showLogin(){dashboardPage.reset();assistantPage.reset();performancePage.reset();qaPage.reset();projectsPage.reset();testimonialsPage.reset();objectionsPage.reset();offerHub.reset();demoSales.reset();outreachLibrary.reset();writingPage.reset();callQueue.reset();leadEditor.reset();findLeads.reset();findLeads.hide();pipeline.reset();pipeline.hide();myAgency.reset();myAgency.hide();document.body.classList.remove('sales-authenticated');me=null;growthUI.reset(null);summarySequence++;$('avatar').hidden=true;$('roleLabel').textContent='';$('login').hidden=false;$('app').hidden=true;$('activate').hidden=true;$('settingsName').textContent='';$('settingsEmail').textContent='';$('settingsUsername').textContent='';$('passwordChangeForm').reset();$('terminationStatus').textContent='';$('logout').hidden=true;$('who').textContent='';}
 async function initialize(){if(location.hash.startsWith('#invite=')){location.replace('/sales/sign-in'+location.hash);return;}try{me=await api('/me');}catch(e){if(e.status===401||e.status===403){location.replace(e.status===403?'/sales/no-access':'/sales/sign-in');return;}throw e;} $('login').hidden=true;$('activate').hidden=true;$('app').hidden=false;document.body.classList.add('sales-authenticated');$('who').textContent=me.name;$('avatar').textContent=me.name.slice(0,1).toUpperCase();$('avatar').hidden=false;$('roleLabel').textContent=me.admin?'Ylläpitäjä':'Myyntikumppani';$('workspaceLabel').textContent=me.admin?'Ylläpitäjän näkymä':'Myyjän näkymä';$('logout').hidden=me.admin;$('adminTab').hidden=!me.admin;$('settingsTab').hidden=me.admin;for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab==='discovery'));for(const id of [...['discovery','companies','commissions','materials','training','sellers','settings'],'growth'])$(id).hidden=id!=='discovery';$('add').hidden=false;$('export').hidden=!me.admin;growthUI.reset(me);await Promise.all([loadCompanies(),loadSummary(),growthUI.events(),showSalesRoute()]);}
 function formData(form){return Object.fromEntries(new FormData(form));}
@@ -86,6 +87,7 @@ function emptyRow(body,columns,title,description){
 }
 async function loadCompanies(){
  const id=++sequence,query=$('search').value.trim(),status=$('filter').value;
+ $('refresh').textContent=status?'Tyhjennä suodatus':'Päivitä';
  const result=await api('/companies?'+new URLSearchParams({q:query,status}));
  if(id!==sequence)return;
  rows=result;$('result').dataset.kind=query?(rows.length?'found':status?'':'clear'):'';$('result').textContent=query?(rows.length?rows.length+' yritystä löytyi rekisteristä. Älä soita näihin yrityksiin.':status?'Ei tuloksia valitulla suodattimella.':'Ei hakutuloksia. Tarkista myös muut kirjoitusasut.'):'Näytetään '+rows.length+' yritystä.';
@@ -144,7 +146,7 @@ async function saveCompany(reserve=false){const form=$('companyForm');if(!form.r
 $('companyForm').onsubmit=e=>{e.preventDefault();run(()=>saveCompany(false));};
 $('reserveOnly').onclick=()=>run(()=>saveCompany(true));
 $('search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>run(loadCompanies),250);};
-$('filter').onchange=()=>run(loadCompanies);$('refresh').onclick=()=>run(()=>Promise.all([loadCompanies(),loadSummary()]));
+$('filter').onchange=()=>run(loadCompanies);$('refresh').onclick=()=>run(()=>{$('filter').value='';return Promise.all([loadCompanies(),loadSummary()]);});
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();
 async function loadCommissions(){const list=await api('/commissions');const totals=['confirmed','paid','review'].map(s=>{const m=el('div',undefined,'metric');m.append(el('span',commissionStates[s],'muted'),el('b',money(list.filter(x=>x.state===s).reduce((a,x)=>a+x.cents,0))));return m;});$('metrics').replaceChildren(...totals);$('commissionRows').replaceChildren(...list.map(p=>{const tr=el('tr');for(const v of [p.name,p.seller,money(p.cents),commissionStates[p.state]||p.state,date(p.confirmed_at)])cell(tr,v);const td=cell(tr);if(me.admin&&p.state==='confirmed')td.append(action('Merkitse maksetuksi',async()=>{if(!confirm('Onko provisiolasku jo maksettu myyjälle? Tämä ei siirrä rahaa.'))return;await api('/commissions/'+p.company_id+'/paid','POST',{paymentRecorded:true});await loadCommissions();await loadSummary();notice('Maksu kirjattu.');}));return tr;}));emptyRow($('commissionRows'),6,'Ei vielä provisioita','Provisio näkyy, kun asiakkaan tilausmaksu on vahvistettu.');}
 async function loadOnboarding(){
