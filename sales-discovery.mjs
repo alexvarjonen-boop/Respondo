@@ -49,7 +49,7 @@ const industryPatterns=[
  [/hammaslaakar|hammashoito|hammasasema|dentist/,['86230']],
  [/elainlaakar|elainklin|veterinar/,['75000']],
  [/sahkoasenn|sahkomies|sahkourak|sahkoliik|sahkofirm|electrician|elinstall/,['43210']],
- [/putkimies|lvi|putkiasenn|putkiurak|putkiliik|putkifirm|plumb|vvs|rorlagg/,['4322']],
+ [/putkimies|lvi|putkiasenn|putkiurak|putkiliik|putkifirm|plumb|vvs|rorlagg|ilmanvaih|ilmastoint|iv ?(?:asenn|huol|urak)|lampo(?:asenn|pumpp|urak|jarjestelm)|kylma(?:asenn|laite|urak)|ventilation|hvac|air conditioning/,['4322']],
  [/partur|kampaam|hairdress/,['9621','9602']],
  [/autokorja|autohuol|automekaanik|korjaamo|car repair|bilverkstad/,['9531','4520']],
  [/autoliik|autokaup/,['4781','4511']],
@@ -65,21 +65,43 @@ const industryPatterns=[
  [/kukkakau|florist/,['4776']],
 ];
 const industryWords=s=>fold(s).replace(/[^a-z0-9]+/g,' ').trim();
-const directIndustry=s=>industryPatterns.find(([pattern])=>pattern.test(industryWords(s)))?.[1];
+const directIndustry=s=>{
+ const phrase=industryWords(s);
+ const compact=phrase.replace(/\s+/g,'');
+ return industryPatterns.find(([pattern])=>pattern.test(phrase))?.[1]||industryPatterns.find(([pattern])=>pattern.test(compact))?.[1];
+};
 const catalogUrl='https://api.stat.fi/classificationservice/open/api/classifications/v2/classifications/toimiala_1_20250101/classificationItems?content=data&format=json&lang=fi&meta=max';
 let catalogCache=null,catalogJob=null;
 export function matchIndustryCatalog(input,items){
  const phrase=industryWords(input);
- const words=phrase.split(' ').filter(x=>x.length>=3&&!['palvelut','yritys','yritykset','toimiala'].includes(x));
+ const generic=new Set(['palvelut','palvelu','yritys','yritykset','toimiala','firma','firmat','liike','liikkeet','toiminta','asennus','asennukset','huolto','korjaus','myynti','kauppa']);
+ const words=phrase.split(' ').filter(x=>x.length>=3&&!generic.has(x));
  if(!words.length)return [];
  const stem=w=>w.length>=6?w.slice(0,-2):w;
  const compact=s=>s.replace(/\s+/g,'');
+ // Finnish compounds commonly append a generic business word to a service.
+ // Use the remaining specific root only, never a generic word by itself.
+ const root=w=>w.replace(/(?:asennus(?:ten|ta|t|ia)?|palvelu(?:t|ita|ja)?|yritykset|yritys|firmat|firma|liikkeet|liike|urakointi|urakoitsijat?|huolto|korjaus|toiminta|myynti)$/,'');
+ const specific=words.map(w=>root(w)).filter(w=>w.length>=5&&!generic.has(w));
+ const values=(v)=>typeof v==='string'?[v]:Array.isArray(v)?v.flatMap(values):v&&typeof v==='object'?Object.values(v).flatMap(values):[];
+ const distanceOne=(a,b)=>{
+  if(Math.abs(a.length-b.length)>1)return false;
+  let i=0,j=0,errors=0;
+  while(i<a.length&&j<b.length){
+   if(a[i]===b[j]){i++;j++;continue;}
+   if(++errors>1)return false;
+   if(a.length>=b.length)i++;
+   if(b.length>=a.length)j++;
+  }
+  return errors+(a.length-i)+(b.length-j)<=1;
+ };
  const scores=[];
  for(const item of items){
   const code=String(item.code||'');
   if(!/^\d{2,5}$/.test(code))continue;
-  const labels=(item.classificationItemNames||[]).map(x=>industryWords(x.name));
-  const indices=(item.classificationIndexEntry||[]).flatMap(x=>Array.isArray(x.text)?x.text:[]).map(industryWords);
+  const labels=values((item.classificationItemNames||[]).map(x=>typeof x==='string'?x:x.name)).map(industryWords);
+  const indices=values((item.classificationIndexEntry||[]).map(x=>typeof x==='string'?x:x.text)).map(industryWords);
+  const descriptions=values(item.classificationItemDescriptions??item.classificationItemDescription??item.descriptions).map(industryWords);
   let score=0;
   for(const label of [...labels,...indices]){
    if(!label)continue;
@@ -88,6 +110,13 @@ export function matchIndustryCatalog(input,items){
    else if(label.includes(phrase))score=Math.max(score,80);
    else if(compact(label).includes(compact(phrase)))score=Math.max(score,75);
    else if(words.every(w=>tokens.some(t=>t.startsWith(stem(w))||t.includes(stem(w)))))score=Math.max(score,60);
+  }
+  if(!score&&specific.length){
+   const matches=(label,allowTypo)=>specific.every(w=>label.split(' ').some(t=>t.includes(w)||(w.length>=7&&allowTypo&&distanceOne(w,t))));
+   for(const label of [...labels,...indices])if(matches(label,true))score=Math.max(score,50);
+   // Descriptions contain multiple topics and exclusions: use them only when
+   // the specific compound root is present, and prefer labels/index matches.
+   for(const label of descriptions)if(matches(label,false))score=Math.max(score,35);
   }
   if(score)scores.push({code,score});
  }
@@ -120,7 +149,7 @@ export async function resolveAgencyIndustry(q,fetcher=fetch){
  let items;
  try{items=await loadIndustryCatalog(fetcher);}catch{throw Object.assign(Error('Toimialaluokituksen palvelu ei vastaa. Kokeile tarkempaa toimialan nimeä tai TOL-koodia (2–5 numeroa).'),{upstream:true});}
  const codes=matchIndustryCatalog(industry,items);
- if(!codes.length)throw Object.assign(Error('Toimialaa ei tunnistettu. Kokeile tarkempaa toimialan nimeä.'),{invalidIndustry:true});
+ if(!codes.length)throw Object.assign(Error('Toimialaa ei tunnistettu. Kokeile palvelun yleisempää nimeä tai TOL-koodia (2–5 numeroa).'),{invalidIndustry:true});
  return {...q,industryCodes:codes};
 }
 

@@ -54,3 +54,17 @@ test('common industry variations do not depend on a live classification or AI se
   assert.ok(buildPlan(q).queries.some(x=>x.mainBusinessLine===code),industry);
  }
 });
+
+test('ventilation and HVAC searches use the verified installation group without remote services',async()=>{
+ for(const industry of ['ilmanvaihtoasennus','Ilmanvaihtoasennukset','ilmanvaihto asennus','ilmanvaihtohuolto','ilmastointiasennus','IV-asennus','lämpöpumppuasennus','ventilation installation','HVAC']){
+  const q=await resolveAgencyIndustry({agency:'1',industry,location:'turku'},async()=>{throw Error('network must not be required');});
+  assert.deepEqual(buildPlan(q).queries,[{location:'turku',mainBusinessLine:'4322'}],industry);
+ }
+});
+test('catalog recognises specific compound roots and one-letter typos without matching arbitrary services',()=>{
+ const items=[{code:'12345',classificationItemNames:[{name:'Testikoneiden huolto'}],classificationIndexEntry:[{text:['testikone']}]},{code:'54321',classificationItemNames:[{name:'Yleinen huolto'}]}];
+ assert.deepEqual(matchIndustryCatalog('testikonehuolto',items),['12345']);
+ assert.deepEqual(matchIndustryCatalog('testikonne',items),['12345']);
+ assert.deepEqual(matchIndustryCatalog('huolto',items),[]);
+ assert.deepEqual(matchIndustryCatalog('xyzxyzxyz',items),[]);
+});
