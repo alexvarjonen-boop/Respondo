@@ -9,7 +9,7 @@ const shell=readFileSync(new URL('../public/index.html',import.meta.url),'utf8')
 const css=readFileSync(new URL('../public/industry-directory.css',import.meta.url),'utf8');
 
 test('salon and cleaning industry pages have distinct FI/SV/EN substance and conversions',()=>{
-  assert.deepEqual(VERTICAL_LANDING_PATHS,['/kampaamo-chatbot','/siivousyritys-chatbot']);
+  assert.deepEqual(VERTICAL_LANDING_PATHS,['/kampaamo-chatbot','/siivousyritys-chatbot','/muuttopalvelu-chatbot','/remontti-chatbot','/sahkoliike-chatbot','/hotelli-chatbot']);
   const headings={
     '/kampaamo-chatbot':['Chatbot kampaamolle ja parturille','Chatbot för frisörsalong och barberare','AI chatbot for hair salons and barbershops'],
     '/siivousyritys-chatbot':['Chatbot siivousyritykselle','AI-chatbot för städföretag','AI chatbot for cleaning companies']
@@ -40,7 +40,7 @@ test('salon and cleaning industry pages have distinct FI/SV/EN substance and con
 test('new industries are linked from the audience hub and both SEO routers',()=>{
   for(const path of VERTICAL_LANDING_PATHS){
     assert.ok(server.includes("...VERTICAL_LANDING_PATHS"),'not added to server sitemap or indexability');
-    assert.ok(browser.includes("'"+path+"'"),'industry directory does not link '+path);
+    assert.ok(browser.includes("'"+path+"'") || (browser.includes('VERTICAL_LANDING_PATHS.entries()') && browser.includes('industries.push([href')),'industry directory does not link '+path);
   }
   assert.ok(browser.includes('VERTICAL_LANDING_PATHS.includes(path)'),'browser route must render industries');
   assert.ok(browser.includes('verticalMetaForPath(metaPath)'),'browser SEO metadata fallback absent');
@@ -51,7 +51,7 @@ test('new industries are linked from the audience hub and both SEO routers',()=>
   assert.match(shell,/app\.js\?v=[^"]+-vertical-20261013-v1/);
 });
 
-test('six localized industry pages are indexable, prerendered and included in sitemap',async(t)=>{
+test('all localized industry pages are indexable, prerendered and included in sitemap',async(t)=>{
   const {app}=await import('../server.mjs');
   const listener=await new Promise(resolve=>{
     const server=app.listen(0,'127.0.0.1',()=>resolve(server));
@@ -76,10 +76,27 @@ test('six localized industry pages are indexable, prerendered and included in si
       assert.ok(html.includes('hreflang="sv"'),'missing sv alternate '+url);
     }
   }
+  for(const lang of ['fi','sv','en']){
+    const hub=await (await fetch(root+'/kenelle-sopii?lang='+lang)).text();
+    for(const path of VERTICAL_LANDING_PATHS) assert.ok(hub.includes('href="'+path),'missing initial hub link '+path+' '+lang);
+  }
   const xml=await (await fetch(root+'/sitemap.xml')).text();
   for(const path of VERTICAL_LANDING_PATHS){
     assert.ok(xml.includes(path+'?lang=fi</loc>'),'missing Finnish sitemap url '+path);
     assert.ok(xml.includes(path+'</loc>'),'missing English sitemap url '+path);
     assert.ok(xml.includes(path+'?lang=sv</loc>'),'missing Swedish sitemap url '+path);
+  }
+});
+
+test('new industry pages have distinct localized customer examples, assumptions and conversion actions',()=>{
+  const titles=new Set();
+  for(const path of VERTICAL_LANDING_PATHS.slice(2)) for(const lang of ['fi','sv','en']){
+    const html=verticalLandingMarkup(path,lang), title=verticalMetaForPath(path)[lang][0];
+    assert.ok(!titles.has(title),'duplicate localized title'); titles.add(title);
+    assert.ok(html.length>1800,'thin content '+path+' '+lang);
+    assert.match(html,/× \(/);
+    assert.match(html,/\/(?:hinnat|yhteystiedot)/);
+    assert.equal((html.match(/<details class="vertical-faq-item"/g)||[]).length,2);
+    assert.match(html,lang==='fi'?/Oletus:/:lang==='sv'?/Antagande:/:/Assumption:/);
   }
 });
