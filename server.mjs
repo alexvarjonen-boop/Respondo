@@ -1376,7 +1376,10 @@ async function sendHomepageContactEmail({ name, email, message, attachment }) {
 
 async function sendPasswordResetEmail({ email, token, language = 'en', sales = false }) {
   const apiKey = String(process.env.RESEND_API_KEY || '').trim();
-  if (!apiKey) return { sent:false, reason:'resend_not_configured' };
+  if (!apiKey) {
+    console.error('Password reset email unavailable: provider not configured');
+    return { sent:false, reason:'resend_not_configured' };
+  }
 
   const safeEmail = cleanEmail(email);
   if (!safeEmail || !token) return { sent:false, reason:'invalid_recipient' };
@@ -1387,9 +1390,14 @@ async function sendPasswordResetEmail({ email, token, language = 'en', sales = f
   const resetUrl = BASE + (sales ? '/sales/reset-password#token=' : '/kirjaudu?reset=') + encodeURIComponent(token);
   const from = String(
     process.env.PASSWORD_RESET_FROM ||
+    process.env.EMAIL_VERIFICATION_FROM ||
     process.env.CONTACT_NOTIFICATION_FROM ||
-    'Respondo <onboarding@resend.dev>'
+    ''
   ).trim();
+  if (!from) {
+    console.error('Password reset email unavailable: sender not configured');
+    return { sent:false, reason:'sender_not_configured' };
+  }
   const subject = lang === 'sv'
     ? 'Återställ ditt Respondo-lösenord'
     : lang === 'en'
@@ -1427,8 +1435,11 @@ async function sendPasswordResetEmail({ email, token, language = 'en', sales = f
       '<p style="color:#bfc3cc;font-size:13px">' + escapeEmailHtml(ignore) + '</p>'
   });
 
-  const response = await fetch('https://api.resend.com/emails', {
+  let response;
+  try {
+    response = await fetch('https://api.resend.com/emails', {
     method:'POST',
+    signal:AbortSignal.timeout(15000),
     headers:{
       'Authorization':'Bearer ' + apiKey,
       'Content-Type':'application/json',
@@ -1439,12 +1450,18 @@ async function sendPasswordResetEmail({ email, token, language = 'en', sales = f
       subject,
       html,
     }),
-  });
-  const data = await response.json().catch(()=>({}));
-  if (!response.ok) {
-    throw new Error(String(data?.message || data?.error || 'Password reset email failed').slice(0,500));
+    });
+  } catch (error) {
+    console.error('Password reset email transport failed', { sales, name: String(error?.name || 'Error') });
+    throw new Error('Password reset email transport failed');
   }
-  return { sent:true, id:data?.id || null };
+  const data = await response.json().catch(()=>({}));
+  if (!response.ok || !data?.id) {
+    console.error('Password reset email provider rejected request', { sales, status: response.status });
+    throw new Error('Password reset email provider rejected request');
+  }
+  console.info('Password reset email accepted by provider', { sales });
+  return { sent:true, id:data.id };
 }
 
 function cleanBotAccent(value) {
