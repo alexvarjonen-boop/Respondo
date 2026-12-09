@@ -9,7 +9,7 @@ const shell=readFileSync(new URL('../public/index.html',import.meta.url),'utf8')
 const css=readFileSync(new URL('../public/industry-directory.css',import.meta.url),'utf8');
 
 test('salon and cleaning industry pages have distinct FI/SV/EN substance and conversions',()=>{
-  assert.deepEqual(VERTICAL_LANDING_PATHS,['/kampaamo-chatbot','/siivousyritys-chatbot','/muuttopalvelu-chatbot','/remontti-chatbot','/sahkoliike-chatbot','/hotelli-chatbot']);
+  assert.deepEqual(VERTICAL_LANDING_PATHS,['/kampaamo-chatbot','/siivousyritys-chatbot','/muuttopalvelu-chatbot','/remontti-chatbot','/sahkoliike-chatbot','/hotelli-chatbot','/rakennusliike-chatbot','/kiinteistonvalittaja-chatbot','/autoliike-chatbot','/kauneushoitola-chatbot','/matkailuyritys-chatbot','/ravintola-chatbot','/kuntosali-chatbot','/tilitoimisto-chatbot','/lakitoimisto-chatbot','/terveyspalvelut-chatbot','/palveluyritys-chatbot']);
   const headings={
     '/kampaamo-chatbot':['Chatbot kampaamolle ja parturille','Chatbot för frisörsalong och barberare','AI chatbot for hair salons and barbershops'],
     '/siivousyritys-chatbot':['Chatbot siivousyritykselle','AI-chatbot för städföretag','AI chatbot for cleaning companies']
@@ -96,7 +96,17 @@ test('new industry pages have distinct localized customer examples, assumptions 
     assert.ok(html.length>1800,'thin content '+path+' '+lang);
     assert.match(html,/× \(/);
     assert.match(html,/\/(?:hinnat|yhteystiedot)/);
-    assert.equal((html.match(/<details class="vertical-faq-item"/g)||[]).length,2);
+    assert.equal((html.match(/<details class="vertical-faq-item"/g)||[]).length, VERTICAL_LANDING_PATHS.indexOf(path)<6 ? 2 : 3);
     assert.match(html,lang==='fi'?/Oletus:/:lang==='sv'?/Antagande:/:/Assumption:/);
   }
 });
+
+ test('expanded industry pages include sector-specific customer dialogue and safe boundaries in every locale',()=>{
+ for(const path of VERTICAL_LANDING_PATHS.slice(6)) for(const lang of ['fi','sv','en']){
+ const html=verticalLandingMarkup(path,lang);
+ assert.equal((html.match(/<article>/g)||[]).length,5);
+ assert.match(html,lang==='fi'?/Asiakas:.*Botti:/:lang==='sv'?/Kund:.*Bot:/:/Customer:.*Bot:/);
+ assert.match(html,lang==='fi'?/Laskennallinen ajansäästö/:lang==='sv'?/Beräknad tidsbesparing/:/Illustrative time savings/);
+ assert.match(html,/\/yhteystiedot\?intent=demo/);
+ }
+ });
