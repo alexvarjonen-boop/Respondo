@@ -99,6 +99,40 @@ $lead_guard$;
 DROP TRIGGER IF EXISTS lead_update_guard ON respondo_crm.leads;
 CREATE TRIGGER lead_update_guard BEFORE UPDATE ON respondo_crm.leads
  FOR EACH ROW EXECUTE FUNCTION respondo_crm.lead_update_guard();
+
+-- Shared search-only identity index. No seller's private lead data is returned.
+-- Keep it separate from permanent contact exclusions so owners can still call.
+CREATE TABLE IF NOT EXISTS respondo_crm.pipeline_search_exclusions (
+ lead_id uuid NOT NULL REFERENCES respondo_crm.leads(id) ON DELETE CASCADE,
+ kind text NOT NULL CHECK(kind IN ('name','business')),
+ key text NOT NULL CHECK(key<>''),
+ PRIMARY KEY(lead_id,kind,key)
+);
+ALTER TABLE respondo_crm.pipeline_search_exclusions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON respondo_crm.pipeline_search_exclusions FROM PUBLIC;
+CREATE INDEX IF NOT EXISTS pipeline_search_exclusions_lookup ON respondo_crm.pipeline_search_exclusions(kind,key);
+CREATE OR REPLACE FUNCTION respondo_crm.sync_pipeline_search_exclusions() RETURNS trigger LANGUAGE plpgsql AS $pipeline_search$
+ BEGIN
+  DELETE FROM respondo_crm.pipeline_search_exclusions WHERE lead_id=NEW.id;
+  INSERT INTO respondo_crm.pipeline_search_exclusions(lead_id,kind,key)
+   SELECT NEW.id,v.kind,v.key FROM (VALUES
+    ('name',respondo_crm.contact_name_key(NEW.company)),
+    ('business',NEW.source_business_id)
+   ) AS v(kind,key) WHERE coalesce(v.key,'')<>'' ON CONFLICT DO NOTHING;
+  RETURN NEW;
+ END;
+ $pipeline_search$;
+DROP TRIGGER IF EXISTS sync_pipeline_search_exclusions ON respondo_crm.leads;
+CREATE TRIGGER sync_pipeline_search_exclusions AFTER INSERT OR UPDATE OF company,source_business_id
+ ON respondo_crm.leads FOR EACH ROW EXECUTE FUNCTION respondo_crm.sync_pipeline_search_exclusions();
+-- initSales runs in an internal transaction. Temporarily use the existing
+-- server-only administrator read scope to backfill ALL previously saved leads.
+SELECT set_config('respondo.lead_actor','admin',true),set_config('respondo.lead_admin','true',true);
+INSERT INTO respondo_crm.pipeline_search_exclusions(lead_id,kind,key)
+ SELECT l.id,v.kind,v.key FROM respondo_crm.leads l CROSS JOIN LATERAL
+ (VALUES ('name',respondo_crm.contact_name_key(l.company)),('business',l.source_business_id)) AS v(kind,key)
+ WHERE coalesce(v.key,'')<>'' ON CONFLICT DO NOTHING;
+SELECT set_config('respondo.lead_actor','',true),set_config('respondo.lead_admin','false',true);
 `;
 
 const textFields = Object.freeze({

@@ -84,9 +84,9 @@ export async function scrapeLeads({sales,input,pool,parse,fetchPublicHtml,discov
   try{ranking=await rank({candidates:collected,...opts,endpoint,model});aiUsed=Array.isArray(ranking);}
   catch{partial=true;}
   // Recheck the global exclusion register after slow site/AI work, never expose
-  // a result contacted since the initial registry search.
+  // a result claimed in any pipeline or contacted since the initial search.
   const keys=collected.map(c=>looseName(c.company)).filter(Boolean),ids=collected.map(c=>c.id);
-  const known=await pool.query("SELECT kind,key FROM respondo_crm.contact_exclusions WHERE (kind='name' AND key=ANY($1::text[])) OR (kind='business' AND key=ANY($2::text[])) UNION ALL SELECT 'business',business_id FROM respondo_crm.companies WHERE business_id=ANY($2::text[]) UNION ALL SELECT 'name',regexp_replace(regexp_replace(lower(translate(company_name_key,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g') FROM respondo_crm.companies WHERE regexp_replace(regexp_replace(lower(translate(company_name_key,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g')=ANY($1::text[])",[keys,ids]);
+  const known=await pool.query("SELECT kind,key FROM respondo_crm.contact_exclusions WHERE (kind='name' AND key=ANY($1::text[])) OR (kind='business' AND key=ANY($2::text[])) UNION ALL SELECT 'business',business_id FROM respondo_crm.companies WHERE business_id=ANY($2::text[]) UNION ALL SELECT 'name',regexp_replace(regexp_replace(lower(translate(company_name_key,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g') FROM respondo_crm.companies WHERE regexp_replace(regexp_replace(lower(translate(company_name_key,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g')=ANY($1::text[]) UNION ALL SELECT kind,key FROM respondo_crm.pipeline_search_exclusions WHERE (kind='name' AND key=ANY($1::text[])) OR (kind='business' AND key=ANY($2::text[]))",[keys,ids]);
   const excluded=new Set(known.rows.map(r=>r.kind+':'+r.key));
   const names=new Set();
   const fresh=collected.filter(c=>{const key=looseName(c.company);if(!key||names.has(key)||excluded.has('name:'+key)||excluded.has('business:'+c.id))return false;names.add(key);return true;});

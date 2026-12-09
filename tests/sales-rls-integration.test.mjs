@@ -38,6 +38,15 @@ test('real PostgreSQL ownership isolation and scheduled briefing writer',{skip:!
   assert.deepEqual((await listLeads(scoped,a,{})).map(x=>x.id),[first.id]);
   assert.deepEqual((await listLeads(scoped,b,{})).map(x=>x.id),[second.id]);
   assert.equal((await listLeads(scoped,admin,{})).length,2);
+  const lookup=await scoped.connect();
+  try{
+   const identities=await lookup.query("SELECT key FROM respondo_crm.pipeline_search_exclusions WHERE kind='name' ORDER BY key");
+   assert.deepEqual(identities.rows.map(x=>x.key),['atest','btest']);
+   await withLeadActor(scoped,a,async c=>c.query("UPDATE respondo_crm.leads SET company='A changed' WHERE id=$1",[first.id]));
+   assert.equal((await lookup.query("SELECT 1 FROM respondo_crm.pipeline_search_exclusions WHERE key='achanged'")).rowCount,1);
+   await withLeadActor(scoped,a,async c=>c.query('DELETE FROM respondo_crm.leads WHERE id=$1',[first.id]));
+   assert.equal((await lookup.query("SELECT 1 FROM respondo_crm.pipeline_search_exclusions WHERE key='achanged'")).rowCount,0);
+  }finally{lookup.release();}
   assert.equal(await withLeadActor(scoped,a,async c=>(await c.query('SELECT id FROM respondo_crm.leads WHERE id=$1',[second.id])).rowCount),0);
   assert.equal(await withLeadActor(scoped,a,async c=>(await c.query("UPDATE respondo_crm.leads SET company='bad' WHERE id=$1",[second.id])).rowCount),0);
   const date='2026-12-09';

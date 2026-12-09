@@ -131,7 +131,7 @@ export function mountGrowth(api,{pool,admin,nameKey,fetchPublicHtml}){
   const candidates=req.body?.candidates;
   if(!Array.isArray(candidates)||candidates.length>1000)return err(res,400,'Virheellinen yrityslista.');
   const valid=candidates.filter(c=>c&&typeof c.id==='string'&&/^\d{7}-\d$/.test(c.id)&&typeof c.name==='string').map(c=>({id:c.id,name:looseName(c.name.slice(0,200))}));
-  const r=await pool.query("SELECT kind,key FROM respondo_crm.contact_exclusions WHERE (kind='business' AND key=ANY($1::text[])) OR (kind='name' AND key=ANY($2::text[]))",[valid.map(c=>c.id),valid.map(c=>c.name)]);
+  const r=await pool.query("SELECT kind,key FROM respondo_crm.contact_exclusions WHERE (kind='business' AND key=ANY($1::text[])) OR (kind='name' AND key=ANY($2::text[])) UNION ALL SELECT kind,key FROM respondo_crm.pipeline_search_exclusions WHERE (kind='business' AND key=ANY($1::text[])) OR (kind='name' AND key=ANY($2::text[]))",[valid.map(c=>c.id),valid.map(c=>c.name)]);
   const ids=new Set(r.rows.filter(c=>c.kind==='business').map(c=>c.key)),names=new Set(r.rows.filter(c=>c.kind==='name').map(c=>c.key));
   res.json({excluded:valid.filter(c=>ids.has(c.id)||names.has(c.name)).map(c=>c.id)});
  });

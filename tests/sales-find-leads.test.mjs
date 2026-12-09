@@ -41,3 +41,12 @@ test('bulk insert rolls back on failure',async()=>{
  await assert.rejects(importSearchLeads(m.pool,actor,{search_id:s.search_id,selected:[a.business_id,b.business_id]},now));
  assert.equal(m.calls.at(-1).sql,'ROLLBACK');
 });
+
+test('stale search cannot import a company claimed in another pipeline',async()=>{
+ const s=saved(),m=mock({excluded:[{kind:'business',key:a.business_id}]});
+ const result=await importSearchLeads(m.pool,actor,{search_id:s.search_id,selected:[a.business_id]},now);
+ assert.deepEqual(result,{added:0,skipped:1});
+ assert.ok(m.calls.some(x=>x.sql.includes('FROM respondo_crm.pipeline_search_exclusions')));
+ assert.ok(m.calls.some(x=>x.sql.includes('sales-business:')));
+ assert.ok(!m.calls.some(x=>x.sql.startsWith('INSERT INTO')));
+});

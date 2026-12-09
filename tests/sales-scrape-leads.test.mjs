@@ -40,3 +40,10 @@ test('industry errors are not mistaken for AI errors',async()=>{
  await assert.rejects(scrapeLeads(opts({discover:async()=>{throw Object.assign(Error('Toimialaa ei tunnistettu. Kokeile tarkempaa toimialan nimeä.'),{invalidIndustry:true});}})),{status:400,message:/Toimialaa ei tunnistettu/});
  await assert.rejects(scrapeLeads(opts({discover:async()=>{throw Object.assign(Error('Toimialaluokituksen palvelu ei vastaa.'),{upstream:true});}})),{status:502,message:/Toimialaluokituksen palvelu ei vastaa/});
 });
+
+test('global pipeline identities are checked after slow search and ranking',async()=>{
+ for(const claimed of [{kind:'business',key:candidate.id},{kind:'name',key:'test'}]){
+  const r=await scrapeLeads(opts({pool:{query:async(sql)=>{assert.match(sql,/FROM respondo_crm.pipeline_search_exclusions/);return {rows:[claimed]};}}}));
+  assert.deepEqual(r.leads,[]);
+ }
+});

@@ -73,7 +73,7 @@ export async function filterKnownMorningLeads(pool,owner,rows){
  // Recheck the owner's entire lead register, plus global contact exclusions.
  return withLeadActor(pool,actor(owner.id),async c=>{
   const known=(await c.query("SELECT company,source_business_id FROM respondo_crm.leads WHERE created_by=$1 AND (regexp_replace(regexp_replace(lower(translate(company,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g')=ANY($2::text[]) OR source_business_id=ANY($3::text[]))",[owner.id,keys,ids])).rows;
-  const excluded=(await c.query("SELECT kind,key FROM respondo_crm.contact_exclusions WHERE (kind='name' AND key=ANY($1::text[])) OR (kind='business' AND key=ANY($2::text[]))",[keys,ids])).rows;
+  const excluded=(await c.query("SELECT kind,key FROM respondo_crm.contact_exclusions WHERE (kind='name' AND key=ANY($1::text[])) OR (kind='business' AND key=ANY($2::text[])) UNION ALL SELECT kind,key FROM respondo_crm.pipeline_search_exclusions WHERE (kind='name' AND key=ANY($1::text[])) OR (kind='business' AND key=ANY($2::text[]))",[keys,ids])).rows;
   const names=new Set(known.map(l=>looseName(l.company))),business=new Set(known.map(l=>l.source_business_id));
   for(const x of excluded)(x.kind==='name'?names:business).add(x.key);
   return rows.filter(r=>!names.has(looseName(r.company))&&!business.has(r.business_id));
