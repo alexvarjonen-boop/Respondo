@@ -29,3 +29,13 @@ test('account onboarding is only in the invitation form; seller settings are wir
  for(const id of ['settingsName','settingsEmail','passwordChangeForm','terminationRequest','settingsLogout'])assert.ok(settings.includes('id="'+id+'"'));
  assert.ok(js.includes("api('/me/password','POST'")&&js.includes("api('/me/termination','POST'"));
 });
+
+test('current sales playbook uses modern lead workflow and accurate activation and payment guidance',()=>{
+ const m=html.split('<section id="materials"')[1].split('</section>')[0];
+ const t=html.split('<section id="training"')[1].split('</section>')[0];
+ for(const phrase of ['Find leads','Pipeline','Call queue','Log call','henkilökohtaista tilauslinkkiä','200 €','yhteenvedon'])assert.ok(m.includes(phrase),phrase);
+ for(const phrase of ['käyttäjätunnus','72 tunnin','Add to pipeline','Log call','markkinointikielto','Provisiot'])assert.ok(t.includes(phrase),phrase);
+ assert.ok(!t.includes('Varaa ennen soittoa'));
+ assert.ok(m.includes('Kokeilu')&&m.includes('kokeilun aikana perutusta tilauksesta'));
+ assert.ok(t.includes('kokeilun aikana peruttu tilaus')||t.includes('Kokeilun aikana peruttu tilaus'));
+});
