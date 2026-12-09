@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS respondo_crm.outreach_emails (
  company text NOT NULL, to_email text NOT NULL, subject text NOT NULL, body text NOT NULL, html_body text,
  gmail_message_id text, status text NOT NULL DEFAULT 'draft_ready' CHECK(status IN ('draft_ready','sent','replied','error')),
  demo_url text, error text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
- FOREIGN KEY(created_by,lead_id) REFERENCES respondo_crm.leads(created_by,id) ON DELETE RESTRICT
+ FOREIGN KEY(created_by,lead_id) REFERENCES respondo_crm.leads(created_by,id) ON DELETE CASCADE
 );
 CREATE TABLE IF NOT EXISTS respondo_crm.outreach_settings (
  created_by text PRIMARY KEY CHECK(btrim(created_by)<>''), sender_name text NOT NULL DEFAULT '',

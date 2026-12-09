@@ -28,12 +28,12 @@ test('types and original message content',()=>{
  for(const bad of [{duration_minutes:-1},{duration_minutes:1.001},{called_date:'2026-02-30'},{outcome:'sale'},{spoke_to_decision_maker:'true'},{created_by:'other'},{lead_id:id}])assert.throws(()=>validateOutreachCall('call',bad));
  assert.throws(()=>validateOutreachCall('outreach',{format:'spam'}));
 });
-test('forced RLS and restricted lead references',()=>{
+test('forced RLS and cascading lead references',()=>{
  for(const [table,prefix] of [['outreach','outreach'],['call_logs','call_log']]){
   assert.ok(outreachCallSql.includes('ALTER TABLE respondo_crm.'+table+' FORCE ROW LEVEL SECURITY'));
   for(const op of ['read','insert','update','delete'])assert.ok(outreachCallSql.includes('CREATE POLICY '+prefix+'_'+op));
  }
- assert.match(outreachCallSql,/lead_id uuid NOT NULL REFERENCES respondo_crm.leads\(id\) ON DELETE RESTRICT/);
+ assert.match(outreachCallSql,/lead_id uuid NOT NULL REFERENCES respondo_crm.leads\(id\) ON DELETE CASCADE/);
 });
 test('creator-scoped access, admin exception, no identity spoofing',async()=>{
  const m=mock();await listOutreachCall(m.pool,actor,'outreach');assert.deepEqual(m.calls[2].params,['seller-a',false,100,0,null]);

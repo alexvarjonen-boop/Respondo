@@ -101,7 +101,7 @@ export function createLeadEditor({api,getMe,onChanged=()=>{},onState=()=>{},noti
   const footer=el('div','sales-lead-footer'),save=el('button','primary','Save changes');save.type='submit';footer.append(save);
   let remove=null;
   if(lead?.id){
-   remove=btn('Delete',()=>{if(!isBusy()&&confirm('Delete this lead?'))void mutate('delete');},'sales-agency-quiet sales-agency-danger sales-lead-delete');
+   remove=btn('Delete',()=>{if(!isBusy()&&confirm('Delete this lead and its linked messages, call logs and demos? Existing customer projects are kept.'))void mutate('delete');},'sales-agency-quiet sales-agency-danger sales-lead-delete');
    remove.prepend(trashIcon());footer.append(remove);
   }
   form.append(error,footer);

@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {outreachCallSql} from '../sales-outreach-call.mjs';
+import {automaticOutreachSql} from '../sales-automatic-outreach-model.mjs';
+import {projectSql} from '../sales-projects.mjs';
 import {leadSql,validateLead,LEAD_CHOICES,withLeadActor,listLeads,createLead,updateLead,deleteLead} from '../sales-leads.mjs';
 const actor={id:'seller-a',admin:false};
 const admin={id:'admin',admin:true};
@@ -49,4 +53,15 @@ test('creator is server-derived and absent or spoofed actor fails closed',async(
 test('rollback and release on operation failure',async()=>{
  const m=mock();await assert.rejects(withLeadActor(m.pool,actor,async()=>{throw Error('test');}));
  assert.equal(m.calls.at(-1).sql,'ROLLBACK');assert.ok(m.released());
+});
+
+test('lead deletion cascades lead-owned records but retains projects and contact exclusions',()=>{
+ assert.equal((outreachCallSql.match(/REFERENCES respondo_crm\.leads\(id\) ON DELETE CASCADE/g)||[]).length,2);
+ assert.match(automaticOutreachSql,/REFERENCES respondo_crm\.leads\(created_by,id\) ON DELETE CASCADE/);
+ assert.match(projectSql,/REFERENCES respondo_crm\.leads\(id\) ON DELETE SET NULL/);
+ const crm=readFileSync(new URL('../sales-crm.mjs',import.meta.url),'utf8');
+ assert.match(crm,/DO \$lead_child_cascade\$/);
+ for(const name of ['outreach_lead_id_fkey','call_logs_lead_id_fkey','outreach_emails_created_by_lead_id_fkey'])assert.ok(crm.includes(name));
+ const leads=readFileSync(new URL('../sales-leads.mjs',import.meta.url),'utf8');
+ assert.doesNotMatch(leads,/DELETE FROM respondo_crm\.contact_exclusions/);
 });

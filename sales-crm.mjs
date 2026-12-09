@@ -176,6 +176,30 @@ ${salesAuthSql}
 ${sampleSql}
 ${automaticOutreachSql}
 ${outreachFlowSql}
+-- Existing deployments have restrictive foreign keys. Migrate only the
+-- three known lead-owned child tables; leave customer projects intact.
+DO $lead_child_cascade$
+DECLARE f record; cols text;
+BEGIN
+ FOR f IN SELECT conname,conrelid FROM pg_constraint
+   WHERE contype='f' AND confrelid='respondo_crm.leads'::regclass
+   AND conrelid IN ('respondo_crm.outreach'::regclass,'respondo_crm.call_logs'::regclass,'respondo_crm.outreach_emails'::regclass)
+   AND confdeltype IN ('a','r')
+   AND ((conrelid='respondo_crm.outreach'::regclass AND conname='outreach_lead_id_fkey')
+     OR (conrelid='respondo_crm.call_logs'::regclass AND conname='call_logs_lead_id_fkey')
+     OR (conrelid='respondo_crm.outreach_emails'::regclass AND conname='outreach_emails_created_by_lead_id_fkey'))
+ LOOP
+   -- Keep the original constraint name and exact owner/lead reference columns.
+   -- Known definitions have no deferral or ON UPDATE action.
+   IF f.conrelid='respondo_crm.outreach_emails'::regclass THEN
+     cols:='FOREIGN KEY (created_by, lead_id) REFERENCES respondo_crm.leads(created_by,id) ON DELETE CASCADE';
+   ELSE
+     cols:='FOREIGN KEY (lead_id) REFERENCES respondo_crm.leads(id) ON DELETE CASCADE';
+   END IF;
+   EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I, ADD CONSTRAINT %I %s',f.conrelid::regclass,f.conname,f.conname,cols);
+ END LOOP;
+END
+$lead_child_cascade$;
 `;
 export async function initSales(pool) {
   if(!enabled()||!pool) return;
