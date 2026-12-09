@@ -18,7 +18,7 @@ test('pricing and contact pages remain indexable after browser-side SEO hydratio
 test('pricing and contact metadata exists in all three languages', () => {
   const clientMeta = client.slice(client.indexOf('  const metaByPath = {'), client.indexOf('  const indexable = new Set('));
   for (const [page, titles] of [
-    ['/hinnat', ['Hinnat | Respondo AI', 'Priser | Respondo AI', 'Pricing | Respondo AI']],
+    ['/hinnat', ['AI-chatbotin hinta yritykselle | Respondo AI', 'Priser för AI-chatbot | Respondo AI', 'AI Chatbot Pricing | Respondo AI']],
     ['/yhteystiedot', ['Yhteystiedot | Respondo AI', 'Kontakt | Respondo AI', 'Contact Respondo AI | Support and Sales']],
   ]) {
     const start = clientMeta.indexOf("    '"+page+"': {");
@@ -30,7 +30,9 @@ test('pricing and contact metadata exists in all three languages', () => {
 });
 
 test('sitemap continues to expose pricing and contact for discovery', () => {
-  assert.match(server, /basePaths = \[[^\n]*'\/hinnat'[^\n]*'\/yhteystiedot'/);
+  assert.match(server, /basePaths = \[\.\.\.new Set\(\[\.\.\.SEO_INDEXABLE_PATHS\]\.map\(seoMetaPath\)\)\]/);
+  const registry=server.match(/const SEO_INDEXABLE_PATHS = new Set\(\[([\s\S]+?)\]\)/)?.[1]||'';
+  for(const path of ['/hinnat','/yhteystiedot']) assert.ok(registry.includes("'"+path+"'"));
 });
 
 test('www public pages redirect to apex while OAuth callback APIs keep their host', () => {
@@ -49,7 +51,7 @@ test('industry landing pages stay discoverable and indexable in both renderers',
     assert.ok(server.includes("'"+path+"'"), 'no server route '+path);
     assert.ok(client.includes("pages['"+path+"']"), 'missing browser page '+path);
   }
-  assert.ok(server.includes("'"+pagePaths[0]+"', '"+pagePaths[1]+"'"), 'industry pages missing from sitemap');
+  assert.match(server, /basePaths = \[\.\.\.new Set\(\[\.\.\.SEO_INDEXABLE_PATHS\]/, 'sitemap must derive from the indexable page registry');
   assert.ok(client.includes("'/autokorjaamo-chatbot','01'"), 'auto repair is reachable from audience hub');
   assert.ok(client.includes("'/lvi-chatbot','02'"), 'HVAC is reachable from audience hub');
   assert.match(client, /Chatbot for Auto Repair Shops/);
@@ -66,7 +68,7 @@ test('industry hub is a single footer link and has five crawlable destinations',
   const serverIndexable = server.match(/const SEO_INDEXABLE_PATHS = new Set\(\[([\s\S]+?)\]\)/)?.[1] || '';
   assert.ok(clientIndexable.includes("'/kenelle-sopii'"));
   assert.ok(serverIndexable.includes("'/kenelle-sopii'"));
-  assert.match(server, /basePaths = \[[^\n]*'\/kenelle-sopii'/);
+  assert.match(server, /basePaths = \[\.\.\.new Set\(\[\.\.\.SEO_INDEXABLE_PATHS\]/);
   assert.ok(footer.includes('href="/kenelle-sopii?lang='));
   assert.match(client, /path === '\/kenelle-sopii'\) html = audienceHubPage\(\)/);
   for (const path of ['/autokorjaamo-chatbot','/lvi-chatbot','/verkkokauppa-chatbot','/asiakaspalvelubotti','/ajanvaraus-chatbot']) {
