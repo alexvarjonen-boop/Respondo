@@ -580,7 +580,12 @@ async function renderIndexHtml(req) {
   const verification = String(process.env.GOOGLE_SITE_VERIFICATION || '').trim();
   const extraHead = [
     '<link rel="canonical" href="' + escapeHtml(seo.canonical) + '">',
-    ...(!seo.robots.startsWith('index,') ? [] : ['fi','sv','en','x-default'].map(lang=>'<link rel="alternate" hreflang="'+lang+'" href="'+escapeHtml(seo.alternates[lang==='x-default'?'en':lang])+'" data-respondo-hreflang="1">')),
+    ...(seo.robots.startsWith('index,') ? [
+      '<link rel="alternate" hreflang="fi" href="' + escapeHtml(seo.alternates.fi) + '" data-respondo-hreflang="1">',
+      '<link rel="alternate" hreflang="sv" href="' + escapeHtml(seo.alternates.sv) + '" data-respondo-hreflang="1">',
+      '<link rel="alternate" hreflang="en" href="' + escapeHtml(seo.alternates.en) + '" data-respondo-hreflang="1">',
+      '<link rel="alternate" hreflang="x-default" href="' + escapeHtml(seo.alternates.en) + '" data-respondo-hreflang="1">',
+    ] : []),
     '<meta property="og:url" content="' + escapeHtml(seo.canonical) + '">',
     '<meta property="og:image" content="' + escapeHtml(SEO_CANONICAL_ORIGIN + '/respondo-approved-arrow-20261012.png') + '">',
     '<meta property="og:image:alt" content="Respondo AI – upward white arrow on black">',
