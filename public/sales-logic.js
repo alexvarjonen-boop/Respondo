@@ -35,6 +35,13 @@ export function datePlusDays(days,now=new Date()){
  day.setUTCDate(day.getUTCDate()+days);
  return day.toISOString().slice(0,10);
 }
+// Display only: preserve ISO dates in storage, comparisons and form controls.
+export function fmtDate(value){
+ if(!value)return '–';
+ const d=new Date(value);if(!Number.isFinite(d.getTime()))return '–';
+ const iso=/^\d{4}-\d{2}-\d{2}$/.test(String(value))?String(value):todayISO(d);
+ return iso.split('-').reverse().join('.');
+}
 export const isClosed=stage=>stage==='closed_won'||stage==='closed_lost';
 const euro=new Intl.NumberFormat('fi-FI',{style:'currency',currency:'EUR'});
 export const fmtMoney=value=>euro.format(Number(value??0));
