@@ -230,7 +230,7 @@ const SEO_META = {
     '/ajanvaraus-chatbot': ['Ajanvaraus-chatbot yritykselle | Respondo AI', 'Ajanvaraus-chatbot vastaa asiakkaiden kysymyksiin, kerää ajanvarauspyyntöjä ja tukee kalenteripohjaisia asiakaspalveluprosesseja 24/7.'],
     '/autokorjaamo-chatbot': ['Chatbot autokorjaamolle – huolto ja ajanvaraus | Respondo AI', 'Autokorjaamon chatbot vastaa huolto-, rengas- ja palvelukysymyksiin korjaamon omilla tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta.'],
     '/lvi-chatbot': ['Chatbot LVI-yritykselle – putkityöt ja huolto | Respondo AI', 'LVI-yrityksen chatbot auttaa putki-, lämmitys- ja huoltopalvelujen kysymyksissä yrityksen hyväksymillä tiedoilla ja kerää yhteydenottopyyntöjä.'],
-    '/hinnat': ["AI-asiakaspalvelubotin hinnat yrityksille | Respondo AI", "Respondo AI maksaa 250 €/kk kuukausitilauksella tai 2 400 €/vuosi (200 €/kk) vuositilauksella, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot."],
+    '/hinnat': ["AI-chatbotin hinta yritykselle | Respondo AI","250 €/kk tai 200 €/kk vuositilauksella (2 400 €/vuosi, sis. ALV Suomessa). Seitsemän päivän maksuton kokeilu."],
     '/yhteystiedot': ['Yhteystiedot | Respondo AI', 'Ota yhteyttä Respondo AI:hin. Asiakaspalvelu, verkkosivujen chatbotin käyttöönotto ja yritysten tarjouspyynnöt.'],
     '/tietoturva': ['Tietoturva ja tietosuoja | Respondo AI', 'Näin Respondo suojaa yrityksen ja asiakkaiden tietoja, kirjautumisia, integraatioita ja palvelun käyttöä.'],
     '/yritystiedot': ['Yritystiedot | Respondo AI', 'Respondo AI on Movexan tarjoama palvelu. Viralliset yritys- ja yhteystiedot.'],
@@ -254,7 +254,7 @@ const SEO_META = {
     '/ajanvaraus-chatbot': ['Bokningschatbot för företag | Respondo AI', 'En bokningschatbot svarar på kundfrågor, samlar bokningsförfrågningar och stödjer kalenderbaserade kundserviceflöden dygnet runt.'],
     '/autokorjaamo-chatbot': ['Chatbot för bilverkstad | Respondo AI', 'Chatbot för bilverkstad besvarar frågor om service, däck och bokning med verkstadens egna godkända uppgifter och samlar kontaktförfrågningar.'],
     '/lvi-chatbot': ['Chatbot för VVS-företag | Respondo AI', 'Chatbot för VVS-företag svarar på frågor om rör, värme och service med företagets egna godkända uppgifter.'],
-    '/hinnat': ["Priser för AI-kundservicebot till företag | Respondo AI", "Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån) och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot."],
+    '/hinnat': ["Priser för AI-chatbot | Respondo AI","250 €/mån eller 200 €/mån med årsabonnemang (2 400 €/år, inkl. moms i Finland). Sju dagars gratis provperiod."],
     '/yhteystiedot': ['Kontakt | Respondo AI', 'Kontakta Respondo AI om kundservicebot för företag, funktioner, priser och att komma igång.'],
     '/tietoturva': ['Datasäkerhet och integritet | Respondo AI', 'Så skyddar Respondo företags- och kunddata, inloggningar, integrationer och användningen av tjänsten.'],
     '/yritystiedot': ['Företagsuppgifter | Respondo AI', 'Respondo AI tillhandahålls av Movexa. Företagets officiella uppgifter och kontaktinformation.'],
@@ -278,7 +278,7 @@ const SEO_META = {
     '/ajanvaraus-chatbot': ['Booking Chatbot for Business | Respondo AI', 'A booking chatbot answers customer questions, captures booking requests and supports calendar-based customer-service workflows around the clock.'],
     '/autokorjaamo-chatbot': ['Chatbot for Auto Repair Shops | Respondo AI', 'An auto repair chatbot answers questions about services, tyres and bookings using garage-approved information and captures customer contact requests.'],
     '/lvi-chatbot': ['Chatbot for Plumbing and HVAC Companies | Respondo AI', 'A plumbing and HVAC chatbot answers service, heating and maintenance questions using company-approved information and captures enquiries.'],
-    '/hinnat': ["AI Customer Service Chatbot Pricing | Respondo AI", "Respondo AI costs €250/month or €2,400/year (€200/month equivalent) and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot."],
+    '/hinnat': ["AI Chatbot Pricing | Respondo AI","€250/month or €200/month equivalent billed annually (€2,400/year, includes VAT in Finland). Seven-day free trial."],
     '/yhteystiedot': ['Contact Respondo AI | Support and Sales', 'Contact Respondo AI about the business customer service chatbot, product information and getting started.'],
     '/tietoturva': ['Security and Privacy | Respondo AI', 'See how Respondo protects company and customer data, sign-ins, integrations and service usage.'],
     '/yritystiedot': ['Company Information | Respondo AI', 'Respondo AI is provided by Movexa. Official business and contact details.'],
@@ -515,7 +515,7 @@ function seoNoScriptMarkup(seo, rawPath) {
       ['/shopify-chatbot',['Shopify-chatbot verkkokauppaan','Shopify-chatbot för webbutik','Shopify chatbot for ecommerce']],
       ['/liidien-keruu-chatbotilla',['Liidien kerääminen chatbotilla','Samla kontaktförfrågningar med chatbot','Lead capture with a chatbot']],
       ['/monikielinen-chatbot',['Monikielinen asiakaspalvelubotti','Flerspråkig kundservicebot','Multilingual customer service chatbot']]
-    ].map(([href,labels])=>'<li><a href="'+href+langSuffix+'">'+labels[i]+'</a></li>').join('');
+    ].map(([href,labels])=>'<li><a href="'+href+langSuffix+'">'+labels[i]+'</a></li>').join('') + VERTICAL_LANDING_PATHS.map(href=>'<li><a href="'+escapeHtml(href+langSuffix)+'">'+escapeHtml(verticalMetaForPath(href)?.[seo.lang]?.[0]?.split(' | ')[0] || href)+'</a></li>').join('');
     return '<noscript><main><h1>'+heading+'</h1><p>'+lead+'</p><ul>'+links+'</ul></main></noscript>';
   }
   if (GLOBAL_GUIDE_PATHS.includes(rawPath)) return '<noscript>' + globalResourcesMarkup(rawPath,seo.lang) + '</noscript>';
@@ -587,9 +587,8 @@ async function renderIndexHtml(req) {
     '<meta property="og:image" content="' + escapeHtml(SEO_CANONICAL_ORIGIN + '/respondo-approved-arrow-20261012.png') + '">',
     '<meta property="og:image:alt" content="Respondo AI – upward white arrow on black">',
     '<meta name="twitter:image" content="' + escapeHtml(SEO_CANONICAL_ORIGIN + '/respondo-approved-arrow-20261012.png') + '">',
-    '<meta property="og:locale:alternate" content="sv_SE">',
-    '<meta property="og:locale:alternate" content="en_GB">',
-    '<script type="application/ld+json" id="respondo-seo-schema">' + seoStructuredData(seo) + '</script>',
+    ...['fi_FI','sv_SE','en_GB'].filter(locale=>locale!==({fi:'fi_FI',sv:'sv_SE',en:'en_GB'}[seo.lang])).map(locale=>'<meta property="og:locale:alternate" content="'+locale+'">'),
+    seo.robots.startsWith('index,') ? '<script type="application/ld+json" id="respondo-seo-schema">' + seoStructuredData(seo) + '</script>' : '',
     verification ? '<meta name="google-site-verification" content="' + escapeHtml(verification) + '">' : '',
   ].filter(Boolean).join('\n');
 
@@ -621,8 +620,13 @@ async function renderIndexHtml(req) {
       demoFirstHero((fi, sv, en) => seo.lang === 'sv' ? sv : seo.lang === 'en' ? en : fi, seo.lang) +
       '</main></div>'
     : null;
+  // Match the compact links displayed in the hydrated homepage footer.
+  const homepageDiscovery = routePath === '/' ? '<footer class="footer"><div class="container"><nav aria-label="' +
+    escapeHtml({fi:'Yritys',sv:'Företag',en:'Company'}[seo.lang])+'">'+
+    [['/kenelle-sopii',{fi:'Toimialat',sv:'Branscher',en:'Industries'}],['/hinnat',{fi:'Hinnat',sv:'Priser',en:'Pricing'}],['/guides',{fi:'Oppaat',sv:'Guider',en:'Guides'}],['/yritystiedot',{fi:'Yritystiedot',sv:'Företagsuppgifter',en:'Company information'}],['/yhteystiedot',{fi:'Yhteystiedot',sv:'Kontakt',en:'Contact'}]]
+      .map(([href,labels])=>'<a href="'+escapeHtml(seoLanguageUrls(href)[seo.lang])+'">'+escapeHtml(labels[seo.lang])+'</a>').join(' · ')+'</nav></div></footer>' : '';
   html = html.replace('<div id="app"></div>', '<div id="app">' +
-    (homepageFirstPaint || initialContent) + '</div>');
+    (homepageFirstPaint || initialContent) + homepageDiscovery + '</div>');
 
 
   return { html, seo };
