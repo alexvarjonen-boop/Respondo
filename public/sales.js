@@ -1,7 +1,7 @@
 import {createGrowthUI} from './sales-growth.js?v=20261207-industry';
 import {SALES_ROUTES,salesHref,salesRoute} from './sales-routes.js';
 import {mountSalesNavigation,renderRouteHeader} from './sales-shell.js';
-import {fmtMoney} from './sales-logic.js';
+import {fmtMoney,fmtDate} from './sales-logic.js';
 import {createMyAgencyPage} from './sales-my-agency.js';
 import {createFindLeadsPage} from './sales-find-leads.js';
 import {createPipelinePage} from './sales-pipeline.js';
@@ -21,10 +21,10 @@ import {createDashboardPage} from './sales-dashboard.js';
 const $=id=>document.getElementById(id);
 const labels={reserved:'Varattu',no_answer:'Ei vastannut',no_sale:'Ei kauppaa',callback:'Soita myöhemmin',trial:'Kokeilujakso / tilaus aloitettu',sale:'Maksettu kauppa',do_not_call:'Markkinointikielto',registry_archived:'Arkistoitu',registry_restored:'Palautettu listalle'};
 const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};
-const callDate=v=>v?new Date(v).toLocaleDateString('fi-FI',{timeZone:'Europe/Helsinki'}):'–';
+const callDate=fmtDate;
 const commissionStates={confirmed:'Vahvistettu',reversed:'Peruttu',review:'Tarkistettava',paid:'Maksettu myyjälle'};
 let me=null,rows=[],sequence=0,searchTimer,summarySequence=0;
-const date=v=>v?new Date(v).toLocaleString('fi-FI'):'–';
+const date=fmtDate;
 const money=v=>fmtMoney(v/100);
 function notice(s='',error=false){$('notice').textContent=s;$('notice').classList.toggle('error',error);}
 async function api(path,method='GET',body){const r=await fetch('/api/sales-crm'+path,{method,credentials:'same-origin',cache:'no-store',...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});let data;try{data=await r.json()}catch{data={}}if(r.status===401&&me){$('app').hidden=true;location.replace('/sales/sign-in');}if(!r.ok)throw Object.assign(new Error(data.error||'Toiminto epäonnistui.'),{status:r.status});return data;}
