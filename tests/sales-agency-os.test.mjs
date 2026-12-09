@@ -47,3 +47,10 @@ test('unknown industry is resolved against official classification labels and in
  assert.equal(buildPlan(q).queries[0].mainBusinessLine,'12345');
  await assert.rejects(resolveAgencyIndustry({agency:'1',industry:'xyzxyzxyz',location:'Turku'}),/Toimialaa ei tunnistettu/);
 });
+
+test('common industry variations do not depend on a live classification or AI service',async()=>{
+ for(const [industry,code] of [['putkifirmat','4322'],['sähköfirmat','43210'],['bilverkstad','9531'],['muuttoapu','4942'],['siivousfirmat','812'],['ravintolat','561'],['rakennusfirmat','4100'],['maalarit','4334'],['fysioterapeutit','8695'],['tilitoimistot','6920'],['vaatekaupat','4771'],['kahvilat','5630']]){
+  const q=await resolveAgencyIndustry({agency:'1',industry,location:'Turku'},async()=>{throw Error('network must not be required');});
+  assert.ok(buildPlan(q).queries.some(x=>x.mainBusinessLine===code),industry);
+ }
+});

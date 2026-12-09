@@ -11,6 +11,15 @@ function control(label,placeholder,{number=false}={}){
  else{input.placeholder=placeholder;input.maxLength=80;input.required=true;}
  wrap.append(input);return {wrap,input};
 }
+function searchNotice(error){
+ const panel=el('div','sales-ai-notice');
+ panel.setAttribute('role','alert');
+ const status=Number(error?.status),raw=String(error?.message||'');
+ const approved=/^(Toimialaa ei tunnistettu|Toimialaluokituksen palvelu ei vastaa|PRH:n yrityshaku ei ole juuri nyt käytettävissä|Yrityshaku tai verkkosivujen varmennus epäonnistui|Haku on vanhentunut|Hakutuloksia ei tunnistettu|Valitse 1–15 yritystä|Toimiala ja sijainti ovat molemmat pakollisia)/;
+ const text=approved.test(raw)?raw:status===429?'Liian monta hakua. Kokeile hetken kuluttua.':'Yrityshaun pyyntö epäonnistui. Yritä uudelleen.';
+ panel.append(el('div','sales-ai-notice-title','Yrityshaku'),el('p','sales-ai-notice-hint',text));
+ return panel;
+}
 function searchIcon(){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','aria-hidden':'true'}))svg.setAttribute(k,v);
@@ -74,7 +83,7 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice}){
    if(!Array.isArray(response.leads)||!response.search_id)throw Error('Invalid search response.');
    searchId=response.search_id;results=response.leads;selected=new Set(results.map(r=>r.business_id));searched=true;
    ui.message.textContent=response.message||'';
-  }catch(e){if(current(token)){ui.error.replaceChildren(AiNotice({error:e.message,lang:'en'}));searched=false;}}
+  }catch(e){if(current(token)){ui.error.replaceChildren(searchNotice(e));searched=false;}}
   finally{if(current(token)){busy=false;status();drawResults();}}
  }
  async function addSelected(){
@@ -86,11 +95,11 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice}){
    results=[];selected.clear();searchId=null;searched=false;ui.message.textContent='';
    const message=response.added+' lead'+(response.added===1?'':'s')+' added to pipeline.'+(response.skipped?' '+response.skipped+' already known or excluded.':'');
    toast(message);notice(message);
-  }catch(e){if(current(token))ui.error.replaceChildren(AiNotice({error:e.message,lang:'en'}));}
+  }catch(e){if(current(token))ui.error.replaceChildren(searchNotice(e));}
   finally{if(current(token)){adding=false;status();drawResults();}}
  }
  function build(){
-  const niche=control('Niche','Putkiasennus'),location=control('Location','Turku'),count=control('How many','',{number:true});
+  const niche=control('Niche','Esim. autokorjaamo, siivous, remontti'),location=control('Location','Turku'),count=control('How many','',{number:true});
   const form=el('form','sales-find-form'),searchButton=el('button','primary sales-find-search');searchButton.type='submit';
   form.append(niche.wrap,location.wrap,count.wrap,searchButton);
   form.addEventListener('submit',e=>{e.preventDefault();void search();});

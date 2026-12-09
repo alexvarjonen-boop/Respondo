@@ -16,16 +16,45 @@ const aliases={autokorjaamo:'auto',autoliike:'auto',autokauppa:'auto',autokorjaa
 const fold=s=>String(s||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim();
 
 const industryPatterns=[
+ [/autonpes|autopesul|car wash/,['9531','4520']],
+ [/autovuokra|car rental|biluthyr/,['7711']],
+ [/lukkosep|lukkoliik|locksmith/,['4324','8020']],
+ [/rakennusliik|rakennusfirm|rakennusyrity|talonrakenn|construction compan|byggforetag/,['4100','4120']],
+ [/maalausliik|maalausfirm|maalauspalvel|maalari|painting contractor|malerifirma/,['4334']],
+ [/kattoremont|kattoty|kattofirm|roofing|taklagg/,['4341','4391']],
+ [/lattiaasenn|lattiaremont|parkettiasenn|flooring/,['4333']],
+ [/ikkunaasenn|oviasenn|kirvesmies|carpenter/,['4332']],
+ [/fysioterap|fysioterapeut|physiotherap/,['8695','8690']],
+ [/hieroj|hieront|massage/,['9623','9604']],
+ [/laakarikesku|yleislaakar|terveysasema|medical clinic/,['8621']],
+ [/optikk|opticien|optician/,['4778']],
+ [/leipom|bakery|bageri/,['1071']],
+ [/kahvil|cafe|coffee shop|konditori/,['5630','5611']],
+ [/catering|pitopalvel/,['5621']],
+ [/matkatoimist|travel agency|resebyra/,['7911']],
+ [/taks|taxi/,['4933','4932']],
+ [/kuljetusliik|kuljetusfirm|tavarankuljet|trucking|transportforetag/,['4941']],
+ [/asianaj|lakitoimist|law firm|advokat/,['6910']],
+ [/isannoits|isannoin|property management/,['6832']],
+ [/mainostoimist|markkinointitoimist|advertising agency/,['7311']],
+ [/ohjelmistoyrity|ohjelmistokehity|software compan|programvaru/,['6210','6201']],
+ [/it konsult|ict konsult|it konsultointi/,['6220','6202']],
+ [/huonekalukau|furniture shop|mobelaffar/,['4755','4759']],
+ [/vaatekau|vaateliik|clothing shop|kladaffar/,['4771']],
+ [/kenkakau|shoe shop|skoaffar/,['4772']],
+ [/lemmikkitarvik|elainkau|pet shop/,['4776']],
+ [/apteek|pharmacy|apotek/,['4773']],
+ [/ruokakau|elintarvikekau|grocery store/,['4711']],
  [/puutarhur|viherraken|pihahoito|pihanhoito|maisemanhoito|puutarhapalvel|puutarhanhoito|tradgards|garden maintenance/,['81300']],
  [/hammaslaakar|hammashoito|hammasasema|dentist/,['86230']],
  [/elainlaakar|elainklin|veterinar/,['75000']],
- [/sahkoasenn|sahkomies|sahkourak|sahkoliik/,['43210']],
- [/putkimies|lvi|putkiasenn|putkiurak/,['4322']],
+ [/sahkoasenn|sahkomies|sahkourak|sahkoliik|sahkofirm|electrician|elinstall/,['43210']],
+ [/putkimies|lvi|putkiasenn|putkiurak|putkiliik|putkifirm|plumb|vvs|rorlagg/,['4322']],
  [/partur|kampaam|hairdress/,['9621','9602']],
- [/autokorja|autohuol|automekaanik/,['9531','4520']],
+ [/autokorja|autohuol|automekaanik|korjaamo|car repair|bilverkstad/,['9531','4520']],
  [/autoliik|autokaup/,['4781','4511']],
- [/muuttopalvel|muuttofirm|muuttoliik|muuttoyrity/,['4942']],
- [/siivou|cleaning/,['812']],
+ [/muuttopalvel|muuttofirm|muuttoliik|muuttoyrity|muuttoapu|moving compan|moving service|flyttfirma/,['4942']],
+ [/siivou|siivoo|cleaning|stadfirm|stadning/,['812']],
  [/ravintol|restaurant/,['561']],
  [/kuntosal|gym/,['9313']],
  [/hotell|hotel/,['551']],
@@ -44,6 +73,7 @@ export function matchIndustryCatalog(input,items){
  const words=phrase.split(' ').filter(x=>x.length>=3&&!['palvelut','yritys','yritykset','toimiala'].includes(x));
  if(!words.length)return [];
  const stem=w=>w.length>=6?w.slice(0,-2):w;
+ const compact=s=>s.replace(/\s+/g,'');
  const scores=[];
  for(const item of items){
   const code=String(item.code||'');
@@ -56,7 +86,8 @@ export function matchIndustryCatalog(input,items){
    const tokens=label.split(' ');
    if(label===phrase)score=Math.max(score,100);
    else if(label.includes(phrase))score=Math.max(score,80);
-   else if(words.every(w=>tokens.some(t=>t.startsWith(stem(w)))))score=Math.max(score,60);
+   else if(compact(label).includes(compact(phrase)))score=Math.max(score,75);
+   else if(words.every(w=>tokens.some(t=>t.startsWith(stem(w))||t.includes(stem(w)))))score=Math.max(score,60);
   }
   if(score)scores.push({code,score});
  }
@@ -68,10 +99,18 @@ export function matchIndustryCatalog(input,items){
 async function loadIndustryCatalog(fetcher){
  if(catalogCache&&Date.now()-catalogCache.at<86400000)return catalogCache.items;
  if(!catalogJob)catalogJob=(async()=>{
-  const r=await fetcher(catalogUrl,{signal:AbortSignal.timeout(8000),redirect:'error',headers:{accept:'application/json'}});
-  if(!r.ok)throw Error('catalog unavailable');
-  const items=await r.json();if(!Array.isArray(items)||!items.length)throw Error('catalog format');
-  catalogCache={at:Date.now(),items};return items;
+  for(const url of [catalogUrl,catalogUrl.replace('meta=max','meta=min')]){
+   try{
+    const r=await fetcher(url,{signal:AbortSignal.timeout(8000),redirect:'error',headers:{accept:'application/json'}});
+    if(!r.ok)continue;
+    const raw=await r.json();
+    const items=Array.isArray(raw)?raw:raw?.classificationItems;
+    if(!Array.isArray(items)||!items.length)continue;
+    catalogCache={at:Date.now(),items};return items;
+   }catch{/* Retry using the compact official representation. */}
+  }
+  if(catalogCache?.items?.length)return catalogCache.items;
+  throw Error('catalog unavailable');
  })().finally(()=>{catalogJob=null;});
  return catalogJob;
 }
@@ -79,7 +118,7 @@ export async function resolveAgencyIndustry(q,fetcher=fetch){
  const industry=text(q.industry,80);
  if(!industry||/^\d{2,5}$/.test(industry)||directIndustry(industry)||aliases[fold(industry)]||segments[q.segment])return q;
  let items;
- try{items=await loadIndustryCatalog(fetcher);}catch{throw Object.assign(Error('Toimialaluokituksen haku ei onnistunut. Kokeile uudelleen.'),{upstream:true});}
+ try{items=await loadIndustryCatalog(fetcher);}catch{throw Object.assign(Error('Toimialaluokituksen palvelu ei vastaa. Kokeile tarkempaa toimialan nimeä tai TOL-koodia (2–5 numeroa).'),{upstream:true});}
  const codes=matchIndustryCatalog(industry,items);
  if(!codes.length)throw Object.assign(Error('Toimialaa ei tunnistettu. Kokeile tarkempaa toimialan nimeä.'),{invalidIndustry:true});
  return {...q,industryCodes:codes};

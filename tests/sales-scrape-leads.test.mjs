@@ -30,3 +30,13 @@ test('upstream failure is reported clearly',async()=>{
 test('unconfigured model is not called',async()=>{
  assert.equal(await rankWithLocalAI({endpoint:null,model:null}),null);
 });
+
+test('later source failure preserves verified businesses instead of discarding search results',async()=>{
+ let pages=0;
+ const r=await scrapeLeads(opts({discover:async()=>{if(pages++)throw Object.assign(Error('PRH:n yrityshaku ei ole juuri nyt käytettävissä.'),{upstream:true});return {results:[candidate],nextOffset:1};}}));
+ assert.equal(r.leads.length,1);assert.equal(r.partial,true);
+});
+test('industry errors are not mistaken for AI errors',async()=>{
+ await assert.rejects(scrapeLeads(opts({discover:async()=>{throw Object.assign(Error('Toimialaa ei tunnistettu. Kokeile tarkempaa toimialan nimeä.'),{invalidIndustry:true});}})),{status:400,message:/Toimialaa ei tunnistettu/});
+ await assert.rejects(scrapeLeads(opts({discover:async()=>{throw Object.assign(Error('Toimialaluokituksen palvelu ei vastaa.'),{upstream:true});}})),{status:502,message:/Toimialaluokituksen palvelu ei vastaa/});
+});

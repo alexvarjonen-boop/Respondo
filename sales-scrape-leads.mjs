@@ -69,7 +69,9 @@ export async function scrapeLeads({sales,input,pool,parse,fetchPublicHtml,discov
   // Bound external calls; a small genuine result is preferable to invented padding.
   const deadline=Date.now()+35000;
   for(let page=0;page<4&&offset!==null&&Date.now()<deadline;page++){
-   const result=await discover({q:{industry:opts.niche,location:opts.location,agency:'1',websiteOnly:'1',nearby:'1',offset:String(offset),siteOffset:String(siteOffset)},pool,parse,fetchPublicHtml});
+   let result;
+   try{result=await discover({q:{industry:opts.niche,location:opts.location,agency:'1',websiteOnly:'1',nearby:'1',offset:String(offset),siteOffset:String(siteOffset)},pool,parse,fetchPublicHtml});}
+   catch(e){if(!candidates.size||e.invalidIndustry)throw e;partial=true;break;}
    partial=partial||!!result.partial;
    for(const raw of result.results||[]){const c=verifiedCandidate(raw);if(c&&!candidates.has(c.id))candidates.set(c.id,c);}
    if(candidates.size>=opts.count*2)break;
@@ -89,10 +91,11 @@ export async function scrapeLeads({sales,input,pool,parse,fetchPublicHtml,discov
   const names=new Set();
   const fresh=collected.filter(c=>{const key=looseName(c.company);if(!key||names.has(key)||excluded.has('name:'+key)||excluded.has('business:'+c.id))return false;names.add(key);return true;});
   const leads=formatScrapedLeads(fresh,ranking,opts);
-  return {leads,ai_used:aiUsed,partial:partial||leads.length<opts.count,source:'PRH / YTJ, CC BY 4.0; yritysten julkiset verkkosivut',message:!aiUsed?'Paikallinen tekoäly ei ollut käytettävissä; tulokset perustuvat varmennettuihin verkkolähteisiin.':leads.length<opts.count?'Varmennettuja yrityksiä löytyi pyydettyä vähemmän.':undefined};
+  return {leads,ai_used:aiUsed,partial:partial||leads.length<opts.count,source:'PRH / YTJ, CC BY 4.0; yritysten julkiset verkkosivut',message:leads.length<opts.count?'Varmennettuja uusia yrityksiä löytyi pyydettyä vähemmän. Kokeile laajempaa aluetta tai uutta hakua.':undefined};
  }catch(e){
   if(e instanceof ScrapeLeadsError)throw e;
   if(e.invalidIndustry)throw new ScrapeLeadsError(e.message,400);
+  if(e.upstream)throw new ScrapeLeadsError(e.message,502);
   throw new ScrapeLeadsError('Yrityshaku tai verkkosivujen varmennus epäonnistui. Yritä uudelleen.',502);
  }
 }
