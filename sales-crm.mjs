@@ -31,8 +31,8 @@ import {salesAuthSql,isPrivateSalesAsset,pageAccess,mountSellerReset,validSeller
 const random = () => crypto.randomBytes(32).toString('hex');
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const string = (v, max=200) => typeof v==='string' ? v.trim().slice(0,max) : '';
-const outcomes=new Set(['monthly','yearly','lost']);
-const outcomeLabel={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};
+const outcomes=new Set(['monthly','yearly','lost','demo']);
+const outcomeLabel={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Ei kauppaa',demo:'Demo'};
 export const nameKey=v=>string(v,200).normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
 const states = new Set(['reserved','no_answer','no_sale','callback','trial','sale','do_not_call']);
 const cookie = (req,key) => (req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(key+'='))?.slice(key.length+1)||'';
@@ -92,7 +92,15 @@ CREATE TABLE IF NOT EXISTS respondo_crm.commissions (
  confirmed_at timestamptz NOT NULL DEFAULT now(), paid_at timestamptz
 );
 ALTER TABLE respondo_crm.companies ALTER COLUMN business_id DROP NOT NULL;
-ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS call_outcome text CHECK(call_outcome IN ('monthly','yearly','lost'));
+ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS call_outcome text;
+DO $sales_demo_outcome$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='respondo_crm.companies'::regclass AND conname='companies_call_outcome_v2_check') THEN
+  ALTER TABLE respondo_crm.companies DROP CONSTRAINT IF EXISTS companies_call_outcome_check;
+  ALTER TABLE respondo_crm.companies ADD CONSTRAINT companies_call_outcome_v2_check CHECK(call_outcome IN ('monthly','yearly','lost','demo'));
+ END IF;
+END
+$sales_demo_outcome$;
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS contacted_at timestamptz;
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS registry_archived_at timestamptz;
 ALTER TABLE respondo_crm.companies ADD COLUMN IF NOT EXISTS company_name_key text;

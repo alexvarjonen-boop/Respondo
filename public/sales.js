@@ -20,7 +20,7 @@ import {createAssistantPage} from './sales-assistant.js';
 import {createDashboardPage} from './sales-dashboard.js';
 const $=id=>document.getElementById(id);
 const labels={reserved:'Varattu',no_answer:'Ei vastannut',no_sale:'Ei kauppaa',callback:'Soita myöhemmin',trial:'Kokeilujakso / tilaus aloitettu',sale:'Maksettu kauppa',do_not_call:'Markkinointikielto',registry_archived:'Arkistoitu',registry_restored:'Palautettu listalle'};
-const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Hävitty'};
+const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Ei kauppaa',demo:'Demo'};
 const callDate=fmtDate;
 const commissionStates={confirmed:'Vahvistettu',reversed:'Peruttu',review:'Tarkistettava',paid:'Maksettu myyjälle'};
 let me=null,rows=[],sequence=0,searchTimer,summarySequence=0;
@@ -33,7 +33,7 @@ function action(text,fn){const b=el('button',text);b.type='button';b.addEventLis
 function cell(tr,...nodes){const td=el('td');for(const n of nodes)td.append(typeof n==='string'?document.createTextNode(n):n);tr.append(td);return td;}
 async function run(fn){try{await fn();}catch(e){notice(e.message,true);}}
 function fillSelect(select,values){select.replaceChildren(...values.map(([value,text])=>{const o=el('option',text);o.value=value;return o;}))}
-fillSelect($('filter'),[['','Kaikki vaiheet'],['lead','Uudet liidit'],['interested','Kiinnostuneet'],['unanswered','Ei vastannut'],['trial','Kokeilut'],['paid','Maksetut kaupat'],...Object.entries(outcomes)]);
+fillSelect($('filter'),[['','Kaikki'],...Object.entries(outcomes)]);
 function showLogin(){dashboardPage.reset();assistantPage.reset();performancePage.reset();qaPage.reset();projectsPage.reset();testimonialsPage.reset();objectionsPage.reset();offerHub.reset();demoSales.reset();outreachLibrary.reset();writingPage.reset();callQueue.reset();leadEditor.reset();findLeads.reset();findLeads.hide();pipeline.reset();pipeline.hide();myAgency.reset();myAgency.hide();document.body.classList.remove('sales-authenticated');me=null;growthUI.reset(null);summarySequence++;$('avatar').hidden=true;$('roleLabel').textContent='';$('login').hidden=false;$('app').hidden=true;$('activate').hidden=true;$('settingsName').textContent='';$('settingsEmail').textContent='';$('settingsUsername').textContent='';$('passwordChangeForm').reset();$('terminationStatus').textContent='';$('logout').hidden=true;$('who').textContent='';}
 async function initialize(){if(location.hash.startsWith('#invite=')){location.replace('/sales/sign-in'+location.hash);return;}try{me=await api('/me');}catch(e){if(e.status===401||e.status===403){location.replace(e.status===403?'/sales/no-access':'/sales/sign-in');return;}throw e;} $('login').hidden=true;$('activate').hidden=true;$('app').hidden=false;document.body.classList.add('sales-authenticated');$('who').textContent=me.name;$('avatar').textContent=me.name.slice(0,1).toUpperCase();$('avatar').hidden=false;$('roleLabel').textContent=me.admin?'Ylläpitäjä':'Myyntikumppani';$('workspaceLabel').textContent=me.admin?'Ylläpitäjän näkymä':'Myyjän näkymä';$('logout').hidden=me.admin;$('adminTab').hidden=!me.admin;$('settingsTab').hidden=me.admin;for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab==='discovery'));for(const id of [...['discovery','companies','commissions','materials','training','sellers','settings'],'growth'])$(id).hidden=id!=='discovery';$('add').hidden=false;$('export').hidden=!me.admin;growthUI.reset(me);await Promise.all([loadCompanies(),loadSummary(),growthUI.events(),showSalesRoute()]);}
 function formData(form){return Object.fromEntries(new FormData(form));}
@@ -109,7 +109,7 @@ async function loadCompanies(){
   }else if(!me.admin&&mine&&!['sale','do_not_call'].includes(c.status))actions.append(action('Muokkaa',()=>edit(c)));
   if((mine||me.admin)&&['reserved','callback','no_answer','no_sale'].includes(c.status)){
     const quick=el('div',undefined,'agency-actions');
-    for(const [label,payload] of [['Kiinnostunut',{stage:'callback'}],['Ei vastannut',{stage:'no_answer'}],['Kuukausitilaus',{outcome:'monthly'}],['Vuositilaus',{outcome:'yearly'}],['Ei kauppaa',{outcome:'lost'}]])quick.append(action(label,async()=>{await api('/companies/'+encodeURIComponent(c.id),'PATCH',payload);await Promise.all([loadCompanies(),loadSummary()]);notice('Liidin tila tallennettu.');}));
+    for(const [label,payload] of [['Kiinnostunut',{stage:'callback'}],['Ei vastannut',{stage:'no_answer'}],['Kuukausitilaus',{outcome:'monthly'}],['Vuositilaus',{outcome:'yearly'}],['Ei kauppaa',{outcome:'lost'}],['Demo',{outcome:'demo'}]])quick.append(action(label,async()=>{await api('/companies/'+encodeURIComponent(c.id),'PATCH',payload);await Promise.all([loadCompanies(),loadSummary()]);notice('Liidin tila tallennettu.');}));
     st.append(quick);
   }
   if(me.admin&&c.status==='do_not_call'){

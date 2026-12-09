@@ -103,7 +103,7 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
   const area=$('agencyCallOutcome'), card=node('article',undefined,'materials-card');
   area.hidden=false;card.append(node('strong',name+' · Puhelun lopputulos'));
   const actions=node('div',undefined,'agency-actions');
-  for(const [label,payload] of [['Ei vastannut',{stage:'no_answer'}],['Kiinnostunut',{stage:'callback'}],['Kuukausitilaus',{outcome:'monthly'}],['Vuositilaus',{outcome:'yearly'}],['Ei kauppaa',{outcome:'lost'}]])actions.append(action(label,async()=>{
+  for(const [label,payload] of [['Ei vastannut',{stage:'no_answer'}],['Kiinnostunut',{stage:'callback'}],['Kuukausitilaus',{outcome:'monthly'}],['Vuositilaus',{outcome:'yearly'}],['Ei kauppaa',{outcome:'lost'}],['Demo',{outcome:'demo'}]])actions.append(action(label,async()=>{
    for(const b of actions.querySelectorAll('button'))b.disabled=true;
    try{await api('/companies/'+encodeURIComponent(id),'PATCH',payload);card.remove();area.hidden=!area.children.length;await Promise.all([loadCompanies(),loadSummary()]);notice('Puhelun tulos tallennettu.');}
    finally{for(const b of actions.querySelectorAll('button'))b.disabled=false;}

@@ -53,3 +53,17 @@ test('spoken demo URL links to the Finnish demo form',()=>{
  assert.match(server,/app\.get\('\/demo',/);
  assert.ok(server.includes("res.redirect(302,'/yhteystiedot?intent=demo&lang=fi')"));
 });
+
+test('registry filter has four explicit outcomes and a clear filter option',()=>{
+ const html=readFileSync(new URL('../public/sales.html',import.meta.url),'utf8');
+ const js=readFileSync(new URL('../public/sales.js',import.meta.url),'utf8');
+ const server=readFileSync(new URL('../sales-crm.mjs',import.meta.url),'utf8');
+ const growth=readFileSync(new URL('../public/sales-growth.js',import.meta.url),'utf8');
+ assert.ok(js.includes("const outcomes={monthly:'Kuukausitilaus',yearly:'Vuositilaus',lost:'Ei kauppaa',demo:'Demo'}"));
+ assert.ok(js.includes("fillSelect($('filter'),[['','Kaikki'],...Object.entries(outcomes)])"));
+ assert.equal((html.match(/<option value="demo">Demo<\/option>/g)||[]).length,3);
+ assert.ok(server.includes("new Set(['monthly','yearly','lost','demo'])"));
+ assert.ok(server.includes("CHECK(call_outcome IN ('monthly','yearly','lost','demo'))"));
+ assert.ok(server.includes('c.call_outcome=$2'));
+ assert.ok(growth.includes("['Demo',{outcome:'demo'}]"));
+});
