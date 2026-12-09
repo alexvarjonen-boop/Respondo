@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createProfileAutosave,splitStoryTags,PROFILE_FIELDS} from '../public/sales-my-agency.js';
-import {ensureOwnBrandProfile,patchOwnBrandProfile,listOwnStories} from '../sales-brand-story.mjs';
+import express from 'express';
+import {ensureOwnBrandProfile,patchOwnBrandProfile,listOwnStories,mountBrandStoryRoutes} from '../sales-brand-story.mjs';
 function clock(){
  let next=0;const tasks=new Map();
  return {schedule(fn,delay){assert.equal(delay,700);tasks.set(++next,fn);return next;},cancel(id){tasks.delete(id);},size:()=>tasks.size,fire(){for(const [id,fn] of [...tasks]){tasks.delete(id);fn();}}};
@@ -42,4 +43,28 @@ test('own profile creation is idempotent and admin page never lists other storie
  assert.match(m.calls[2].sql,/ON CONFLICT\(created_by\) DO NOTHING/);assert.deepEqual(m.calls[3].params,['admin']);
  const p=mock();await patchOwnBrandProfile(p.pool,admin,{mission:'Test'});assert.match(p.calls[3].sql,/WHERE created_by=\$1/);assert.deepEqual(p.calls[3].params,['admin','Test']);
  const s=mock();await listOwnStories(s.pool,admin);assert.match(s.calls[2].sql,/WHERE created_by=\$1 ORDER BY created_at DESC/);assert.deepEqual(s.calls[2].params,['admin',200,0]);
+});
+
+test('Brand & voice HTTP endpoints load, autosave and list only the current actor stories',async()=>{
+ const app=express(),m=mock();
+ app.use(express.json(),(req,res,next)=>{req.sales={id:'admin',admin:true};next();});
+ mountBrandStoryRoutes(app,m.pool);
+ const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+ const url='http://127.0.0.1:'+server.address().port;
+ const request=(path,method='GET',body)=>fetch(url+path,{method,...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+ try{
+  let res=await request('/brand-profiles/me','POST',{});
+  assert.equal(res.status,200);assert.deepEqual(await res.json(),{profile:{id:'profile'}});
+  res=await request('/brand-profiles/me','PATCH',{mission:'Respondo'});
+  assert.equal(res.status,200);assert.deepEqual(await res.json(),{profile:{id:'profile'}});
+  const update=m.calls.find(x=>x.sql.startsWith('UPDATE respondo_crm.brand_profiles'));
+  assert.deepEqual(update.params,['admin','Respondo']);
+  res=await request('/stories/mine?limit=200&offset=0');
+  assert.equal(res.status,200);assert.deepEqual(await res.json(),{stories:[{id:'profile'}]});
+  const stories=m.calls.find(x=>x.sql.startsWith('SELECT * FROM respondo_crm.stories'));
+  assert.deepEqual(stories.params,['admin',200,0]);assert.match(stories.sql,/WHERE created_by=\$1/);
+  res=await request('/brand-profiles/me','PATCH',{created_by:'other'});
+  assert.equal(res.status,400);
+  res=await request('/stories/mine?limit=201');assert.equal(res.status,400);
+ }finally{await new Promise(resolve=>server.close(resolve));}
 });

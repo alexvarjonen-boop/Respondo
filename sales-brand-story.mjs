@@ -99,6 +99,20 @@ export function mountBrandStoryRoutes(api,pool){
  };
  const missing=res=>res.status(404).json({error:'Tietuetta ei löytynyt.'});
  api.get('/brand-profiles/me',handle(async(req,res)=>res.json({profile:await getOwnBrandProfile(pool,req.sales)})));
+ // Specific current-user routes must precede generic /:id handlers.
+ api.post('/brand-profiles/me',handle(async(req,res)=>{
+  const profile=await ensureOwnBrandProfile(pool,req.sales);
+  if(!profile)return res.status(503).json({error:'Oman brändiprofiilin luonti epäonnistui.'});
+  return res.json({profile});
+ }));
+ api.patch('/brand-profiles/me',handle(async(req,res)=>{
+  const profile=await patchOwnBrandProfile(pool,req.sales,req.body);
+  if(!profile)return res.status(503).json({error:'Oman brändiprofiilin tallennus epäonnistui.'});
+  return res.json({profile});
+ }));
+ api.get('/stories/mine',handle(async(req,res)=>res.json({
+  stories:await listOwnStories(pool,req.sales,{limit:Number(req.query.limit??200),offset:Number(req.query.offset??0)})
+ })));
  for(const [kind,path,key] of [['brand','/brand-profiles','profiles'],['story','/stories','stories']]){
   api.get(path,handle(async(req,res)=>res.json({[key]:await listBrandStory(pool,req.sales,kind,{limit:Number(req.query.limit??100),offset:Number(req.query.offset??0)})})));
   api.get(path+'/:id',handle(async(req,res)=>{const row=await getBrandStory(pool,req.sales,kind,req.params.id);return row?res.json(row):missing(res);}));
