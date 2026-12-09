@@ -6,6 +6,8 @@ export const LEAD_CHOICES = Object.freeze({
   pipeline_stage:ids(PIPELINE_STAGES),
   demo_status:ids(DEMO_STATUSES),
   priority:ids(PRIORITIES),
+  email_status:['none','found','not_found'],
+  sequence_status:['not_enrolled','drafted','sent','replied'],
   subscription_plan:ids(SUBSCRIPTION_PLANS)
 });
 
@@ -101,11 +103,11 @@ CREATE TRIGGER lead_update_guard BEFORE UPDATE ON respondo_crm.leads
 
 const textFields = Object.freeze({
   name:200,email:320,phone:80,company:300,website:2048,address:1000,niche:300,location:300,source:300,
-  demo_url:2048,current_site_weaknesses:20000,next_action:2000,loss_reason:2000,notes:20000
+  demo_slug:100,demo_url:2048,current_site_weaknesses:20000,next_action:2000,loss_reason:2000,notes:20000
 });
-const counters = ['touch_count','replies','calls_booked'];
+const counters = ['touch_count','replies','calls_booked','sequence_step'];
 const dates = ['last_contacted','next_action_date'];
-const allowed = new Set([...Object.keys(textFields),...Object.keys(LEAD_CHOICES),...counters,...dates,'quoted_price','decision_maker']);
+const allowed = new Set([...Object.keys(textFields),...Object.keys(LEAD_CHOICES),...counters,...dates,'quoted_price','decision_maker','lead_score','reviews']);
 export class LeadInputError extends Error {
   constructor(message){super(message);this.name='LeadInputError';this.status=400;}
 }
@@ -120,6 +122,7 @@ export function validateLead(input,{creating=false}={}) {
       if(typeof value!=='string'||value.length>textFields[key])invalid(key);
       const clean=value.trim();
       if(key==='company'&&!clean)invalid(key);
+      if(key==='demo_slug'&&!/^[a-z0-9][a-z0-9-]{0,99}$/.test(clean))invalid(key);
       result[key]=clean||null;
     }else if(Object.hasOwn(LEAD_CHOICES,key)){
       if(value===null&&['priority','outreach_channel','subscription_plan'].includes(key)){result[key]=null;continue;}
@@ -128,6 +131,13 @@ export function validateLead(input,{creating=false}={}) {
     }else if(counters.includes(key)){
       if(!Number.isInteger(value)||value<0||value>2147483647)invalid(key);
       result[key]=value;
+    }else if(key==='lead_score'){
+      if(value!==null&&(!Number.isInteger(value)||value<0||value>100))invalid(key);
+      result[key]=value;
+    }else if(key==='reviews'){
+      if(!Array.isArray(value)||value.length>100)invalid(key);
+      for(const r of value){if(!r||typeof r!=='object'||Array.isArray(r)||Object.keys(r).some(k=>!['author','rating','text','relative_time'].includes(k))||!Number.isFinite(r.rating)||r.rating<0||r.rating>5||['author','text','relative_time'].some(k=>typeof r[k]!=='string'||r[k].length>(k==='text'?10000:300)))invalid(key);}
+      result[key]=JSON.stringify(value);
     }else if(dates.includes(key)){
       if(value===null){result[key]=null;continue;}
       if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.startsWith('0000-'))invalid(key);
