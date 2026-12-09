@@ -25,14 +25,20 @@ export function pageAccess(authenticate){
 export function mountSellerReset(api,{pool,limiter,transaction,sendReset,clearSession}){
  api.post('/password-reset/request',limiter,async(req,res,next)=>{
   const generic={ok:true,message:'If an eligible account exists, we will send a reset link.'};
-  const email=typeof req.body?.email==='string'?req.body.email.trim().toLowerCase():'';
-  if(!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)||email.length>254)return res.json(generic);
+  const raw=req.body?.identifier??req.body?.email??req.body?.username;
+  const identifier=typeof raw==='string'?raw.trim().toLowerCase():'';
+  const isEmail=/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(identifier);
+  const isUsername=/^[a-z0-9._-]{3,32}$/.test(identifier);
+  if(identifier.length>254||(!isEmail&&!isUsername))return res.json(generic);
   try{
    if(typeof sendReset!=='function'||!String(process.env.RESEND_API_KEY||'').trim())return res.status(503).json({error:'Password reset email is unavailable. Contact Respondo support.'});
    const token=crypto.randomBytes(32).toString('hex'),digest=hash(token);
    const seller=await transaction(pool,async c=>{
-    const row=(await c.query("SELECT id,email FROM respondo_crm.sellers WHERE email=$1 AND active AND role='user' AND password_hash IS NOT NULL FOR UPDATE",[email])).rows[0];
-    if(!row)return null;
+    const found=await c.query("SELECT id,email FROM respondo_crm.sellers WHERE (lower(trim(email))=$1 OR lower(trim(username))=$1) AND active AND role='user' AND password_hash IS NOT NULL FOR UPDATE",[identifier]);
+    // Never choose between ambiguous identities or send to an address supplied by the requester.
+    if(found.rows.length!==1)return null;
+    const row=found.rows[0];
+    if(!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(row.email||'').trim()))return null;
     await c.query('DELETE FROM respondo_crm.seller_password_resets WHERE seller_id=$1 OR expires_at<=now()',[row.id]);
     await c.query("INSERT INTO respondo_crm.seller_password_resets(token_hash,seller_id,expires_at) VALUES($1,$2,now()+interval '30 minutes')",[digest,row.id]);return row;
    });
