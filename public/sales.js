@@ -1,5 +1,5 @@
 import {createGrowthUI} from './sales-growth.js?v=20261207-industry';
-import {SALES_ROUTES,salesHref,salesRoute} from './sales-routes.js';
+import {SALES_ROUTES,salesHref,salesRoute,canAccessSalesRoute} from './sales-routes.js';
 import {mountSalesNavigation,renderRouteHeader} from './sales-shell.js';
 import {fmtMoney,fmtDate} from './sales-logic.js';
 import {createMyAgencyPage} from './sales-my-agency.js';
@@ -217,7 +217,12 @@ async function showLegacySalesView(view){
 }
 async function showSalesRoute(){
   if(!me)return;
-  const route=salesRoute(location.pathname)||SALES_ROUTES[0];
+  let route=salesRoute(location.pathname)||SALES_ROUTES[0];
+  if(!canAccessSalesRoute(route,me)){
+    route=SALES_ROUTES[0];
+    history.replaceState(null,'',salesHref(route.path));
+  }
+  salesNavigation.setRole(me);
   salesNavigation.setActive(route.path);
   if(route.path!=='/my-agency'){myAgency.hide();renderRouteHeader($('salesRouteHeader'),route);}
   if(route.path!=='/find-leads')findLeads.hide();

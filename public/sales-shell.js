@@ -1,4 +1,4 @@
-import { SALES_GROUPS, salesHref, salesRoute } from './sales-routes.js';
+import { SALES_GROUPS, salesHref, salesRoute, canAccessSalesRoute } from './sales-routes.js';
 import { PageHeader } from './sales-ui.js';
 
 const ns='http://www.w3.org/2000/svg';
@@ -18,6 +18,9 @@ const glyphs={
   folder:'M3 6h7l2 3h9v11H3z',
   checklist:'M5 3h14v18H5z M8 8l1 1 2-2 M13 8h3 M8 14l1 1 2-2 M13 14h3',
   chart:'M3 3v18h18 M7 17v-5 M12 17V8 M17 17V4',
+  users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M22 21v-2a4 4 0 0 0-3-3.87 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M16 3.13a4 4 0 0 1 0 7.75',
+  book:'M4 3h7a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2z M13 5a2 2 0 0 1 2-2h5v16h-5a2 2 0 0 0-2 2',
+  settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2',
   logout:'M10 3H4v18h6 M9 12h12 M17 8l4 4-4 4'
 };
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
@@ -39,6 +42,7 @@ export function mountSalesNavigation({container,onNavigate,onSignOut}) {
     for(const route of group.items){
       const a=el('a','sales-nav-link');a.href=salesHref(route.path);a.dataset.route=route.path;a.append(icon(route.icon),el('span','',route.label));
       a.addEventListener('click',event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();onNavigate(route.path);});
+      if(route.role)a.style.display='none';
       block.append(a);
     }
     links.append(block);
@@ -58,7 +62,13 @@ export function mountSalesNavigation({container,onNavigate,onSignOut}) {
       else if(item.right>bounds.right)links.scrollLeft+=item.right-bounds.right+12;
     }
   };
-  return {setActive};
+  const setRole=me=>{
+    for(const a of links.querySelectorAll('a')){
+      const route=salesRoute(a.getAttribute('href'));
+      a.style.display=canAccessSalesRoute(route,me)?'':'none';
+    }
+  };
+  return {setActive,setRole};
 }
 export function renderRouteHeader(container,route) {
   container.replaceChildren(PageHeader({title:route.label}));

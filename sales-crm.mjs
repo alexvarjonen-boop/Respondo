@@ -5,7 +5,7 @@ import rateLimit from 'express-rate-limit';
 import {fileURLToPath} from 'node:url';
 import {growthSql,mountGrowth} from './sales-growth.mjs';
 import {agencyCandidate,looseName} from './sales-discovery.mjs';
-import { SALES_ROUTES } from './public/sales-routes.js';
+import { SALES_ROUTES, canAccessSalesRoute } from './public/sales-routes.js';
 import { leadSql,mountLeadRoutes } from './sales-leads.mjs';
 import { projectSql,mountProjectRoutes } from './sales-projects.mjs';
 import { mountPipelineRoutes } from './sales-pipeline.mjs';
@@ -193,7 +193,11 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   const guard=pageAccess(authenticate);
   const authScreen=(req,res)=>{res.set({'X-Robots-Tag':'noindex, nofollow','Cache-Control':'no-store','Referrer-Policy':'no-referrer'});res.sendFile(authPage);};
   router.get(['/sign-in','/register','/forgot-password','/reset-password','/no-access','/onboarding'],authScreen);
-  router.get(SALES_ROUTES.map(route=>route.path),guard,(req,res)=>res.sendFile(page));
+  router.get(SALES_ROUTES.map(route=>route.path),guard,(req,res)=>{
+    const route=SALES_ROUTES.find(r=>r.path===(req.path.replace(/\/+$/,'')||'/'));
+    if(!canAccessSalesRoute(route,req.sales))return res.redirect(303,'/sales/no-access');
+    res.sendFile(page);
+  });
   // Prevent direct static serving of the application shell or scripts to visitors.
   app.use((req,res,next)=>{
    if(!isPrivateSalesAsset(req.path))return next();
