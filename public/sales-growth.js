@@ -70,14 +70,25 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
    links.append(externalLink('Verkkosivu',c.website));
    const phones=c.phones||[];
    if(phones.length)links.append(node('span',phones.map(p=>p.value).join(' · '),'agency-contact sub'));
+   if(phones[0]?.source)links.append(externalLink('Puhelimen lähde',phones[0].source));
    for(const p of c.emails||[])links.append(node('span',p.value,'agency-contact sub'));
    x.append(links);
+   const evidence=node('div',undefined,'ops-evidence');
+   for(const reason of (c.reasons||[]).slice(0,3))evidence.append(node('span',reason));
+   for(const signal of (c.signals||[]).slice(0,4))evidence.append(node('span',signal));
+   if(evidence.children.length)x.append(evidence);
+   const hint=node('p','Soveltuvuus '+Number(c.score||0)+'/100 · arvio rekisteritiedoista, ei ostotodennäköisyys.','sub');x.append(hint);
+   const signals=c.signals||[];
+   const question=signals.some(s=>s.includes('chat-palvelun'))?'Onko teillä jo chat käytössä verkkosivuillanne? Mihin kysymyksiin se pystyy vastaamaan tällä hetkellä?':signals.some(s=>s.includes('verkkokauppa'))?'Miten tuotetiedustelut, toimituksiin liittyvät kysymykset ja palautukset hoidetaan tällä hetkellä?':signals.some(s=>s.includes('Ajanvaraukseen'))?'Kuinka paljon teille tulee varauksiin ja palveluihin liittyviä kysymyksiä ennen varausta?':signals.some(s=>s.includes('Tarjouspyyntöihin'))?'Miten verkkosivujen kautta tulevat tarjouspyynnöt ja palvelukysymykset hoidetaan tällä hetkellä?':'Miten teidän verkkosivujen kautta tulevat asiakaskysymykset hoidetaan tällä hetkellä?';
+   const guide=node('details');guide.append(node('summary','Myyntivinkki'),node('p',question,'sub'),node('p','Avaa omalla nimelläsi, kerro Respondo AI ja kaupallinen tarkoitus. Kysy, älä oleta ongelmaa.','sub'));
+   guide.append(action('Kopioi tarvekysymys',async()=>{try{await navigator.clipboard.writeText(question);notice('Tarvekysymys kopioitu.');}catch{notice(question);}}));x.append(guide);
    const actions=node('div',undefined,'agency-actions');
    const phone=phones.length>1?node('select'):null;
    if(phone){phone.setAttribute('aria-label','Valitse puhelinnumero');fillSelect(phone,phones.map(p=>[p.value,p.value]));actions.append(phone);}
    const seller= getMe()?.admin?node('select'):null;
    if(seller){seller.setAttribute('aria-label','Kontaktoija');fillSelect(seller,[['','Valitse kontaktoija'],...agencySellers.map(s=>[s.id,s.name])]);seller.value=agencySellerId;seller.onchange=()=>{agencySellerId=seller.value;for(const other of rows.querySelectorAll('select[aria-label="Kontaktoija"]'))other.value=agencySellerId;};actions.append(seller);}
-   const dial=action(phones.length?'Soita':'Kirjaa soitto',async()=>{
+   const dial=action(phones.length?'Soita':'Kirjaa soittoyritys',async()=>{
+    if(!phones.length&&!confirm('Oletko soittamassa yritykselle nyt? Yritys poistuu pysyvästi uusien yritysten hausta.'))return;
     if(seller&&!seller.value)throw Error('Valitse kontaktoija. Valinta säilyy muille yrityksille.');
     const number=phone?.value||phones[0]?.value;
     dial.disabled=true;
@@ -108,6 +119,12 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
    try{await api('/companies/'+encodeURIComponent(id),'PATCH',payload);card.remove();area.hidden=!area.children.length;await Promise.all([loadCompanies(),loadSummary()]);notice('Puhelun tulos tallennettu.');}
    finally{for(const b of actions.querySelectorAll('button'))b.disabled=false;}
   }));
+  const stop=action('Markkinointikielto',async()=>{
+   if(!confirm('Kirjataanko pysyvä markkinointikielto?'))return;
+   for(const b of actions.querySelectorAll('button'))b.disabled=true;
+   try{await api('/companies/'+encodeURIComponent(id)+'/opt-out','POST',{});card.remove();area.hidden=!area.children.length;await Promise.all([loadCompanies(),loadSummary()]);notice('Markkinointikielto tallennettu.');}
+   finally{for(const b of actions.querySelectorAll('button'))b.disabled=false;}
+  });stop.classList.add('owner-danger');actions.append(stop);
   card.append(actions);area.prepend(card);
  }
  async function refreshAvailability(){

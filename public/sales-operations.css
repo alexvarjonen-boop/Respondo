@@ -1,0 +1,33 @@
+/* Enterprise work surface, scoped to Sales OS. */
+#operations{display:grid;gap:22px}
+#operations[hidden]{display:none}
+.ops-head,.ops-task-top,.ops-toolbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ops-head h2,.ops-task h3{margin:0}.ops-head p,.ops-task p{margin:5px 0}
+.ops-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ops-metrics .metric{min-width:0;margin:0;padding:16px;display:grid;gap:5px}
+.ops-metrics .metric b{font-size:clamp(22px,3vw,34px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ops-section{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--surface)}
+.ops-section h2{margin:0 0 8px;font-size:19px}
+.ops-chart{display:flex;gap:5px;overflow-x:auto;min-height:145px;padding:12px 0 2px}
+.ops-day{display:grid;grid-template-rows:108px auto;gap:6px;min-width:29px;flex:1;text-align:center}
+.ops-day small{font-size:10px;color:var(--muted);white-space:nowrap}
+.ops-bars{display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--line)}
+.ops-bars span{display:block;width:40%;max-width:16px;border-radius:4px 4px 0 0}
+.ops-contact-bar{background:#a3a3a3}.ops-sale-bar{background:#77c9a0}
+.ops-legend{display:flex;gap:20px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.ops-legend span:before{content:'';display:inline-block;width:8px;height:8px;border-radius:2px;background:#a3a3a3;margin-right:6px}.ops-legend span+span:before{background:#77c9a0}
+.ops-queue{display:grid;gap:10px;margin-top:12px}
+.ops-task{border:1px solid var(--line);border-radius:12px;background:var(--raised);padding:14px;min-width:0}
+.ops-task .agency-actions{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+.ops-task .agency-actions button{white-space:normal}
+.ops-note{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
+.ops-date{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ops-task h3{font-size:16px}
+.ops-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px}
+#opsEditDialog textarea{width:100%;resize:vertical}
+#growthSearchRows .ops-evidence{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+#growthSearchRows .ops-evidence span{border:1px solid var(--line);border-radius:6px;font-size:11px;padding:4px 7px;color:var(--muted)}
+#growthSearchRows .materials-card{display:flex;flex-direction:column;min-width:0}
+#growthSearchRows .materials-card .agency-actions:last-of-type{margin-top:auto}
+@media(max-width:850px){.ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.ops-section{padding:12px}.ops-metrics .metric{padding:12px}.ops-task .agency-actions button{flex:1 1 46%}.ops-task .agency-actions select{width:100%}.ops-head button{width:100%}.ops-toolbar{gap:8px}.ops-metrics .metric small{font-size:11px}}
