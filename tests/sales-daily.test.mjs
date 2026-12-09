@@ -57,8 +57,8 @@ test('internal writer resolves recipient, sets local capability, and ignores dup
  const no=mock({visible:false});await assert.rejects(writeDailyBriefing(no.pool,'seller-a',{date}),{status:404});
  assert.equal(no.calls.at(-1).sql,'ROLLBACK');
 });
-test('briefing HTTP API is read only',()=>{
+test('briefing HTTP API only permits importing saved leads, not writing briefings',()=>{
  const routes=[];const api=Object.fromEntries(['get','post','patch','delete'].map(method=>[method,path=>routes.push({method,path})]));
  mountDailyRoutes(api,{});
- assert.deepEqual(routes.filter(x=>x.path.startsWith('/daily-briefings')).map(x=>x.method),['get','get']);
+ assert.deepEqual(routes.filter(x=>x.path.startsWith('/daily-briefings')), [{method:'get',path:'/daily-briefings'},{method:'get',path:'/daily-briefings/:id'},{method:'post',path:'/daily-briefings/:id/import'}]);
 });

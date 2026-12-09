@@ -8,7 +8,7 @@ test('sales settings require a seller session, preserve termination timestamp an
  let hash=await bcrypt.hash('original-password',4),termination=null,revoked=false;
  const query=async(sql,args=[])=>{
   if(['BEGIN','COMMIT','ROLLBACK'].includes(sql))return {rows:[],rowCount:0};
-  if(sql.includes('FROM respondo_crm.sessions x'))return revoked?{rows:[],rowCount:0}:{rowCount:1,rows:[{id:'seller',name:'Seller',email:'seller@example.com',termination_requested_at:termination}]};
+  if(sql.includes('FROM respondo_crm.sessions x'))return revoked?{rows:[],rowCount:0}:{rowCount:1,rows:[{id:'seller',role:'user',name:'Seller',email:'seller@example.com',termination_requested_at:termination}]};
   if(sql.includes('SELECT password_hash FROM respondo_crm.sellers')){assert.equal(args[0],'seller');return {rowCount:1,rows:[{password_hash:hash}]};}
   if(sql.includes('SET password_hash=$1 WHERE id=$2')){assert.equal(args[1],'seller');hash=args[0];return {rowCount:1,rows:[]};}
   if(sql.includes('DELETE FROM respondo_crm.sessions WHERE seller_id=$1')){assert.equal(args[0],'seller');revoked=true;return {rowCount:1,rows:[]};}

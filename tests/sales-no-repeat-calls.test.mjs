@@ -11,7 +11,7 @@ test('every existing company state blocks duplicate reservations and claim, even
  let inserts=0,claims=0;
  const query=async(sql,args=[])=>{
   if(['BEGIN','COMMIT','ROLLBACK'].includes(sql)||sql.includes('pg_advisory_xact_lock'))return {rows:[],rowCount:0};
-  if(sql.includes('FROM respondo_crm.sessions x'))return {rowCount:1,rows:[{id:'seller',name:'Seller',email:'seller@example.com'}]};
+  if(sql.includes('FROM respondo_crm.sessions x'))return {rowCount:1,rows:[{id:'seller',role:'user',name:'Seller',email:'seller@example.com'}]};
   if(sql.includes('SELECT 1 FROM respondo_crm.contact_exclusions')){const r=records.get(args[2]);const blocked=args[0].some(k=>exclusions.has(k));return {rowCount:r||blocked?1:0,rows:r?[r]:blocked?[{}]:[]};}
   if(sql.includes('INSERT INTO respondo_crm.contact_exclusions')){for(const key of args[0])exclusions.add(key);return {rowCount:1,rows:[]};}
   if(sql.includes('INSERT INTO respondo_crm.companies')){assert.match(sql,/VALUES\(\$1,\$2,\$3,\$4,\$5,NULL,/);inserts++;records.set(args[2],{id:args[0],status:args[4]});return {rowCount:1,rows:[{id:args[0]}]};}

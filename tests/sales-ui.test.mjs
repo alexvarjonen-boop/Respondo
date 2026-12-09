@@ -66,7 +66,9 @@ test('AI notice and loading have accessible semantics', () => {
   const notice = AiNotice({ error: new Error('<script>'), lang: 'en' });
   assert.equal(notice.attributes.role, 'alert');
   assert.equal(notice.children[0].textContent, 'The AI step could not run.');
-  assert.equal(notice.children[1].textContent, '<script>');
+  assert.ok(notice.children.every(child => !child.textContent.includes('<script>')));
+  assert.match(notice.children[1].textContent, /credits/);
+  assert.match(AiNotice({error:'429 quota exceeded',lang:'en'}).children[1].textContent,/quota/);
   assert.equal(AiNotice({ error: 'Kiintiö' }).children[0].textContent, 'Tekoälytoimintoa ei voitu suorittaa.');
   const loading = LoadingSpinner();
   assert.equal(loading.attributes.role, 'status');

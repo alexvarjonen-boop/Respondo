@@ -12,7 +12,7 @@ test('groups, deadline and blockers use current phase',()=>{
  const complete={...p,id:'b',project_phase:'complete'};
  assert.deepEqual(groupProjects([complete,p]),{active:[p],completed:[complete]});
  assert.equal(projectPastDeadline(p,'2026-12-09'),true);assert.equal(projectPastDeadline(p,'2026-12-08'),false);assert.equal(projectPastDeadline(complete,'2026-12-09'),false);
- assert.equal(projectSubtitle(p),'IT · Setup: Dev · Due 2026-12-08');assert.equal(hasProjectBlocker(p),true);assert.equal(hasProjectBlocker(complete),false);
+ assert.equal(projectSubtitle(p),'IT · Setup: Dev · Due 08.12.2026');assert.equal(hasProjectBlocker(p),true);assert.equal(hasProjectBlocker(complete),false);
 });
 test('CSV exact fields, amounts and dates',()=>{
  assert.deepEqual(PROJECT_EXPORT_FIELDS,['client_name','contact_name','contact_email','niche','project_phase','subscription_plan','quoted_monthly_price','unclassified_quote','assigned_developer','deadline','site_url','completed_date']);
