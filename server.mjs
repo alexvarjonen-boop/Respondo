@@ -9979,6 +9979,24 @@ app.get('/sitemap.xml', (req,res) => {
   res.type('application/xml').send(xml);
 });
 
+// Generate editorial feeds from the same public guide registry as the sitemap.
+// Only published, localized articles are emitted; no private data or invented dates.
+app.get('/guides/feed.xml', (req,res) => {
+  const lang = ['fi','sv','en'].includes(req.query.lang) ? req.query.lang : 'en';
+  const hub = seoLanguageUrls('/guides')[lang];
+  const self = SEO_CANONICAL_ORIGIN + '/guides/feed.xml' + (lang === 'en' ? '' : '?lang=' + lang);
+  const title = {fi:'Respondo AI – asiakaspalvelun oppaat',sv:'Respondo AI – guider till kundservice',en:'Respondo AI – Customer Support Guides'}[lang];
+  const description = {fi:'Käytännön oppaita chatbotin käyttöönottoon, asiakaspalveluun ja kannattavuuteen.',sv:'Praktiska guider om chatbotar, kundservice och lönsamhet.',en:'Practical guides to website chatbots, customer support and business value.'}[lang];
+  const items = GLOBAL_GUIDE_PATHS.map(route => {
+    const guide = globalGuideData(route,lang);
+    if (!guide) return '';
+    const url = escapeHtml(seoLanguageUrls(route)[lang]);
+    return '<item><title>' + escapeHtml(guide.title) + '</title><link>' + url + '</link><guid isPermaLink="true">' + url + '</guid><description>' + escapeHtml(guide.subtitle) + '</description></item>';
+  }).filter(Boolean).join('');
+  res.setHeader('Cache-Control','public, max-age=3600');
+  return res.type('application/rss+xml').send('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>'+escapeHtml(title)+'</title><link>'+escapeHtml(hub)+'</link><description>'+escapeHtml(description)+'</description><language>'+lang+'</language><atom:link href="'+escapeHtml(self)+'" rel="self" type="application/rss+xml"/>'+items+'</channel></rss>');
+});
+
 app.get('/llms.txt', (req,res) => {
   const text = [
     '# Respondo AI',
@@ -10023,6 +10041,26 @@ app.get('/llms.txt', (req,res) => {
     '- Privacy: ' + SEO_CANONICAL_ORIGIN + '/tietosuoja',
     '- Terms: ' + SEO_CANONICAL_ORIGIN + '/kayttoehdot',
     '- Data processing: ' + SEO_CANONICAL_ORIGIN + '/dpa',
+    '',
+    '## Finnish-language product information',
+    '- [Respondo AI – AI-chatbot yrityksille](' + seoLanguageUrls('/').fi + ')',
+    '- [Chatbotin hinta](' + seoLanguageUrls('/hinnat').fi + ')',
+    '- [Toimialat](' + seoLanguageUrls('/kenelle-sopii').fi + ')',
+    '',
+    '## Published guides (Finnish / English)',
+    ...GLOBAL_GUIDE_PATHS.filter(route=>globalGuideData(route,'fi')).flatMap(route=>['fi','en'].map(lang=>{
+      const guide=globalGuideData(route,lang);
+      return '- ['+guide.title+']('+seoLanguageUrls(route)[lang]+'): '+guide.subtitle;
+    })),
+    '',
+    '## Industry solutions',
+    ...VERTICAL_LANDING_PATHS.flatMap(route=>['fi','en'].map(lang=>{
+      const meta=verticalMetaForPath(route)[lang];
+      return '- ['+meta[0]+']('+seoLanguageUrls(route)[lang]+'): '+meta[1];
+    })),
+    '',
+    '## Guide feeds',
+    ...['fi','sv','en'].map(lang=>'- '+lang+': '+SEO_CANONICAL_ORIGIN+'/guides/feed.xml'+(lang==='en'?'':'?lang='+lang)),
     '',
     '## Pricing',
     '- Respondo AI: EUR 250/month, or EUR 2,400/year (EUR 200/month equivalent; billed annually).',
