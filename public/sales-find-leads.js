@@ -1,4 +1,5 @@
 import {Card,CardHeader,PageHeader,EmptyState,AiNotice,Pill} from './sales-ui.js';
+import {bulkPanel} from './sales-bulk-panel.js';
 import {labelOf,PIPELINE_STAGES} from './sales-logic.js';
 
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -99,7 +100,7 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice}){
   const advancedButton=btn('Advanced search',()=>{advanced=!advanced;legacy.hidden=!advanced;advancedButton.textContent=advanced?'Hide advanced search':'Advanced search';advancedButton.setAttribute('aria-expanded',String(advanced));},'sales-agency-quiet');
   advancedButton.setAttribute('aria-expanded','false');
   const body=el('div','sales-find-controls');body.append(form,wait,message,error);
-  container.replaceChildren(Card({children:body}),resultArea,advancedButton,toastEl);
+  container.replaceChildren(Card({children:body}),resultArea,bulkPanel(api),advancedButton,toastEl);
   ui={niche:niche.input,location:location.input,count:count.input,search:searchButton,wait,message,error,results:resultArea,toast:toastEl};
   niche.input.addEventListener('input',status);location.input.addEventListener('input',status);status();drawResults();
  }

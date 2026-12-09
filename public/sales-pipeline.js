@@ -68,6 +68,7 @@ export function createPipelinePage({container,header,legacy,api,getMe,notice,ope
     if(pending.has(lead.id))card.classList.add('is-saving');
     card.append(el('div','sales-pipeline-company',lead.company),el('div','sales-pipeline-muted',[lead.niche,(lead.touch_count??0)+' touches'].filter(Boolean).join(' · ')));
     const badges=el('div','sales-pipeline-pills');
+    badges.append(Pill({label:lead.email_status==='found'?'Email found':lead.email_status==='not_found'?'Call list':'Email not searched',tone:lead.email_status==='found'?'success':lead.email_status==='not_found'?'warn':'neutral'}));
     if(lead.demo_status&&lead.demo_status!=='not_offered')badges.append(Pill({label:labelOf(DEMO_STATUSES,lead.demo_status)}));
     if(isOverdue(lead))badges.append(Pill({label:'Overdue',tone:'danger'}));
     if(badges.childNodes.length)card.append(badges);

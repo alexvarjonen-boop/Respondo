@@ -19,6 +19,8 @@ import { mountWriteSalesSectionRoutes } from './sales-write-section.mjs';
 import { mountObjectionContentRoutes } from './sales-objection-content.mjs';
 import { mountOnboardingFormRoutes } from './sales-onboarding-form.mjs';
 import { mountPerformanceInsightRoutes } from './sales-performance-insight.mjs';
+import {outreachFlowSql} from './sales-outreach-flow-schema.mjs';
+import {mountOutreachFlow} from './sales-outreach-flow.mjs';
 import {automaticOutreachSql} from './sales-automatic-outreach-model.mjs';
 import {mountAutomaticOutreachRoutes} from './sales-automatic-outreach.mjs';
 import {sampleSql,mountSampleRoutes} from './sales-sample-data.mjs';
@@ -158,6 +160,7 @@ ${assistantSql}
 ${salesAuthSql}
 ${sampleSql}
 ${automaticOutreachSql}
+${outreachFlowSql}
 `;
 export async function initSales(pool) {
   if(!enabled()||!pool) return;
@@ -292,6 +295,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   mountDailyRoutes(api,pool);
   mountSampleRoutes(api,pool);
   mountAutomaticOutreachRoutes(api,pool);
+  mountOutreachFlow(app,api,{pool,base,fetchPublicHtml,nameKey});
   mountAssistantRoutes(api,{pool,fetchPublicHtml});
 
   api.post('/me/password',limiter,async(req,res)=>{
