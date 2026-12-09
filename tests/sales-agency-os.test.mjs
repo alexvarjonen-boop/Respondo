@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildPlan,discoverAgency,agencyCandidate,matchIndustryCatalog,resolveAgencyIndustry} from '../sales-discovery.mjs';
+import {buildPlan,discoverAgency,agencyCandidate,matchIndustryCatalog,resolveAgencyIndustry,mergeIndustryCatalogs,fetchIndustryLanguage,INDUSTRY_LANGUAGES} from '../sales-discovery.mjs';
 
 test('agency search narrows repair shops and uses the requested city',()=>{
  const plan=buildPlan({agency:'1',industry:'autokorjaamo',location:'Turku',websiteOnly:'1'});
@@ -67,4 +67,25 @@ test('catalog recognises specific compound roots and one-letter typos without ma
  assert.deepEqual(matchIndustryCatalog('testikonne',items),['12345']);
  assert.deepEqual(matchIndustryCatalog('huolto',items),[]);
  assert.deepEqual(matchIndustryCatalog('xyzxyzxyz',items),[]);
+});
+
+test('all three official languages requested and translations merged by code',async()=>{
+ const labels={fi:'Soitinvalmistus',en:'Manufacture of musical instruments',sv:'Tillverkning av musikinstrument'};
+ const requests=[];
+ const lists=await Promise.all(INDUSTRY_LANGUAGES.map(lang=>fetchIndustryLanguage(lang,async url=>{
+  const u=new URL(url);requests.push(u.searchParams.get('lang'));
+  assert.equal(u.hostname,'api.stat.fi');
+  return {ok:true,json:async()=>[{code:'32200',classificationItemNames:[{name:labels[lang]}]}]};
+ })));
+ assert.deepEqual(requests.sort(),['en','fi','sv']);
+ const merged=mergeIndustryCatalogs(lists);
+ assert.equal(merged.length,1);
+ for(const label of Object.values(labels))assert.deepEqual(matchIndustryCatalog(label,merged),['32200'],label);
+ assert.deepEqual(matchIndustryCatalog('musical instruments',merged),['32200']);
+});
+test('translations support common service terms without an AI model',async()=>{
+ for(const [industry,code] of [['electrician','43210'],['elektriker','43210'],['ventilationsfirma','4322'],['flyttservice','4942'],['hair salon','9621'],['frisör','9621'],['accountant','6920'],['redovisningsbyrå','6920'],['stadservice','812'],['restaurang','561']]){
+  const q=await resolveAgencyIndustry({agency:'1',industry,location:'Turku'},async()=>{throw Error('no network');});
+  assert.ok(buildPlan(q).queries.some(x=>x.mainBusinessLine===code),industry);
+ }
 });

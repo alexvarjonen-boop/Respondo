@@ -16,6 +16,24 @@ const aliases={autokorjaamo:'auto',autoliike:'auto',autokauppa:'auto',autokorjaa
 const fold=s=>String(s||'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim();
 
 const industryPatterns=[
+ [/roof repair|roofing contractor|takrenover|takfirma/,['4341','4391']],
+ [/painting service|house painter|malare|malning/,['4334']],
+ [/electrician|electric contractor|elektriker|elinstallation/,['43210']],
+ [/moving service|moving compan|removal compan|flyttservice|flyttforetag/,['4942']],
+ [/cleaning service|cleaners|stadforetag|stadservice/,['812']],
+ [/construction compan|byggfirma|byggentrepren/,['4100','4120']],
+ [/car mechanic|auto repair|bilservice|bilmekanik/,['9531','4520']],
+ [/hair salon|barber shop|frisor|frisersalong/,['9621','9602']],
+ [/beauty salon|skonhetssalong|skonhetsvard/,['9622','9602']],
+ [/real estate agent|estate agency|fastighetsmakl|bostadsmakl/,['6831']],
+ [/accountant|bookkeeping|redovisningsbyra|bokforing/,['6920']],
+ [/dental clinic|tandlak|tandvard/,['86230']],
+ [/animal clinic|veterinar|vet clinic/,['75000']],
+ [/florist|flower shop|blomsterbutik|blomsterhandel/,['4776']],
+ [/restaurant|restaurang/,['561']],
+ [/fitness cent|fitness gym|traningscenter/,['9313']],
+ [/online shop|online store|e commerce|e handel|webbutik|natbutik/,['475','477','474','471','476','4791']],
+ [/ventilationsteknik|ventilationsinstallation|ventilationsservice|ventilationsfirma/,['4322']],
  [/autonpes|autopesul|car wash/,['9531','4520']],
  [/autovuokra|car rental|biluthyr/,['7711']],
  [/lukkosep|lukkoliik|locksmith/,['4324','8020']],
@@ -70,18 +88,63 @@ const directIndustry=s=>{
  const compact=phrase.replace(/\s+/g,'');
  return industryPatterns.find(([pattern])=>pattern.test(phrase))?.[1]||industryPatterns.find(([pattern])=>pattern.test(compact))?.[1];
 };
-const catalogUrl='https://api.stat.fi/classificationservice/open/api/classifications/v2/classifications/toimiala_1_20250101/classificationItems?content=data&format=json&lang=fi&meta=max';
-let catalogCache=null,catalogJob=null;
+const catalogUrl='https://api.stat.fi/classificationservice/open/api/classifications/v2/classifications/toimiala_1_20250101/classificationItems?content=data&format=json';
+export const INDUSTRY_LANGUAGES=Object.freeze(['fi','en','sv']);
+const catalogCache=new Map(),catalogJobs=new Map();
+// Merge translated labels and official index entries by code. Keep one row per
+// code so duplicate translations cannot consume the limited PRH query slots.
+export function mergeIndustryCatalogs(catalogs){
+ const merged=new Map();
+ const list=v=>Array.isArray(v)?v:v==null?[]:[v];
+ for(const items of catalogs){
+  for(const item of Array.isArray(items)?items:[]){
+   const code=String(item?.code??'');
+   if(!/^\d{2,5}$/.test(code))continue;
+   let target=merged.get(code);
+   if(!target){target={code,classificationItemNames:[],classificationIndexEntry:[],classificationItemDescriptions:[]};merged.set(code,target);}
+   target.classificationItemNames.push(...list(item.classificationItemNames));
+   target.classificationIndexEntry.push(...list(item.classificationIndexEntry));
+   target.classificationItemDescriptions.push(...list(item.classificationItemDescriptions??item.classificationItemDescription??item.descriptions));
+  }
+ }
+ return [...merged.values()];
+}
+export async function fetchIndustryLanguage(lang,fetcher=fetch){
+ if(!INDUSTRY_LANGUAGES.includes(lang))throw Error('Unsupported classification language');
+ for(const meta of ['max','min']){
+  try{
+   const r=await fetcher(catalogUrl+'&lang='+lang+'&meta='+meta,{signal:AbortSignal.timeout(6000),redirect:'error',headers:{accept:'application/json'}});
+   if(!r.ok)continue;
+   const raw=await r.json();
+   const items=Array.isArray(raw)?raw:raw?.classificationItems;
+   if(!Array.isArray(items)||!items.some(i=>/^\d{2,5}$/.test(String(i?.code??''))))continue;
+   return items;
+  }catch{/* Retry using compact representation. */}
+ }
+ throw Error('Classification unavailable: '+lang);
+}
+async function loadIndustryLanguage(lang,fetcher){
+ const cached=catalogCache.get(lang);
+ if(cached&&Date.now()-cached.at<86400000)return cached.items;
+ if(!catalogJobs.has(lang)){
+  const job=fetchIndustryLanguage(lang,fetcher).then(items=>{catalogCache.set(lang,{at:Date.now(),items});return items;}).catch(e=>{if(cached?.items?.length)return cached.items;throw e;}).finally(()=>catalogJobs.delete(lang));
+  catalogJobs.set(lang,job);
+ }
+ return catalogJobs.get(lang);
+}
 export function matchIndustryCatalog(input,items){
  const phrase=industryWords(input);
- const generic=new Set(['palvelut','palvelu','yritys','yritykset','toimiala','firma','firmat','liike','liikkeet','toiminta','asennus','asennukset','huolto','korjaus','myynti','kauppa']);
+ const generic=new Set(['palvelut','palvelu','yritys','yritykset','toimiala','firma','firmat','liike','liikkeet','toiminta','asennus','asennukset','huolto','korjaus','myynti','kauppa','company','companies','business','businesses','service','services','activity','activities','installation','installations','contractor','contractors','repair','repairs','shop','shops','store','stores','retail','sale','sales','manufacture','manufacturing','and','the','for','of','foretag','foretagen','tjanst','tjanster','verksamhet','installationer','butik','butiker','handel','reparation','reparationer','och','av','for']);
  const words=phrase.split(' ').filter(x=>x.length>=3&&!generic.has(x));
  if(!words.length)return [];
- const stem=w=>w.length>=6?w.slice(0,-2):w;
+ const stem=w=>{
+ if(w.length>=7&&/(?:ing|ers|ies|are|arna|erna|ande)$/.test(w))return w.replace(/(?:ing|ers|ies|are|arna|erna|ande)$/,'');
+ return w.length>=6?w.slice(0,-2):w;
+};
  const compact=s=>s.replace(/\s+/g,'');
  // Finnish compounds commonly append a generic business word to a service.
  // Use the remaining specific root only, never a generic word by itself.
- const root=w=>w.replace(/(?:asennus(?:ten|ta|t|ia)?|palvelu(?:t|ita|ja)?|yritykset|yritys|firmat|firma|liikkeet|liike|urakointi|urakoitsijat?|huolto|korjaus|toiminta|myynti)$/,'');
+ const root=w=>w.replace(/(?:asennus(?:ten|ta|t|ia)?|palvelu(?:t|ita|ja)?|yritykset|yritys|firmat|firma|liikkeet|liike|urakointi|urakoitsijat?|huolto|korjaus|toiminta|myynti|installationer?|services?|companies|company|contractors?|repairs?|foretag|tjanster?|verksamhet|butiker?|handel|reparationer?)$/,'');
  const specific=words.map(w=>root(w)).filter(w=>w.length>=5&&!generic.has(w));
  const values=(v)=>typeof v==='string'?[v]:Array.isArray(v)?v.flatMap(values):v&&typeof v==='object'?Object.values(v).flatMap(values):[];
  const distanceOne=(a,b)=>{
@@ -109,7 +172,7 @@ export function matchIndustryCatalog(input,items){
    if(label===phrase)score=Math.max(score,100);
    else if(label.includes(phrase))score=Math.max(score,80);
    else if(compact(label).includes(compact(phrase)))score=Math.max(score,75);
-   else if(words.every(w=>tokens.some(t=>t.startsWith(stem(w))||t.includes(stem(w)))))score=Math.max(score,60);
+   else if(words.every(w=>tokens.some(t=>t===w||(w.length>=5&&(t.startsWith(stem(w))||t.includes(stem(w)))))))score=Math.max(score,60);
   }
   if(!score&&specific.length){
    const matches=(label,allowTypo)=>specific.every(w=>label.split(' ').some(t=>t.includes(w)||(w.length>=7&&allowTypo&&distanceOne(w,t))));
@@ -125,30 +188,21 @@ export function matchIndustryCatalog(input,items){
  for(const x of scores){if(x.score<best-10||chosen.length>=8)break;if(chosen.some(c=>c.startsWith(x.code)||x.code.startsWith(c)))continue;chosen.push(x.code);}
  return chosen;
 }
-async function loadIndustryCatalog(fetcher){
- if(catalogCache&&Date.now()-catalogCache.at<86400000)return catalogCache.items;
- if(!catalogJob)catalogJob=(async()=>{
-  for(const url of [catalogUrl,catalogUrl.replace('meta=max','meta=min')]){
-   try{
-    const r=await fetcher(url,{signal:AbortSignal.timeout(8000),redirect:'error',headers:{accept:'application/json'}});
-    if(!r.ok)continue;
-    const raw=await r.json();
-    const items=Array.isArray(raw)?raw:raw?.classificationItems;
-    if(!Array.isArray(items)||!items.length)continue;
-    catalogCache={at:Date.now(),items};return items;
-   }catch{/* Retry using the compact official representation. */}
-  }
-  if(catalogCache?.items?.length)return catalogCache.items;
-  throw Error('catalog unavailable');
- })().finally(()=>{catalogJob=null;});
- return catalogJob;
+export async function loadIndustryCatalog(fetcher=fetch){
+ // Languages load concurrently, cached independently. A failed translation
+ // never makes the available translations unusable.
+ const outcomes=await Promise.allSettled(INDUSTRY_LANGUAGES.map(lang=>loadIndustryLanguage(lang,fetcher)));
+ const items=mergeIndustryCatalogs(outcomes.filter(x=>x.status==='fulfilled').map(x=>x.value));
+ if(!items.length)throw Error('catalog unavailable');
+ return {items,complete:outcomes.every(x=>x.status==='fulfilled')};
 }
 export async function resolveAgencyIndustry(q,fetcher=fetch){
  const industry=text(q.industry,80);
  if(!industry||/^\d{2,5}$/.test(industry)||directIndustry(industry)||aliases[fold(industry)]||segments[q.segment])return q;
- let items;
- try{items=await loadIndustryCatalog(fetcher);}catch{throw Object.assign(Error('Toimialaluokituksen palvelu ei vastaa. Kokeile tarkempaa toimialan nimeä tai TOL-koodia (2–5 numeroa).'),{upstream:true});}
- const codes=matchIndustryCatalog(industry,items);
+ let catalog;
+ try{catalog=await loadIndustryCatalog(fetcher);}catch{throw Object.assign(Error('Toimialaluokituksen palvelu ei vastaa. Kokeile tarkempaa toimialan nimeä tai TOL-koodia (2–5 numeroa).'),{upstream:true});}
+ const codes=matchIndustryCatalog(industry,catalog.items);
+ if(!codes.length&&!catalog.complete)throw Object.assign(Error('Toimialaluokituksen palvelu ei vastaa kaikilla kielillä. Kokeile TOL-koodia (2–5 numeroa).'),{upstream:true});
  if(!codes.length)throw Object.assign(Error('Toimialaa ei tunnistettu. Kokeile palvelun yleisempää nimeä tai TOL-koodia (2–5 numeroa).'),{invalidIndustry:true});
  return {...q,industryCodes:codes};
 }
