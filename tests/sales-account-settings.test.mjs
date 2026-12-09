@@ -12,6 +12,7 @@ test('sales settings require a seller session, preserve termination timestamp an
   if(sql.includes('SELECT password_hash FROM respondo_crm.sellers')){assert.equal(args[0],'seller');return {rowCount:1,rows:[{password_hash:hash}]};}
   if(sql.includes('SET password_hash=$1 WHERE id=$2')){assert.equal(args[1],'seller');hash=args[0];return {rowCount:1,rows:[]};}
   if(sql.includes('DELETE FROM respondo_crm.sessions WHERE seller_id=$1')){assert.equal(args[0],'seller');revoked=true;return {rowCount:1,rows:[]};}
+  if(sql.includes('DELETE FROM respondo_crm.seller_password_resets WHERE seller_id=$1')){assert.equal(args[0],'seller');return {rowCount:1,rows:[]};}
   if(sql.includes('SET termination_requested_at=coalesce')){assert.equal(args[0],'seller');termination??='2026-12-03T19:00:00Z';return {rowCount:1,rows:[{termination_requested_at:termination}]};}
   throw new Error('Unexpected query');
  };

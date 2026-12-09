@@ -3,6 +3,7 @@ import {todayISO,isClosed,quotedMonthlyAmount,fmtMoney,ROUTINE_ITEMS} from './sa
 import {salesHref} from './sales-routes.js';
 import {fetchDemoLeads} from './sales-demo-funnel.js';
 import {fetchProjects} from './sales-projects.js';
+import {sampleDataPanel} from './sales-sample-data.js';
 
 export function dashboardNumbers(leads,projects,date=todayISO()){
  const open=leads.filter(l=>!isClosed(l.pipeline_stage));
@@ -61,7 +62,7 @@ export function createDashboardPage({container,header,api,getMe,notice,onImporte
   const routineBody=el('div','sales-dashboard-body'),done=new Set(routine?.done??[]);
   for(const item of ROUTINE_ITEMS){const label=el('label','sales-dashboard-routine'),check=el('input');check.type='checkbox';check.checked=done.has(item.id);check.disabled=busy;check.addEventListener('change',()=>void toggle(item.id,check.checked));label.append(check,el('span',check.checked?'is-done':'',item.label));routineBody.append(label);}
   routineBody.append(el('p','sales-create-muted','This list resets on its own each day.'));
-  lower.append(Card({children:[CardHeader({title:'Daily routine',right:el('span','sales-create-muted',ROUTINE_ITEMS.filter(i=>done.has(i.id)).length+' of '+ROUTINE_ITEMS.length)}),routineBody]}));ui.append(lower);
+  lower.append(Card({children:[CardHeader({title:'Daily routine',right:el('span','sales-create-muted',ROUTINE_ITEMS.filter(i=>done.has(i.id)).length+' of '+ROUTINE_ITEMS.length)}),routineBody]}));ui.append(lower,sampleDataPanel(api));
  }
  async function refresh(){
   if(!visible||!ui||busy)return;

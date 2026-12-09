@@ -19,6 +19,7 @@ import { mountWriteSalesSectionRoutes } from './sales-write-section.mjs';
 import { mountObjectionContentRoutes } from './sales-objection-content.mjs';
 import { mountOnboardingFormRoutes } from './sales-onboarding-form.mjs';
 import { mountPerformanceInsightRoutes } from './sales-performance-insight.mjs';
+import {sampleSql,mountSampleRoutes} from './sales-sample-data.mjs';
 import { dailySql,mountDailyRoutes } from './sales-daily.mjs';
 import { assistantSql,mountAssistantRoutes } from './sales-assistant.mjs';
 import {salesAuthSql,isPrivateSalesAsset,pageAccess,mountSellerReset,validSellerPassword} from './sales-auth.mjs';
@@ -153,6 +154,7 @@ ${outreachCallSql}
 ${dailySql}
 ${assistantSql}
 ${salesAuthSql}
+${sampleSql}
 `;
 export async function initSales(pool) {
   if(!enabled()||!pool) return;
@@ -285,6 +287,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   mountOnboardingFormRoutes(api,pool);
   mountPerformanceInsightRoutes(api);
   mountDailyRoutes(api,pool);
+  mountSampleRoutes(api,pool);
   mountAssistantRoutes(api,{pool,fetchPublicHtml});
 
   api.post('/me/password',limiter,async(req,res)=>{
