@@ -1,5 +1,5 @@
 // Public SEO landing pages. Marketing copy only; no tenant data or chatbot logic.
-export const VERTICAL_LANDING_PATHS = ["/kampaamo-chatbot","/siivousyritys-chatbot"];
+export const VERTICAL_LANDING_PATHS = ["/kampaamo-chatbot","/siivousyritys-chatbot","/muuttopalvelu-chatbot","/remontti-chatbot","/sahkoliike-chatbot","/hotelli-chatbot"];
 const pages = {
   "/kampaamo-chatbot": {
     "fi": {
@@ -282,6 +282,376 @@ const pages = {
     }
   }
 };
+Object.assign(pages, {
+  "/muuttopalvelu-chatbot": {
+    "fi": {
+      "title": "Chatbot muuttopalvelulle | Respondo AI",
+      "description": "Asiakas tarvitsee muuttoarvion, mutta osoitteet, tavaramäärä ja kantomatkat puuttuvat usein ensimmäisestä viestistä.",
+      "tag": "Muuttopalvelut",
+      "h1": "Chatbot muuttopalvelulle",
+      "lead": "Asiakas tarvitsee muuttoarvion, mutta osoitteet, tavaramäärä ja kantomatkat puuttuvat usein ensimmäisestä viestistä.",
+      "introTitle": "Tarjouspyynnön esikartoitus",
+      "intro": "Botti voi kertoa yrityksen vahvistamat palvelualueet, pakkauspalvelut ja muuttolaatikoiden vuokrausehdot. Se kysyy lähtö- ja kohdeosoitteet, kerrokset, hissit, tavaramäärän ja toivotun päivän. Työntekijä saa yhteenvedon hinnoitteluun; lopullista hintaa tai vapaata aikaa ei luvata ilman vahvistusta.",
+      "features": [
+        [
+          "Esimerkkikeskustelu",
+          "Asiakas: Paljonko kaksion muutto maksaa? Botti: Mistä osoitteesta minne muutetaan, onko kummassakin hissi ja mikä päivä sopisi?"
+        ],
+        [
+          "Laskennallinen ajansäästö",
+          "30 tarjouspyyntöä × (8 − 3) min = 150 min/kk eli 2,5 tuntia. Oletus: työntekijä tarkistaa jokaisen yhteenvedon. Tämä on laskennallinen esimerkki, ei toteutunut säästö tai lupaus."
+        ]
+      ],
+      "faq": [
+        [
+          "Voiko botti laskea muuton hinnan?",
+          "Vain yrityksen hyväksymillä hinnoittelusäännöillä. Muussa tapauksessa kerätään lähtötiedot ihmisen laskettavaksi."
+        ],
+        [
+          "Voiko asiakas kysyä muuttolaatikoista?",
+          "Kyllä, yrityksen vahvistamien vuokrausehtojen ja saatavuustiedon perusteella."
+        ]
+      ],
+      "closing": "Pyydä demo ja testaa oman yrityksesi oikeilla tiedoilla."
+    },
+    "sv": {
+      "title": "Chatbot för flyttföretag | Respondo AI",
+      "description": "En flyttförfrågan saknar ofta adresser, bohagets volym och uppgifter om bäravstånd.",
+      "tag": "Flyttjänster",
+      "h1": "Chatbot för flyttföretag",
+      "lead": "En flyttförfrågan saknar ofta adresser, bohagets volym och uppgifter om bäravstånd.",
+      "introTitle": "Förbered en flyttoffert",
+      "intro": "Botten kan beskriva företagets bekräftade serviceområden, packning och hyra av flyttlådor. Den frågar efter adresser, våningar, hiss, mängd och önskat datum. Personalen får ett underlag för prisberäkning; slutpris och tillgänglighet kräver bekräftelse.",
+      "features": [
+        [
+          "Exempeldialog",
+          "Kund: Vad kostar flytt av en tvåa? Bot: Mellan vilka adresser, finns hiss och vilket datum önskar du?"
+        ],
+        [
+          "Beräknad tidsbesparing",
+          "30 förfrågningar × (8 − 3) min = 150 min/månad. Antagande: personalen granskar varje sammanfattning. Detta är ett räkneexempel, inte en garanti eller uppmätt besparing."
+        ]
+      ],
+      "faq": [
+        [
+          "Kan botten räkna ut priset?",
+          "Endast enligt godkända prisregler; annars samlar den underlag för personalen."
+        ],
+        [
+          "Kan kunden fråga om flyttlådor?",
+          "Ja, utifrån bekräftade hyresvillkor och uppgifter om tillgänglighet."
+        ]
+      ],
+      "closing": "Boka en demo och testa med företagets verkliga uppgifter."
+    },
+    "en": {
+      "title": "Chatbot for moving companies | Respondo AI",
+      "description": "Initial moving enquiries often omit addresses, furniture volume and carrying distances.",
+      "tag": "Moving services",
+      "h1": "Chatbot for moving companies",
+      "lead": "Initial moving enquiries often omit addresses, furniture volume and carrying distances.",
+      "introTitle": "Prepare a usable moving quote request",
+      "intro": "The bot can explain approved coverage, packing services and box rental terms. Ask for origin and destination, floors, lifts, volume and preferred date. Staff receive a summary for quoting; no final price or availability is promised without verification.",
+      "features": [
+        [
+          "Example conversation",
+          "Customer: How much to move a one-bedroom apartment? Bot: Which addresses, are there lifts, and what date would you prefer?"
+        ],
+        [
+          "Illustrative time saving",
+          "30 enquiries × (8 − 3) min = 150 min/month. Assumption: staff review every summary. This is an illustrative calculation, not a measured result or guarantee."
+        ]
+      ],
+      "faq": [
+        [
+          "Can the bot calculate a moving price?",
+          "Only from approved pricing rules; otherwise collect details for a human quote."
+        ],
+        [
+          "Can customers ask about moving boxes?",
+          "Yes, using confirmed rental terms and availability information."
+        ]
+      ],
+      "closing": "Request a demo and test using your real business information."
+    }
+  },
+  "/remontti-chatbot": {
+    "fi": {
+      "title": "Chatbot remonttiyritykselle | Respondo AI",
+      "description": "Kylpyhuone- ja keittiöremonttien tarjouspyynnöt jäävät usein epätarkoiksi, kun pinta-ala ja työn rajaus eivät ole selvillä.",
+      "tag": "Remontti ja rakentaminen",
+      "h1": "Chatbot remonttiyritykselle",
+      "lead": "Kylpyhuone- ja keittiöremonttien tarjouspyynnöt jäävät usein epätarkoiksi, kun pinta-ala ja työn rajaus eivät ole selvillä.",
+      "introTitle": "Rajaa remontti ennen arviokäyntiä",
+      "intro": "Kerro vahvistetut palvelut ja toimialueet. Kysy kohteen tyyppi, työn laajuus, pinta-ala, aikataulu sekä mahdollinen kartoitustarve. Työntekijä arvioi tekniset ratkaisut, luvanvaraisuuden ja hinnan; botti ei anna sitovaa kustannusarviota puutteellisista tiedoista.",
+      "features": [
+        [
+          "Esimerkkikeskustelu",
+          "Asiakas: Voitteko uusia kylpyhuoneen? Botti: Missä kohde sijaitsee, kuinka suuri kylpyhuone on ja haetteko kokonaisremonttia vai osittaista uusimista?"
+        ],
+        [
+          "Laskennallinen ajansäästö",
+          "20 pyyntöä × (12 − 5) min = 140 min/kk. Oletus: esikartoitus säästää seitsemän minuuttia jokaista pyyntöä kohti. Tämä on laskennallinen esimerkki, ei toteutunut säästö tai lupaus."
+        ]
+      ],
+      "faq": [
+        [
+          "Voiko botti antaa sitovan tarjouksen?",
+          "Ei ilman yrityksen hyväksymää hinnoittelua ja tarvittavia kohdetietoja."
+        ],
+        [
+          "Voiko se sopia kartoituskäynnin?",
+          "Se voi kerätä toiveajan ja yhteystiedot tai näyttää vahvistetut ajat, jos ajanvaraus on määritetty."
+        ]
+      ],
+      "closing": "Pyydä demo ja testaa oman yrityksesi oikeilla tiedoilla."
+    },
+    "sv": {
+      "title": "Chatbot för renoveringsföretag | Respondo AI",
+      "description": "Förfrågningar om köks- och badrumsrenovering saknar ofta yta och tydlig arbetsomfattning.",
+      "tag": "Renovering och bygg",
+      "h1": "Chatbot för renoveringsföretag",
+      "lead": "Förfrågningar om köks- och badrumsrenovering saknar ofta yta och tydlig arbetsomfattning.",
+      "introTitle": "Avgränsa arbetet före platsbesök",
+      "intro": "Visa bekräftade tjänster och områden. Fråga om byggnadstyp, omfattning, yta, tidplan och behov av platsbesök. Personal bedömer tekniska lösningar, tillstånd och pris; botten lovar inte ett bindande pris utan underlag.",
+      "features": [
+        [
+          "Exempeldialog",
+          "Kund: Kan ni renovera badrummet? Bot: Var finns objektet, hur stort är badrummet och gäller det en hel eller delvis renovering?"
+        ],
+        [
+          "Beräknad tidsbesparing",
+          "20 förfrågningar × (12 − 5) min = 140 min/månad. Antagande: förkartläggning sparar sju minuter per ärende. Detta är ett räkneexempel, inte en garanti eller uppmätt besparing."
+        ]
+      ],
+      "faq": [
+        [
+          "Kan botten lämna bindande offert?",
+          "Inte utan godkända prisregler och nödvändiga uppgifter."
+        ],
+        [
+          "Kan den ordna ett platsbesök?",
+          "Den kan samla önskad tid och kontaktuppgifter eller visa bekräftade tider om bokning är konfigurerad."
+        ]
+      ],
+      "closing": "Boka en demo och testa med företagets verkliga uppgifter."
+    },
+    "en": {
+      "title": "Chatbot for renovation contractors | Respondo AI",
+      "description": "Kitchen and bathroom enquiries often lack floor area and a clear work scope.",
+      "tag": "Renovation and construction",
+      "h1": "Chatbot for renovation contractors",
+      "lead": "Kitchen and bathroom enquiries often lack floor area and a clear work scope.",
+      "introTitle": "Clarify scope before a site visit",
+      "intro": "Explain confirmed services and coverage. Ask about property type, scope, area, timeline and site survey needs. Staff assess technical solutions, permits and price; the bot should not give a binding quote from incomplete information.",
+      "features": [
+        [
+          "Example conversation",
+          "Customer: Can you renovate our bathroom? Bot: Where is the property, what is the bathroom size, and do you need a full or partial renovation?"
+        ],
+        [
+          "Illustrative time saving",
+          "20 enquiries × (12 − 5) min = 140 min/month. Assumption: prequalification saves seven minutes per request. This is an illustrative calculation, not a measured result or guarantee."
+        ]
+      ],
+      "faq": [
+        [
+          "Can the bot issue a binding quote?",
+          "Not without approved pricing rules and necessary project details."
+        ],
+        [
+          "Can it arrange a site survey?",
+          "It can collect preferred times and contact details or show verified slots when configured."
+        ]
+      ],
+      "closing": "Request a demo and test using your real business information."
+    }
+  },
+  "/sahkoliike-chatbot": {
+    "fi": {
+      "title": "Chatbot sähköliikkeelle | Respondo AI",
+      "description": "Asiakkaat kysyvät latausasemista, valaisimista ja huoltotöistä, mutta asennuspaikan tiedot puuttuvat usein.",
+      "tag": "Sähköasennukset",
+      "h1": "Chatbot sähköliikkeelle",
+      "lead": "Asiakkaat kysyvät latausasemista, valaisimista ja huoltotöistä, mutta asennuspaikan tiedot puuttuvat usein.",
+      "introTitle": "Kerää turvallinen työpyyntö",
+      "intro": "Vastaa yrityksen hyväksymistä asennuspalveluista, palvelualueesta ja yhteydenottotavoista. Kysy kohteen tyyppi, työn kuvaus, sijainti ja aikataulu. Sähköalan ammattilainen arvioi toteutuksen, tehon, sähköturvallisuuden ja hinnan; botti ei anna vaarallisia asennusohjeita.",
+      "features": [
+        [
+          "Esimerkkikeskustelu",
+          "Asiakas: Asennatteko sähköauton latausasemia? Botti: Onko kyse omakotitalosta vai taloyhtiöstä, missä kohde sijaitsee ja onko laite jo hankittu?"
+        ],
+        [
+          "Laskennallinen ajansäästö",
+          "25 pyyntöä × (7 − 3) min = 100 min/kk. Oletus: valmiit perustiedot vähentävät ensimmäistä yhteydenottoa. Tämä on laskennallinen esimerkki, ei toteutunut säästö tai lupaus."
+        ]
+      ],
+      "faq": [
+        [
+          "Voiko botti arvioida sähköasennuksen turvallisuuden?",
+          "Ei. Se ohjaa ammattilaiselle; kiireelliset vaaratilanteet käsitellään yrityksen vahvistamien hätäohjeiden mukaan."
+        ],
+        [
+          "Mitä tietoja tarjouspyyntöön tarvitaan?",
+          "Työn tyyppi, kohde, sijainti, aikataulu ja yhteydenottotiedot ovat hyvä lähtökohta."
+        ]
+      ],
+      "closing": "Pyydä demo ja testaa oman yrityksesi oikeilla tiedoilla."
+    },
+    "sv": {
+      "title": "Chatbot för elföretag | Respondo AI",
+      "description": "Kunder frågar om laddboxar, belysning och service men uppgifter om installationsplatsen saknas ofta.",
+      "tag": "Elinstallation",
+      "h1": "Chatbot för elföretag",
+      "lead": "Kunder frågar om laddboxar, belysning och service men uppgifter om installationsplatsen saknas ofta.",
+      "introTitle": "Samla en säker arbetsförfrågan",
+      "intro": "Beskriv godkända tjänster, serviceområden och kontaktvägar. Fråga om objekt, arbete, plats och tidplan. En behörig yrkesperson bedömer installation, effekt, säkerhet och pris; botten ger inga farliga installationsinstruktioner.",
+      "features": [
+        [
+          "Exempeldialog",
+          "Kund: Installerar ni laddboxar? Bot: Gäller det villa eller bostadsbolag, var finns objektet och har ni redan köpt laddboxen?"
+        ],
+        [
+          "Beräknad tidsbesparing",
+          "25 förfrågningar × (7 − 3) min = 100 min/månad. Antagande: grunduppgifterna förkortar första kontakten. Detta är ett räkneexempel, inte en garanti eller uppmätt besparing."
+        ]
+      ],
+      "faq": [
+        [
+          "Kan botten bedöma elsäkerhet?",
+          "Nej. Den hänvisar till en yrkesperson och följer företagets bekräftade instruktioner vid akuta risker."
+        ],
+        [
+          "Vad behövs för en offert?",
+          "Arbetstyp, objekt, plats, tidplan och kontaktuppgifter är en bra början."
+        ]
+      ],
+      "closing": "Boka en demo och testa med företagets verkliga uppgifter."
+    },
+    "en": {
+      "title": "Chatbot for electrical contractors | Respondo AI",
+      "description": "Customers ask about EV chargers, lighting and repairs, often without installation-site details.",
+      "tag": "Electrical installation",
+      "h1": "Chatbot for electrical contractors",
+      "lead": "Customers ask about EV chargers, lighting and repairs, often without installation-site details.",
+      "introTitle": "Collect a safe service enquiry",
+      "intro": "Explain approved services, coverage and contact options. Ask for property type, work description, location and timing. A qualified electrician assesses feasibility, capacity, safety and price; the bot must not provide hazardous installation instructions.",
+      "features": [
+        [
+          "Example conversation",
+          "Customer: Do you install EV chargers? Bot: Is this a house or apartment building, where is it located, and do you already own the charger?"
+        ],
+        [
+          "Illustrative time saving",
+          "25 enquiries × (7 − 3) min = 100 min/month. Assumption: complete basic information shortens initial follow-up. This is an illustrative calculation, not a measured result or guarantee."
+        ]
+      ],
+      "faq": [
+        [
+          "Can the bot assess electrical safety?",
+          "No. Refer to a professional and follow confirmed emergency guidance."
+        ],
+        [
+          "What information is needed for a quote?",
+          "Work type, property, location, timing and contact information are a good starting point."
+        ]
+      ],
+      "closing": "Request a demo and test using your real business information."
+    }
+  },
+  "/hotelli-chatbot": {
+    "fi": {
+      "title": "Chatbot hotellille | Respondo AI",
+      "description": "Vastaanotto vastaa toistuvasti sisäänkirjautumiseen, pysäköintiin, aamiaiseen ja lemmikkeihin liittyviin kysymyksiin.",
+      "tag": "Hotellit ja majoitus",
+      "h1": "Chatbot hotellille",
+      "lead": "Vastaanotto vastaa toistuvasti sisäänkirjautumiseen, pysäköintiin, aamiaiseen ja lemmikkeihin liittyviin kysymyksiin.",
+      "introTitle": "Auta vierasta ennen varausta ja saapumista",
+      "intro": "Vastaa hotellin vahvistamilla käytännöillä, ohjaa viralliseen varauskanavaan ja kerää ryhmävarauksen perustiedot. Kysy päivämäärät, henkilömäärä, huonetoiveet ja yhteydenottokanava. Saatavuus, hinnat ja varausvahvistukset edellyttävät ajantasaista tietolähdettä.",
+      "features": [
+        [
+          "Esimerkkikeskustelu",
+          "Asiakas: Voimmeko varata huoneita 12 hengelle? Botti: Mitkä ovat saapumis- ja lähtöpäivänne ja montako huonetta tarvitsette?"
+        ],
+        [
+          "Laskennallinen ajansäästö",
+          "60 kysymystä × (4 − 1) min = 180 min/kk. Oletus: vastaus on oikein ja työntekijän jälkityö vie keskimäärin minuutin. Tämä on laskennallinen esimerkki, ei toteutunut säästö tai lupaus."
+        ]
+      ],
+      "faq": [
+        [
+          "Voiko botti vahvistaa hotellivarauksen?",
+          "Vain kun varausjärjestelmä antaa vahvistetun saatavuuden ja varausvahvistuksen."
+        ],
+        [
+          "Voiko vieras kysyä eri kielillä?",
+          "Kyllä, suomeksi, ruotsiksi tai englanniksi hotellin vahvistamilla tiedoilla."
+        ]
+      ],
+      "closing": "Pyydä demo ja testaa oman yrityksesi oikeilla tiedoilla."
+    },
+    "sv": {
+      "title": "Chatbot för hotell | Respondo AI",
+      "description": "Receptionen får återkommande frågor om incheckning, parkering, frukost och husdjur.",
+      "tag": "Hotell och boende",
+      "h1": "Chatbot för hotell",
+      "lead": "Receptionen får återkommande frågor om incheckning, parkering, frukost och husdjur.",
+      "introTitle": "Hjälp gästen före bokning och ankomst",
+      "intro": "Svara utifrån bekräftade hotellrutiner, länka till officiell bokning och samla grunduppgifter för gruppbokningar. Fråga om datum, gäster, rum och kontaktväg. Priser, tillgänglighet och bekräftelse kräver aktuella uppgifter.",
+      "features": [
+        [
+          "Exempeldialog",
+          "Kund: Kan vi boka rum för 12 personer? Bot: Vilka ankomst- och avresedatum gäller och hur många rum behöver ni?"
+        ],
+        [
+          "Beräknad tidsbesparing",
+          "60 frågor × (4 − 1) min = 180 min/månad. Antagande: korrekta svar och en minuts efterarbete per fråga. Detta är ett räkneexempel, inte en garanti eller uppmätt besparing."
+        ]
+      ],
+      "faq": [
+        [
+          "Kan botten bekräfta en hotellbokning?",
+          "Endast när bokningssystemet ger verifierad tillgänglighet och bekräftelse."
+        ],
+        [
+          "Kan gäster fråga på olika språk?",
+          "Ja, på finska, svenska och engelska med hotellets godkända uppgifter."
+        ]
+      ],
+      "closing": "Boka en demo och testa med företagets verkliga uppgifter."
+    },
+    "en": {
+      "title": "Chatbot for hotels | Respondo AI",
+      "description": "Reception teams repeatedly answer questions about check-in, parking, breakfast and pets.",
+      "tag": "Hotels and accommodation",
+      "h1": "Chatbot for hotels",
+      "lead": "Reception teams repeatedly answer questions about check-in, parking, breakfast and pets.",
+      "introTitle": "Help guests before booking and arrival",
+      "intro": "Use confirmed hotel policies, link to official booking and collect group enquiry details. Ask for dates, guests, room requirements and contact channel. Rates, availability and booking confirmations require current data.",
+      "features": [
+        [
+          "Example conversation",
+          "Customer: Can we book rooms for 12 people? Bot: What are your arrival and departure dates, and how many rooms do you need?"
+        ],
+        [
+          "Illustrative time saving",
+          "60 enquiries × (4 − 1) min = 180 min/month. Assumption: correct answers and one minute of staff follow-up each. This is an illustrative calculation, not a measured result or guarantee."
+        ]
+      ],
+      "faq": [
+        [
+          "Can the bot confirm hotel bookings?",
+          "Only when the booking system provides verified availability and confirmation."
+        ],
+        [
+          "Can guests ask in different languages?",
+          "Yes, in Finnish, Swedish and English using approved hotel information."
+        ]
+      ],
+      "closing": "Request a demo and test using your real business information."
+    }
+  }
+});
 const h = value => String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const language = lang => ['fi','sv','en'].includes(lang) ? lang : 'fi';
 const url = (path,lang) => path + (lang === 'en' ? '' : '?lang=' + lang);
