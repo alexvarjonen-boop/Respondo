@@ -5,7 +5,7 @@ import {manualLeadInput,createManualLead} from '../sales-pipeline.mjs';
 import {CHANNELS} from '../public/sales-logic.js';
 const now=new Date('2026-12-09T12:00:00Z');
 test('manual fields and save eligibility',()=>{
- assert.deepEqual(MANUAL_LEAD_FIELDS.map(f=>f[0]),['company','name','phone','website','niche','location','outreach_channel']);
+ assert.deepEqual(MANUAL_LEAD_FIELDS.map(f=>f[0]),['company','name','phone','website','niche','location','address','outreach_channel']);
  assert.equal(MANUAL_LEAD_FIELDS.at(-1)[3],CHANNELS);
  assert.equal(canSaveManualLead('  '),false);assert.equal(canSaveManualLead(' Example Oy '),true);
  const controls=Object.fromEntries(MANUAL_LEAD_FIELDS.map(([key])=>[key,{value:key==='company'?' Example Oy ':''}]));

@@ -1,7 +1,7 @@
 import {CHANNELS} from './sales-logic.js';
 export const MANUAL_LEAD_FIELDS=Object.freeze([
  ['company','Company','text',300],['name','Contact name','text',200],['phone','Phone','tel',80],
- ['website','Website','text',2048],['niche','Niche','text',300],['location','Location','text',300],
+ ['website','Website','text',2048],['niche','Niche','text',300],['location','City','text',300],['address','Address','text',1000],
  ['outreach_channel','Channel','select',CHANNELS]
 ].map(Object.freeze));
 export const canSaveManualLead=company=>typeof company==='string'&&company.trim().length>0;

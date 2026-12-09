@@ -36,7 +36,7 @@ export async function savePipelineLead(pool,sales,id,input){
 }
 export function manualLeadInput(input,now=new Date()){
  if(!input||typeof input!=='object'||Array.isArray(input))throw new PipelineError('Invalid lead.');
- const allowed=new Set(['company','name','phone','website','niche','location','outreach_channel']);
+ const allowed=new Set(['company','name','phone','website','niche','location','address','outreach_channel']);
  for(const key of Object.keys(input))if(!allowed.has(key))throw new PipelineError('Invalid manual lead field: '+key);
  return validateLead({...input,source:'Added by hand',pipeline_stage:'new',demo_status:'not_offered',touch_count:0,replies:0,calls_booked:0,next_action:'Make first contact',next_action_date:datePlusDays(1,now)},{creating:true});
 }
