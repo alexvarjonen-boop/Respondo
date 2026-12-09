@@ -748,7 +748,10 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   function renderDirectory(){
     const list=workspace.querySelector('.rs-workspace-directory');
     list.replaceChildren();
-    if(activeGroup==='all')return;
+    if(activeGroup==='all'){
+      for(const key of ['bot','knowledge','leads','live-inbox','install']){const entry=byKey.get(key);if(entry&&isAvailable(entry))list.appendChild(makeItem(entry));}
+      return;
+    }
     if(activeGroup==='overview'){
       // Overview is a destination reached from the sphere, not a second
       // set of main navigation buttons. Keep existing metrics and shortcuts.
@@ -869,11 +872,11 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
         const title=workspace.querySelector('[data-workspace-page="overview"] h1');
         const directory=workspace.querySelector('.rs-workspace-directory');
         title.textContent=selected==='metrics'?pages.metrics:activeGroup==='all'?translate('Yleiskatsaus','Översikt','Dashboard'):names?translate(...names):pages.overview;
-        directory.hidden=selected==='metrics'||activeGroup==='all';
+        directory.hidden=selected==='metrics';
         metricsHost.hidden=selected!=='metrics'&&!(selected==='overview'&&activeGroup==='all');
         const outcomes=workspace.querySelector('.rs-metrics-link');
         outcomes.hidden=selected!=='metrics';
-        if(selected==='overview')renderDirectory();
+        if(selected==='overview'){renderDirectory();if(activeGroup==='all')showOverviewMetrics();}
         else{
           outcomes.replaceChildren(makeItem(byKey.get('tools/insights')));
           showOverviewMetrics();
@@ -969,7 +972,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
         closeSearch();
         navigateOwner('overview');
         window.scrollTo({top:0,behavior:'instant'});
-        workspace.querySelector('#rsOrbitOpen')?.focus({preventScroll:true});
+        workspace.querySelector('[data-customer-route="overview"]')?.focus({preventScroll:true});
       });
       workspace.querySelector('.rs-workspace-parent')?.addEventListener('click',event=>navigateOwner('section/'+event.currentTarget.dataset.workspaceParent));
       workspace.querySelector('#rsWorkspaceSectionSelect')?.addEventListener('change',event=>navigateOwner(event.currentTarget.value));

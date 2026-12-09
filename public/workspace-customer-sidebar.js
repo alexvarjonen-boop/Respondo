@@ -23,12 +23,12 @@ export function createCustomerSidebar({workspace,catalog,keyFor,isAvailable,tran
  for(const [id,names] of [['workspaceAddButton',['Lisää yritys','Lägg till företag','Add company']],['logoutTop',['Kirjaudu ulos','Logga ut','Sign out']]]){
   const original=document.getElementById(id);if(!original)continue;const b=el('button','rs-customer-footer-action',translate(...names));b.type='button';b.addEventListener('click',()=>original.click());footer.append(b);
  }
- workspace.prepend(sidebar);
+ workspace.querySelector('.respondo-workspace-header')?.after(sidebar);
  const close=()=>{workspace.classList.remove('rs-customer-menu-open');toggle.setAttribute('aria-expanded','false');};
  toggle.addEventListener('click',()=>{const open=workspace.classList.toggle('rs-customer-menu-open');toggle.setAttribute('aria-expanded',String(open));});
  workspace.addEventListener('keydown',e=>{if(e.key==='Escape'&&workspace.classList.contains('rs-customer-menu-open')){close();toggle.focus();}});
  function sync(){
-  const key=activeKey();const entries=new Map(catalog.map(e=>[keyFor(e),e]));nav.replaceChildren();
+  const key=activeKey();const focused=nav.contains(document.activeElement)?document.activeElement?.dataset.customerRoute:null;const scroll=nav.scrollTop;const entries=new Map(catalog.map(e=>[keyFor(e),e]));nav.replaceChildren();
   const used=new Set();
   for(const group of customerNavGroups){
    const section=el('section','rs-customer-group'),label=el('h2','rs-customer-group-title',translate(...group.names));section.append(label);
@@ -38,8 +38,9 @@ export function createCustomerSidebar({workspace,catalog,keyFor,isAvailable,tran
   }
   // Future catalog entries remain reachable without a sidebar rewrite.
   const other=el('section','rs-customer-group');other.append(el('h2','rs-customer-group-title',translate('Muut työkalut','Övriga verktyg','Other tools')));
-  for(const [k,entry] of entries){if(used.has(k)||!isAvailable(entry))continue;const b=el('button','rs-customer-link',translate(...entry[0]));b.type='button';if(k===key)b.setAttribute('aria-current','page');b.onclick=()=>{close();navigate(k);};other.append(b);}
+  for(const [k,entry] of entries){if(used.has(k)||!isAvailable(entry))continue;const b=el('button','rs-customer-link',translate(...entry[0]));b.type='button';b.dataset.customerRoute=k;if(k===key)b.setAttribute('aria-current','page');b.onclick=()=>{close();navigate(k);};other.append(b);}
   if(other.childElementCount>1)nav.append(other);
+  nav.scrollTop=scroll;if(focused){const target=[...nav.querySelectorAll('[data-customer-route]')].find(b=>b.dataset.customerRoute===focused);target?.focus({preventScroll:true});}
  }
  sync();return {sync,close};
 }
