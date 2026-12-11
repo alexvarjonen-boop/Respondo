@@ -112,3 +112,60 @@
   #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-manager-row>div:first-child :is(b,small) {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;}
   #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #leads .lead-item {padding:14px!important;}
 }
+
+/* Account security: a password-strength panel must never stretch adjacent inputs. */
+#app #account-security :is(#accountEmailForm,#accountPasswordForm) {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:start!important;
+  align-content:start!important;
+  gap:16px!important;
+}
+#app #account-security :is(#accountEmailForm,#accountPasswordForm) > .field {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  align-self:start!important;
+  gap:6px!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:0!important;
+}
+#app #account-security :is(#accountEmailForm,#accountPasswordForm) > .field > label {
+  flex:0 0 auto!important;
+  margin:0!important;
+}
+#app #account-security :is(#accountEmailForm,#accountPasswordForm) > .field > input {
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  height:48px!important;
+  min-height:48px!important;
+  max-height:48px!important;
+  flex:0 0 48px!important;
+  margin:0!important;
+}
+#app #account-security #accountPasswordForm .password-strength-panel {
+  flex:0 0 auto!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  margin:6px 0 0!important;
+}
+#app #account-security :is(#accountEmailForm,#accountPasswordForm) > button[type="submit"] {
+  align-self:end!important;
+  box-sizing:border-box!important;
+  min-height:48px!important;
+  height:auto!important;
+  width:100%!important;
+}
+#app #account-security :is(#accountEmailMsg,#accountPasswordMsg) {grid-column:1/-1!important;}
+#app #account-security :is(#accountEmailMsg,#accountPasswordMsg):empty {display:none!important;}
+@media(max-width:760px){
+  #app #account-security :is(#accountEmailForm,#accountPasswordForm) {
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+}
