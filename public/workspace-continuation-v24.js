@@ -542,7 +542,9 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     if(previous===visible.map(([id])=>id).join('|'))return;
     // If the currently open provider becomes unavailable, return to an
     // actual working Respondo module instead of leaving an empty form visible.
-    if(currentTab && !moduleTabAvailable(currentTab))showModuleTab(demo?'native-operations':'booking-calendar');
+    if(demo){
+      if(currentTab && !moduleTabAvailable(currentTab))showModuleTab('native-operations');
+    }else if(currentTab && !moduleTabAvailable(currentTab))showModuleTab('booking-calendar');
     header.replaceChildren();
     for(const [id,label] of visible){
       const button=document.createElement('button');
@@ -554,8 +556,8 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   }
   let currentTab=null;
   function showModuleTab(id){
-    if(!demo&&!ownerCoreTabs.has(id))return;
     restoreImportedReview();
+    if(!demo&&!ownerCoreTabs.has(id))return;
     currentTab=id;
     const container=$('#respondoWorkspaceCardBody');
     if(!container)return;
@@ -921,7 +923,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     }else if(['settings','setup'].includes(selected)){
       showSettings(selected);
     }else if(primary[selected]){
-      const available=tabs[selected]?.filter(([id])=>(demo||ownerCoreTabs.has(id))&&moduleTabAvailable(id));
+      const available=tabs[selected]?.filter(([id])=>moduleTabAvailable(id)).filter(([id])=>demo||ownerCoreTabs.has(id));
       if(!tab&&available?.length){
         const header=document.createElement('nav');
         header.className='rs-module-tabs';
