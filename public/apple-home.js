@@ -38,12 +38,12 @@ export function demoFirstHero(t,lang){
         <a class="df-phone-link" href="${demo}" aria-label="${t('Pyydä demo','Boka demo','Book a demo')}">
           <div class="df-phone"><div class="df-phone-screen df-imessage">
           <div class="df-phone-status" aria-hidden="true"><b>9:41</b><div class="df-camera"></div><svg viewBox="0 0 57 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 14v-3m4 3V8m4 6V5m4 9V2" stroke-width="2.8" stroke-linecap="round"/><path d="M21 5a11 11 0 0 1 14 0m-11 3a6 6 0 0 1 8 0m-5 3a2 2 0 0 1 2 0" stroke-linecap="round"/><rect x="39" y="3" width="15" height="10" rx="2"/><rect x="41" y="5" width="11" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M56 6v4"/></svg></div>
-          <div class="df-phone-head"><span class="df-phone-back" aria-hidden="true">‹</span><div class="df-phone-identity"><img src="/favicon.svg" width="36" height="36" alt=""><strong>Respondo AI</strong><small><i></i> ${t('Paikalla','Online','Online')}</small></div><span class="df-phone-info" aria-hidden="true">ⓘ</span></div>
+          <div class="df-phone-head"><span class="df-phone-back" aria-hidden="true">‹</span><div class="df-phone-identity"><span class="df-phone-logo-placeholder">${t('Your logo','Your logo','Your logo')}</span><strong>Your company</strong><small><i></i> ${t('Paikalla','Online','Online')}</small></div><span class="df-phone-info" aria-hidden="true">ⓘ</span></div>
           <div class="df-phone-thread">
             <div class="df-chat-bubble df-chat-in">${t('Hei! Miten voin auttaa tänään?','Hej! Hur kan jag hjälpa dig idag?','Hi! How can I help you today?')}</div>
-            <div class="df-chat-bubble df-chat-out">${t('Onko teillä ilmainen kokeilu?','Har ni en gratis provperiod?','Do you offer a free trial?')}</div>
+            <div class="df-chat-bubble df-chat-out">${t('Voinko varata ajan?','Kan jag boka en tid?','Can I book an appointment?')}</div>
             <div class="df-chat-delivered">${t('Toimitettu','Levererat','Delivered')}</div>
-            <div class="df-chat-bubble df-chat-in df-chat-answer">${t('Kyllä! Voit kokeilla Respondoa ilmaiseksi 7 päivää.','Ja! Du kan prova Respondo gratis i 7 dagar.','Yes! Try Respondo free for 7 days.')}</div>
+            <div class="df-chat-bubble df-chat-in df-chat-answer">${t('Totta kai! Mikä päivä sopisi sinulle?','Absolut! Vilken dag passar dig?','Of course! What day works for you?')}</div>
             <div class="df-typing" aria-hidden="true"><i></i><i></i><i></i></div>
           </div>
           </div></div>
