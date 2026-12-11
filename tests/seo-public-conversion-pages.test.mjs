@@ -201,7 +201,8 @@ test('public independent-use chatbot checklist is a real static, SEO-indexable t
  assert.ok(script && script.includes('parseCSV'), 'interactive scorecard logic missing');
  assert.doesNotThrow(()=>new Script(script),'interactive browser JS must parse');
  assert.match(html,/not an independent certification/);
- assert.match(server,/rows\.push\('  <url>\\n    <loc>' \+ escapeXml\(SEO_CANONICAL_ORIGIN \+ '\/tools\/ai-chatbot-evaluation\.html'\)/);
+ assert.match(server,/en:SEO_CANONICAL_ORIGIN\+'\/tools\/ai-chatbot-evaluation\.html'/);
+ assert.match(server,/for \(const loc of Object\.values\(toolUrls\)\)/);
  for(const lang of ['fi','sv','en']){
   assert.match(resource.globalResourcesMarkup('/guides',lang),/\/tools\/ai-chatbot-evaluation\.html/);
   assert.match(resource.globalResourcesMarkup('/guides/ai-customer-service-chatbot',lang),/\/tools\/ai-chatbot-evaluation\.html/);
