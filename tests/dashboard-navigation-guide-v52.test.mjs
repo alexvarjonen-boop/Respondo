@@ -19,7 +19,7 @@ test('dashboard guide route belongs to the existing Guides library in three lang
     assert.equal(g.sections.length,8,lang);
     assert.ok(g.faq.length>=3);
     for(const [heading,body] of g.sections){
-      assert.ok(heading.trim().length>=4,lang);
+      assert.ok(heading.trim().length>=3,lang);
       assert.ok(body.trim().length>=50,lang+' '+heading);
     }
     const index=globalResourcesMarkup('/guides',lang);

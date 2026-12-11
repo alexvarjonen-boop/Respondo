@@ -1,4 +1,4 @@
-import { spiralHeroMarkup } from './spiral-hero.js?v=20261125-restore-orbit-v1';
+import { spiralHeroMarkup } from './spiral-hero.js?v=20261125-restore-orbit-v1-core-scope-20261211';
 const paths={
  bolt:'<path d="m13 2-9 12h7l-1 8 10-12h-8z"/>',
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',

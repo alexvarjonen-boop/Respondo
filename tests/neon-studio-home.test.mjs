@@ -18,8 +18,8 @@ for (const lang of ['fi','sv','en']) {
     assert.equal((hero.match(/data-rs-icon(?=\s)/g)||[]).length,10);
     assert.equal((hero.match(/data-rs-icon-label=/g)||[]).length,10);
     assert.match(hero,/--rs-scroll-height:1000svh/);
-    assert.ok(hero.includes('>'+FEATURE_COUNT+'</div>'));
-    assert.ok(FEATURE_COUNT>=140,'feature number must match the real documented count');
+    assert.ok(!hero.includes('>'+FEATURE_COUNT+'</div>'),'the homepage must not market feature counts');
+    assert.ok(FEATURE_COUNT>0 && FEATURE_COUNT<140,'the documented catalogue reflects the simplified product');
     assert.ok(hero.includes(t('Ominaisuudet samassa palvelussa.','Funktioner i samma tjänst.','Features in one platform.')));
     assert.ok(hero.includes(t('Tiedot suoraan sivustolta.','Information direkt från webbplatsen.','Knowledge from your website.')));
     assert.ok(hero.includes(t('Ajanvaraus chatissa.','Bokning i chatten.','Bookings in chat.')));

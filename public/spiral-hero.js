@@ -1,7 +1,6 @@
 /* Respondo's official arrow stays in the center after the existing logo reveal.
    Each scroll scene has one semantically matching icon in the orbital ring.
    Marketing copy only: never present sample percentages as measured customer results. */
-import {FEATURE_COUNT} from './features-data.js';
 export function spiralHeroMarkup(t, lang) {
   const languageFlags = `<span class="rs-language-flags" role="img" aria-label="${t('Englanti, suomi ja ruotsi','Engelska, finska och svenska','English, Finnish and Swedish')}">
     <span class="${lang==='en'?'is-active':''}" aria-hidden="true"><svg width="28" height="20" viewBox="0 0 22 16" focusable="false"><rect width="22" height="16" rx="2" fill="#012169"/><path d="M0 0 22 16M22 0 0 16" stroke="#fff" stroke-width="4"/><path d="M0 0 22 16M22 0 0 16" stroke="#C8102E" stroke-width="2"/><path d="M11 0v16M0 8h22" stroke="#fff" stroke-width="5"/><path d="M11 0v16M0 8h22" stroke="#C8102E" stroke-width="3"/></svg></span>
@@ -23,8 +22,8 @@ export function spiralHeroMarkup(t, lang) {
       t('Muokkaa botin ulkoasu yrityksesi näköiseksi.','Anpassa chattbottens utseende till ditt företag.','Customize the chatbot to match your business.'), '06'],
     ['↗', t('Vähemmän ohitettuja kysymyksiä.','Färre missade frågor.','Fewer missed questions.'),
       t('Kerää yhteydenottoja myös silloin, kun tiimi on poissa.','Samla förfrågningar även när teamet är borta.','Capture enquiries even when your team is away.'), '07'],
-    [String(FEATURE_COUNT), t('Ominaisuudet samassa palvelussa.','Funktioner i samma tjänst.','Features in one platform.'),
-      t(`Tutustu ${FEATURE_COUNT} dokumentoituun ominaisuuteen. Saatavuus riippuu paketista ja käyttöönotosta.`,`Utforska ${FEATURE_COUNT} dokumenterade funktioner. Tillgänglighet beror på abonnemang och konfiguration.`,`Explore ${FEATURE_COUNT} documented features. Availability depends on your plan and setup.`), '08'],
+    ['✓', t('Ominaisuudet samassa palvelussa.','Funktioner i samma tjänst.','Features in one platform.'),
+      t('Keskity olennaiseen: botti, keskustelut, liidit ja ajanvaraukset.','Fokusera på det väsentliga: botten, konversationer, leads och bokningar.','Focus on the essentials: bot, conversations, leads and bookings.'), '08'],
     ['↙', t('Tiedot suoraan sivustolta.','Information direkt från webbplatsen.','Knowledge from your website.'),
       t('Anna verkkosivusi osoite. Respondo kerää olennaista tietoa yrityksesi palveluista ja tuotteista.','Ange webbplatsens adress. Respondo samlar relevant information om företagets tjänster och produkter.','Enter your website address. Respondo imports relevant service and product information.'), '09'],
     ['◷', t('Ajanvaraus chatissa.','Bokning i chatten.','Bookings in chat.'),
@@ -74,7 +73,7 @@ export function spiralHeroMarkup(t, lang) {
   // Match large feature symbols to their corresponding orbit icons exactly.
   // Typography stays text for factual metrics, but symbol-only metrics use SVG
   // rather than platform-dependent emoji rendering on iPhone and Android.
-  const symbolicMetrics = new Set([3,4,5,6,8,9]);
+  const symbolicMetrics = new Set([3,4,5,6,7,8,9]);
   const metricMarkup = (metric,i) => symbolicMetrics.has(i)
     ? `<span class="rs-spiral-metric-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" xmlns="http://www.w3.org/2000/svg">${iconPaths[i]}</svg></span>`
     : metric;
