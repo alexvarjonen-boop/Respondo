@@ -1,6 +1,7 @@
 import { createOwnerVisitorChart } from './owner-visitor-chart.js?v=20261211-v1';
 import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47-owner-five-orbit-v1-owner-touch-v2';
-import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2-core-only-v3';
+import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2-core-only-v4-help';
+import {createDashboardAssistant} from './dashboard-help-assistant.js?v=20261211-v1';
 // A single dark workspace after the five-card setup.
 // Keep existing chat, scan and billing DOM nodes intact so their event handlers,
 // authenticated API calls and tenant isolation are not replaced by demo stubs.
@@ -480,7 +481,9 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
       }
     });
   };
+  let dashboardAssistant=null;
   const pages={
+    'dashboard-assistant':translate('Tekoälyavustaja','AI-assistent','AI assistant'),
     bot:translate('Kokeile bottia','Testa botten','Try the bot'),
     overview:translate('Yleisnäkymä','Översikt','Overview'),
     metrics:translate('Tilastot','Statistik','Statistics'),
@@ -649,9 +652,10 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   const keyFor=([,view,tab,,tool])=>tool?(tool==='review'?'imported-information':'tools/'+tool):tab||view;
   // The customer workspace only exposes the core service workflows.
   // Legacy backend records and demo modules remain intact.
-  const ownerCoreKeys=new Set(['bot','setup','knowledge','unanswered','imported-information','install','conversations','live-inbox','leads','actions2','booking-calendar','commerce-integration','support-team','settings','billing','workspaces','account-security','metrics']);
+  const ownerCoreKeys=new Set(['dashboard-assistant','bot','setup','knowledge','unanswered','imported-information','install','conversations','live-inbox','leads','actions2','booking-calendar','commerce-integration','support-team','settings','billing','workspaces','account-security','metrics']);
   const ownerCoreTabs=new Set(['knowledge','unanswered','install','conversations','live-inbox','leads','actions2','booking-calendar','commerce-integration','support-team','billing','workspaces','account-security']);
   if(!demo){
+    catalog.push([['Tekoälyavustaja','AI-assistent','AI assistant'],'dashboard-assistant',null,'help apua ohje navigointi navigation support guide hjalp']);
     for(let i=catalog.length-1;i>=0;i--)if(!ownerCoreKeys.has(keyFor(catalog[i])))catalog.splice(i,1);
     // Keep nested settings parked; opening customer requests must not reveal
     // the legacy quote calculator, integrations or unrelated tools.
@@ -909,7 +913,10 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     if(empty)empty.hidden=true;
     // Demo has no real customer accounts, Stripe billing, installation or
     // automation records. Show a short truthful CTA, never unrelated data.
-    if(demo && ['customers','conversations','team','automation','install','integrations','billing','profile'].includes(selected)){
+    if(!demo&&selected==='dashboard-assistant'){
+      if(!dashboardAssistant)dashboardAssistant=createDashboardAssistant({translate,lang:workspace.dataset.lang,navigate:navigateOwner,available:()=>['overview',...catalog.filter(isAvailable).map(keyFor).filter(key=>key!=='dashboard-assistant')]});
+      card.append(dashboardAssistant);
+    }else if(demo && ['customers','conversations','team','automation','install','integrations','billing','profile'].includes(selected)){
       const details={
         customers:translate('Liidit ja yhteydenotot näkyvät yritystilillä.','Leads och kontakter visas i företagskontot.','Leads and contacts appear in your company account.'),
         conversations:translate('Asiakaskeskustelut näkyvät yritystilillä.','Kundkonversationer visas i företagskontot.','Customer conversations appear in your company account.'),
