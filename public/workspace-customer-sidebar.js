@@ -40,18 +40,18 @@ export function createCustomerSidebar({workspace,catalog,keyFor,isAvailable,tran
   // Core routes only; keep advanced tools accessible through the existing
   // feature finder and saved deep links, not in daily navigation.
   const bookingActive=Boolean(document.querySelector('#booking-calendar .booking-slot-item, #booking-calendar .calendar-sync-card.connected') || ['booking-calendar','tools/calendar'].includes(key));
-  const makeLink=(route,label,group,selected)=>{const b=el('button','rs-customer-link');b.type='button';b.dataset.customerRoute=route;b.append(glyph(group),el('span','',label));if(selected)b.setAttribute('aria-current','page');b.onclick=()=>{close();navigate(route);};return b;};
+  const makeLink=(k,label,group,selected)=>{const b=el('button','rs-customer-link');b.type='button';b.dataset.customerRoute=k;b.append(glyph(group),el('span','',label));if(selected)b.setAttribute('aria-current','page');b.onclick=()=>{close();navigate(k);};return b;};
   for(const group of customerNavGroups){
    if(group.id==='booking'&&!bookingActive)continue;
-   const available=group.keys.filter(k=>k==='overview'||(entries.has(k)&&isAvailable(entries.get(k))));
+   const available=group.keys.filter(k=>{const entry=entries.get(k);return k==='overview'||Boolean(entry&&isAvailable(entry));});
    if(!available.length)continue;
    const section=el('section','rs-customer-group');
    const active=available.includes(key);
-   const main=makeLink(available[0],translate(...group.names),group.id,active);
+   const main=makeLink(available[0],translate(...group.names),group.id,key===available[0]);
    section.append(main);
    if(active){
     for(const k of available){
-     if(k==='overview')continue;
+     if(k===available[0])continue;
      const item=makeLink(k,translate(...entries.get(k)[0]),group.id,k===key);
      item.style.paddingInlineStart='22px';
      section.append(item);
