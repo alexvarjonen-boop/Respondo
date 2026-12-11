@@ -1,3 +1,4 @@
+import { createOwnerVisitorChart } from './owner-visitor-chart.js?v=20261211-v1';
 import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47-owner-five-orbit-v1-owner-touch-v2';
 import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2-core-only-v3';
 // A single dark workspace after the five-card setup.
@@ -253,7 +254,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
       link.href='/trafic';
       link.textContent=translate('Avaa kaikki kävijätilastot →','Visa all besöksstatistik →','View all visitor analytics →');
       group.appendChild(link);
-      metricsHost.prepend(group);
+      metricsHost.prepend(group,createOwnerVisitorChart(translate,workspace.dataset.lang));
     });
   }
   const restoreOverviewMetrics=()=>{
