@@ -36,9 +36,9 @@ export function dashboardReplyLanguage(question,fallback='en'){
   const q=normalize(question);
   const words=q.match(/[a-z]+/g)||[];
   const patterns={
-    fi:/^(moi|moikka|hei|heippa|morjens|terve|terveis|kiitos|kiitti|kiitoksia|joo|jep|kylla|mita|mites|miten|missa|mista|mis|miks|miksi|mink[a-z]*|kuinka|voiko|voinko|voitko|pystytko|haluun|haluan|tarviin|tarvitsen|oon|olen|saan|loyda[a-z]*|loytaa|loytyy|naen|naky[a-z]*|nayta|mulle|mul|mun|tanne|tassa|tuolla|tuol|lisaa|poista|vaihda|asenn[a-z]*|tilast[a-z]*|liid[a-z]*|botti[a-z]*|tietopoh[a-z]*|laskut[a-z]*|vastau[a-z]*|asetuk[a-z]*|yrity[a-z]*|auta|apua)$/,
-    sv:/^(hej|hejsan|tack|tjena|hall[a-z]*|hur|var|vad|varfor|vilken|vilka|hittar|hitta|kan|jag|mitt|min|mina|vill|behover|hjalp[a-z]*|installera|botten|kunskapsbas[a-z]*|foretag[a-z]*|faktura[a-z]*|installningar|uppgifter|andra|bokning[a-z]*)$/,
-    en:/^(hi|hello|hey|thanks|thank|how|where|what|why|which|can|could|would|please|the|my|your|you|need|want|find|see|show|open|change|edit|install|billing|subscription|settings|company|companies|leads|statistics|help|dashboard|password)$/
+    fi:/^(moi|moikka|hei|heippa|morjens|moro|terve|terveis|kiitos|kiitti|kiitoksia|joo|jep|kylla|okei|selva|hyva|nakemiin|mita|mites|miten|missa|mista|mis|miks|miksi|mink[a-z]*|kuinka|voiko|voinko|voitko|pystytko|haluun|haluan|tarviin|tarvitsen|oon|olen|saan|loyda[a-z]*|loytaa|loytyy|naen|naky[a-z]*|nayta|mulle|mul|mun|tanne|tassa|tuolla|tuol|lisaa|poista|vaihda|asenn[a-z]*|tilast[a-z]*|liid[a-z]*|botti[a-z]*|tietopoh[a-z]*|laskut[a-z]*|vastau[a-z]*|asetuk[a-z]*|yrity[a-z]*|auta|apua|kuka|sa|sina|olet|oot|osaat|kuuluu|menee|pystyt)$/,
+    sv:/^(hej|hejsan|tack|tjena|okej|bra|vem|hall[a-z]*|hur|var|vad|varfor|vilken|vilka|hittar|hitta|kan|jag|mitt|min|mina|vill|behover|hjalp[a-z]*|installera|botten|kunskapsbas[a-z]*|foretag[a-z]*|faktura[a-z]*|installningar|uppgifter|andra|bokning[a-z]*)$/,
+    en:/^(hi|hello|hey|thanks|thank|bye|goodbye|okay|great|how|where|what|why|which|can|could|would|please|the|my|your|you|need|want|find|see|show|open|change|edit|install|billing|subscription|settings|company|companies|leads|statistics|help|dashboard|password)$/
   };
   const scores=Object.entries(patterns).map(([lang,p])=>[lang,words.filter(w=>p.test(w)).length]).sort((a,b)=>b[1]-a[1]);
   return scores[0][1]>0&&scores[0][1]>scores[1][1]?scores[0][0]:fallback;
@@ -57,7 +57,7 @@ export function dashboardSocialReply(question,lang){
     wellbeing:['Hyvin, kiitos! Miten voin auttaa sinua?','Bra, tack! Hur kan jag hjälpa dig?','Doing well, thanks! How can I help you?']
   };
   const match=[
-    ['greeting',/^(moi(?: moi)?|moikka|hei|heippa|morjens|moro|terve|hey(?: there)?|hi(?: there)?|hello(?: there)?|hej|hejsan|tjena|god morgon|hyvaa huomenta|good morning)$/],
+    ['greeting',/^(moi|moikka|hei|heippa|morjens|moro|terve|hey(?: there)?|hi(?: there)?|hello(?: there)?|hej|hejsan|tjena|god morgon|hyvaa huomenta|good morning)$/],
     ['thanks',/^(kiitos(?: paljon| sulle)?|kiitti|kiitoksia|thanks(?: a lot)?|thank you(?: so much)?|tack(?: sa mycket)?|stort tack)$/],
     ['identity',/^(kuka (?:sa|sina|olet|oot)(?: olet| oot)?|who are you|vem ar du|mika olet)$/],
     ['capabilities',/^(mita (?:sa |sina )?(?:osaat|voit tehda|pystyt tekemaan|teet|voit auttaa)|missa voit auttaa|miten voit auttaa|mihin pystyt|what can you do|what do you do|how can you help(?: me)?|vad kan du gora|hur kan du hjalpa(?: mig)?)$/],
