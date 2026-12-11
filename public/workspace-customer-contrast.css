@@ -64,3 +64,51 @@
 #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .gap-jump {
   min-height:42px;text-align:left;
 }
+
+/* Dark surfaces for contact requests and company management, including owner workspaces. */
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-item,#workspaces .workspace-manager-row) {
+  background:#23262c!important;color:#f5f6f8!important;
+  border:1px solid #40454f!important;box-shadow:none!important;
+  opacity:1!important;min-width:0;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-manager-row.active {
+  background:#272b32!important;border-color:#565e6b!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-item h3,#workspaces .workspace-manager-row b) {
+  color:#f5f6f8!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;
+  font-size:15px!important;font-weight:650!important;line-height:1.45!important;overflow-wrap:anywhere;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-item p,#leads .lead-item small,#workspaces .workspace-manager-row small) {
+  color:#c6cbd4!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;
+  line-height:1.55!important;overflow-wrap:anywhere;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #leads .lead-item p {font-size:14px!important;}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-item small,#workspaces .workspace-manager-row small) {font-size:12px!important;}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #leads .lead-contact a {
+  background:#1b222d!important;color:#a8d1ff!important;border:1px solid #485d78!important;
+  -webkit-text-fill-color:currentColor!important;opacity:1!important;
+  font-size:13px!important;max-width:100%;overflow-wrap:anywhere;white-space:normal;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-status,#workspaces .workspace-current-badge) {
+  background:#353d48!important;color:#ecf0f7!important;border:1px solid #555e6d!important;
+  -webkit-text-fill-color:currentColor!important;opacity:1!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-row-switch {
+  background:#343d4a!important;color:#f5f6f8!important;border:1px solid #586578!important;
+  -webkit-text-fill-color:currentColor!important;opacity:1!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-delete-trigger {
+  background:#38292b!important;color:#ffb5a9!important;border:1px solid #754d48!important;
+  -webkit-text-fill-color:currentColor!important;opacity:1!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-delete-trigger svg {color:inherit!important;stroke:currentColor!important;}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-contact a,#workspaces .workspace-row-switch):hover {border-color:#9bbde7!important;}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-delete-trigger:hover {background:#543336!important;border-color:#c77b72!important;}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-contact a,#workspaces .workspace-row-switch,#workspaces .workspace-delete-trigger):focus-visible {
+  outline:2px solid #a8d1ff!important;outline-offset:3px;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-manager-row>div:first-child {min-width:0;}
+@media(max-width:600px){
+  #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-manager-row>div:first-child :is(b,small) {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;}
+  #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #leads .lead-item {padding:14px!important;}
+}
