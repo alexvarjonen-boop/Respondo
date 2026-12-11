@@ -619,16 +619,17 @@ function logo() {
 
 
 function currentLang() {
-  const pathLanguage = location.pathname === '/features'
+  const pathname = location.pathname.replace(/\/+$/, '') || '/';
+  const pathLanguage = pathname === '/features'
     ? 'en'
-    : location.pathname === '/funktioner'
+    : pathname === '/funktioner'
       ? 'sv'
       : '';
   if (pathLanguage) {
     if (localStorage.getItem('respondo_lang') !== pathLanguage) localStorage.setItem('respondo_lang', pathLanguage);
     return pathLanguage;
   }
-  const queryLang = new URLSearchParams(location.search).get('lang');
+  const queryLang = String(new URLSearchParams(location.search).get('lang') || '').toLowerCase();
   if (['fi','sv','en'].includes(queryLang)) {
     if (localStorage.getItem('respondo_lang') !== queryLang) localStorage.setItem('respondo_lang', queryLang);
     if (window.RespondoI18n?.language !== queryLang) window.RespondoI18n?.setLanguage?.(queryLang);
@@ -636,7 +637,9 @@ function currentLang() {
   }
   // /ominaisuudet is the dedicated Finnish feature-page URL. Do not let a
   // previously saved English preference rewrite its self-canonical metadata.
-  if (location.pathname === '/ominaisuudet') return 'fi';
+  if (pathname === '/ominaisuudet') return 'fi';
+  // Indexable public URLs have a fixed locale, regardless of remembered UI settings.
+  if (document.querySelector('meta[name="respondo-indexable-language"]')) return 'en';
   const fromShared = window.RespondoI18n?.language;
   if (['fi','sv','en'].includes(fromShared)) return fromShared;
   const saved = localStorage.getItem('respondo_lang');
@@ -1890,6 +1893,10 @@ function restorePersistentUiToFinnish() {
 
 function updateDocumentLanguageMeta(lang) {
   const path = location.pathname.replace(/\/+$/, '') || '/';
+  // Public language switches perform a real navigation. Keep the server-rendered
+  // title, canonical, hreflang, social cards and JSON-LD as one consistent graph.
+  const serverLanguage=document.querySelector('meta[name="respondo-indexable-language"]')?.content;
+  if (serverLanguage===lang && document.head.querySelector('#respondo-seo-schema')) return;
   const canonicalPath = ['/ominaisuudet','/features','/funktioner'].includes(path)
     ? (lang === 'en' ? '/features' : lang === 'sv' ? '/funktioner' : '/ominaisuudet')
     : path;
@@ -2179,6 +2186,11 @@ function bindLanguageSwitch() {
     // Rewrite the current URL first: a stale ?lang=fi used to cancel
     // language-switch clicks on the contact, pricing and legal pages.
     const nextUrl = languageChangeUrl(lang);
+    if (document.querySelector('meta[name="respondo-indexable-language"]') && lang!==currentLang()) {
+      try { localStorage.setItem('respondo_lang',lang); } catch {}
+      window.location.assign(nextUrl);
+      return;
+    }
     if (nextUrl !== location.pathname + location.search + location.hash) {
       history.replaceState(history.state, '', nextUrl);
     }

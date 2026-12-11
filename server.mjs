@@ -175,6 +175,15 @@ app.use((req, res, next) => {
   return res.redirect(301, SEO_CANONICAL_ORIGIN + req.originalUrl);
 });
 
+// Private and utility HTML must not be indexed even when served outside the SPA.
+// This middleware is intentionally before sales/auth routes and static serving.
+app.use((req,res,next)=>{
+  if (/^\/(?:api(?:\/|$)|app(?:\/|$)|sales(?:[\/.\-]|$)|traffic(?:[\/.]|$)|trafic(?:\/|$)|aseta-salasana\.html$|window-measure\.html$|myyntikumppani-ehdot\.html$)/i.test(req.path)) {
+    res.setHeader('X-Robots-Tag','noindex, nofollow');
+  }
+  next();
+});
+
 const SEO_INDEXABLE_PATHS = new Set([
   '/',
   '/ominaisuudet',
@@ -291,14 +300,15 @@ const SEO_META = {
 };
 
 function seoLanguageForRequest(req) {
-  if (req.path === '/features') return 'en';
-  if (req.path === '/funktioner') return 'sv';
+  const pathname = (req.path || '/').replace(/\/+$/, '') || '/';
+  if (pathname === '/features') return 'en';
+  if (pathname === '/funktioner') return 'sv';
   const value = String(req.query?.lang || '').toLowerCase();
   if (['fi','sv','en'].includes(value)) return value;
   // Unlike the rest of the site, the feature page has dedicated localized
   // paths. A bare /ominaisuudet URL is therefore Finnish, even though English
   // is the site's default language.
-  if (req.path === '/ominaisuudet') return 'fi';
+  if (pathname === '/ominaisuudet') return 'fi';
   return 'en';
 }
 
@@ -413,8 +423,8 @@ function seoStructuredData(seo) {
         'Shopify and WooCommerce commerce workflows'
       ],
       offers:[
-        { '@type':'Offer', name:'Respondo AI monthly', price:'250.00', priceCurrency:'EUR', url:SEO_CANONICAL_ORIGIN + '/hinnat' },
-        { '@type':'Offer', name:'Respondo AI annual', price:'2400.00', priceCurrency:'EUR', url:SEO_CANONICAL_ORIGIN + '/hinnat' }
+        { '@type':'Offer', name:'Respondo AI monthly', price:'250.00', priceCurrency:'EUR', url:seoLanguageUrls('/hinnat')[seo.lang], priceSpecification:{'@type':'UnitPriceSpecification',price:'250.00',priceCurrency:'EUR',billingDuration:'P1M',valueAddedTaxIncluded:true} },
+        { '@type':'Offer', name:'Respondo AI annual', price:'2400.00', priceCurrency:'EUR', url:seoLanguageUrls('/hinnat')[seo.lang], priceSpecification:{'@type':'UnitPriceSpecification',price:'2400.00',priceCurrency:'EUR',billingDuration:'P1Y',valueAddedTaxIncluded:true} }
       ],
       publisher:{ '@id':SEO_CANONICAL_ORIGIN + '/#organization' },
     },
@@ -440,6 +450,8 @@ function seoStructuredData(seo) {
     const path=new URL(seo.canonical).pathname;
     const article=globalGuideData(path,seo.lang);
     if(article) {
+      const webpage=graph.find(node=>node['@type']==='WebPage');
+      webpage.mainEntity={'@id':seo.canonical+'#article'};
       graph.push({
         '@type':'Article',
         '@id':seo.canonical + '#article',
@@ -488,7 +500,7 @@ function seoStructuredData(seo) {
         '@type':'BreadcrumbList',
         '@id':seo.canonical + '#breadcrumbs',
         itemListElement:[
-          { '@type':'ListItem', position:1, name:'Respondo AI', item:SEO_CANONICAL_ORIGIN + '/' },
+          { '@type':'ListItem', position:1, name:'Respondo AI', item:seoLanguageUrls('/')[seo.lang] },
           { '@type':'ListItem', position:2, name:seo.title.replace(/\s*\|\s*Respondo AI$/i,''), item:seo.canonical }
         ]
       });
@@ -570,6 +582,9 @@ async function renderIndexHtml(req) {
     .replace(/<html\b[^>]*lang="[^"]*"[^>]*>/i, '<html lang="' + escapeHtml(seo.lang) + '">')
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/i, '')
     .replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(seo.title) + '</title>')
+    // Signal the URL's authoritative language before the browser i18n script runs.
+    .replace('<meta charset="utf-8">','<meta charset="utf-8">' + (seo.robots.startsWith('index,') ? '<meta name="respondo-indexable-language" content="' + seo.lang + '">' : ''))
+    .replace(/<link rel="alternate" type="application\/rss\+xml"[^>]*>/i,'<link rel="alternate" type="application/rss+xml" title="' + escapeHtml({fi:'Respondo AI – asiakaspalvelun oppaat',sv:'Respondo AI – guider till kundservice',en:'Respondo AI – AI Customer Support Guides'}[seo.lang]) + '" href="' + seo.origin + '/guides/feed.xml' + (seo.lang === 'en' ? '' : '?lang=' + seo.lang) + '">')
     .replace(/<meta name="description" content="[^"]*">/i, '<meta name="description" content="' + escapeHtml(seo.description) + '">')
     .replace(/<meta name="robots" content="[^"]*">/i, '<meta name="robots" content="' + escapeHtml(seo.robots) + '">')
     .replace(/<meta property="og:title" content="[^"]*">/i, '<meta property="og:title" content="' + escapeHtml(seo.title) + '">')
@@ -579,6 +594,7 @@ async function renderIndexHtml(req) {
     .replace(/<meta name="twitter:description" content="[^"]*">/i, '<meta name="twitter:description" content="' + escapeHtml(seo.description) + '">');
 
   const verification = String(process.env.GOOGLE_SITE_VERIFICATION || '').trim();
+  if (verification) html = html.replace(/<meta name="google-site-verification" content="[^"]*">/i,'');
   const extraHead = [
     '<link rel="canonical" href="' + escapeHtml(seo.canonical) + '">',
     ...(seo.robots.startsWith('index,') ? [
@@ -10045,11 +10061,11 @@ app.get('/llms.txt', (req,res) => {
     '- Multilingual chatbot: ' + SEO_CANONICAL_ORIGIN + '/monikielinen-chatbot',
     '- Ecommerce chatbot: ' + SEO_CANONICAL_ORIGIN + '/verkkokauppa-chatbot',
     '- Booking chatbot: ' + SEO_CANONICAL_ORIGIN + '/ajanvaraus-chatbot',
-    '- AI customer support guides: ' + SEO_CANONICAL_ORIGIN + '/guides?lang=en',
-    '- Chatbot versus live chat guide: ' + SEO_CANONICAL_ORIGIN + '/guides/ai-chatbot-vs-live-chat?lang=en',
-    '- Chatbot website installation guide: ' + SEO_CANONICAL_ORIGIN + '/guides/chatbot-verkkosivuille-kayttoonotto?lang=en',
-    '- Customer service automation measurement guide: ' + SEO_CANONICAL_ORIGIN + '/guides/asiakaspalvelun-automaatio-mittarit?lang=en',
-    '- Customer support chatbot testing checklist: ' + SEO_CANONICAL_ORIGIN + '/guides/asiakaspalvelubotin-testaus?lang=en',
+    '- AI customer support guides: ' + SEO_CANONICAL_ORIGIN + '/guides',
+    '- Chatbot versus live chat guide: ' + SEO_CANONICAL_ORIGIN + '/guides/ai-chatbot-vs-live-chat',
+    '- Chatbot website installation guide: ' + SEO_CANONICAL_ORIGIN + '/guides/chatbot-verkkosivuille-kayttoonotto',
+    '- Customer service automation measurement guide: ' + SEO_CANONICAL_ORIGIN + '/guides/asiakaspalvelun-automaatio-mittarit',
+    '- Customer support chatbot testing checklist: ' + SEO_CANONICAL_ORIGIN + '/guides/asiakaspalvelubotin-testaus',
     '- Independent-use chatbot scorecard: ' + SEO_CANONICAL_ORIGIN + '/tools/ai-chatbot-evaluation.html',
     '- Pricing: ' + SEO_CANONICAL_ORIGIN + '/hinnat?lang=fi',
     '- Company information: ' + SEO_CANONICAL_ORIGIN + '/yritystiedot?lang=fi',
@@ -10065,16 +10081,27 @@ app.get('/llms.txt', (req,res) => {
     '- [Chatbotin hinta](' + seoLanguageUrls('/hinnat').fi + ')',
     '- [Toimialat](' + seoLanguageUrls('/kenelle-sopii').fi + ')',
     '',
-    '## Published guides (Finnish / English)',
-    ...GLOBAL_GUIDE_PATHS.filter(route=>globalGuideData(route,'fi')).flatMap(route=>['fi','en'].map(lang=>{
+    '## Swedish-language product information',
+    '- [Respondo AI – AI-kundservicebot](' + seoLanguageUrls('/').sv + ')',
+    '- [Priser](' + seoLanguageUrls('/hinnat').sv + ')',
+    '- [Branscher](' + seoLanguageUrls('/kenelle-sopii').sv + ')',
+    '',
+    '## Published guides (Finnish / Swedish / English)',
+    ...GLOBAL_GUIDE_PATHS.filter(route=>globalGuideData(route,'fi')).flatMap(route=>['fi','sv','en'].map(lang=>{
       const guide=globalGuideData(route,lang);
       return '- ['+guide.title+']('+seoLanguageUrls(route)[lang]+'): '+guide.subtitle;
     })),
     '',
     '## Industry solutions',
-    ...VERTICAL_LANDING_PATHS.flatMap(route=>['fi','en'].map(lang=>{
+    ...VERTICAL_LANDING_PATHS.flatMap(route=>['fi','sv','en'].map(lang=>{
       const meta=verticalMetaForPath(route)[lang];
       return '- ['+meta[0]+']('+seoLanguageUrls(route)[lang]+'): '+meta[1];
+    })),
+    '',
+    '## Product and buyer guides',
+    ...[...new Set([CUSTOMER_SERVICE_SEO_PATH,...AI_TOPIC_PATHS,...SEO_INTENT_PATHS,'/verkkokauppa-chatbot','/ajanvaraus-chatbot'])].flatMap(route=>['fi','sv','en'].map(lang=>{
+      const meta=seoMetaForRequest({path:route,query:{lang}});
+      return '- ['+meta.title+']('+meta.canonical+'): '+meta.description;
     })),
     '',
     '## Guide feeds',
@@ -10131,6 +10158,9 @@ app.use(express.static(path.join(__dirname, 'public'), {
   // Never redirect this route to /guides/ as a side effect of static serving.
   redirect:false,
   setHeaders(res, filePath) {
+    if (/\.html$/i.test(filePath) && !/[\\/]tools[\\/](?:ai-chatbot-evaluation|asiakaspalvelubotti-testi)\.html$/i.test(filePath)) {
+      res.setHeader('X-Robots-Tag','noindex, nofollow');
+    }
     if (
       filePath.endsWith('embed.js') ||
       filePath.endsWith('widget.js') ||

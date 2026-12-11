@@ -6,7 +6,11 @@
     const lang = String(value || '').toLowerCase().split('-')[0];
     return SUPPORTED.includes(lang) ? lang : 'en';
   };
-  const initial = normalize(localStorage.getItem('respondo_lang') || document.documentElement.lang || navigator.language || 'en');
+  // Public pages use the server's URL locale; private screens can remember UI preference.
+  const publicLocale=document.querySelector('meta[name="respondo-indexable-language"]')?.content;
+  let remembered='';
+  try { remembered=localStorage.getItem('respondo_lang') || ''; } catch {}
+  const initial = normalize(publicLocale || remembered || document.documentElement.lang || navigator.language || 'en');
   let current = initial;
 
   const dictionaries = {
