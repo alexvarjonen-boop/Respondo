@@ -9,7 +9,7 @@ const locales=['fi','sv','en'], legalPaths=['kayttoehdot','tietosuoja','evasteet
 const guidePaths=['/guides/chatbot-question-testing','/guides/respondo-setup-integrations-privacy'];
 
 test('every footer legal document has three complete languages and current date',()=>{
-  assert.equal(LEGAL_UPDATE_DATE,'2026-11-30');
+  assert.equal(LEGAL_UPDATE_DATE,'2026-12-11');
   for(const path of legalPaths){
     const page=LEGAL_20261008[path];
     assert.ok(page,'Missing '+path);

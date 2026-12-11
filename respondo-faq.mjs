@@ -1176,21 +1176,21 @@ const FAQ = [
         "Voiko Respondo laskea tarjouksen?",
         "Onko Respondossa tarjouslaskuria?"
       ],
-      "a": "Hallintapaneelissa on tarjouksiin liittyviä asetuksia, joilla yritys voi määrittää palvelun perushinnan, yksikköhinnan, minimihinnan, ALV:n ja yksikön silloin kun tarjouslaskenta otetaan käyttöön."
+      "a": "Nykyinen hallintapaneeli keskittyy tarjouspyyntöjen keräämiseen ja käsittelyyn. Yritys tarkistaa asiakkaan tiedot ja laskee tarjouksen itse; erillistä automaattista hintalaskuria ei luvata."
     },
     "sv": {
       "q": [
         "Kan Respondo räkna ut en offert?",
         "Finns det en offertkalkyl i Respondo?"
       ],
-      "a": "I kontrollpanelen finns offertinställningar där företaget kan ange grundpris, enhetspris, minimipris, moms och enhet när offertberäkningen används."
+      "a": "Den nuvarande kontrollpanelen fokuserar på att samla in och hantera offertförfrågningar. Företaget granskar uppgifterna och beräknar offerten; en separat automatisk kalkyl utlovas inte."
     },
     "en": {
       "q": [
         "Can Respondo calculate a quote?",
         "Does Respondo have a quote calculator?"
       ],
-      "a": "The dashboard includes quote settings where the business can configure a base price, unit price, minimum price, VAT, and unit when quote calculation is enabled."
+      "a": "The current dashboard focuses on capturing and managing quote requests. The business reviews the information and calculates the quote; a standalone automatic quote calculator is not promised."
     }
   },
   {
@@ -1200,21 +1200,21 @@ const FAQ = [
         "Voiko asiakas maksaa botin kautta?",
         "Voiko tarjouksesta avata maksun?"
       ],
-      "a": "Jos yrityksen oma Stripe on yhdistetty ja maksutoiminto on määritetty, chatissa laskettu tarjous voi avata maksun yrityksen Stripe-tilille."
+      "a": "Nykyinen asiakasnäkymä ei tarjoa erillistä botin maksutyökalua. Respondo-tilaus maksetaan Stripellä."
     },
     "sv": {
       "q": [
         "Kan kunden betala via botten?",
         "Kan en offert öppna en betalning?"
       ],
-      "a": "Om företagets eget Stripe-konto är anslutet och betalningsfunktionen är konfigurerad kan en offert i chatten öppna en betalning till företagets Stripe-konto."
+      "a": "Den nuvarande kundvyn erbjuder inget separat betalningsverktyg i botten. Respondo-abonnemang betalas via Stripe."
     },
     "en": {
       "q": [
         "Can a customer pay through the bot?",
         "Can a quote open a payment?"
       ],
-      "a": "If the company's own Stripe account is connected and the payment feature is configured, a quote calculated in chat can open a payment to the company's Stripe account."
+      "a": "The current customer workspace does not offer a standalone bot payment tool. Respondo subscriptions are paid through Stripe."
     }
   },
   {

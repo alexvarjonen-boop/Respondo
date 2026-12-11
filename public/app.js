@@ -4,16 +4,16 @@ import { bindProductStory } from './home-product-story.js?v=2-no-public-demo-202
 import { avatarContainRect } from './avatar-contain.js?v=20261101-avatar-fit-v1';
 import { customerPasswordValid, customerPasswordChecks, customerPasswordStrength } from './customer-password-policy.mjs?v=20261029-strength-v1';
 import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1-readable-nav-20261201-v1-compact-directory-v2-owner-five-orbit-v1-orbit-only-nav-v1-hybrid-control-v1-public-hybrid-default-v1-hybrid-runtime-v1-guided-review-v3-owner-touch-v2-customer-sidebar-v1-mobile-drawer-v2-core-only-20261211-v3-visitor-chart-20261211-v1-dashboard-help-v1-assistant-polish-v2-imessage-v3-white-imessage-v4-white-input-v5';
-import { globalResourcesMarkup, GLOBAL_GUIDE_PATHS, globalGuideData } from './global-resources.mjs?v=20261012-world-guides-multi-v2-scorecard-v1-interactive-v1-comparison-v1-pricing-v1-pricing-20261014-ape-v1-annual-120-v1-guides-three-20261014-v1-refresh-20261103-v51-navigation-v52-dashboard-groups-v1-verified-only-v1-20261130-price250-week-trial-v1-no-public-demo-20261203-commercial-guides-20261209-v1';
+import { globalResourcesMarkup, GLOBAL_GUIDE_PATHS, globalGuideData } from './global-resources.mjs?v=20261012-world-guides-multi-v2-scorecard-v1-interactive-v1-comparison-v1-pricing-v1-pricing-20261014-ape-v1-annual-120-v1-guides-three-20261014-v1-refresh-20261103-v51-navigation-v52-dashboard-groups-v1-verified-only-v1-20261130-price250-week-trial-v1-no-public-demo-20261203-commercial-guides-20261209-v1-core-scope-20261211';
 import { VERTICAL_LANDING_PATHS, verticalMetaForPath, verticalLandingMarkup } from './vertical-landing.mjs?v=20261013-salon-cleaning-v1-no-public-demo-20261203';
 import { customerServiceLandingMarkup } from './customer-service-landing.mjs?v=20261013-buyers-intent-v1-ai-links-v1-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250-no-public-demo-20261203';
 import { AI_TOPIC_PATHS, aiTopicMeta, aiTopicMarkup } from './ai-topic-pages.mjs?v=20261013-topics-v2-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250-no-public-demo-20261203';
 import { SEO_INTENT_PATHS, seoIntentMeta, seoIntentMarkup } from './seo-intent-pages.mjs?v=20261016-intents-v1-no-public-demo-20261203';
 import { ecommerceCustomerServiceMarkup, ecommerceCustomerServiceMeta } from './ecommerce-customer-service.mjs?v=20261016-gsc-en-fi-ecommerce-v1-no-public-demo-20261203';
-import { FEATURE_GROUPS, FEATURE_COUNT, FEATURE_HIGHLIGHTS, featureAvailableForPublicPlan, publicPlanFeatureCount } from './features-data.js?v=20261031-plan-scoped-v1-verified-only-v1-booking-request-v2';
+import { FEATURE_GROUPS, FEATURE_COUNT, FEATURE_HIGHLIGHTS, featureAvailableForPublicPlan, publicPlanFeatureCount } from './features-data.js?v=20261031-plan-scoped-v1-verified-only-v1-booking-request-v2-core-scope-20261211';
 import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-restored-20261201-week-trial-v1-20261202-dual-cta-orbit-cta-clean-v3-no-public-demo-20261203';
 // Public site navigation is handled by the Respondo assistant; keep legal footer links.
-import { LEGAL_20261008, LEGAL_UPDATE_DATE, DPA_VERSION } from './legal-content.js?v=20261130-dpa-v1-week-trial-v1-sales-privacy-20261203-v1-sales-growth-v1';
+import { LEGAL_20261008, LEGAL_UPDATE_DATE, DPA_VERSION } from './legal-content.js?v=20261130-dpa-v1-week-trial-v1-sales-privacy-20261203-v1-sales-growth-v1-core-scope-20261211';
 import { chooseImportedContactEmail } from './import-email.mjs?v=20261001-v1';
 import { marketingAttributionQuery, marketingLeadVisitorRef, normalizeDemoWebsite, buildDemoRequestMessage } from './marketing-lead.mjs?v=20261027-qualified-demo-v1';
 import { parseBookingDurationMinutes } from './booking-duration.mjs?v=20261009-v1';
@@ -2782,11 +2782,12 @@ function pricingSection() {
     appText('Yrityskohtainen tietopohja ja verkkosivun tietojen tuonti','Företagsspecifik kunskapsbas och webbimport','Company knowledge base and website import'),
     appText('Yhteydenotot, liidit ja ajanvarauspyynnöt','Kontaktförfrågningar, leads och bokningsförfrågningar','Enquiries, leads and booking requests'),
     appText('Tiimikäyttö ja keskusteluhistoria','Teamarbete och konversationshistorik','Team access and conversation history'),
-    appText('Tarjouspyyntöjen käsittely','Hantering av offertförfrågningar','Quote request management')
+    appText('Tarjouspyyntöjen käsittely','Hantering av offertförfrågningar','Quote request management'),
+    appText('Hallintapaneelin AI Assistant','Kontrollpanelens AI Assistant','Dashboard AI Assistant')
   ];
   return `<section class="section pricing-section" id="pricing"><div class="container">
     <div class="section-kicker">${appText('Hinta','Pris','Pricing')}</div>
-    <div class="split-head"><h2>${appText('Yksi tilaus. Kaikki ominaisuudet.','Ett abonnemang. Alla funktioner.','One subscription. All features.')}</h2><p>${appText('Valitse kuukausi- tai vuosilaskutus. Kaikki ominaisuudet sisältyvät molempiin.','Välj månads- eller årsbetalning. Alla funktioner ingår i båda.','Choose monthly or annual billing. Both include all features.')}</p></div>
+    <div class="split-head"><h2>${appText('Yksi tilaus. Kaikki ydintoiminnot.','Ett abonnemang. Alla kärnfunktioner.','One subscription. All core capabilities.')}</h2><p>${appText('Valitse kuukausi- tai vuosilaskutus. Samojen ydintoimintojen käyttö sisältyy molempiin.','Välj månads- eller årsbetalning. Samma kärnfunktioner ingår i båda.','Choose monthly or annual billing. Both include the same core capabilities.')}</p></div>
     <div class="pricing-wrap" style="grid-template-columns:minmax(0,560px);justify-content:center">
       <article class="price-card featured pricing-choice-card" data-plan-code="respondo" data-monthly-price="250 €" data-yearly-monthly-price="200 €" data-monthly-note="${appText('Sis. ALV Suomessa · Kuukausilaskutus','Inkl. moms i Finland · Månadsvis fakturering','Includes VAT in Finland · Monthly billing')}" data-yearly-note="${appText('2 400 € laskutetaan kerran vuodessa · Sis. ALV Suomessa','2 400 € faktureras en gång per år · Inkl. moms i Finland','€2,400 billed once per year · Includes VAT in Finland')}"><div class="price-top"><span>RESPONDO AI</span></div><h3>Respondo AI</h3>
         <div class="pricing-billing-switch" role="group" aria-label="${appText('Laskutusjakso','Faktureringsperiod','Billing period')}"><button type="button" class="btn pricing-period-option is-active" data-billing-period="monthly" aria-pressed="true">${appText('Kuukausi','Månad','Monthly')}</button><button type="button" class="btn pricing-period-option" data-billing-period="yearly" aria-pressed="false">${appText('Vuosi −20 %','År −20 %','Annual −20 %')}</button></div><div class="pricevalue"><span data-plan-price>250 €</span><small>${appText('/kk','/mån','/month')}</small></div>
@@ -3082,8 +3083,8 @@ function featuresPage() {
     <main>
       <section class="features-hero">
         <div class="container features-hero-inner">
-          <div class="features-hero-badge">${displayCount} ${appText('OMINAISUUTTA','FUNKTIONER','FEATURES')}</div>
-          <h1>${plan ? esc(planTitle)+' — '+appText(displayCount+' ominaisuutta',displayCount+' funktioner',displayCount+' features') : appText(`${displayCount} ominaisuutta.<br><em>Yksi Respondo.</em>`,`${displayCount} funktioner.<br><em>En Respondo.</em>`,`${displayCount} features.<br><em>One Respondo.</em>`)}</h1>
+          <div class="features-hero-badge">${appText('RESPONDON YDINOMINAISUUDET','RESPONDOS KÄRNFUNKTIONER','RESPONDO CORE FEATURES')}</div>
+          <h1>${appText('Kaikki olennainen.<br><em>Yksi Respondo.</em>','Allt det viktiga.<br><em>En Respondo.</em>','Everything essential.<br><em>One Respondo.</em>')}</h1>
           <p>${plan ? esc(planIntro) : appText('Asiakaspalvelu, tietopohja, verkkosivujen tietojen tuonti, liidit, ajanvaraus ja live-asiakaspalvelu samassa palvelussa.','Kundservice, kunskapsbas, webbplatsimport, leads, bokning och mänsklig kundservice i samma tjänst.','Customer service, knowledge base, website import, leads, bookings and human takeover in one service.')}</p>
           <div class="features-hero-actions">
             <a class="btn ink" href="${signupHref}">${appText('Kokeile ilmaiseksi','Prova gratis','Start trial')}</a>
@@ -3091,7 +3092,7 @@ function featuresPage() {
             ${plan ? `<a class="features-back-to-pricing" href="/hinnat?lang=${lang}">${appText('Takaisin paketteihin','Tillbaka till abonnemang','Back to plans')}</a>` : ''}
           </div>
           <div class="features-hero-stats">
-            <div><b>${displayCount}</b><span>${appText('toimintoa','funktioner','features')}</span></div>
+            <div><b>1</b><span>${appText('hallintapaneeli','kontrollpanel','dashboard')}</span></div>
             <div class="languages-stat"><b>3</b><span>${appText('kieltä','språk','languages')}</span></div>
             <div><b>24/7</b><span>${appText('asiakaspalvelu','kundservice','customer service')}</span></div>
           </div>
@@ -3115,13 +3116,13 @@ function featuresPage() {
               <small>${appText('LOPUT OMINAISUUDET','RESTEN AV FUNKTIONERNA','ALL OTHER FEATURES')}</small>
               <h2>${appText('Avaa kategoria, kun haluat nähdä lisää.','Öppna en kategori när du vill se mer.','Open a category when you want to see more.')}</h2>
             </div>
-            <span>${displayCount} ${appText('yksityiskohtaista ominaisuutta','detaljerade funktioner','detailed features')}</span>
+            <span>${appText('Ydintoiminnot','Kärnfunktioner','Core capabilities')}</span>
           </div>
           <div class="features-directory-grid">${groups}</div>
         </div>
       </section>
       <section class="features-final"><div class="container"><div class="features-final-card">
-        <div><small>${displayCount} ${appText('OMINAISUUTTA','FUNKTIONER','FEATURES')}</small>
+        <div><small>${appText('RESPONDO AI','RESPONDO AI','RESPONDO AI')}</small>
         <h2>${appText('Kaikki yhdessä palvelussa.','Allt i en tjänst.','Everything in one service.')}</h2>
         <p>${appText('Kokeile Respondoa 7 päivää ja näe, miten se toimii omilla yritystiedoillasi.','Prova Respondo i 7 dagar och se hur det fungerar med ditt företags egna uppgifter.','Try Respondo for 7 days and see how it works with your own business information.')}</p></div>
         <a class="btn ink" href="${signupHref}">${appText('Aloita 7 päivän kokeilu','Starta 7 dagars provperiod','Start 7-day trial')} <span>→</span></a>

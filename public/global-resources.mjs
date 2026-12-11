@@ -722,84 +722,162 @@ guides['/guides/respondo-setup-integrations-privacy'].en.sections.push([
 // Respondo OS navigation. Order matches workspace-orbit-v28.js exactly.
 // No example metrics or customer data are invented by this guide.
 Object.assign(guides,{
-  '/guides/dashboard-navigation-guide':{
-    reading:'8',
-    fi:{
-      title:'Respondo AI:n hallintapaneelin navigointiopas',
-      subtitle:'Löydä botin asetukset, asiakkaat, hintalaskuri, integraatiot, tilastot ja laskutus hallintapaneelin kautta.',
-      sections:[
-        ['Näin löydät toiminnot','Kirjaudu osoitteessa respondoai.fi/app. Yleisnäkymä ryhmittelee toiminnot osioihin Botti, Asiakkaat, Myynti ja työt sekä Asetukset. Avaa osio yläreunasta tai kirjoita hakukenttään esimerkiksi ikkuna, kalenteri tai asennus.'],
-        ['1. Yleiskatsaus – tulokset ja kävijät','Tämä on yrityksesi tilannekuva. Löydät keskeiset käyttö- ja keskustelutilastot, bottiin liittyvät mittarit ja linkit tärkeisiin toimintoihin. Sivustokävijöiden tarkemmat tilastot sekä Respondo AI:n sisäinen omistajakohtainen kävijäanalytiikka voivat näkyä erillisessä hallintanäkymässä vain oikeutetuilla käyttäjillä; älä sekoita niitä yksittäisen yrityksen chattilukuihin.'],
-        ['2. Asiakkaat ja liidit – yhteydenottopyynnöt','Täältä tarkastelet botin keräämiä liidejä ja yhteydenottoja, esimerkiksi asiakkaan nimeä, sähköpostia tai puhelinnumeroa ja kysymyksen sisältöä silloin, kun tiedot on lähetetty. Osio on oikea paikka tarkistaa uusia tarjouspyyntöjä ja yhteydenottoja.'],
-        ['3. Keskustelut – asiakashistoria ja livechat','Näet asiakaskeskustelujen historian sekä käytettävissä olevat live-keskustelut. Täältä voit seurata, mistä asiakkaat kysyivät ja milloin tarvittiin ihmisen apua. Todelliset viestit ja käsittelymahdollisuudet edellyttävät oikeaa yritystiliä.'],
-        ['4. Henkilökunta – työntekijäprofiilit','Luo ja hallitse asiakaspalvelijoiden omia profiileja ja kirjautumistunnuksia. Tässä osiossa hallitaan työntekijöiden saatavuutta, nimiä ja mahdollisia keskustelujen siirtoja ihmiselle. Käytettävissä olevien asiakaspalvelijapaikkojen määrä riippuu tilauksesta.'],
-        ['5. Yritys ja botti – yrityksen ja botin asetukset','Muuta yrityksen verkkosivua ja muita yritystietoja sekä botin nimeä, kuvaketta ja yrityksen yhteystietoja silloin, kun nämä asetukset ovat käytettävissä. Tarkista myös automaattisesti haetut tiedot, sillä botti ei saa keksiä puuttuvia palveluita tai hintoja.'],
-        ['6. Vastaukset – tietopohja ja puuttuvat vastaukset','Muokkaa botin tietopohjaa ja käsin annettuja kysymys–vastauspareja. Tarkista Puuttuvat vastaukset -välilehti, kun asiakkaan kysymykseen ei löydy luotettavaa vastausta. Lisää oikea lähdetieto ja testaa samaa tarkoitusta eri sanamuodoilla ja kielillä.'],
-        ['7. Toiminnot – botin automaatiot','Tässä osiossa ovat käytössä olevat toiminnallisuudet ja automaatiot, esimerkiksi tarjous- tai ajanvaraukseen liittyvät työnkulut. Toiminnot riippuvat paketista ja määrityksistä. Pelkkä botin viesti ei vielä tarkoita vahvistettua varausta tai maksua.'],
-        ['8. Asennus – botti omille verkkosivuille','Etsi oman yrityksesi asennusohjeet ja upotuskoodi, jolla botin voi lisätä verkkosivustolle. Testaa bottia sekä tietokoneella että puhelimella, ja tarkista kuvakkeen, kielten ja chat-ikkunan toiminta julkaisun jälkeen.'],
-        ['9. Integraatiot – kalenteri, verkkokauppa, API ja Stripe','Tämän osion välilehdiltä löytyvät API ja webhookit, verkkokauppayhteydet, kalenteri sekä Stripe-yhteys silloin, kun ne ovat käytössä. Eri yhteydet vaativat omat asetuksensa ja mahdollisesti ulkopuolisen tilin. Tarkista yhteyden tila ennen kuin annat botin väittää tilausta, varausta tai maksua vahvistetuksi.'],
-        ['10. Laskutus – tilaus ja maksujen hallinta','Katso yrityksen tilaus ja tilausjakso sekä laskutuksen hallintaan liittyvät toiminnot. Stripeä käyttävän tilauksen muutokset ja mahdollinen peruminen tehdään laskutushallinnan kautta. Erillisen käyttöönottopalvelun ehdot ja kokeilun aloitus löytyvät käyttöehdoista.'],
-        ['11. Asetukset – palvelun määritykset','Avaa yritystilillä tarjolla olevat yleiset asetukset ja käyttöön liittyvät määritykset. Tarkista, että oikeudet, yhteystiedot ja käyttöön otetut toiminnot vastaavat yrityksen tarpeita. Tietyn asetuksen sijainti voi muuttua ominaisuuspäivityksessä.'],
-        ['12. Profiili – yritykset ja tilin turvallisuus','Täältä löytyvät omien yritystyötilojen hallinta sekä tilin asetukset ja tietoturva. Käyttäjä voi vaihtaa omia kirjautumistietojaan ja hallita niitä yrityksiä, joihin hänellä on käyttöoikeus. Laskutus ja tilaus löytyvät Asetukset-osion kautta.'],
-        ['Miten löydän oikean toiminnon nopeasti?','Liidit, viestit ja henkilökunta löytyvät Asiakkaat-osiosta. Vastaukset ja asennus löytyvät Botti-osiosta. Avaa Hintalaskuri kohdasta Myynti ja työt. Laskutus ja tilin tietoturva ovat Asetukset-osiossa.']
+  "/guides/dashboard-navigation-guide": {
+    "reading": "4",
+    "fi": {
+      "title": "Respondo AI:n hallintapaneelin navigointiopas",
+      "subtitle": "Löydä botin, keskustelujen, liidien, ajanvarausten ja asetusten ydintoiminnot.",
+      "sections": [
+        [
+          "Käyttöönotto kolmessa vaiheessa",
+          "Kirjaudu osoitteessa respondoai.fi/app. Syötä verkkosivusi, valitse botin nimi ja kuvake sekä tarkista ja luo botti. Tarkista haetut tiedot ennen julkaisua."
+        ],
+        [
+          "Yleiskatsaus",
+          "Tarkista yrityksesi keskeiset keskustelu- ja käyttötilastot. Respondon oman markkinointisivuston kävijätilastoja näkevät vain siihen oikeutetut käyttäjät."
+        ],
+        [
+          "Keskustelut",
+          "Avaa keskusteluhistoria tai live-keskustelut. Valtuutettu työntekijä voi ottaa keskustelun haltuun."
+        ],
+        [
+          "Liidit ja tarjouspyynnöt",
+          "Tarkista asiakkaiden yhteystiedot ja tarjouspyynnöt. Ihminen tarkistaa tiedot ja laatii tarjouksen."
+        ],
+        [
+          "Ajanvaraukset",
+          "Ota ajanvaraukset käyttöön asetuksista tarvittaessa. Tarkista saapuvat pyynnöt ja vahvista varaukset erikseen."
+        ],
+        [
+          "Botti",
+          "Muokkaa tietopohjaa, puuttuvia vastauksia, botin nimeä ja ulkoasua. Löydät myös verkkosivutuonnin ja asennuskoodin."
+        ],
+        [
+          "AI Assistant",
+          "Erillinen hallintapaneelin avustaja auttaa löytämään oikean toiminnon. Se ei ole verkkosivun asiakasbotti."
+        ],
+        [
+          "Asetukset",
+          "Hallitse yrityksiä, työntekijöitä, tilin tietoturvaa, laskutusta ja tarjolla olevia verkkokauppayhteyksiä."
+        ]
       ],
-      faq:[
-        ['Mistä näen kävijät ja liidit?','Yleiskatsaus sisältää keskeiset tilastot, mutta lähetetyt yhteystiedot löytyvät Asiakkaat ja liidit -osiosta. Osa omistajan kävijäanalytiikasta on rajattu erilliseen hallintaan.'],
-        ['Miten luon työntekijälle profiilin?','Valitse Asiakkaat ja avaa Henkilökunta ja käytä työntekijäprofiilien luontitoimintoja. Saatavilla olevat paikat riippuvat tilauksesta.'],
-        ['Miten löydän Hintalaskurin?','Valitse Myynti ja työt ja avaa Hintalaskuri. Voit myös hakea sanalla ikkuna tai hintalaskuri.'],
-        ['Mistä löydän laskutuksen ja tilin asetukset?','Avaa Asetukset. Sieltä löydät laskutuksen, yritystilit ja tilin tietoturvan.']
+      "faq": [
+        [
+          "Mistä löydän tarjouspyynnöt?",
+          "Avaa Liidit ja tarjouspyynnöt."
+        ],
+        [
+          "Mistä löydän asennuskoodin?",
+          "Avaa Botti ja Asennus."
+        ],
+        [
+          "Miten löydän oikean toiminnon?",
+          "Kysy hallintapaneelin AI Assistantilta."
+        ]
       ]
     },
-    sv:{
-      title:'Navigeringsguide till Respondo AI:s kontrollpanel',
-      subtitle:'Hitta statistik, leads, chattar, personal, kunskapsbas, anslutningar och fakturering i Respondo OS.',
-      sections:[
-        ['Så hittar du funktionerna','Logga in på respondoai.fi/app. Översikt grupperar funktionerna under Botten, Kunder, Försäljning och jobb samt Inställningar. Välj ett avsnitt överst eller sök efter fönster, kalender eller installation.'],
-        ['1. Översikt – statistik och resultat','Översikt visar viktiga användnings- och chattmått och genvägar till centrala funktioner. Separat, ägarbegränsad besökarstatistik för själva Respondo-tjänsten är inte samma sak som ett kundföretags chattstatistik.'],
-        ['2. Kunder och leads – kontaktförfrågningar','Granska inkomna leads, kontaktuppgifter och förfrågningar som besökare faktiskt har skickat via chatten. Här kan företaget följa upp förfrågningar och offertönskemål.'],
-        ['3. Konversationer – historik och livechatt','Visa tidigare kundsamtal och aktiva chattar, om funktionen är tillgänglig. Här ser du vilka frågor kunden ställde och när personal kan behöva ta över.'],
-        ['4. Personal – medarbetarprofiler','Skapa och hantera egna användarprofiler för kundservicepersonalen. Hantera närvaro och mänsklig övertagning av chattar. Antalet platser beror på abonnemanget.'],
-        ['5. Företag och bot – grunduppgifter','Redigera företagsuppgifter, webbplats, botnamn, ikon och kontaktuppgifter där inställningarna finns. Granska importerade webbplatsuppgifter innan botten använder dem.'],
-        ['6. Svar – kunskapsbas och saknade svar','Redigera godkända fakta och manuella frågor och svar. Kontrollera Saknade svar när en kundfråga inte kunde besvaras och testa alternativa formuleringar på olika språk.'],
-        ['7. Funktioner – automationer','Här finns tillgängliga åtgärder och arbetsflöden, exempelvis offert- och bokningsfunktioner. Funktionerna beror på plan och konfiguration. Ett chattsvar i sig är ingen boknings- eller betalningsbekräftelse.'],
-        ['8. Installation – lägg botten på webbplatsen','Hitta installationsanvisningar och inbäddningskod. Boka demo efter installation på dator och mobil samt kontrollera språk och utseende.'],
-        ['9. Integrationer – API, webbutik, kalender och Stripe','Flikarna omfattar API och webhooks, webbutiker, kalender och Stripe när de är tillgängliga. Externa konton, behörigheter och inställningar kan krävas. Kontrollera systemets status innan en order eller bokning uppges vara bekräftad.'],
-        ['10. Fakturering – abonnemang och betalningar','Visa företagets abonnemang och faktureringsinställningar. Ändringar och uppsägning av Stripe-abonnemang görs via faktureringshanteringen. Villkor för separat installation och provperiod finns i användarvillkoren.'],
-        ['11. Inställningar – arbetsytans alternativ','Granska allmänna inställningar, behörigheter och konfigurerade funktioner för företagskontot. Vissa inställningar kan flyttas när tjänsten utvecklas.'],
-        ['12. Profil – företag och kontosäkerhet','Hantera företag som du har åtkomst till, egna kontouppgifter och säkerhetsinställningar. Fakturering och abonnemang finns under Inställningar.'],
-        ['Snabbguide – vart ska jag gå?','Leads, chatthistorik och personal finns under Kunder. Svar och installation finns under Botten. Priskalkylatorn finns under Försäljning och jobb. Fakturering och kontosäkerhet finns under Inställningar.']
+    "sv": {
+      "title": "Navigeringsguide till Respondo AI:s kontrollpanel",
+      "subtitle": "Hitta botten, konversationer, leads, bokningar och inställningar.",
+      "sections": [
+        [
+          "Kom igång i tre steg",
+          "Logga in på respondoai.fi/app. Ange webbplatsen, välj botnamn och ikon och granska uppgifterna innan du skapar botten. Granska importerade fakta före publicering."
+        ],
+        [
+          "Översikt",
+          "Granska viktiga chatt- och användningsmått. Besöksstatistik för Respondos egen marknadsföringssida visas endast för behöriga användare."
+        ],
+        [
+          "Konversationer",
+          "Öppna konversationshistorik och livechatt. Behörig personal kan ta över konversationer."
+        ],
+        [
+          "Leads och offertförfrågningar",
+          "Granska kontaktuppgifter och offertförfrågningar. En människa granskar uppgifterna och utarbetar offerten."
+        ],
+        [
+          "Bokningar",
+          "Aktivera bokningar i inställningarna vid behov. Granska inkommande förfrågningar och bekräfta bokningar separat."
+        ],
+        [
+          "Botten",
+          "Hantera kunskapsbas, saknade svar, namn, utseende, webbplatsimport och installationskod."
+        ],
+        [
+          "AI Assistant",
+          "Den separata navigeringsassistenten hjälper dig att hitta rätt funktion. Den är inte kundbotten på webbplatsen."
+        ],
+        [
+          "Inställningar",
+          "Hantera företag, personal, kontosäkerhet, fakturering och tillgängliga webbutiksanslutningar."
+        ]
       ],
-      faq:[
-        ['Var finns besökare och leads?','Viktiga mått visas i Översikt och skickade kundkontakter i Kunder och leads. Viss ägarstatistik är begränsad till en separat vy.'],
-        ['Hur skapar jag en personalprofil?','Välj Kunder, öppna Personal och välj funktionen för att skapa en medarbetarprofil. Antalet platser beror på abonnemanget.'],
-        ['Var finns priskalkylatorn?','Välj Försäljning och jobb och öppna Priskalkylatorn. Du kan också söka efter fönster eller priskalkylator.'],
-        ['Var finns fakturering och profil?','Öppna Inställningar för fakturering, företag och kontosäkerhet.']
+      "faq": [
+        [
+          "Var finns offertförfrågningar?",
+          "Öppna Leads och offertförfrågningar."
+        ],
+        [
+          "Var finns installationskoden?",
+          "Öppna Botten och Installation."
+        ],
+        [
+          "Hur hittar jag rätt funktion?",
+          "Fråga kontrollpanelens AI Assistant."
+        ]
       ]
     },
-    en:{
-      title:'Respondo AI dashboard navigation guide',
-      subtitle:'Find visitor analytics, leads, conversations, employees, bot knowledge, integrations and billing in Respondo OS.',
-      sections:[
-        ['How to find features','Sign in at respondoai.fi/app. Overview groups features under Bot, Customers, Sales and work, and Settings. Choose a section at the top or search for a term such as window, calendar or installation.'],
-        ['1. Overview – metrics and key actions','Overview is the business summary. It shows available usage, conversation and bot-related statistics and shortcuts to key tools. Detailed owner-only visitor analytics for Respondo itself may be available in a separate restricted view; those are not the same as a customer company’s conversation statistics.'],
-        ['2. Customers & leads – contact requests','Review customer contact information and leads actually submitted through the bot, such as a name, phone number, email or quote request. Use this section to follow up on incoming enquiries.'],
-        ['3. Conversations – chat history and live inbox','View past customer conversations and live chats when enabled. See what visitors asked, and whether a conversation requires human follow-up. Actual messages require an authorized business account.'],
-        ['4. Team – employee profiles and human handoff','Create and manage support agent profiles and their sign-in details. Configure employee availability and take over chats where enabled. The number of agent seats depends on the subscription.'],
-        ['5. Business & bot – company details','Manage your website and business details, and configure the bot name, avatar and contact information where available. Review imported company facts so the bot does not invent missing prices or services.'],
-        ['6. Answers – approved knowledge and unanswered questions','Edit the bot’s knowledge base and custom question-and-answer entries. Use the Unanswered tab to investigate gaps, add correct source-backed facts and check multiple ways of asking the same question.'],
-        ['7. Actions – available automation workflows','Manage enabled actions such as quote or appointment-related workflows depending on plan and configuration. A chat message by itself does not confirm a booking or payment without the corresponding system confirmation.'],
-        ['8. Installation – add the bot to your site','Find installation instructions and your company’s embed code. After installation, check the widget on desktop and mobile, including its icon, languages and opening behaviour.'],
-        ['9. Integrations – API, ecommerce, Calendar and Stripe','The tabs cover API and webhooks, online stores, calendars and Stripe where enabled. Connections may require separate accounts and authorization. Verify external system status before telling a customer an order, booking or payment is confirmed.'],
-        ['10. Billing – subscription and payments','Check the business subscription, billing interval and the available Stripe subscription-management functions. Changes and cancellations are made using billing management. Assisted setup and trial start conditions are explained in the Terms of Service.'],
-        ['11. Settings – workspace configuration','Review available workspace settings, account permissions and enabled feature options. Individual settings may move when the product is updated.'],
-        ['12. Profile – companies and account security','Manage the businesses you can access, your account details and security settings. Billing and subscription are available under Settings.'],
-        ['Quick lookup – where do I click?','Leads, chats and staff are under Customers. Answers and installation are under Bot. The quote calculator is in Sales and work. Billing and account security are under Settings.']
+    "en": {
+      "title": "Respondo AI dashboard navigation guide",
+      "subtitle": "Find the core bot, conversations, leads, bookings and settings workflows.",
+      "sections": [
+        [
+          "Get started in three steps",
+          "Sign in at respondoai.fi/app. Enter your website, choose the bot name and icon, then review and create the bot. Review imported facts before publishing."
+        ],
+        [
+          "Overview",
+          "Review key conversation and usage statistics. Respondo's own marketing website visitor analytics are restricted to authorized users."
+        ],
+        [
+          "Conversations",
+          "Open conversation history and live chats. Authorized staff can take over conversations."
+        ],
+        [
+          "Leads & quotes",
+          "Review customer contact details and quote requests. A person reviews the information and prepares the quote."
+        ],
+        [
+          "Bookings",
+          "Enable bookings in Settings if needed. Review incoming requests and confirm bookings separately."
+        ],
+        [
+          "Bot",
+          "Manage the knowledge base, unanswered questions, bot name, appearance, website import and installation code."
+        ],
+        [
+          "AI Assistant",
+          "The separate dashboard assistant helps you locate features. It is not the website customer-service bot."
+        ],
+        [
+          "Settings",
+          "Manage companies, staff, account security, billing and available ecommerce connections."
+        ]
       ],
-      faq:[
-        ['Where are visitor numbers and leads?','Key available metrics are in Overview; submitted contacts are in Customers & leads. Some owner-only visitor analytics are restricted to a separate screen.'],
-        ['Where do I create support agent profiles?','Choose Customers, then Team, and use the employee profile controls. Seat limits depend on your plan.'],
-        ['Where is the quote calculator?','Choose Sales and work, then Quote calculator. You can also search for window or quote calculator.'],
-        ['Where are billing and account settings?','Open Settings to find billing, companies and account security.']
+      "faq": [
+        [
+          "Where are quote requests?",
+          "Open Leads & quotes."
+        ],
+        [
+          "Where is the embed code?",
+          "Open Bot and Installation."
+        ],
+        [
+          "How do I find the right feature?",
+          "Ask the dashboard AI Assistant."
+        ]
       ]
     }
   }

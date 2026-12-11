@@ -22,12 +22,12 @@ test('requested ten customer-facing essentials are first and in exact order',()=
  assert.ok(FEATURE_HIGHLIGHTS.every(x=>x.length===3 && x.every(Boolean)));
 });
 
-test('all detailed features remain below the ten essentials',()=>{
+test('current core categories remain below the ten essentials',()=>{
  assert.equal(FEATURE_COUNT,FEATURE_GROUPS.reduce((n,g)=>n+g.items.length,0));
  const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
  assert.match(app,/FEATURE_HIGHLIGHTS\.map/);
  assert.match(app,/10 TÄRKEINTÄ/);
- assert.match(app,/yksityiskohtaista ominaisuutta/);
+ assert.match(app,/Ydintoiminnot/);
 });
 
 test('public mobile header stays fixed on phones and dashboard pages do not opt in',()=>{
