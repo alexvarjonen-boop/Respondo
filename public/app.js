@@ -11,7 +11,7 @@ import { AI_TOPIC_PATHS, aiTopicMeta, aiTopicMarkup } from './ai-topic-pages.mjs
 import { SEO_INTENT_PATHS, seoIntentMeta, seoIntentMarkup } from './seo-intent-pages.mjs?v=20261016-intents-v1-no-public-demo-20261203';
 import { ecommerceCustomerServiceMarkup, ecommerceCustomerServiceMeta } from './ecommerce-customer-service.mjs?v=20261016-gsc-en-fi-ecommerce-v1-no-public-demo-20261203';
 import { FEATURE_GROUPS, FEATURE_COUNT, FEATURE_HIGHLIGHTS, featureAvailableForPublicPlan, publicPlanFeatureCount } from './features-data.js?v=20261031-plan-scoped-v1-verified-only-v1-booking-request-v2-core-scope-20261211';
-import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-restored-20261201-week-trial-v1-20261202-dual-cta-orbit-cta-clean-v3-no-public-demo-20261203-core-scope-20261211-white-phone-round-launch-v1';
+import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-restored-20261201-week-trial-v1-20261202-dual-cta-orbit-cta-clean-v3-no-public-demo-20261203-core-scope-20261211-white-phone-round-launch-v1-fi-market-v1';
 // Public site navigation is handled by the Respondo assistant; keep legal footer links.
 import { LEGAL_20261008, LEGAL_UPDATE_DATE, DPA_VERSION } from './legal-content.js?v=20261130-dpa-v1-week-trial-v1-sales-privacy-20261203-v1-sales-growth-v1-core-scope-20261211-vat-copy-v2';
 import { chooseImportedContactEmail } from './import-email.mjs?v=20261001-v1';
@@ -2529,7 +2529,7 @@ function footer() {
           <h4>${appText("Yritys","Företag","Company")}</h4>
           <a href="/yritystiedot?lang=${currentLang()}">${appText("Yritystiedot","Företagsuppgifter","Company information")}</a>
           <a href="/yhteystiedot?lang=${currentLang()}">${appText("Yhteystiedot","Kontakt","Contact")}</a>
-          ${location.pathname === '/' ? `<a href="/kenelle-sopii?lang=${currentLang()}">${appText('Toimialat','Branscher','Industries')}</a><a href="/hinnat?lang=${currentLang()}">${appText('Hinnat','Priser','Pricing')}</a><a href="/guides?lang=${currentLang()}">${appText('Oppaat','Guider','Guides')}</a>` : ''}
+          ${location.pathname === '/' ? `<a href="/asiakaspalvelubotti?lang=${currentLang()}">${appText('AI-asiakaspalvelubotti','AI-kundservicebot','AI customer service chatbot')}</a><a href="/kenelle-sopii?lang=${currentLang()}">${appText('Toimialat','Branscher','Industries')}</a><a href="/hinnat?lang=${currentLang()}">${appText('Hinnat','Priser','Pricing')}</a><a href="/guides?lang=${currentLang()}">${appText('Oppaat','Guider','Guides')}</a>` : ''}
           <a href="/tietoturva?lang=${currentLang()}">${appText("Tietoturva","Informationssäkerhet","Security")}</a>
           <a href="mailto:${esc(cfg.supportEmail)}">${esc(cfg.supportEmail)}</a>
           <span>${appText("Suomi","Finland","Finland")}</span>

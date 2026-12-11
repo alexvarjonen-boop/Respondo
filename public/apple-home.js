@@ -31,7 +31,7 @@ export function demoFirstHero(t,lang){
     <div class="df-inner">
       <div class="df-eyebrow"><i></i> RESPONDO AI / 24/7</div>
       <h1 id="df-home-title">${t('Älykkäämpää','Smartare','Smarter')}<br><span>${t('asiakaspalvelua.','kundservice.','customer service.')}</span></h1>
-      <p class="df-description">${t('Tekoälyasiakaspalvelu verkkosivuillesi. Vastaa kysymyksiin, auta asiakkaita ja kerää yhteydenottoja – 24/7.','AI-kundservice för din webbplats. Svara på frågor, hjälp kunder och samla förfrågningar – dygnet runt.','AI customer service for your website. Answers questions, helps your customers and captures enquiries — 24/7.')}</p>
+      <p class="df-description">${t('AI-chatbot yrityksesi verkkosivuille. Vastaa asiakkaiden kysymyksiin yrityksesi omilla tiedoilla, kerää yhteydenottoja ja tarjouspyyntöjä – 24/7.','AI-kundservice för din webbplats. Svara på frågor, hjälp kunder och samla förfrågningar – dygnet runt.','AI customer service for your website. Answers questions, helps your customers and captures enquiries — 24/7.')}</p>
       <div class="df-hero-actions"><a class="rs-book-demo df-primary" href="${demo}">${t('Varaa demo','Boka demo','Book a demo')} ${arrow}</a><a class="df-trial" href="${order}">${t('Kokeile 7 päivää ilmaiseksi','Prova gratis i 7 dagar','Try free for 7 days')} ${arrow}</a></div>
       <div class="df-stats">${statCards}</div>
       <div class="df-visual">

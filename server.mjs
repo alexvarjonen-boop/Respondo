@@ -226,7 +226,7 @@ const SEO_APP_PATHS = new Set([
 
 const SEO_META = {
   fi: {
-    '/': ['AI-chatbot yrityksille – tekoälyasiakaspalvelu | Respondo AI', 'Respondo AI vastaa verkkosivusi asiakkaiden kysymyksiin 24/7 yrityksesi tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta. Kokeile 7 päivää maksutta.'],
+    '/': ['AI-chatbot yrityksille | Tekoälyasiakaspalvelu | Respondo AI', 'Suomalainen AI-chatbot yrityksen verkkosivuille. Vastaa asiakkaiden kysymyksiin 24/7 omilla yritystiedoillasi, kerää tarjouspyyntöjä ja tukee ajanvarausta.'],
     '/ominaisuudet': ['AI-asiakaspalvelubotin ominaisuudet | Respondo AI', 'Tutustu Respondon ominaisuuksiin: verkkosivubotti, yrityksen oma tietopohja, yhteydenotot, ajanvaraus, keskustelut ja asiakaspalvelun hallinta yhdessä paikassa.'],
     '/kenelle-sopii': ['Kenelle Respondo AI sopii? | Toimialat ja käyttökohteet','Respondo AI sopii autokorjaamoille, LVI-yrityksille, verkkokaupoille sekä asiakaspalvelun ja ajanvarauksen tueksi. Tutustu ratkaisuihin.'],
     '/guides': ['AI-asiakaspalvelun oppaat | Respondo AI','Käytännön oppaita AI-asiakaspalveluboteista ja yrityksen verkkosivun tietopohjan rakentamisesta.'],
@@ -645,7 +645,7 @@ async function renderIndexHtml(req) {
   // Match the compact links displayed in the hydrated homepage footer.
   const homepageDiscovery = routePath === '/' ? '<footer class="footer"><div class="container"><nav aria-label="' +
     escapeHtml({fi:'Yritys',sv:'Företag',en:'Company'}[seo.lang])+'">'+
-    [['/kenelle-sopii',{fi:'Toimialat',sv:'Branscher',en:'Industries'}],['/hinnat',{fi:'Hinnat',sv:'Priser',en:'Pricing'}],['/guides',{fi:'Oppaat',sv:'Guider',en:'Guides'}],['/yritystiedot',{fi:'Yritystiedot',sv:'Företagsuppgifter',en:'Company information'}],['/yhteystiedot',{fi:'Yhteystiedot',sv:'Kontakt',en:'Contact'}]]
+    [['/asiakaspalvelubotti',{fi:'AI-asiakaspalvelubotti',sv:'AI-kundservicebot',en:'AI customer service chatbot'}],['/kenelle-sopii',{fi:'Toimialat',sv:'Branscher',en:'Industries'}],['/hinnat',{fi:'Hinnat',sv:'Priser',en:'Pricing'}],['/guides',{fi:'Oppaat',sv:'Guider',en:'Guides'}],['/yritystiedot',{fi:'Yritystiedot',sv:'Företagsuppgifter',en:'Company information'}],['/yhteystiedot',{fi:'Yhteystiedot',sv:'Kontakt',en:'Contact'}]]
       .map(([href,labels])=>'<a href="'+escapeHtml(seoLanguageUrls(href)[seo.lang])+'">'+escapeHtml(labels[seo.lang])+'</a>').join(' · ')+'</nav><nav aria-label="Language">'+[['fi','Suomi'],['sv','Svenska'],['en','English']].map(([lang,label])=>'<a lang="'+lang+'" hreflang="'+lang+'" href="'+escapeHtml(seoLanguageUrls('/')[lang])+'">'+label+'</a>').join(' · ')+'</nav></div></footer>' : '';
   html = html.replace('<div id="app"></div>', '<div id="app">' +
     (homepageFirstPaint || initialContent) + homepageDiscovery + '</div>');
@@ -10045,6 +10045,19 @@ app.get('/llms.txt', (req,res) => {
     '',
     'Canonical website: ' + SEO_CANONICAL_ORIGIN + '/',
     'Languages: Finnish, Swedish, English',
+    'Primary market: Finland. Finnish product and buyer content is prioritized; Swedish and English alternatives remain available.',
+    '',
+    '## Suomenkielinen palvelukuvaus',
+    'Respondo AI on suomalaisille yrityksille suunnattu verkkosivujen AI-asiakaspalvelubotti. Se käyttää yrityksen hyväksymiä tietoja, vastaa asiakaskysymyksiin suomeksi, ruotsiksi ja englanniksi sekä kerää yhteydenottoja ja tarjouspyyntöjä ihmiselle jatkokäsittelyyn. Ajanvaraus edellyttää yrityskohtaista määritystä.',
+    'Hinta: 250 €/kk tai 2 400 €/vuosi (200 €/kk vastaava hinta), sisältää arvonlisäveron Suomessa. Maksuton kokeilu 7 päivää.',
+    '- [AI-chatbot yrityksille](' + seoLanguageUrls('/').fi + ')',
+    '- [AI-asiakaspalvelubotti](' + seoLanguageUrls('/asiakaspalvelubotti').fi + ')',
+    '- [Chatbotin hinta](' + seoLanguageUrls('/hinnat').fi + ')',
+    '- [Asiakaspalvelun automatisointi](' + seoLanguageUrls('/asiakaspalvelun-automatisointi').fi + ')',
+    '- [Chatbot verkkokauppaan](' + seoLanguageUrls('/verkkokauppa-chatbot').fi + ')',
+    '- [Ajanvaraus-chatbot](' + seoLanguageUrls('/ajanvaraus-chatbot').fi + ')',
+    '- [Liidien kerääminen chatbotilla](' + seoLanguageUrls('/liidien-keruu-chatbotilla').fi + ')',
+    '- [Oppaat yrityksille](' + seoLanguageUrls('/guides').fi + ')',
     '',
     '## Core capabilities',
     '- Website customer service bot available 24/7',
