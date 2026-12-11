@@ -2,10 +2,11 @@
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 export const customerNavGroups=Object.freeze([
  {id:'overview',names:['Yleiskatsaus','Översikt','Overview'],keys:['overview','metrics']},
- {id:'bot',names:['Botti','Botten','Assistant'],keys:['bot','setup','knowledge','unanswered','imported-information','tools/docs','tools/quality','install']},
- {id:'customers',names:['Asiakkaat','Kunder','Customers'],keys:['leads','conversations','live-inbox','support-team','tools/contacts','tools/inbox','tools/tickets']},
- {id:'sales',names:['Myynti ja työt','Försäljning och jobb','Sales & work'],keys:['actions2','quote-engine','tools/quotes','tools/calendar','tools/tasks','tools/orders','tools/rules','tools/flows','tools/insights']},
- {id:'settings',names:['Asetukset','Inställningar','Settings'],keys:['settings','booking-calendar','crm-integration','business-integrations','commerce-integration','stripe-connect','meta-native-connections','tools/helpdesk','billing','workspaces','account-security']}
+ {id:'customers',names:['Keskustelut','Konversationer','Conversations'],keys:['conversations','live-inbox']},
+ {id:'sales',names:['Liidit ja tarjouspyynnöt','Leads och offertförfrågningar','Leads & quotes'],keys:['leads','actions2']},
+ {id:'booking',names:['Ajanvaraukset','Bokningar','Bookings'],keys:['booking-calendar','tools/calendar']},
+ {id:'bot',names:['Tekoälyavustaja','AI-assistent','AI assistant'],keys:['bot','setup','imported-information','knowledge','unanswered','install']},
+ {id:'settings',names:['Asetukset','Inställningar','Settings'],keys:['settings','support-team','billing','workspaces','account-security','commerce-integration']}
 ]);
 const paths={overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',bot:'M4 5h16v12H9l-5 4z M8 10h8 M8 13h5',customers:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-2a8 8 0 0 1 16 0v2',sales:'M3 18l6-6 4 4 8-10 M15 6h6v6',settings:'M12 3v3 M12 18v3 M3 12h3 M18 12h3 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'};
 function glyph(id){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.5','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);p.setAttribute('d',paths[id]||paths.overview);svg.append(p);return svg;}
@@ -36,17 +37,31 @@ export function createCustomerSidebar({workspace,catalog,keyFor,isAvailable,tran
  sidebar.addEventListener('keydown',e=>{if(e.key==='Escape'&&workspace.classList.contains('rs-customer-menu-open')){e.preventDefault();closeAndFocus();}if(e.key==='Tab'&&workspace.classList.contains('rs-customer-menu-open')){const items=[...sidebar.querySelectorAll('button:not([disabled]),select:not([disabled])')];if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0]?.focus();}}});
  function sync(){
   const key=activeKey();const focused=nav.contains(document.activeElement)?document.activeElement?.dataset.customerRoute:null;const scroll=nav.scrollTop;const entries=new Map(catalog.map(e=>[keyFor(e),e]));nav.replaceChildren();
-  const used=new Set();
+  // Core routes only; keep advanced tools accessible through the existing
+  // feature finder and saved deep links, not in daily navigation.
+  const bookingActive=Boolean(document.querySelector('#booking-calendar .booking-slot-item, #booking-calendar .calendar-sync-card.connected') || ['booking-calendar','tools/calendar'].includes(key));
+  const makeLink=(route,label,group,selected)=>{const b=el('button','rs-customer-link');b.type='button';b.dataset.customerRoute=route;b.append(glyph(group),el('span','',label));if(selected)b.setAttribute('aria-current','page');b.onclick=()=>{close();navigate(route);};return b;};
   for(const group of customerNavGroups){
-   const section=el('section','rs-customer-group'),label=el('h2','rs-customer-group-title',translate(...group.names));section.append(label);
-   for(const k of group.keys){const entry=entries.get(k);if(k!=='overview'&&(!entry||!isAvailable(entry)))continue;
-    const b=el('button','rs-customer-link');b.type='button';b.dataset.customerRoute=k;b.append(glyph(group.id),el('span','',k==='overview'?translate('Dashboard','Översikt','Dashboard'):translate(...entry[0])));if(k===key)b.setAttribute('aria-current','page');b.onclick=()=>{close();navigate(k);};section.append(b);used.add(k);}
-   if(section.childElementCount>1)nav.append(section);
+   if(group.id==='booking'&&!bookingActive)continue;
+   const available=group.keys.filter(k=>k==='overview'||(entries.has(k)&&isAvailable(entries.get(k))));
+   if(!available.length)continue;
+   const section=el('section','rs-customer-group');
+   const active=available.includes(key);
+   const main=makeLink(available[0],translate(...group.names),group.id,active);
+   section.append(main);
+   if(active){
+    for(const k of available){
+     if(k==='overview')continue;
+     const item=makeLink(k,translate(...entries.get(k)[0]),group.id,k===key);
+     item.style.paddingInlineStart='22px';
+     section.append(item);
+    }
+    if(group.id==='settings'&&!bookingActive&&entries.has('booking-calendar')&&isAvailable(entries.get('booking-calendar'))){
+     section.append(makeLink('booking-calendar',translate('Ota ajanvaraukset käyttöön','Aktivera bokningar','Set up bookings'),'booking',false));
+    }
+   }
+   nav.append(section);
   }
-  // Future catalog entries remain reachable without a sidebar rewrite.
-  const other=el('section','rs-customer-group');other.append(el('h2','rs-customer-group-title',translate('Muut työkalut','Övriga verktyg','Other tools')));
-  for(const [k,entry] of entries){if(used.has(k)||!isAvailable(entry))continue;const b=el('button','rs-customer-link',translate(...entry[0]));b.type='button';b.dataset.customerRoute=k;if(k===key)b.setAttribute('aria-current','page');b.onclick=()=>{close();navigate(k);};other.append(b);}
-  if(other.childElementCount>1)nav.append(other);
   nav.scrollTop=scroll;if(focused){const target=[...nav.querySelectorAll('[data-customer-route]')].find(b=>b.dataset.customerRoute===focused);target?.focus({preventScroll:true});}
  }
  sync();return {sync,close};
