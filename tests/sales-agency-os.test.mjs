@@ -17,12 +17,16 @@ test('verified website results, contacts and pagination after reserving a lead',
  const fetchPublicHtml=async url=>{
   if(url.includes('test1.example'))throw Error('unreachable');
   if(url.includes('test2.example'))return {finalUrl:'https://other.example',html:'<html></html>'};
-  return {finalUrl:url,html:'<html><a href="tel:+358401234567">Soita</a></html>'};
+  if(url.includes('test3.example'))return {finalUrl:url,html:'<html><div>Asiakaspalvelu <a href="tel:+35821234567">Soita</a></div></html>'};
+  return {finalUrl:url,html:'<html><div><h3>Test Person</h3><p>Toimitusjohtaja</p><p><a href="tel:+358401234567">Soita</a></p></div><div>Asiakaspalvelu <a href="tel:+35821234567">Soita</a></div></html>'};
  };
  const opts={q:{agency:'1',industry:'autokorjaamo',location:'Turku',offset:'0'},pool,parse,fetcher,fetchPublicHtml};
  const first=await discoverAgency(opts);
  assert.equal(first.results.length,7);
- assert.ok(first.results.every(x=>x.verified&&x.website&&x.phones[0].value==='+358401234567'));
+ assert.ok(first.results.every(x=>x.verified&&x.website));
+ assert.deepEqual(first.results.find(x=>x.id==='3').phones,[],'generic customer service number must not become a direct contact');
+ assert.ok(first.results.filter(x=>x.id!=='3').every(x=>x.phones.length===1&&x.phones[0].value==='+358401234567'&&x.phones[0].role==='CEO / toimitusjohtaja'&&new URL(x.phones[0].source).hostname===new URL(x.website).hostname));
+ assert.ok(first.results.every(x=>!x.phones.some(p=>p.value==='+35821234567')));
  assert.ok(!first.results.some(x=>['1','2','11'].includes(x.id)));
  assert.equal(first.nextOffset,0);assert.equal(first.nextSiteOffset,9);
  assert.equal(agencyCandidate('0')?.name,'Yritys 00');
