@@ -13,3 +13,10 @@ test('account security inputs cannot stretch with the password meter',()=>{
   assert.match(css, /@media\(max-width:760px\)\s*\{\s*#app #account-security :is\(#accountEmailForm,#accountPasswordForm\)\s*\{\s*grid-template-columns:minmax\(0,1fr\)!important/);
   assert.match(html,/workspace-customer-contrast\.css\?v=[^"]*account-fields-v1/);
 });
+
+test('confirmation sits beside the new password rather than below the strength panel on desktop',()=>{
+  const css=read('public/workspace-customer-contrast.css');
+  assert.match(css, /grid-template-areas:\s*"current current"\s*"new confirm"\s*"submit submit"\s*"message message"!important/);
+  assert.match(css, /input\[name="confirmPassword"\]\)\s*\{grid-area:confirm!important/);
+  assert.match(css, /grid-template-areas:"current" "new" "confirm" "submit" "message"!important/);
+});

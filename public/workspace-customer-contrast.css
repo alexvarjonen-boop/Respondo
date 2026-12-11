@@ -169,3 +169,22 @@
     grid-template-columns:minmax(0,1fr)!important;
   }
 }
+
+/* Keep the new password and confirmation together, independent of meter height. */
+#app #account-security #accountPasswordForm {
+  grid-template-areas:
+    "current current"
+    "new confirm"
+    "submit submit"
+    "message message"!important;
+}
+#app #account-security #accountPasswordForm > .field:has(> input[name="currentPassword"]) {grid-area:current!important;}
+#app #account-security #accountPasswordForm > .field:has(> input[name="newPassword"]) {grid-area:new!important;}
+#app #account-security #accountPasswordForm > .field:has(> input[name="confirmPassword"]) {grid-area:confirm!important;}
+#app #account-security #accountPasswordForm > button[type="submit"] {grid-area:submit!important;}
+#app #account-security #accountPasswordForm > #accountPasswordMsg {grid-area:message!important;}
+@media(max-width:760px){
+  #app #account-security #accountPasswordForm {
+    grid-template-areas:"current" "new" "confirm" "submit" "message"!important;
+  }
+}
