@@ -11407,6 +11407,40 @@ app.post('/api/public/site-visit', siteVisitLimiter, async (req, res) => {
   }
 });
 
+// Owner-only overview trend: retain the existing 90-day raw analytics policy.
+app.get('/api/owner/traffic/chart', auth, ownerTrafficOnly, async (req,res) => {
+  res.set('Cache-Control','private, no-store');
+  const range=String(req.query.range||'1W');
+  const windows={'1D':['hour','0 days','1 hour'],'1W':['day','6 days','1 day'],'1M':['day','29 days','1 day'],'1Y':['week','364 days','1 week']};
+  if(!Object.prototype.hasOwnProperty.call(windows,range))return res.status(400).json({error:'Invalid range'});
+  const [unit,lookback,step]=windows[range];
+  try{
+    const result=await q(`
+      WITH bounds AS (
+        SELECT date_trunc($1,date_trunc('day',now() AT TIME ZONE 'Europe/Helsinki')-$2::interval) AS first_bucket,
+               date_trunc($1,now() AT TIME ZONE 'Europe/Helsinki') AS last_bucket,
+               date_trunc($1,(now()-interval '90 days') AT TIME ZONE 'Europe/Helsinki') AS first_retained_bucket
+      ), counts AS (
+        SELECT date_trunc($1,created_at AT TIME ZONE 'Europe/Helsinki') AS bucket,
+               count(DISTINCT visitor_hash)::int AS visitors
+          FROM site_visits
+         WHERE created_at >= greatest((SELECT first_bucket AT TIME ZONE 'Europe/Helsinki' FROM bounds),now()-interval '90 days')
+           AND created_at <= now()
+         GROUP BY 1
+      )
+      SELECT to_char(series.bucket,'YYYY-MM-DD"T"HH24:MI:SS') AS bucket,
+             CASE WHEN series.bucket < bounds.first_retained_bucket THEN NULL ELSE coalesce(counts.visitors,0) END AS visitors
+        FROM bounds CROSS JOIN LATERAL generate_series(bounds.first_bucket,bounds.last_bucket,$3::interval) AS series(bucket)
+        LEFT JOIN counts ON counts.bucket=series.bucket
+       ORDER BY series.bucket
+    `,[unit,lookback,step]);
+    return res.json({range,points:result.rows,retentionDays:90});
+  }catch(e){
+    console.error('Owner traffic chart failed',e?.message||e);
+    return res.status(500).json({error:'Unable to load visitor history'});
+  }
+});
+
 app.get('/api/owner/traffic', auth, ownerTrafficOnly, async (req, res) => {
   try {
     const summary = await q(
