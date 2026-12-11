@@ -8,7 +8,7 @@ const firstParty=readFileSync(new URL('../public/chat-first-home.js',import.meta
 
 test('marketing and installed customer bots have distinct shells but the Respondo site now offers Smart Assist',()=>{
   assert.match(effects,/class="fx-assistant fx-firstparty-smart"/);
-  assert.match(effects,/class="fx-assistant-launch fx-firstparty-launch"/);
+  assert.match(effects,/class="fx-assistant-launch fx-firstparty-launch(?: [^"]+)?"/);
   assert.match(effects,/class="fx-smart-home"/);
   assert.match(effects,/class="fx-smart-tiles"/);
   assert.match(effects,/class="fx-smart-guide"/);
