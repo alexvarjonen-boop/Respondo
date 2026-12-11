@@ -11,3 +11,8 @@ test('unrelated role and multiple numbers do not yield a direct phone',()=>{
  assert.deepEqual(extractDecisionMakerPhones('<div>CEO</div><div><a href="tel:+358401234567">Call</a></div>','https://example.test'),[]);
  assert.deepEqual(extractDecisionMakerPhones('<div>CEO <a href="tel:+358401234567">Switchboard</a></div>','https://example.test'),[]);
 });
+
+test('Finnish accented role titles and Swedish titles work',()=>{
+ const r=extractDecisionMakerPhones('<div>Yrittäjä <a href="tel:0401234567">040 1234567</a></div><div>Ägare <a href="tel:0501234567">050 1234567</a></div><div>Myyntipäällikkö <a href="tel:0401234568">040 1234568</a></div>','https://example.test/contact');
+ assert.equal(r.length,3);
+});

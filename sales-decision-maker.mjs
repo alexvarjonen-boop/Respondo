@@ -1,13 +1,13 @@
 // Conservative extraction of publicly published business decision-maker work numbers.
 // Do not use personal directories, infer numbers, or treat a general switchboard as a direct contact.
 const roles=[
- [/\b(?:toimitusjohtaja|verkställande direktör|verkstallande direktor|ceo|chief executive officer|managing director)\b/iu,'CEO / toimitusjohtaja',100],
- [/\b(?:yrittäjä|yrittaja|omistaja|perustaja|företagare|ägare|grundare|owner|founder|co-founder)\b/iu,'Owner / yrittäjä',95],
- [/\b(?:liiketoimintajohtaja|operatiivinen johtaja|operativ chef|chief operating officer|coo|business director|operations director)\b/iu,'Business / operations director',85],
- [/\b(?:myyntijohtaja|markkinointijohtaja|asiakkuusjohtaja|kaupallinen johtaja|försäljningschef|marknadschef|sales director|marketing director|head of marketing|commercial director|head of customer service|asiakaspalvelujohtaja)\b/iu,'Sales / marketing director',80],
- [/\b(?:myyntipäällikkö|markkinointipäällikkö|asiakaspalvelupäällikkö|sales manager|marketing manager|customer service manager|it-päällikkö|it manager)\b/iu,'Business manager',65]
+ [/(?<![\p{L}\p{N}])(?:toimitusjohtaja|verkställande direktör|verkstallande direktor|ceo|chief executive officer|managing director)(?![\p{L}\p{N}])/iu,'CEO / toimitusjohtaja',100],
+ [/(?<![\p{L}\p{N}])(?:yrittäjä|yrittaja|omistaja|perustaja|företagare|ägare|grundare|owner|founder|co-founder)(?![\p{L}\p{N}])/iu,'Owner / yrittäjä',95],
+ [/(?<![\p{L}\p{N}])(?:liiketoimintajohtaja|operatiivinen johtaja|operativ chef|chief operating officer|coo|business director|operations director)(?![\p{L}\p{N}])/iu,'Business / operations director',85],
+ [/(?<![\p{L}\p{N}])(?:myyntijohtaja|markkinointijohtaja|asiakkuusjohtaja|kaupallinen johtaja|försäljningschef|marknadschef|sales director|marketing director|head of marketing|commercial director|head of customer service|asiakaspalvelujohtaja)(?![\p{L}\p{N}])/iu,'Sales / marketing director',80],
+ [/(?<![\p{L}\p{N}])(?:myyntipäällikkö|markkinointipäällikkö|asiakaspalvelupäällikkö|sales manager|marketing manager|customer service manager|it-päällikkö|it manager)(?![\p{L}\p{N}])/iu,'Business manager',65]
 ];
-const shared=/\b(?:vaihde|vaihteemme|keskus|asiakaspalvelu|asiakaspalvelumme|asiakastuki|ajanvaraus|varaukset|päivystys|palvelunumero|yleinen numero|switchboard|reception|customer service|customer support|booking|reservations|main number|kundservice|växel|bokning|jour)\b/iu;
+const shared=/(?<![\p{L}\p{N}])(?:vaihde|vaihteemme|keskus|asiakaspalvelu|asiakaspalvelumme|asiakastuki|ajanvaraus|varaukset|päivystys|palvelunumero|yleinen numero|switchboard|reception|customer service|customer support|booking|reservations|main number|kundservice|växel|bokning|jour)(?![\p{L}\p{N}])/iu;
 const normalizePhone=value=>{
  let raw=String(value||'').trim().replace(/[()\s.\-]/g,'');
  if(!/^(?:\+358|00358|0)\d{6,10}$/.test(raw))return '';
@@ -52,14 +52,14 @@ export function extractDecisionMakerPhones(html,source){
   const [value,label]=phones.entries().next().value;
   const role=roles.find(([pattern])=>pattern.test(content));
   if(shared.test(label)||(!role&&shared.test(content))){blocked.add(value);continue;}
-  if(!role||shared.test(content))continue;
+  if(!role||shared.test(content.replace(role[0],'')))continue;
   if(found.has(value))continue;
   // A role is accepted only with contact evidence on the same small block.
   // Optional name is extracted from an explicit heading, never guessed.
   let name='';
   for(const heading of b.html.matchAll(/<h[2-6]\b[^>]*>([\s\S]{1,160}?)<\/h[2-6]>/gi)){
    const candidate=plain(heading[1]);
-   if(/^[\p{Lu}][\p{L}'’.-]+(?:\s+[\p{Lu}][\p{L}'’.-]+){1,3}$/u.test(candidate)&&!roles.some(([p])=>p.test(candidate))&&!shared.test(candidate)&&!/\b(?:oy|ab|team|tiimi|yhteystiedot|contact|management|johto)\b/i.test(candidate)){name=candidate;break;}
+   if(/^[\p{Lu}][\p{L}'’.-]+(?:\s+[\p{Lu}][\p{L}'’.-]+){1,3}$/u.test(candidate)&&!roles.some(([p])=>p.test(candidate))&&!shared.test(candidate)&&!/(?<![\p{L}\p{N}])(?:oy|ab|team|tiimi|yhteystiedot|contact|management|johto)\b/i.test(candidate)){name=candidate;break;}
   }
   found.set(value,{value,source,role:role[1],score:role[2],name});
  }
