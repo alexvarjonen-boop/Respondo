@@ -232,7 +232,6 @@
       .typing-dots i{width:5px;height:5px;border-radius:50%;background:#77777c;animation:rblink 1s infinite ease-in-out}
       .typing-dots i:nth-child(2){animation-delay:.15s}.typing-dots i:nth-child(3){animation-delay:.3s}
       @keyframes rblink{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
-      .powered{padding:0 12px 10px;text-align:center;background:#fff;color:#9a9aa0;font-size:10px;letter-spacing:.02em}
       /* Prevent iPhone Safari from zooming the host page on input focus. */
       @media(max-width:900px), (hover:none) and (pointer:coarse){
         .composer input,.leadbox input,.actionbox input,.actionbox textarea,.actionbox select{font-size:16px}
@@ -242,10 +241,10 @@
       }
     </style>
     <div class="wrap">
-      <section class="panel" aria-label="${t('Respondon asiakaspalvelu', 'RESPONDO AI customer service')}">
+      <section class="panel" aria-label="${t('Asiakaspalvelu', 'Customer service')}">
         <header class="head">
           <div class="mark" aria-hidden="true">${widgetAvatarMarkup('robot-1')}</div>
-          <div class="headcopy"><b id="name">RESPONDO AI</b><small><span class="dot"></span> ${t('Paikalla nyt', 'Online now')}</small></div>
+          <div class="headcopy"><b id="name">${t('Asiakaspalvelu', 'Customer service')}</b><small><span class="dot"></span> ${t('Paikalla nyt', 'Online now')}</small></div>
         </header>
         <div class="chat" id="chat"></div>
         <div class="quick" id="quick"></div>
@@ -254,7 +253,6 @@
           <input id="input" autocomplete="off" placeholder="${t('Kysy jotain…', 'Type your question…')}" aria-label="${t('Kirjoita kysymyksesi', 'Type your question')}">
           <button type="submit" aria-label="${t('Lähetä', 'Send')}">→</button>
         </form>
-        <div class="powered">RESPONDO AI</div>
       </section>
       <button class="launcher" id="launcher" type="button" aria-expanded="false" aria-label="${t('Avaa chat', 'Open chat')}"><span class="launcher-avatar" aria-hidden="true">${widgetAvatarMarkup('robot-1')}</span><span class="launcher-label">${t('Kysy meiltä', 'Ask a question')}</span></button>
     </div>`;
@@ -776,7 +774,7 @@
       const data = await res.json();
       token = data.token;
       ready = true;
-      name.textContent = data.name || 'RESPONDO AI';
+      name.textContent = data.name || t('Asiakaspalvelu', 'Customer service');
       mark.innerHTML = widgetAvatarMarkup(data.avatar || 'robot-1');
       launcherLabel.textContent = name.textContent;
       launcherAvatar.innerHTML = widgetAvatarMarkup(data.avatar || 'robot-1');
@@ -792,7 +790,7 @@
       status.textContent = t('Chat ei ole käytössä tällä verkkosivulla.', 'The widget is not active on this website.');
       status.classList.add('error');
       form.style.display = 'none';
-      addMessage(t('Tätä chattia ei ole vielä otettu käyttöön tällä verkkosivulla.', 'This RESPONDO AI license is linked to another website or has not been activated yet.'));
+      addMessage(t('Tätä chattia ei ole vielä otettu käyttöön tällä verkkosivulla.', 'This chat has not been activated for this website.'));
     }
   }
 
@@ -863,12 +861,6 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Chat failed');
       pending.innerHTML = linkify(data.answer || t('En löytänyt tähän varmaa vastausta.', 'I cannot find a reliable answer to this yet.'));
-      if (data.verified) {
-        const note = document.createElement('div');
-        note.className = 'truth-note';
-        note.innerHTML = '<span>✓</span> ' + t('Varmennettu yrityksen tiedoista', 'Verified from company information');
-        chat.appendChild(note);
-      }
       showSalesPhotoUpload(data.salesPhotoFlow);
       const hasProducts=renderProducts(data.products || []);
       renderActions((data.actions || []).filter((action)=>!hasProducts || action?.type!=='product'), message);

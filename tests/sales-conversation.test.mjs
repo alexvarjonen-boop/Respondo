@@ -72,3 +72,26 @@ test('unavailable local model keeps knowledge-based plan',async()=>{
  const planned=await planLocalSalesFields({state,knowledge:[],endpoint:'http://127.0.0.1:11434',model:'test',fetcher:async()=>{throw Error('offline')}});
  assert.deepEqual(planned,state);
 });
+
+test('ordering a known hedge trimming service starts a quote, not a service description',()=>{
+ const knowledge=['Palvelut: Pensasaitojen leikkaus','Pihahuolto Turun seudulla'];
+ const first=salesTurn({message:'miten tilaan pensasaitojen leikkuun',knowledge,newId:'hedge',now:1});
+ assert.match(first.answer,/tarjouspyynnön/);
+ assert.equal(first.state.domain,'garden');
+ const next=salesTurn({state:first.state,message:'kyllä',newId:'unused',now:2});
+ assert.match(next.answer,/Kuinka pitkä pensasaita/);
+ const height=salesTurn({state:next.state,message:'20 metriä',now:3});
+ assert.match(height.answer,/Kuinka korkea/);
+ assert.equal(height.state.values.hedgeLength,'20 metriä');
+ assert.equal(height.lead,undefined);
+});
+test('service orders are recognized in Swedish and English without intercepting product purchases',()=>{
+ for(const [message,lang,knowledge] of [
+ ['How do I book hedge trimming?','en',['Garden services: hedge trimming']],
+ ['Hur beställer jag häckklippning?','sv',['Trädgård: häckklippning']]
+ ]){
+ const turn=salesTurn({message,lang,knowledge,newId:'id',now:1});
+ assert.equal(turn.state.domain,'garden'); assert.ok(turn.answer);
+ }
+ assert.equal(salesTurn({message:'Miten tilaan golfmailan?',knowledge:['Golfmailat verkkokaupassa'],newId:'id',now:1}),null);
+});

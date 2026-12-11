@@ -14,14 +14,23 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],newId
  ['renovation',/remont|kylpyhuone|saunaremont|keittioremont|putkiremont|renover|badrum|renovat|bathroom remodel|construction/],
  ['driving',/autokoulu|ajokort|ajotun|korkort|trafikskol|driving school|driving licence|driving license/],
  ['lodging',/majoitu|lomamokk|mokkivar|hotelli|majoitt|boende|stug|accommodation|lodging|hotel|cabin/],
+ ['garden',/pihahuol|pihanhoito|pihaty|pensasai|pensasleikk|nurmik|haravoin|lumenluon|terassipes|tradgard|hackklipp|grasklipp|hedge|lawn|garden|yard work|snow removal/],
  ['onsite',/siivou|pihaty|huoltopalvel|asennus|sahkotyo|putkityo|stadning|installation|cleaning service|plumbing|electrician/]
  ];
  const findDomain=s=>domains.find(([,re])=>re.test(s))?.[0];
+ const known=norm(Array.isArray(knowledge)?knowledge.join(' '):knowledge);
+ const orderRequest=/\b(?:tilaan|tilata|tilaisi\w*|tilaisinko|tilattua|tilaaminen|tilataan|tilaus|order|book|bestalla|bestaller|bestallning|boka|bokar)\b/.test(m);
+ const serviceNoun=/palvelu|service|tjanst|huolto|korjau|asennu|siivou|pesu|puhdist|leikk(?:uu|aus)|remont|kuljet|vuokraus|maalaus|installation|repair|cleaning|maintenance|reparation|stadning/;
+ // Route ordering a known service to a request, without intercepting store product orders.
+ const knownServiceOrder=orderRequest&&(domains.some(([key,re])=>!['driving','lodging'].includes(key)&&re.test(m)&&re.test(known))||(serviceNoun.test(m)&&serviceNoun.test(known)&&/\b(?:palvelu\w*|services?|tjanst\w*)\b/.test(m)));
+ const hedge=/pensasai|pensasleikk|hackklipp|hedge/.test(m);
  const fields={
  scope:tr('Mitä palvelua tarvitset ja mitä toivoisit toteutettavan?','Vilken tjänst behöver du och vad vill du få gjort?','What service do you need, and what would you like done?'),
  address:tr('Missä kohde sijaitsee? Kerro katuosoite ja paikkakunta, jos ne ovat tiedossa.','Var finns objektet? Ange gatuadress och ort om du vet dem.','Where is the property? Please share the street address and city if known.'),
  from:tr('Mistä osoitteesta muutto alkaa?','Vilken adress flyttar du från?','What address are you moving from?'),
  to:tr('Mihin osoitteeseen muutat?','Vilken adress flyttar du till?','What address are you moving to?'),
+ hedgeLength:tr('Kuinka pitkä pensasaita on suunnilleen metreinä?','Ungefär hur lång är häcken i meter?','Approximately how long is the hedge in metres?'),
+ hedgeHeight:tr('Kuinka korkea pensasaita on suunnilleen?','Ungefär hur hög är häcken?','Approximately how tall is the hedge?'),
  size:tr('Minkä kokoisista tiloista on kyse (noin m²)?','Hur stora är utrymmena (cirka m²)?','Approximately how large are the spaces (m²)?'),
  access:tr('Mitkä ovat lähtö- ja kohdeasunnon kerrokset, ja onko niissä hissiä?','Vilka våningar gäller vid båda adresserna, och finns hiss?','Which floors are involved, and are there lifts at both addresses?'),
  extras:tr('Tarvitsetko muuttolaatikoita, pakkausapua tai muuta lisäpalvelua?','Behöver du flyttlådor, packhjälp eller någon tilläggstjänst?','Do you need moving boxes, packing help or other extras?'),
@@ -51,8 +60,8 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],newId
   ['photos',/kuvaliit|laheta kuvia|kuvia kohteesta|upload photo|send photos|bifoga bild/],
   ['timing',/toivottu aika|toimitusaika|aloitusajankohta|lead time|delivery date|leveranstid/]
  ];
- const sequences={moving:['from','to','size','access','extras','timing'],renovation:['scope','address','size','timing','photos'],driving:['licence','location','timing'],lodging:['dates','guests','budget'],onsite:['scope','address','size','timing'],generic:['scope','timing']};
- const labels={scope:tr('Tarve','Behov','Need'),address:tr('Kohdeosoite','Objektadress','Property address'),from:tr('Lähtöosoite','Från adress','From'),to:tr('Kohdeosoite','Till adress','To'),size:tr('Koko','Storlek','Size'),access:tr('Kerrokset ja hissi','Våningar och hiss','Floors and lifts'),extras:tr('Lisäpalvelut','Tilläggstjänster','Extras'),photos:tr('Kuvat','Bilder','Photos'),quantity:tr('Määrä','Mängd','Quantity'),specification:tr('Vaatimukset','Krav','Requirements'),licence:tr('Kurssi','Kurs','Course'),location:tr('Paikkakunta','Ort','Location'),dates:tr('Majoituspäivät','Datum','Dates'),guests:tr('Majoittujat','Gäster','Guests'),budget:tr('Budjetti ja toiveet','Budget och önskemål','Budget and preferences'),timing:tr('Ajankohta','Tidpunkt','Timing'),name:tr('Nimi','Namn','Name'),contact:tr('Yhteystieto','Kontaktuppgift','Contact')};
+ const sequences={moving:['from','to','size','access','extras','timing'],renovation:['scope','address','size','timing','photos'],driving:['licence','location','timing'],lodging:['dates','guests','budget'],garden:hedge?['hedgeLength','hedgeHeight','address','timing','photos']:['scope','address','timing','photos'],onsite:['scope','address','size','timing'],generic:['scope','timing']};
+ const labels={hedgeLength:tr('Pituus','Längd','Length'),hedgeHeight:tr('Korkeus','Höjd','Height'),scope:tr('Tarve','Behov','Need'),address:tr('Kohdeosoite','Objektadress','Property address'),from:tr('Lähtöosoite','Från adress','From'),to:tr('Kohdeosoite','Till adress','To'),size:tr('Koko','Storlek','Size'),access:tr('Kerrokset ja hissi','Våningar och hiss','Floors and lifts'),extras:tr('Lisäpalvelut','Tilläggstjänster','Extras'),photos:tr('Kuvat','Bilder','Photos'),quantity:tr('Määrä','Mängd','Quantity'),specification:tr('Vaatimukset','Krav','Requirements'),licence:tr('Kurssi','Kurs','Course'),location:tr('Paikkakunta','Ort','Location'),dates:tr('Majoituspäivät','Datum','Dates'),guests:tr('Majoittujat','Gäster','Guests'),budget:tr('Budjetti ja toiveet','Budget och önskemål','Budget and preferences'),timing:tr('Ajankohta','Tidpunkt','Timing'),name:tr('Nimi','Namn','Name'),contact:tr('Yhteystieto','Kontaktuppgift','Contact')};
  const summary=s=>[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial,...s.fields.map(k=>(labels[k]||s.customFields?.[k]||k)+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
  const prompt=(s)=>fields[s.fields[s.index]]||tr('Voisitko tarkentaa: ','Kan du precisera: ','Could you clarify: ')+s.customFields?.[s.fields[s.index]]+'?';
  const confirm=s=>tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+tr('Saanko lähettää nämä tiedot yrityksen myyntitiimille yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till företagets säljteam för kontakt? Svara ja eller nej.','May I send these details to the company’s sales team so they can contact you? Reply yes or no.');
@@ -60,11 +69,12 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],newId
  const stopped=tr('Selvä, en lähetä tarjouspyyntöä. Voit kysyä minulta muutakin.','Okej, jag skickar ingen förfrågan. Du kan fråga mig om något annat.','Understood, I won’t send a request. Feel free to ask anything else.');
  if(!active){
   if(state?.phase==='done'&&state.expires>now&&yes)return {answer:done,state};
-  if(!raw||support.test(m)||(!explicit.test(m)&&!(purchase.test(m)&&(findDomain(m)||findDomain(norm(context))||/\b(tarvitsen|tarvitsisimme|haluaisin|haluan ostaa|etsin|suunnittelen|i need|i want to buy|i would like|looking for|jag behover|vi behover|jag vill)\s+\S/.test(m)))))return null;
+  if(!raw||support.test(m)||(!explicit.test(m)&&!knownServiceOrder&&!(purchase.test(m)&&(findDomain(m)||findDomain(norm(context))||/\b(tarvitsen|tarvitsisimme|haluaisin|haluan ostaa|etsin|suunnittelen|i need|i want to buy|i would like|looking for|jag behover|vi behover|jag vill)\s+\S/.test(m)))))return null;
   const domain=findDomain(m)||findDomain(norm(context))||'generic';
   const inferred=dynamicRules.filter(([,pattern])=>pattern.test(evidence)).map(([key])=>key);
   const selected=domain==='generic'?['scope',...inferred.filter(k=>k!=='timing').slice(0,4),'timing']:sequences[domain];
   const s={id:newId,lang:L,phase:'offer',domain,fields:[...new Set(selected),'name','contact'],index:0,values:{},initial:raw,expires:now+24*60*60*1000};
+  if(knownServiceOrder)return {state:s,answer:tr('Voin auttaa tekemään tarjouspyynnön. Kerään tarvittavat tiedot yritykselle, joka voi vahvistaa hinnan ja ajankohdan. Aloitetaanko? Vastaa kyllä tai ei.','Jag kan hjälpa dig att göra en offertförfrågan. Jag samlar in uppgifterna så att företaget kan bekräfta pris och tidpunkt. Ska vi börja? Svara ja eller nej.','I can help you request a quote. I’ll collect the details so the company can confirm the price and timing. Shall we get started? Reply yes or no.')};
   return {state:s,append:tr('Voin myös kartoittaa tarpeesi täällä ja valmistella yhteydenottopyynnön yritykselle. Haluatko, että tehdään se? Vastaa kyllä tai ei.','Jag kan också kartlägga dina behov här och förbereda en kontaktförfrågan till företaget. Vill du det? Svara ja eller nej.','I can also gather your requirements here and prepare a contact request for the company. Would you like that? Reply yes or no.')};
  }
  const s={...state,values:{...state.values},expires:now+24*60*60*1000};
