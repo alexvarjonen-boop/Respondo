@@ -30,7 +30,7 @@ export function selectedSearchLeads(sales,input,now=Date.now()){
  return {query:record.query,rows};
 }
 export function mapSearchLead(row,query,now=new Date()){
- return validateLead({company:row.company,website:row.website||null,phone:row.phone||null,email:row.email||null,address:row.address||null,niche:row.niche||query.niche,location:query.location,source:'AI search',current_site_weaknesses:row.current_site_weaknesses||null,next_action:row.suggested_first_action||null,next_action_date:datePlusDays(1,now),pipeline_stage:'new',demo_status:'not_offered',touch_count:0,replies:0,calls_booked:0},{creating:true});
+ return validateLead({company:row.company,name:row.contact_name||null,notes:row.phone_source?('Published business contact: '+(row.contact_role||'')+'\nSource: '+row.phone_source):null,website:row.website||null,phone:row.phone||null,email:row.email||null,address:row.address||null,niche:row.niche||query.niche,location:query.location,source:'AI search',current_site_weaknesses:row.current_site_weaknesses||null,next_action:row.suggested_first_action||null,next_action_date:datePlusDays(1,now),pipeline_stage:'new',demo_status:'not_offered',touch_count:0,replies:0,calls_booked:0},{creating:true});
 }
 export async function importSearchLeads(pool,sales,input,now=new Date()){
  const {query,rows}=selectedSearchLeads(sales,input,now.getTime());

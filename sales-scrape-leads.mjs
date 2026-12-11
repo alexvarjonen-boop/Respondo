@@ -26,9 +26,10 @@ function verifiedCandidate(c){
  if(!chat)opportunities.push({id:'chat',note:'Tarkistetuilta sivuilta ei löytynyt tunnetun chat-palvelun teknistä viitettä. Chatbotin puuttumista ei ole varmistettu.',action:'Tarkista nykyinen chat-palvelu ennen henkilökohtaisen demon tarjoamista.',score:2});
  // A site with known chat and no other evidence is not a weak-presence lead.
  if(!opportunities.length)return null;
- const phone=(c.phones||[]).find(p=>typeof p?.value==='string'&&/^(?:\+358|00358|0)\d{6,12}$/.test(p.value)&&p.source)?.value||'';
+ const direct=(c.decisionMakers||[]).find(p=>typeof p?.value==='string'&&/^\+358\d{6,10}$/.test(p.value)&&p.source&&p.role);
+ const phone=direct?.value||'';
  const email=(c.emails||[]).find(p=>typeof p?.value==='string'&&/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(p.value)&&p.source)?.value||'';
- return {id:c.id,company:clean(c.name,300),website:c.website,phone,email,address:[c.postcode,c.city].filter(Boolean).join(' '),opportunities,score:Math.max(...opportunities.map(o=>o.score))+(chat?0:2)};
+ return {id:c.id,company:clean(c.name,300),website:c.website,phone,decisionMaker:direct||null,email,address:[c.postcode,c.city].filter(Boolean).join(' '),opportunities,score:Math.max(...opportunities.map(o=>o.score))+(chat?0:2)};
 }
 // Local model receives only structured evidence gathered online by the server.
 // It selects candidates and factual observation/action IDs, never invents text.
@@ -53,8 +54,9 @@ export function formatScrapedLeads(candidates,ranking,{niche,count}){
  const push=(c,o)=>{
   if(!c||!o||seen.has(c.id)||out.length>=count)return;
   seen.add(c.id);
-  out.push({business_id:c.id,company:c.company,website:c.website,phone:c.phone,email:c.email,address:c.address,current_site_weaknesses:o.note,suggested_first_action:o.action,niche});
+  out.push({business_id:c.id,company:c.company,website:c.website,phone:c.phone,contact_name:c.decisionMaker?.name||'',contact_role:c.decisionMaker?.role||'',phone_source:c.decisionMaker?.source||'',email:c.email,address:c.address,current_site_weaknesses:o.note,suggested_first_action:o.action,niche});
  };
+ for(const c of [...candidates].filter(c=>c.decisionMaker).sort((a,b)=>b.decisionMaker.score-a.decisionMaker.score||b.score-a.score))push(c,[...c.opportunities].sort((a,b)=>b.score-a.score)[0]);
  for(const choice of Array.isArray(ranking)?ranking:[]){
   const c=byId.get(choice?.id);if(c)push(c,c.opportunities.find(o=>o.id===choice.observation_id));
  }
@@ -74,7 +76,7 @@ export async function scrapeLeads({sales,input,pool,parse,fetchPublicHtml,discov
    catch(e){if(!candidates.size||e.invalidIndustry)throw e;partial=true;break;}
    partial=partial||!!result.partial;
    for(const raw of result.results||[]){const c=verifiedCandidate(raw);if(c&&!candidates.has(c.id))candidates.set(c.id,c);}
-   if(candidates.size>=opts.count*2)break;
+   if([...candidates.values()].filter(c=>c.decisionMaker).length>=opts.count)break;
    if(result.nextOffset===offset&&result.nextSiteOffset===siteOffset)break;
    offset=result.nextOffset??null;siteOffset=result.nextSiteOffset??0;
   }

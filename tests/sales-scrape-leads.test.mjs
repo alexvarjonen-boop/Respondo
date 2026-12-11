@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {normalizeScrapeInput,scrapeLeads,rankWithLocalAI} from '../sales-scrape-leads.mjs';
 const actor={id:'seller-a',admin:false};
-const candidate={id:'1234567-8',name:'Test Oy',website:'https://example.test',verified:true,city:'Turku',phones:[{value:'+358401234567',source:'https://example.test'}],emails:[],signals:['Tarjouspyyntöihin liittyvää sisältöä']};
+const candidate={id:'1234567-8',name:'Test Oy',website:'https://example.test',verified:true,city:'Turku',phones:[{value:'+358401234567',source:'https://example.test'}],decisionMakers:[{value:'+358401234567',source:'https://example.test',role:'Owner / yrittäjä',score:95,name:'Test Person'}],emails:[],signals:['Tarjouspyyntöihin liittyvää sisältöä']};
 test('input trims and clamps',()=>{
  assert.deepEqual(normalizeScrapeInput({niche:' x ',location:' Turku '}),{niche:'x',location:'Turku',count:10});
  assert.equal(normalizeScrapeInput({niche:'a'.repeat(100),location:'x',count:99}).niche.length,80);
@@ -47,3 +47,5 @@ test('global pipeline identities are checked after slow search and ranking',asyn
   assert.deepEqual(r.leads,[]);
  }
 });
+
+test('generic customer service number is never used as decision-maker contact',async()=>{const r=await scrapeLeads(opts({discover:async()=>({results:[{...candidate,decisionMakers:[],phones:[{value:'+35821234567',source:'https://example.test'}]}],nextOffset:null})}));assert.equal(r.leads[0].phone,'');assert.equal(r.leads[0].phone_source,'');});

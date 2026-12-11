@@ -64,8 +64,11 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice}){
    check.addEventListener('change',()=>{if(check.checked)selected.add(lead.business_id);else selected.delete(lead.business_id);selectionChanged();});
    const info=el('div','sales-find-company');
    info.append(el('h3','',lead.company));
-   const details=el('p','sales-find-muted',[lead.address,lead.phone,lead.website||'no website found'].filter(Boolean).join(' · '));
+   const details=el('p','sales-find-muted',[lead.address,lead.website||'no website found'].filter(Boolean).join(' · '));
    info.append(details);
+   const contact=el('p','sales-find-muted',lead.phone?[lead.contact_name,lead.contact_role,lead.phone].filter(Boolean).join(' · '):'No verified decision-maker number found');
+   if(lead.phone_source){const source=el('a','secondary-link','Source');source.href=lead.phone_source;source.target='_blank';source.rel='noopener noreferrer';contact.append(document.createTextNode(' · '),source);}
+   info.append(contact);
    const main=el('div','sales-find-result-main');main.append(check,info);
    const body=el('div','sales-find-result-body');body.append(main);
    if(lead.current_site_weaknesses)body.append(el('p','sales-find-weakness',lead.current_site_weaknesses));

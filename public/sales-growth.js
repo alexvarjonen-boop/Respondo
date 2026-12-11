@@ -69,7 +69,7 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
    const links=node('div',undefined,'agency-actions');
    links.append(externalLink('Verkkosivu',c.website));
    const phones=c.phones||[];
-   if(phones.length)links.append(node('span',phones.map(p=>p.value).join(' · '),'agency-contact sub'));
+   for(const p of phones){links.append(node('span',[p.name,p.role,p.value].filter(Boolean).join(' · '),'agency-contact sub'));if(p.source)links.append(externalLink('Lähde',p.source));}
    for(const p of c.emails||[])links.append(node('span',p.value,'agency-contact sub'));
    x.append(links);
    const actions=node('div',undefined,'agency-actions');
@@ -93,7 +93,7 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
     }finally{dial.disabled=false;}
    });
    dial.classList.add('primary');actions.append(dial);x.append(actions);
-   if(!phones.length)x.append(node('p','Puhelinnumeroa ei löytynyt. Kirjaa soitto, jos soitat käsin.','sub'));
+   if(!phones.length)x.append(node('p','Varmennettua päättäjän numeroa ei löytynyt. Kirjaa soitto vain, jos löydät työpuhelinnumeron itse.','sub'));
    rows.append(x);
   }
   if(!searchItems.size)rows.append(node('p','Ei uusia ehdokkaita vielä. Hae lisää tai muuta hakuehtoja.'));

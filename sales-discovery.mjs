@@ -1,3 +1,4 @@
+import {extractDecisionMakerPhones} from './sales-decision-maker.mjs';
 // Bounded, first-party PRH discovery. No invented contact data or external paid search.
 const text=(v,n=100)=>typeof v==='string'?v.trim().slice(0,n):'';
 export const segments={
@@ -331,7 +332,7 @@ export function extractSiteEvidence(html,url){
    if(/^(?:info|myynti|sales|asiakaspalvelu|customer\.?service|support|office|toimisto|contact|hello|varaukset|booking|reservations|huolto|service|asiakastuki|tilaukset|orders|kontakt|kundservice)@[a-z0-9.-]+\.[a-z]{2,}$/i.test(address))emails.add(address.toLowerCase());
   }else{
    try{const u=new URL(href,url);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||websiteHost(u)!==websiteHost(url)||u.port||u.href.length>500)continue;
-    if(/(?:yhteystiedot|ota-yhteytta|ota-yhteyttä|contact|kontakt|asiakaspalvelu|customer.service)/i.test(u.pathname+' '+label)){u.hash='';u.search='';if(!contacts.includes(u.href))contacts.push(u.href);}
+    if(/(?:yhteystiedot|ota-yhteytta|ota-yhteyttä|contact|kontakt|asiakaspalvelu|customer.service|henkilöstö|henkilosto|henkilökunta|henkilokunta|tiimi|team|staff|people|management|johtoryhmä|johtoryhma|johto|meistä|meista|about|om-oss|om oss|ledning|personal)/i.test(u.pathname+' '+label)){u.hash='';u.search='';if(!contacts.includes(u.href))contacts.push(u.href);}
    }catch{}
   }
  }
@@ -340,7 +341,7 @@ export function extractSiteEvidence(html,url){
  if(/(?:woocommerce|cdn\.shopify\.com|shopify-section|add.to.cart|ostoskori|checkout)/i.test(clean))signals.push('Mahdollinen verkkokauppa');
  if(/(?:ajanvaraus|appointment.booking|varaa-aika|boka-tid|book-an-appointment)/i.test(clean))signals.push('Ajanvaraukseen liittyvää sisältöä');
  if(/(?:tarjouspyyntö|pyydä tarjous|request.a.quote|offertförfrågan)/i.test(clean))signals.push('Tarjouspyyntöihin liittyvää sisältöä');
- return {phones:[...phones].slice(0,5),emails:[...emails].slice(0,5),contacts:contacts.slice(0,3),signals};
+ return {phones:[...phones].slice(0,5),emails:[...emails].slice(0,5),contacts:contacts.slice(0,12),decisionMakers:extractDecisionMakerPhones(clean,url),signals};
 }
 export async function inspectCompanySite(id,fetchPublicHtml){
  const record=recentSites.get(id);
@@ -357,18 +358,19 @@ export async function inspectCompanySite(id,fetchPublicHtml){
    const final=home.finalUrl||url.href;
    if(websiteHost(final)!==websiteHost(url))return {reachable:true,redirected:true,source:final,phones:[],emails:[],signals:[],message:'Sivu ohjautui toiseen verkkotunnukseen. Tarkista yrityksen henkilöllisyys käsin.'};
    const evidence=extractSiteEvidence(home.html,final),sources=[final];
-   const phones=evidence.phones.map(value=>({value,source:final})),emails=evidence.emails.map(value=>({value,source:final})),signals=new Set(evidence.signals);
-   const next=evidence.contacts.find(u=>u!==final&&u!==url.href);
-   if(next)try{
+   const phones=evidence.phones.map(value=>({value,source:final})),emails=evidence.emails.map(value=>({value,source:final})),signals=new Set(evidence.signals),decisionMakers=[...evidence.decisionMakers];
+   const nextPages=evidence.contacts.filter(u=>u!==final&&u!==url.href).sort((a,b)=>Number(/(?:team|tiimi|henkil|johto|management|ledning|staff|people)/i.test(b))-Number(/(?:team|tiimi|henkil|johto|management|ledning|staff|people)/i.test(a))).slice(0,3);
+   for(const next of nextPages)try{
     const contact=await fetchPublicHtml(next,4000,400000),source=contact.finalUrl||next;
     if(websiteHost(source)===websiteHost(final)){
      const found=extractSiteEvidence(contact.html,source);sources.push(source);
+     decisionMakers.push(...found.decisionMakers);
      for(const value of found.phones)if(!phones.some(p=>p.value===value))phones.push({value,source});
      for(const value of found.emails)if(!emails.some(p=>p.value===value))emails.push({value,source});
      for(const signal of found.signals)signals.add(signal);
     }
    }catch{}
-   const value={reachable:true,source:final,sources,phones:phones.slice(0,6),emails:emails.slice(0,6),signals:[...signals],message:'Julkisilta sivuilta löydetyt linkit. Varmista, että ne kuuluvat oikealle yritykselle; chat-viitteen puuttuminen ei todista chatbotin puuttumista.'};
+   const value={reachable:true,source:final,sources,phones:phones.slice(0,6),decisionMakers:[...new Map(decisionMakers.sort((a,b)=>a.score-b.score).map(p=>[p.value,p])).values()].sort((a,b)=>b.score-a.score).slice(0,6),emails:emails.slice(0,6),signals:[...signals],message:'Julkisilta sivuilta löydetyt linkit. Varmista, että ne kuuluvat oikealle yritykselle; chat-viitteen puuttuminen ei todista chatbotin puuttumista.'};
    if(inspections.size>=150)inspections.delete(inspections.keys().next().value);
    inspections.set(key,{at:Date.now(),value});return value;
   }catch{return {reachable:false,phones:[],emails:[],signals:[],message:'Sivua ei voitu tarkistaa. Se voi olla estetty, hidas tai tilapäisesti poissa käytöstä.'};}
@@ -388,7 +390,7 @@ async function discoverAgencyPage({q,pool,parse,fetchPublicHtml,fetcher=fetch}){
   const checked=await Promise.all(candidates.slice(i,i+3).map(async c=>{
    const evidence=await inspectCompanySite(c.id,fetchPublicHtml);
    if(!evidence.reachable||evidence.redirected)return null;
-   return {...c,verified:true,phones:evidence.phones||[],emails:evidence.emails||[],signals:evidence.signals||[]};
+   return {...c,verified:true,phones:evidence.decisionMakers||[],decisionMakers:evidence.decisionMakers||[],emails:evidence.emails||[],signals:evidence.signals||[]};
   }));
   results.push(...checked.filter(Boolean));
  }
