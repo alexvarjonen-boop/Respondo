@@ -37,7 +37,7 @@ test('transactional email shell localizes and escapes headings',()=>{
 test('both live signup emails use the same email shell',()=>{
   assert.match(server,/import \{ brandedEmailHtml \} from '\.\/email-branding\.mjs'/);
   const verification=server.slice(server.indexOf('async function sendSignupVerificationEmail('),server.indexOf('async function sendWelcomeEmailOnce('));
-  const welcome=server.slice(server.indexOf('async function sendWelcomeEmailOnce('),server.indexOf('async function sendHomepageContactEmail('));
+  const welcome=server.slice(server.indexOf('async function sendWelcomeEmailOnce('),server.indexOf('async function notifySetupServiceAfterCheckout('));
   assert.match(verification,/brandedEmailHtml\(/);
   assert.match(welcome,/brandedEmailHtml\(/);
   assert.match(verification,/resend\.com\/emails/);
