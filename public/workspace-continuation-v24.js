@@ -1,5 +1,5 @@
 import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47-owner-five-orbit-v1-owner-touch-v2';
-import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2';
+import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2-core-only-v3';
 // A single dark workspace after the five-card setup.
 // Keep existing chat, scan and billing DOM nodes intact so their event handlers,
 // authenticated API calls and tenant isolation are not replaced by demo stubs.
@@ -537,12 +537,12 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
       }
       return;
     }
-    const visible=tabs.integrations.filter(([id])=>moduleTabAvailable(id));
+    const visible=tabs.integrations.filter(([id])=>(demo||ownerCoreTabs.has(id))&&moduleTabAvailable(id));
     const previous=[...header.querySelectorAll('[data-workspace-tab]')].map(b=>b.dataset.workspaceTab).join('|');
     if(previous===visible.map(([id])=>id).join('|'))return;
     // If the currently open provider becomes unavailable, return to an
     // actual working Respondo module instead of leaving an empty form visible.
-    if(currentTab && !moduleTabAvailable(currentTab))showModuleTab('native-operations');
+    if(currentTab && !moduleTabAvailable(currentTab))showModuleTab(demo?'native-operations':'booking-calendar');
     header.replaceChildren();
     for(const [id,label] of visible){
       const button=document.createElement('button');
@@ -554,6 +554,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   }
   let currentTab=null;
   function showModuleTab(id){
+    if(!demo&&!ownerCoreTabs.has(id))return;
     restoreImportedReview();
     currentTab=id;
     const container=$('#respondoWorkspaceCardBody');
@@ -643,6 +644,18 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     [['Tilastot','Statistik','Statistics'],'metrics',null,'kävijät analytiikka','', 'all']
   );
   const keyFor=([,view,tab,,tool])=>tool?(tool==='review'?'imported-information':'tools/'+tool):tab||view;
+  // The customer workspace only exposes the core service workflows.
+  // Legacy backend records and demo modules remain intact.
+  const ownerCoreKeys=new Set(['bot','setup','knowledge','unanswered','imported-information','install','conversations','live-inbox','leads','actions2','booking-calendar','commerce-integration','support-team','settings','billing','workspaces','account-security','metrics']);
+  const ownerCoreTabs=new Set(['knowledge','unanswered','install','conversations','live-inbox','leads','actions2','booking-calendar','commerce-integration','support-team','billing','workspaces','account-security']);
+  if(!demo){
+    for(let i=catalog.length-1;i>=0;i--)if(!ownerCoreKeys.has(keyFor(catalog[i])))catalog.splice(i,1);
+    // Keep nested settings parked; opening customer requests must not reveal
+    // the legacy quote calculator, integrations or unrelated tools.
+    const rule=document.createElement('style');
+    rule.textContent='#respondoWorkspace #actions2 > :not(.action-inbox-panel){display:none!important} #respondoWorkspace #actions2 .portal-preview-shortcut{display:none!important}';
+    workspace.append(rule);
+  }
   const byKey=new Map(catalog.map(entry=>[keyFor(entry),entry]));
   const hashPrefix='#dashboard/';
   const hashKey=()=>location.hash.startsWith(hashPrefix)?location.hash.slice(hashPrefix.length):'';
@@ -685,6 +698,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     const key=hashKey();
     if(entry)applyOwnerRoute(entry);
     else{
+      if(!demo&&key&&key!=='overview'&&!openGroup(key))history.replaceState(null,'',location.pathname+location.search+'#dashboard/overview');
       activeGroup=openGroup(key)?.[0]||'all';
       selectView('overview');
     }
@@ -763,10 +777,10 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
       return;
     }
     const everyday={
-      bot:['bot','knowledge','setup','install','unanswered'],
-      customers:['conversations','live-inbox','leads','tools/contacts'],
-      sales:['actions2','quote-engine','tools/calendar','tools/tasks'],
-      settings:['settings','billing','workspaces','account-security']
+      bot:['bot','knowledge','setup','install','unanswered','imported-information'],
+      customers:['conversations','live-inbox','leads','support-team'],
+      sales:['actions2','booking-calendar'],
+      settings:['settings','billing','workspaces','account-security','commerce-integration']
     }[activeGroup]||[];
     const entries=catalog.filter(entry=>(entry[5]||groupFor(entry[1],entry[2]))===activeGroup && isAvailable(entry));
     for(const key of everyday){
@@ -843,6 +857,8 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     restoreImportedReview();
     currentAvatarObserver?.disconnect();
     currentAvatarObserver=null;
+    if(!demo&&next==='integrations'&&!tab)tab='booking-calendar';
+    if(!demo&&tab&&!ownerCoreTabs.has(tab)){next='overview';tab=null;}
     selected=Object.hasOwn(pages,next)?next:demo?'bot':'overview';
     workspace.dataset.currentView=selected;
     orbit?.show?.(!demo&&selected==='overview'&&activeGroup==='all');
@@ -878,7 +894,8 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
         outcomes.hidden=selected!=='metrics';
         if(selected==='overview'){renderDirectory();if(activeGroup==='all')showOverviewMetrics();}
         else{
-          outcomes.replaceChildren(makeItem(byKey.get('tools/insights')));
+          const insight=byKey.get('tools/insights');
+          outcomes.replaceChildren(...(insight?[makeItem(insight)]:[]));
           showOverviewMetrics();
         }
       }
@@ -904,7 +921,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     }else if(['settings','setup'].includes(selected)){
       showSettings(selected);
     }else if(primary[selected]){
-      const available=tabs[selected]?.filter(([id])=>moduleTabAvailable(id));
+      const available=tabs[selected]?.filter(([id])=>(demo||ownerCoreTabs.has(id))&&moduleTabAvailable(id));
       if(!tab&&available?.length){
         const header=document.createElement('nav');
         header.className='rs-module-tabs';
