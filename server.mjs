@@ -11408,6 +11408,22 @@ app.post('/api/public/site-visit', siteVisitLimiter, async (req, res) => {
 });
 
 // Owner-only overview trend: retain the existing 90-day raw analytics policy.
+// Dashboard assistant: send only fixed feature identifiers and allowlisted
+// navigation vocabulary to the local model. Never send the raw user message.
+app.post('/api/app/dashboard-assistant/route', auth, ownerOnly, demoChatLimiter, async (req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  try{
+    const {dashboardAssistantSafeHints,dashboardAssistantRouteOptions}=await import('./public/dashboard-help-assistant.js');
+    const hints=dashboardAssistantSafeHints(req.body?.hints);
+    const options=dashboardAssistantRouteOptions(req.body?.candidates);
+    if(!hints.length||options.length<2||!localAiBridge.modelReady())return res.json({route:null});
+    if(!reserveTenantLocalAi('dashboard-help:'+String(req.user.sub||'')))return res.json({route:null});
+    const question=('Choose the best dashboard feature for these navigation terms: '+hints.join(' ')).slice(0,240);
+    const index=await localAiBridge.choose(question,options.map(option=>option.label+': '+option.description));
+    return res.json({route:Number.isInteger(index)?options[index]?.key||null:null});
+  }catch(e){return res.json({route:null});}
+});
+
 app.get('/api/owner/traffic/chart', auth, ownerTrafficOnly, async (req,res) => {
   res.set('Cache-Control','private, no-store');
   const range=String(req.query.range||'1W');
