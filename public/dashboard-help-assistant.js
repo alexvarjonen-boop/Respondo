@@ -34,10 +34,21 @@ export function dashboardAssistantRouteOptions(keys){
 export function rankDashboardTopics(question,available,previous=''){
   const words=normalize(question).split(/[^a-z]+/).filter(w=>w.length>=3);
   const allow=new Set(available);
+  const normalized=normalize(question);
+  const explicit=[
+    ['install',/asenn|install|embed|upot|widget|installera/],
+    ['imported-information',/\b(?:scan|crawl|skann)|hae.*(?:sivu|tieto)|tuodut tiedot|imported information/],
+    ['unanswered',/puuttu|unanswered|saknade svar|ei osaa|vastaa vaarin|wrong answer/],
+    ['knowledge',/tietopoh|knowledge base|kunskapsbas|(?:muokk|edit|andra|korjaa).{0,35}(?:vastau|answer|svar)|opeta/],
+    ['live-inbox',/live|takeover|vastata itse|human support/],
+    ['metrics',/tilast|statistik|statistics|analytics|kavij|visitor/],
+    ['billing',/lasku|invoice|billing|subscription|abonnemang|receipt/],
+    ['workspaces',/yritystil|manage companies|hantera foretag|add company|lisaa yrity|switch company/]
+  ].find(([key,pattern])=>allow.has(key)&&pattern.test(normalized))?.[0];
   const scored=topics.filter(row=>allow.has(row[0])).map(row=>{
     const tokens=normalize(row[2]).split(/\s+/);
     const matches=words.filter(w=>tokens.some(k=>w.startsWith(k)||(w.length>=5&&k.startsWith(w))));
-    const score=matches.reduce((n,w)=>n+Math.min(w.length,9),0);
+    const score=matches.reduce((n,w)=>n+Math.min(w.length,9),0)+(row[0]===explicit?40:0);
     return {row,score};
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
   if(!scored.length&&previous&&allow.has(previous)&&/^(miten|entä|enta|kuinka|how|what next|hur|och|vad)/i.test(question.trim())){
