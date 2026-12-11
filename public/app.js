@@ -4445,11 +4445,11 @@ async function dashboard(options = {}) {
       ${showGuidedSetup ? `<section class="guided-setup" id="guidedSetup" aria-labelledby="guidedSetupTitle">
         ${isDemo ? `<div class="guided-demo-brand"><div class="guided-demo-brandname">${logo()}</div><div class="guided-demo-languages">${languageSwitch()}</div></div>` : ''}
         <div class="guided-setup-progress" aria-label="${esc(appText('Käyttöönoton edistyminen','Kom igång-förlopp','Setup progress'))}">
-          ${[1,2,3,4,5].map((step) => `<span class="${step===1?'active':''}" data-guided-progress="${step}">${step}</span>`).join('<i></i>')}
+          ${(isDemo?[1,2,3,4,5]:[1,2,5]).map((step) => `<span class="${step===1?'active':''}" data-guided-progress="${step}" >${!isDemo&&step===5?3:step}</span>`).join('<i></i>')}
         </div>
         <form id="guidedSetupForm" class="guided-setup-form" data-existing-profile="${esc(JSON.stringify(guidedExistingProfile))}">
           <article class="guided-card" data-guided-step="1">
-            <small>${appText('VAIHE 1 / 5','STEG 1 / 5','STEP 1 OF 5')}</small>
+            <small>${isDemo?appText('VAIHE 1 / 5','STEG 1 / 5','STEP 1 OF 5'):appText('VAIHE 1 / 3','STEG 1 / 3','STEP 1 OF 3')}</small>
             <h1 id="guidedSetupTitle">${appText('Mikä on yrityksesi verkkosivu?','Vilken är företagets webbplats?','What is your company website?')}</h1>
             <p>${isDemo ? appText('Syötä yrityksen verkkosivu. Haemme sen julkisia tietoja väliaikaiseen bottikokeiluun.','Ange företagets webbplats. Vi hämtar offentlig information till en tillfällig botdemo.','Enter a company website. We will scan its public information for a temporary bot demo.') : appText('Respondo käyttää osoitetta yrityksesi tietojen löytämiseen ja toimii vain tällä verkkosivulla.','Respondo använder adressen för att hitta företagsinformation och fungerar endast på den här webbplatsen.','Respondo uses the address to find your company information and only works on this website.')}</p>
             <label class="guided-main-field"><span>${appText('Verkkosivun osoite','Webbadress','Website address')}</span><input name="website" type="url" inputmode="url" autocomplete="url" required placeholder="${appText('https://yritys.fi','https://foretag.se','https://company.fi')}"></label>
@@ -4458,7 +4458,7 @@ async function dashboard(options = {}) {
           </article>
 
           <article class="guided-card" data-guided-step="2" hidden>
-            <small>${appText('VAIHE 2 / 5','STEG 2 / 5','STEP 2 OF 5')}</small>
+            <small>${isDemo?appText('VAIHE 2 / 5','STEG 2 / 5','STEP 2 OF 5'):appText('VAIHE 2 / 3','STEG 2 / 3','STEP 2 OF 3')}</small>
             <h1>${appText('Tee botista yrityksesi näköinen.','Gör botten till företagets egen.','Make the bot feel like your company.')}</h1>
             <p>${appText('Valitse kuvake ja anna botille nimi. Näet valinnat heti esikatselussa.','Välj en ikon och ge botten ett namn. Du ser valen direkt i förhandsvisningen.','Choose an icon and give the bot a name. Your choices appear in the preview immediately.')}</p>
             <div class="guided-bot-layout">
@@ -4502,7 +4502,7 @@ async function dashboard(options = {}) {
           </article>
 
           <article class="guided-card guided-finish-card" data-guided-step="5" hidden>
-            <small>${appText('VAIHE 5 / 5','STEG 5 / 5','STEP 5 OF 5')}</small>
+            <small>${isDemo?appText('VAIHE 5 / 5','STEG 5 / 5','STEP 5 OF 5'):appText('VAIHE 3 / 3','STEG 3 / 3','STEP 3 OF 3')}</small>
             <div class="guided-ready-mark">✓</div>
             <h1>${isDemo ? appText('Kokeile bottiasi.','Testa din bot.','Try your bot.') : appText('Bottisi on valmis luotavaksi.','Din bot är redo att skapas.','Your bot is ready to be created.')}</h1>
             <p>${isDemo ? appText('Tarkista valintasi. Respondo hakee sivuston julkiset tiedot vain tähän kokeiluun. Mitään ei tallenneta yritystilille.','Kontrollera dina val. Respondo hämtar offentliga webbplatsuppgifter bara till denna demo. Inget sparas på ett företagskonto.','Review your choices. Respondo will scan public website data for this demo only. Nothing is saved to a company account.') : appText('Tarkista tiedot. Luomisen jälkeen Respondo hakee verkkosivultasi tiedot tarkistettavaksesi.','Kontrollera uppgifterna. När botten har skapats hämtar Respondo information från din webbplats för granskning.','Review the details. After creating the bot, Respondo will scan your website for you to review.')}</p>
@@ -7285,7 +7285,7 @@ async function route() {
       const guidedCards = [...guidedForm.querySelectorAll('[data-guided-step]')];
       const guidedProgress = [...document.querySelectorAll('[data-guided-progress]')];
       const showGuidedStep = (next) => {
-        guidedStep = Math.max(1, Math.min(5, next));
+        guidedStep = next===3 ? 5 : next===4 ? 2 : Math.max(1, Math.min(5, next));
         guidedCards.forEach((card) => { card.hidden = Number(card.dataset.guidedStep) !== guidedStep; });
         guidedProgress.forEach((item) => {
           const itemStep = Number(item.dataset.guidedProgress);
