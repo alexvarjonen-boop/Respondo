@@ -20,6 +20,17 @@ const topics=[
  ['commerce-integration',['Verkkokauppayhteydet','Webbutiksanslutningar','Online store connections'],'verkkokaup ecommerce shopify woocommerce store webshop webbutik tuotte product',['Avaa Asetukset → Verkkokauppayhteydet. Tarkista tarjolla olevat integraatiot ja yhdistä tuettu verkkokauppasi.','Öppna Inställningar → Webbutiksanslutningar och välj en tillgänglig integration.','Open Settings → Online store connections and select an available integration for your store.']]
 ];
 const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const knownHints=new Set(topics.flatMap(row=>normalize(row[2]).split(/\s+/)));
+export function dashboardAssistantHints(question){
+  const words=normalize(question).split(/[^a-z]+/).filter(w=>w.length>=3);
+  return [...knownHints].filter(k=>words.some(w=>w.startsWith(k)||(w.length>=5&&k.startsWith(w)))).slice(0,20);
+}
+export function dashboardAssistantSafeHints(hints){
+  return (Array.isArray(hints)?hints:[]).filter(h=>typeof h==='string'&&knownHints.has(h)).slice(0,20);
+}
+export function dashboardAssistantRouteOptions(keys){
+  return (Array.isArray(keys)?keys:[]).slice(0,4).flatMap(key=>{const row=topics.find(r=>r[0]===key);return row?[{key,label:row[1][2],description:row[3][2]}]:[];});
+}
 export function rankDashboardTopics(question,available,previous=''){
   const words=normalize(question).split(/[^a-z]+/).filter(w=>w.length>=3);
   const allow=new Set(available);
@@ -71,12 +82,12 @@ export function createDashboardAssistant({translate,lang,navigate,available}){
       message(t('En tunnistanut vielä toimintoa. Kerro mitä haluat tehdä, esimerkiksi muokata bottia, löytää liidit tai tarkistaa tilauksen.','Jag hittade ingen säker matchning. Berätta vad du vill göra, till exempel redigera botten, hitta leads eller kontrollera abonnemanget.','I could not identify the feature yet. Tell me what you want to do, such as edit the bot, find leads or check your subscription.'),'assistant',['overview','bot','knowledge','leads','billing']);
     }else{
       let row=ranked[0].row;
-      // Only fixed route IDs leave the browser. The original question stays here.
+      // Only fixed route IDs and allowlisted vocabulary leave the browser. The original question stays here.
       // An online local model may resolve an ambiguous intent; offline guidance remains functional.
       if(ranked.length>1&&ranked[1].score>=ranked[0].score*0.65){
         const candidates=ranked.slice(0,4).map(x=>x.row[0]);
         try{
-          const r=await fetch('/api/app/dashboard-assistant/route',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({candidates})});
+          const r=await fetch('/api/app/dashboard-assistant/route',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({candidates,hints:dashboardAssistantHints(question)})});
           if(r.ok){const data=await r.json();if(candidates.includes(data.route))row=topics.find(x=>x[0]===data.route)||row;}
         }catch{}
       }
