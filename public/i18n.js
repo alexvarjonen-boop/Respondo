@@ -83,7 +83,7 @@
       '</select></label>';
   }
   document.addEventListener('change', (event) => {
-    if (event.target?.matches?.('[data-lang-select]')) setLanguage(event.target.value);
+    if (event.target?.matches?.('[data-lang-select]') && event.target.dataset.bound!=='1') setLanguage(event.target.value);
   });
   window.RespondoI18n = {
     supported: SUPPORTED, dictionaries, normalize,

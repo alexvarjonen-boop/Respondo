@@ -178,7 +178,7 @@ app.use((req, res, next) => {
 // Private and utility HTML must not be indexed even when served outside the SPA.
 // This middleware is intentionally before sales/auth routes and static serving.
 app.use((req,res,next)=>{
-  if (/^\/(?:api(?:\/|$)|app(?:\/|$)|sales(?:[\/.\-]|$)|traffic(?:[\/.]|$)|trafic(?:\/|$)|aseta-salasana\.html$|window-measure\.html$|myyntikumppani-ehdot\.html$)/i.test(req.path)) {
+  if (/^\/(?:api(?:\/|$)|app(?:\/|$)|sales(?:[\/.\-]|$)|demo\/|traffic(?:[\/.]|$)|trafic(?:\/|$)|aseta-salasana\.html$|window-measure\.html$|myyntikumppani-ehdot\.html$)/i.test(req.path)) {
     res.setHeader('X-Robots-Tag','noindex, nofollow');
   }
   next();
@@ -387,6 +387,7 @@ function seoStructuredData(seo) {
       legalName:'Tmi Movexa',
       url:SEO_CANONICAL_ORIGIN + '/',
       description:'B2B customer service software for websites with automated answers, knowledge-base management, lead capture, bookings and human takeover.',
+      areaServed:{'@type':'Country',name:'Finland'},
       logo:{ '@type':'ImageObject', url:SEO_CANONICAL_ORIGIN + '/respondo-approved-arrow-20261012.png' },
       identifier:{ '@type':'PropertyValue', propertyID:'Business ID', value:'3599437-5' },
       contactPoint:{ '@type':'ContactPoint', contactType:'customer support', email:'info@respondoai.fi', availableLanguage:['fi','sv','en'] },
@@ -415,6 +416,7 @@ function seoStructuredData(seo) {
       featureList:[
         '24/7 website customer service bot',
         'Company-specific knowledge base',
+        'White-label website chatbot with the business name and logo',
         'Website information import',
         'Lead and contact request capture',
         'Booking requests and calendar workflows',
@@ -10003,9 +10005,13 @@ app.get('/sitemap.xml', (req,res) => {
       );
     }
   }
-  // One English-language static tool page. Unlike SPA routes, do not invent translated URLs.
-  rows.push('  <url>\n    <loc>' + escapeXml(SEO_CANONICAL_ORIGIN + '/tools/ai-chatbot-evaluation.html') + '</loc>\n  </url>');
-  rows.push('  <url>\n    <loc>' + escapeXml(SEO_CANONICAL_ORIGIN + '/tools/asiakaspalvelubotti-testi.html') + '</loc>\n  </url>');
+  // The static assessment has exactly two real language variants.
+  // Emit the same reciprocal hreflang relationships as in the actual HTML.
+  const toolUrls={fi:SEO_CANONICAL_ORIGIN+'/tools/asiakaspalvelubotti-testi.html',en:SEO_CANONICAL_ORIGIN+'/tools/ai-chatbot-evaluation.html'};
+  for (const loc of Object.values(toolUrls)) {
+    rows.push('  <url>\n    <loc>'+escapeXml(loc)+'</loc>\n'+
+      [['fi',toolUrls.fi],['en',toolUrls.en],['x-default',toolUrls.en]].map(([lang,url])=>'    <xhtml:link rel="alternate" hreflang="'+lang+'" href="'+escapeXml(url)+'" />').join('\n')+'\n  </url>');
+  }
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
     rows.join('\n') + '\n</urlset>\n';
@@ -10043,6 +10049,8 @@ app.get('/llms.txt', (req,res) => {
     '## Core capabilities',
     '- Website customer service bot available 24/7',
     '- Company knowledge base and website information import',
+    '- White-label embedded chatbot with the business name and logo, without a provider-branded footer',
+    '- Available to business customers in Finland; bookings and integrations require configuration',
     '- Lead and contact-request capture',
     '- Booking requests and calendar workflows',
     '- Human takeover with employee accounts',
