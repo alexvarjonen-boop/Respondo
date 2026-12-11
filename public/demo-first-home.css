@@ -132,3 +132,13 @@ html body:not(.assistant-standalone) button.fx-logo-only-launch:focus-visible{ou
  html body:not(.assistant-standalone) button.fx-logo-only-launch .fx-ask-me{left:auto!important;right:0!important;transform:none!important;font-size:12px!important}
  html body:not(.assistant-standalone) button.fx-logo-only-launch .fx-ask-me::after{left:auto;right:21px}
 }
+
+/* Neutral customer branding in the illustrative phone only. */
+#app .df-imessage .df-phone-identity .df-phone-logo-placeholder{
+  display:grid;place-items:center;flex:none;width:39px;height:39px;box-sizing:border-box;
+  border-radius:50%;border:1px dashed #b3b3bd;background:#f0f0f3!important;
+  color:#555560!important;-webkit-text-fill-color:#555560!important;
+  font-size:9px;font-weight:650;line-height:1.05;text-align:center;padding:3px;
+  white-space:normal;
+}
+@media(max-width:760px){#app .df-imessage .df-phone-identity .df-phone-logo-placeholder{width:32px;height:32px;font-size:8px}}
