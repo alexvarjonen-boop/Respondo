@@ -3490,11 +3490,11 @@ async function dashboard(options = {}) {
 
       ${showGuidedSetup ? `<section class="guided-setup" id="guidedSetup" aria-labelledby="guidedSetupTitle">
         <div class="guided-setup-progress" aria-label="${esc(appText('Käyttöönoton edistyminen','Kom igång-förlopp','Setup progress'))}">
-          ${[1,2,3,4,5].map((step) => `<span class="${step===1?'active':''}" data-guided-progress="${step}">${step}</span>`).join('<i></i>')}
+          ${[1,2,3].map((step) => `<span class="${step===1?'active':''}" data-guided-progress="${step}">${step}</span>`).join('<i></i>')}
         </div>
         <form id="guidedSetupForm" class="guided-setup-form">
           <article class="guided-card" data-guided-step="1">
-            <small>${appText('VAIHE 1 / 5','STEG 1 / 5','STEP 1 OF 5')}</small>
+            <small>${appText('VAIHE 1 / 3','STEG 1 / 3','STEP 1 OF 3')}</small>
             <h1 id="guidedSetupTitle">${appText('Mikä on yrityksesi verkkosivu?','Vilken är företagets webbplats?','What is your company website?')}</h1>
             <p>${appText('Respondo käyttää osoitetta yrityksesi tietojen löytämiseen ja toimii vain tällä verkkosivulla.','Respondo använder adressen för att hitta företagsinformation och fungerar endast på den här webbplatsen.','Respondo uses the address to find your company information and only works on this website.')}</p>
             <label class="guided-main-field"><span>${appText('Verkkosivun osoite','Webbadress','Website address')}</span><input name="website" type="url" inputmode="url" autocomplete="url" required placeholder="https://yritys.fi"></label>
@@ -3503,7 +3503,7 @@ async function dashboard(options = {}) {
           </article>
 
           <article class="guided-card" data-guided-step="2" hidden>
-            <small>${appText('VAIHE 2 / 5','STEG 2 / 5','STEP 2 OF 5')}</small>
+            <small>${appText('VAIHE 2 / 3','STEG 2 / 3','STEP 2 OF 3')}</small>
             <h1>${appText('Tee botista yrityksesi näköinen.','Gör botten till företagets egen.','Make the bot feel like your company.')}</h1>
             <p>${appText('Valitse kuvake ja anna botille nimi. Näet valinnat heti esikatselussa.','Välj en ikon och ge botten ett namn. Du ser valen direkt i förhandsvisningen.','Choose an icon and give the bot a name. Your choices appear in the preview immediately.')}</p>
             <div class="guided-bot-layout">
@@ -3521,37 +3521,13 @@ async function dashboard(options = {}) {
             <div class="guided-step-message" aria-live="polite"></div>
           </article>
 
-          <article class="guided-card" data-guided-step="3" hidden>
-            <small>${appText('VAIHE 3 / 5 · VAPAAEHTOINEN','STEG 3 / 5 · VALFRITT','STEP 3 OF 5 · OPTIONAL')}</small>
-            <h1>${appText('Lisää valmiita kysymyksiä ja vastauksia.','Lägg till färdiga frågor och svar.','Add ready-made questions and answers.')}</h1>
-            <p>${appText('Voit ohittaa tämän kokonaan. Vastauksia voi lisätä ja muokata myöhemmin hallintapaneelissa.','Du kan hoppa över detta helt. Svar kan läggas till och redigeras senare.','You can skip this entirely. Answers can be added and edited later.')}</p>
-            <div class="guided-qa-list">
-              ${[1,2,3].map((i) => `<div class="guided-qa-row"><label><span>${appText('Kysymys','Fråga','Question')} ${i}</span><input name="question${i}" placeholder="${esc(appText('Esim. Mitkä ovat aukioloaikanne?','T.ex. Vilka är era öppettider?','E.g. What are your opening hours?'))}"></label><label><span>${appText('Vastaus','Svar','Answer')} ${i}</span><textarea name="answer${i}" placeholder="${esc(appText('Kirjoita hyväksytty vastaus tähän','Skriv det godkända svaret här','Write the approved answer here'))}"></textarea></label></div>`).join('')}
-            </div>
-            <div class="guided-card-actions"><button class="guided-back" type="button" data-guided-back>${appText('Takaisin','Tillbaka','Back')}</button><button class="guided-skip" type="button" data-guided-next>${appText('Ohita nyt','Hoppa över','Skip for now')}</button><button class="guided-continue" type="button" data-guided-next>${appText('Jatka','Fortsätt','Continue')} <span>→</span></button></div>
-          </article>
-
-          <article class="guided-card" data-guided-step="4" hidden>
-            <small>${appText('VAIHE 4 / 5 · VAPAAEHTOINEN','STEG 4 / 5 · VALFRITT','STEP 4 OF 5 · OPTIONAL')}</small>
-            <h1>${appText('Viimeistele botin ensimmäinen viesti.','Slutför bottens första meddelande.','Finish the bot’s first message.')}</h1>
-            <p>${appText('Nämä tiedot auttavat bottia palvelemaan asiakkaita heti, mutta voit täydentää ne myöhemmin.','Dessa uppgifter hjälper botten direkt, men du kan komplettera dem senare.','These details help the bot right away, but you can complete them later.')}</p>
-            <div class="guided-fields-grid">
-              <label class="guided-main-field guided-wide"><span>${appText('Ensimmäinen viesti asiakkaalle','Första meddelandet till kunden','First message to the customer')}</span><input name="greeting" maxlength="220" value="${esc(t.greeting || appText('Hei! Miten voin auttaa?','Hej! Hur kan jag hjälpa?','Hi! How can I help?'))}"></label>
-              <label class="guided-main-field"><span>${appText('Puhelinnumero (valinnainen)','Telefonnummer (valfritt)','Phone number (optional)')}</span><input name="phone" inputmode="tel" placeholder="040 123 4567"></label>
-              <label class="guided-main-field"><span>${appText('Sähköposti (valinnainen)','E-post (valfritt)','Email (optional)')}</span><input name="email" type="email" placeholder="info@yritys.fi"></label>
-              <label class="guided-main-field guided-wide"><span>${appText('Aukioloajat (valinnainen)','Öppettider (valfritt)','Opening hours (optional)')}</span><input name="hours" placeholder="Ma–Pe 8–17"></label>
-            </div>
-            <div class="guided-card-actions"><button class="guided-back" type="button" data-guided-back>${appText('Takaisin','Tillbaka','Back')}</button><button class="guided-continue" type="button" data-guided-next>${appText('Jatka','Fortsätt','Continue')} <span>→</span></button></div>
-            <div class="guided-step-message" aria-live="polite"></div>
-          </article>
-
-          <article class="guided-card guided-finish-card" data-guided-step="5" hidden>
-            <small>${appText('VAIHE 5 / 5','STEG 5 / 5','STEP 5 OF 5')}</small>
+          <article class="guided-card guided-finish-card" data-guided-step="3" hidden>
+            <small>${appText('VAIHE 3 / 3','STEG 3 / 3','STEP 3 OF 3')}</small>
             <div class="guided-ready-mark">✓</div>
-            <h1>${appText('Bottisi on valmis luotavaksi.','Din bot är redo att skapas.','Your bot is ready to be created.')}</h1>
-            <p>${appText('Tarkista yhteenveto. Voit muuttaa kaikkia tietoja myöhemmin Botin ja Asetusten sivuilta.','Kontrollera sammanfattningen. Allt kan ändras senare på sidorna Bot och Inställningar.','Review the summary. You can change everything later from the Bot and Settings pages.')}</p>
-            <div class="guided-summary"><div><span>${appText('Verkkosivu','Webbplats','Website')}</span><b data-guided-summary="website">—</b></div><div><span>${appText('Botin nimi','Bottens namn','Bot name')}</span><b data-guided-summary="botName">—</b></div><div><span>${appText('Omat vastaukset','Egna svar','Custom answers')}</span><b data-guided-summary="answers">0</b></div></div>
-            <div class="guided-card-actions"><button class="guided-back" type="button" data-guided-back>${appText('Takaisin','Tillbaka','Back')}</button><button class="guided-continue guided-submit" type="submit">${appText('Luo botti','Skapa botten','Create bot')} <span>→</span></button></div>
+            <h1>${appText('Luo tekoälyavustajasi.','Skapa din AI-assistent.','Create your AI assistant.')}</h1>
+            <p>${appText('Tarkista tiedot. Seuraavaksi Respondo hakee tietoja verkkosivultasi, kun verkkosivuhaku on käytettävissä. Voit tarkistaa tiedot, testata avustajaa ja asentaa sen sivullesi.','Kontrollera uppgifterna. Därefter hämtar Respondo webbplatsuppgifter när import är tillgänglig. Du kan granska uppgifterna, testa assistenten och installera den.','Review the details. Respondo will then import website information when available. You can review it, test your assistant and install it.')}</p>
+            <div class="guided-summary"><div><span>${appText('Verkkosivu','Webbplats','Website')}</span><b data-guided-summary="website">—</b></div><div><span>${appText('Botin nimi','Bottens namn','Bot name')}</span><b data-guided-summary="botName">—</b></div></div>
+            <div class="guided-card-actions"><button class="guided-back" type="button" data-guided-back>${appText('Takaisin','Tillbaka','Back')}</button><button class="guided-continue guided-submit" type="submit">${appText('Luo avustaja','Skapa assistenten','Create assistant')} <span>→</span></button></div>
             <div class="guided-step-message" aria-live="polite"></div>
           </article>
         </form>
@@ -5688,22 +5664,19 @@ async function route() {
       const guidedCards = [...guidedForm.querySelectorAll('[data-guided-step]')];
       const guidedProgress = [...document.querySelectorAll('[data-guided-progress]')];
       const showGuidedStep = (next) => {
-        guidedStep = Math.max(1, Math.min(5, next));
+        guidedStep = Math.max(1, Math.min(3, next));
         guidedCards.forEach((card) => { card.hidden = Number(card.dataset.guidedStep) !== guidedStep; });
         guidedProgress.forEach((item) => {
           const itemStep = Number(item.dataset.guidedProgress);
           item.classList.toggle('active', itemStep === guidedStep);
           item.classList.toggle('done', itemStep < guidedStep);
         });
-        if (guidedStep === 5) {
+        if (guidedStep === 3) {
           const values = new FormData(guidedForm);
-          const answerCount = [1,2,3].filter((i) => String(values.get('question'+i)||'').trim() && String(values.get('answer'+i)||'').trim()).length;
           const websiteSummary = guidedForm.querySelector('[data-guided-summary="website"]');
           const botNameSummary = guidedForm.querySelector('[data-guided-summary="botName"]');
-          const answersSummary = guidedForm.querySelector('[data-guided-summary="answers"]');
           if (websiteSummary) websiteSummary.textContent = String(values.get('website')||'').trim();
           if (botNameSummary) botNameSummary.textContent = String(values.get('botName')||'').trim();
-          if (answersSummary) answersSummary.textContent = String(answerCount);
         }
         guidedCards.find((card) => !card.hidden)?.querySelector('input,textarea,button')?.focus({ preventScroll:true });
         document.querySelector('.dashboard-topbar')?.scrollIntoView({ behavior:'smooth', block:'start' });
@@ -5727,13 +5700,6 @@ async function route() {
           if (!String(input?.value || '').trim()) {
             input?.focus();
             if (message) message.textContent = appText('Anna botille nimi.','Ge botten ett namn.','Give your bot a name.');
-            return false;
-          }
-        }
-        if (guidedStep === 4) {
-          const email = guidedForm.elements.email;
-          if (email?.value && !email.checkValidity()) {
-            email.reportValidity();
             return false;
           }
         }
@@ -5775,7 +5741,7 @@ async function route() {
         if (!validateGuidedStep()) return;
         const values = new FormData(guidedForm);
         const submit = guidedForm.querySelector('.guided-submit');
-        const message = guidedCards[4]?.querySelector('.guided-step-message');
+        const message = guidedCards[2]?.querySelector('.guided-step-message');
         const original = submit.innerHTML;
         submit.disabled = true;
         submit.innerHTML = appText('Luodaan bottia…','Skapar botten…','Creating bot…');
@@ -5788,21 +5754,12 @@ async function route() {
               botName:values.get('botName'),
               botAvatar:values.get('botAvatar'),
               botColor:'#111113',
-              greeting:values.get('greeting'),
+              greeting:appText('Hei! Miten voin auttaa?','Hej! Hur kan jag hjälpa?','Hi! How can I help?'),
               tone:'Luonteva ja ystävällinen',
-              phone:values.get('phone'),
-              email:values.get('email'),
-              hours:values.get('hours'),
             }),
           });
-          for (const i of [1,2,3]) {
-            const title = String(values.get('question'+i)||'').trim();
-            const answer = String(values.get('answer'+i)||'').trim();
-            if (!title || !answer) continue;
-            await api('/api/app/knowledge', { method:'POST', body:JSON.stringify({ category:'Usein kysytyt', title, answer }) });
-          }
           if (message) message.textContent = appText('Valmis! Avataan hallintapaneeli…','Klart! Kontrollpanelen öppnas…','Done! Opening your dashboard…');
-          setTimeout(() => { location.href = '/app'; }, 500);
+          setTimeout(() => { location.href = '/app?section=setup&import=1'; }, 500);
         } catch (error) {
           submit.disabled = false;
           submit.innerHTML = original;
@@ -5892,6 +5849,13 @@ async function route() {
       });
     });
 
+    const startInitialImport = new URLSearchParams(location.search).get('import') === '1';
+    if (startInitialImport) {
+      const cleanUrl = new URL(location.href);
+      cleanUrl.searchParams.delete('import');
+      history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      queueMicrotask(() => { const button = $('#importWebsite'); if (button && !button.disabled) button.click(); });
+    }
     $('#importWebsite')?.addEventListener('click', async (e) => {
       const button = e.currentTarget;
       const formEl = $('#businessProfileForm');
