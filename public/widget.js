@@ -84,14 +84,14 @@
   "Avaa chat": "Öppna chatten",
   "Ei käytettävissä": "Inte tillgänglig",
   "Laske tarjous tästä": "Beräkna offert här",
-  "Kerro määrä ja mitä tarvitset. Jos yritys on määrittänyt hintakaavan, Respondo laskee hinnan heti.": "Ange mängden och vad du behöver. Om företaget har angett en prisformel räknar Respondo ut priset direkt.",
+  "Kerro määrä ja mitä tarvitset. Jos yritys on määrittänyt hintakaavan, Botti laskee hinnan heti.": "Ange mängden och vad du behöver. Om företaget har angett en prisformel räknar Respondo ut priset direkt.",
   "Puhelin tai sähköposti": "Telefon eller e-post",
   "Määrä": "Antal",
   "Mitä tarvitset?": "Vad behöver du?",
   "Budjetti, jos tiedossa": "Budget, om känd",
   "Laske ja lähetä tarjouspyyntö": "Beräkna och skicka offertförfrågan",
   "Varaa vapaa aika": "Boka en ledig tid",
-  "Respondo näyttää vain oikeasti vapaat ajat. Valittu aika poistuu heti muiden varattavista.": "Respondo visar bara tider som faktiskt är lediga. När en tid bokas försvinner den direkt för andra.",
+  "Botti näyttää vain oikeasti vapaat ajat. Valittu aika poistuu heti muiden varattavista.": "Chatten visar bara tider som faktiskt är lediga. När en tid bokas försvinner den direkt för andra.",
   "Haetaan vapaita aikoja…": "Hämtar lediga tider…",
   "Lisätieto": "Ytterligare information",
   "Varaa aika": "Boka tid",
@@ -425,7 +425,6 @@
       .answer-feedback-choice:hover{background:#edf1fa;border-color:#8292e6}
       .answer-feedback-choice:focus-visible{outline:2px solid #7181df;outline-offset:2px}
       .answer-feedback-choice:disabled{opacity:.65;cursor:default}
-      .powered{padding:0 12px 10px;text-align:center;background:#fff;color:#9a9aa0;font-size:10px;letter-spacing:.02em}
       /* iOS Safari: preserve viewport scale when keyboard opens. */
       @media(max-width:1024px), (hover:none) and (pointer:coarse){
         .composer input,.leadbox input,.actionbox input,.actionbox textarea,.actionbox select{font-size:16px!important}
@@ -503,7 +502,6 @@
       .wrap .attachment-menu button:hover{background:#e9e9ef}
       .wrap .attachment-menu button[hidden],.wrap .attachment-menu[hidden]{display:none!important}
       .wrap .attachment-menu small{padding:5px 8px;font-size:11px;color:#68686f}
-      .wrap .powered{padding:0 12px 8px;font-size:9px;color:#8e8e93}
       .wrap .actions{display:flex;align-self:flex-start;max-width:90%;gap:6px;flex-wrap:wrap}
       .wrap .actions a,.wrap .actions button{min-height:36px;padding:8px 11px;border-radius:14px;border:1px solid #d7d7dc;background:#fff;color:#0069d9;font-weight:600}
       @media(max-width:520px){.wrap .panel,.wrap.experience-expanded .panel{width:calc(100vw - 36px);height:min(660px,calc(100dvh - 36px));border-radius:23px}.wrap .chat{padding:12px}.wrap .composer{padding:8px;gap:5px}.wrap .composer input{padding:8px 10px}}
@@ -512,10 +510,10 @@
       @media(max-width:350px){.wrap .composer .attachment-btn,.wrap .composer .voice-btn,.wrap .composer button[type=submit]{width:30px;height:30px;flex-basis:30px}}
     </style>
     <div class="wrap experience-${experienceMode}">
-      <section class="panel" id="respondo-chat-panel" aria-label="${t('Respondon asiakaspalvelu', 'RESPONDO AI customer service')}">
+      <section class="panel" id="respondo-chat-panel" aria-label="${experienceText('Asiakaspalvelu','Kundservice','Customer service')}">
         <header class="head">
           <div class="mark" aria-hidden="true">${widgetAvatarMarkup('robot-1')}</div>
-          <div class="headcopy"><b id="name">RESPONDO AI</b><small><span class="dot"></span><span id="headPresence">${experienceText('Yhdistetään…','Ansluter…','Connecting…')}</span></small></div>
+          <div class="headcopy"><b id="name">${experienceText('Asiakaspalvelu','Kundservice','Customer service')}</b><small><span class="dot"></span><span id="headPresence">${experienceText('Yhdistetään…','Ansluter…','Connecting…')}</span></small></div>
           <button class="panel-expand" id="panelExpand" type="button" aria-pressed="false" aria-label="${experienceText('Laajenna näkymää','Utöka vyn','Expand view')}" title="${experienceText('Laajenna näkymää','Utöka vyn','Expand view')}">⤢</button>
           <button class="panel-close" id="panelClose" type="button" aria-label="${experienceText('Sulje avustaja','Stäng assistenten','Close assistant')}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4-8 8 8 8"/></svg></button>
           <button class="panel-info" id="panelInfo" type="button" aria-label="${experienceText('Ilmoita virheestä','Rapportera ett fel','Report an issue')}" aria-expanded="false" aria-controls="issueSheet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor"/></svg></button>
@@ -523,7 +521,7 @@
         <div class="issue-sheet" id="issueSheet" hidden>
           <section class="issue-card" role="dialog" aria-modal="true" aria-labelledby="issueTitle">
             <div class="issue-title"><strong id="issueTitle">${experienceText('Ilmoita virheestä','Rapportera ett fel','Report an issue')}</strong><button type="button" class="issue-dismiss" id="issueDismiss">${experienceText('Sulje','Stäng','Done')}</button></div>
-            <p>${experienceText('Ilmoitus lähetetään Respondo AI:lle. Keskustelua ei liitetä automaattisesti. Älä lisää henkilötietoja.','Rapporten skickas till Respondo AI. Chatten bifogas inte automatiskt. Ange inga personuppgifter.','Your report goes to Respondo AI. Your conversation is not automatically attached. Do not include personal information.')}</p>
+            <p>${experienceText('Ilmoitus lähetetään chat-palvelun tekniselle ylläpidolle. Keskustelua ei liitetä automaattisesti. Älä lisää henkilötietoja.','Rapporten skickas till chattjänstens tekniska support. Chatten bifogas inte automatiskt. Ange inga personuppgifter.','Your report goes to the chat service’s technical support. Your conversation is not automatically attached. Do not include personal information.')}</p>
             <form id="issueForm">
               <label for="issueCategory">${experienceText('Mikä meni vikaan?','Vad gick fel?','What went wrong?')}</label>
               <select id="issueCategory" required><option value="incorrect">${experienceText('Virheellinen vastaus','Felaktigt svar','Incorrect answer')}</option><option value="technical">${experienceText('Tekninen ongelma','Tekniskt problem','Technical problem')}</option><option value="other">${experienceText('Muu ongelma','Annat problem','Other issue')}</option></select>
@@ -531,7 +529,6 @@
               <textarea id="issueDescription" required maxlength="1000" rows="3"></textarea>
               <button type="submit" class="issue-submit">${experienceText('Lähetä ilmoitus','Skicka rapport','Send report')}</button>
               <span class="issue-status" id="issueStatus" role="status" aria-live="polite"></span>
-              <a class="issue-support" href="mailto:info@respondoai.fi">${experienceText('Ota yhteyttä sähköpostitse','Kontakta oss via e-post','Contact us by email')}</a>
             </form>
           </section>
         </div>
@@ -582,11 +579,10 @@
           <a href="${serviceOrigin}/window-measure.html?lang=${widgetLang}" target="_blank" rel="noopener noreferrer">${experienceText('Merkitse ja mittaa ikkunat kuvasta','Markera och mät fönster i bild','Mark and measure windows in a photo')}</a>
           <span id="imageTextStatus" role="status">${experienceText('Tulos lisätään luonnokseen.','Resultatet läggs till i utkastet.','The result is added to your draft.')}</span>
         </div>
-        <div class="powered">RESPONDO AI</div>
       </section>
       <button class="launcher" id="launcher" type="button" aria-controls="respondo-chat-panel" aria-expanded="false" aria-label="${t('Avaa chat', 'Open chat')}">
         <span class="launcher-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.5-.7L4 21l1.5-4.6a8.5 8.5 0 1 1 15-4.9Z"/></svg><span class="launcher-online"></span></span>
-        <span class="launcher-copy"><span class="launcher-name">RESPONDO AI</span><span class="launcher-subtitle">${t('Yhdistetään…', 'Connecting…')}</span></span>
+        <span class="launcher-copy"><span class="launcher-name">${experienceText('Asiakaspalvelu','Kundservice','Customer service')}</span><span class="launcher-subtitle">${t('Yhdistetään…', 'Connecting…')}</span></span>
         <span class="launcher-spark" aria-hidden="true">✦</span>
         <span class="launcher-close" aria-hidden="true">×</span>
       </button>
@@ -660,7 +656,7 @@
     if(issueSending)return;
     const description=$('#issueDescription').value.trim();
     if(!description)return;
-    if(!ready||!token){issueStatus.textContent=experienceText('Chat ei ole yhdistetty. Käytä alla olevaa sähköpostilinkkiä.','Chatten är inte ansluten. Använd e-postlänken nedan.','Chat is not connected. Use the email link below.');return;}
+    if(!ready||!token){issueStatus.textContent=experienceText('Chat ei ole yhdistetty. Yritä myöhemmin uudelleen.','Chatten är inte ansluten. Försök igen senare.','Chat is not connected. Try again later.');return;}
     issueSending=true;const submit=issueForm.querySelector('button[type=submit]');submit.disabled=true;
     issueStatus.textContent=experienceText('Lähetetään…','Skickar…','Sending…');
     try{
@@ -673,7 +669,7 @@
       const result=await response.json().catch(()=>({}));
       if(!response.ok||result.recorded!==true)throw Error('Report failed');
       issueForm.reset();issueStatus.textContent=isPreview?testResult():experienceText('Kiitos. Ilmoitus vastaanotettu.','Tack. Rapporten har tagits emot.','Thank you. Report received.');
-    }catch{issueStatus.textContent=experienceText('Lähetys epäonnistui. Yritä uudelleen tai käytä sähköpostilinkkiä.','Rapporten kunde inte skickas. Försök igen eller använd e-postlänken.','Could not send. Try again or use the email link.');}
+    }catch{issueStatus.textContent=experienceText('Lähetys epäonnistui. Yritä uudelleen.','Rapporten kunde inte skickas. Försök igen.','Could not send. Try again.');}
     finally{issueSending=false;submit.disabled=false;}
   });
   const humanHelp=$('#humanHelp');
@@ -1391,7 +1387,7 @@
     if (action.mode === 'quote_form') {
       box.innerHTML =
         '<b>' + t('Laske tarjous tästä', 'Calculate a quote') + '</b>' +
-        '<small>' + t('Kerro määrä ja mitä tarvitset. Jos yritys on määrittänyt hintakaavan, Respondo laskee hinnan heti.', 'Tell us the quantity and what you need. If the company has configured pricing, Respondo calculates it immediately.') + '</small>' +
+        '<small>' + t('Kerro määrä ja mitä tarvitset. Jos yritys on määrittänyt hintakaavan, Botti laskee hinnan heti.', 'Tell us the quantity and what you need. If the company has configured pricing, the assistant calculates it immediately.') + '</small>' +
         '<input name="name" maxlength="120" placeholder="' + t('Nimi', 'Name') + '">' +
         '<input name="contact" maxlength="220" required placeholder="' + t('Puhelin tai sähköposti', 'Phone or email') + '">' +
         '<input name="quantity" inputmode="decimal" min="0" step="0.01" placeholder="' + t('Määrä', 'Quantity') + '">' +
@@ -1878,7 +1874,8 @@
       $('#headPresence').textContent=experienceText('Paikalla','Online','Online');
       humanHelp.hidden=false;
       if (!voiceButton.hidden) voiceButton.disabled = false;
-      const botDisplayName=String(data.name||'RESPONDO AI').trim().slice(0,100)||'RESPONDO AI';
+      const configuredName=String(data.name||'').trim();
+      const botDisplayName=((configuredName && !/^respondo(?:\s*ai)?$/i.test(configuredName) ? configuredName : String(data.companyName||'').trim()) || experienceText('Asiakaspalvelu','Kundservice','Customer service')).slice(0,100);
       const botAvatar=widgetAvatarMarkup(data.avatar || 'robot-1');
       name.textContent = botDisplayName;
       mark.innerHTML = botAvatar;
@@ -1905,7 +1902,7 @@
       status.textContent = t('Chat ei ole käytössä tällä verkkosivulla.', 'The widget is not active on this website.');
       status.classList.add('error');
       form.style.display = 'none';
-      addMessage(t('Tätä chattia ei ole vielä otettu käyttöön tällä verkkosivulla.', 'This RESPONDO AI license is linked to another website or has not been activated yet.'));
+      addMessage(t('Tätä chattia ei ole vielä otettu käyttöön tällä verkkosivulla.', 'Chat is not available on this website yet.'));
     }
   }
 
@@ -2020,7 +2017,7 @@
   launcher.addEventListener('click', () => {
     const open = panel.classList.toggle('open');
     launcher.setAttribute('aria-expanded',String(open));
-    launcher.setAttribute('aria-label',(launcherName.textContent||'RESPONDO AI')+' – '+
+    launcher.setAttribute('aria-label',(launcherName.textContent||experienceText('Asiakaspalvelu','Kundservice','Customer service'))+' – '+
       (open?t('Sulje','Close'):t('Avaa chat','Open chat')));
     if (!open) cancelVoiceInput();
     if (!open) toggleAttachmentMenu(false);
