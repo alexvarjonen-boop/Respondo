@@ -4014,7 +4014,7 @@ async function dashboard(options = {}) {
 
           <div class="action-request-list">
             ${actionRequests.length ? actionRequests.map((x) => `
-              <article class="action-request-item ${x.status === 'done' ? 'done' : ''}" data-action-id="${esc(x.id)}">
+              <article class="action-request-item ${x.status === 'done' ? 'done' : ''}" data-action-id="${esc(x.id)}" data-request-type="${esc(x.request_type)}">
                 <div class="action-request-top">
                   <div>
                     <span class="action-kind">${esc(actionTypeLabel(x.request_type))}</span>
@@ -5305,6 +5305,84 @@ async function route() {
 
   if (path === '/app') {
     const dashboardSelect = $('#dashboardSectionSelect');
+    // Simplify the customer dashboard without changing billing or deleting data.
+    const coreSections = [
+      ['overview','⌂',appText('Yleiskatsaus','Översikt','Overview')],
+      ['customers','◎',appText('Keskustelut','Konversationer','Conversations')],
+      ['leads','↗',appText('Liidit ja tarjouspyynnöt','Leads och offertförfrågningar','Leads & quotes')],
+      ['automation','▦',appText('Ajanvaraukset','Bokningar','Bookings')],
+      ['setup','◇',appText('Tekoälyavustaja','AI-assistent','AI assistant')],
+      ['account','⚙',appText('Asetukset','Inställningar','Settings')],
+    ];
+    const sidebarNav = document.querySelector('.dashboard-os-nav');
+    if (sidebarNav) sidebarNav.replaceChildren(...coreSections.map(([view,symbol,label])=>{
+      const button=document.createElement('button'); button.type='button'; button.dataset.dashboardNav=view;
+      const icon=document.createElement('span'); icon.textContent=symbol; icon.setAttribute('aria-hidden','true');
+      const title=document.createElement('b'); title.textContent=label; button.append(icon,title); return button;
+    }));
+    if (dashboardSelect) dashboardSelect.replaceChildren(...coreSections.map(([view,,label])=>new Option(label,view)));
+    const moveView=(id,view)=>{const node=document.getElementById(id);if(node)node.dataset.dashboardView=view;};
+    ['knowledge','unanswered','install'].forEach(id=>moveView(id,'setup'));
+    moveView('support-team','account'); moveView('leads','leads'); moveView('actions2','leads');
+    const actions=document.getElementById('actions2');
+    const booking=document.getElementById('booking-calendar');
+    const requestList=actions?.querySelector('.action-request-list');
+    const bookingItems=[...(requestList?.querySelectorAll('[data-request-type="booking"]')||[])];
+    if(booking && actions){
+      const section=document.createElement('section');
+      section.className='actions2-layout dashboard-view-section dashboard-view-hidden'; section.dataset.dashboardView='automation';
+      if(bookingItems.length){
+        const panel=document.createElement('article');panel.className='panel action-inbox-panel';
+        const title=document.createElement('h2');title.textContent=appText('Varatut ajat','Bokade tider','Customer bookings');
+        const list=document.createElement('div');list.className='action-request-list';list.append(...bookingItems);panel.append(title,list);section.append(panel);
+      }
+      section.append(booking);actions.after(section);
+    }
+    if(requestList && !requestList.children.length){
+      const empty=document.createElement('p');empty.className='empty-state';
+      empty.textContent=appText('Ei uusia pyyntöjä.','Inga nya förfrågningar.','No new requests.');requestList.append(empty);
+    }
+    const actionTitle=actions?.querySelector('.action-inbox-panel h2');
+    if(actionTitle)actionTitle.textContent=appText('Tarjouspyynnöt ja yhteydenotot','Offert- och kontaktförfrågningar','Quote & contact requests');
+    const actionDescription=actions?.querySelector('.action-inbox-panel .panel-head p');
+    if(actionDescription)actionDescription.textContent=appText('Asiakkaiden avoimet pyynnöt.','Kundernas öppna förfrågningar.','Open customer requests.');
+    const actionCount=actions?.querySelector('.action-inbox-panel .panel-head > span');
+    if(actionCount)actionCount.textContent=String(requestList?.querySelectorAll('.action-request-item:not(.done)').length||0)+' '+appText('avoinna','öppna','open');
+    const settings=document.getElementById('account-security')||document.getElementById('billing');
+    if(settings){
+      const optional=document.createElement('details');optional.className='panel dashboard-view-section dashboard-view-hidden';optional.dataset.dashboardView='account';
+      const summary=document.createElement('summary');summary.textContent=appText('Valinnaiset lisäasetukset','Valfria tilläggsinställningar','Optional advanced settings');optional.append(summary);
+      const extras=[...['quote-engine','business-integrations','commerce-integration','stripe-connect','referral'].map(id=>document.getElementById(id)),actions?.querySelector('.quote-engine-panel.plan-locked-panel')].filter(Boolean);
+      for(const extra of extras){extra.classList.remove('dashboard-view-section','dashboard-view-hidden');delete extra.dataset.dashboardView;optional.append(extra);}
+      settings.after(optional);
+      if(booking){
+        const panel=document.createElement('section');panel.className='panel dashboard-view-section dashboard-view-hidden';panel.dataset.dashboardView='account';
+        const title=document.createElement('h2');title.textContent=appText('Ajanvaraus','Bokning','Booking');
+        const button=document.createElement('button');button.type='button';button.className='btn dashboard-action';button.dataset.dashboardOpen='automation';
+        button.textContent=appText('Ota käyttöön tai hallitse ajanvarauksia','Aktivera eller hantera bokningar','Set up or manage bookings');panel.append(title,button);settings.after(panel);
+      }
+    }
+    const bookingNav=sidebarNav?.querySelector('[data-dashboard-nav="automation"]');
+    const bookingOption=dashboardSelect?.querySelector('option[value="automation"]');
+    const revealBookings=()=>{if(bookingNav)bookingNav.hidden=false;if(bookingOption)bookingOption.hidden=false;};
+    if(!bookingItems.length && !booking?.querySelector('.booking-slot-item, .calendar-sync-card.connected')){
+      if(bookingNav)bookingNav.hidden=true;if(bookingOption)bookingOption.hidden=true;
+    }
+    document.querySelector('.respondo-intelligence.dashboard-view-section')?.remove();
+    const insights=document.querySelector('.dashboard-insights.dashboard-view-section');
+    if(insights){insights.querySelector('.trend-panel')?.remove();insights.dataset.dashboardView='setup';}
+    const onboarding=document.getElementById('onboarding');
+    if(onboarding){
+      onboarding.querySelector('[data-scroll-target="knowledge"]')?.remove();
+      const steps=[...onboarding.querySelectorAll('.onboarding-step')];const done=steps.filter(s=>s.classList.contains('done')).length;
+      const pct=steps.length?Math.round(done/steps.length*100):100;
+      const score=onboarding.querySelector('.onboarding-score');if(score)score.textContent=pct+'%';
+      const bar=onboarding.querySelector('.onboarding-progress i');if(bar)bar.style.width=pct+'%';
+      const count=onboarding.querySelector('.onboarding-top p');if(count)count.textContent=done+'/'+steps.length+' '+appText('kohtaa valmiina','steg klara','steps complete');
+      if(pct===100)onboarding.remove();
+    }
+    const legacySection=view=>['answers','install'].includes(view)?'setup':view;
+
     const workspaceSwitcher = $('#workspaceSwitcher');
     const workspaceModal = $('#workspaceModal');
     const openWorkspaceModal = () => {
@@ -5512,18 +5590,18 @@ async function route() {
         if(msg) msg.innerHTML='<div class="notice error">'+esc(err.message)+'</div>';
       }
     });
-    const validDashboardViews = new Set(['overview','setup','answers','customers','automation','install','account']);
+    const validDashboardViews = new Set(coreSections.map(([view])=>view));
     const targetViewMap = {
       'overview':'overview',
       'business-profile':'setup',
       'live-preview':'setup',
-      'knowledge':'answers',
-      'unanswered':'answers',
+      'knowledge':'setup',
+      'unanswered':'setup',
       'conversations':'customers',
-      'leads':'customers',
-      'actions2':'automation',
-      'integrations':'automation',
-      'install':'install',
+      'leads':'leads',
+      'actions2':'leads',
+      'integrations':'account',
+      'install':'setup',
       'referral':'account',
       'billing':'account',
     };
@@ -5538,7 +5616,9 @@ async function route() {
     };
 
     const showDashboardView = (view, options = {}) => {
-      const next = validDashboardViews.has(view) ? view : 'overview';
+      const normalized=legacySection(view);
+      const next = validDashboardViews.has(normalized) ? normalized : 'overview';
+      if(next==='automation')revealBookings();
       document.querySelectorAll('.dashboard-view-section').forEach((section) => {
         section.classList.toggle('dashboard-view-hidden', section.dataset.dashboardView !== next);
       });
@@ -5549,7 +5629,7 @@ async function route() {
         if (active) button.setAttribute('aria-current','page');
         else button.removeAttribute('aria-current');
       });
-      const meta = dashboardViewMeta[next] || dashboardViewMeta.overview;
+      const meta = {eyebrow:'RESPONDO',title:coreSections.find(([view])=>view===next)?.[2]||dashboardViewMeta.overview.title};
       const eyebrow = $('#dashboardPageEyebrow');
       const title = $('#dashboardPageTitle');
       if (eyebrow) eyebrow.textContent = meta.eyebrow;
@@ -5566,7 +5646,7 @@ async function route() {
     };
 
     const requestedView = new URLSearchParams(location.search).get('section');
-    showDashboardView(validDashboardViews.has(requestedView) ? requestedView : 'overview', {
+    showDashboardView(requestedView, {
       updateUrl:false,
       scrollTop:false,
     });
