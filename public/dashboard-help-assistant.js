@@ -31,6 +31,42 @@ export function dashboardAssistantSafeHints(hints){
 export function dashboardAssistantRouteOptions(keys){
   return (Array.isArray(keys)?keys:[]).slice(0,4).flatMap(key=>{const row=topics.find(r=>r[0]===key);return row?[{key,label:row[1][2],description:row[3][2]}]:[];});
 }
+// Match the language of the current message, not just the dashboard UI.
+export function dashboardReplyLanguage(question,fallback='en'){
+  const q=normalize(question);
+  const words=q.match(/[a-z]+/g)||[];
+  const patterns={
+    fi:/^(moi|moikka|hei|heippa|morjens|terve|terveis|kiitos|kiitti|kiitoksia|joo|jep|kylla|mita|mites|miten|missa|mista|mis|miks|miksi|mink[a-z]*|kuinka|voiko|voinko|voitko|pystytko|haluun|haluan|tarviin|tarvitsen|oon|olen|saan|loyda[a-z]*|loytaa|loytyy|naen|naky[a-z]*|nayta|mulle|mul|mun|tanne|tassa|tuolla|tuol|lisaa|poista|vaihda|asenn[a-z]*|tilast[a-z]*|liid[a-z]*|botti[a-z]*|tietopoh[a-z]*|laskut[a-z]*|vastau[a-z]*|asetuk[a-z]*|yrity[a-z]*|auta|apua)$/,
+    sv:/^(hej|hejsan|tack|tjena|hall[a-z]*|hur|var|vad|varfor|vilken|vilka|hittar|hitta|kan|jag|mitt|min|mina|vill|behover|hjalp[a-z]*|installera|botten|kunskapsbas[a-z]*|foretag[a-z]*|faktura[a-z]*|installningar|uppgifter|andra|bokning[a-z]*)$/,
+    en:/^(hi|hello|hey|thanks|thank|how|where|what|why|which|can|could|would|please|the|my|your|you|need|want|find|see|show|open|change|edit|install|billing|subscription|settings|company|companies|leads|statistics|help|dashboard|password)$/
+  };
+  const scores=Object.entries(patterns).map(([lang,p])=>[lang,words.filter(w=>p.test(w)).length]).sort((a,b)=>b[1]-a[1]);
+  return scores[0][1]>0&&scores[0][1]>scores[1][1]?scores[0][0]:fallback;
+}
+// Social turns do not trigger route guessing or navigation buttons.
+export function dashboardSocialReply(question,lang){
+  const q=normalize(question).trim().replace(/[!?.…,]+$/g,'').trim();
+  const i=lang==='fi'?0:lang==='sv'?1:2;
+  const replies={
+    greeting:['Moi! Miten voin auttaa?','Hej! Hur kan jag hjälpa dig?','Hi! How can I help?'],
+    thanks:['Ole hyvä! Kysy ihmeessä, jos tarvitset vielä apua.','Varsågod! Fråga gärna om du behöver mer hjälp.','You’re welcome! Let me know if you need anything else.'],
+    identity:['Olen Respondon dashboard-avustaja. Autan löytämään toimintoja ja neuvon niiden käytössä.','Jag är Respondos kontrollpanelsassistent. Jag hjälper dig att hitta och använda funktioner.','I’m Respondo’s workspace assistant. I help you find and use dashboard features.'],
+    capabilities:['Voin auttaa esimerkiksi botin asennuksessa, vastausten muokkaamisessa, liidien löytämisessä, tilastoissa ja tilin asetuksissa. Mitä haluaisit tehdä?','Jag kan hjälpa med installation, botsvar, leads, statistik och kontoinställningar. Vad vill du göra?','I can help with bot installation, editing answers, finding leads, statistics and account settings. What would you like to do?'],
+    confirm:['Selvä. Tarvitsetko vielä apua jossain?','Okej. Behöver du hjälp med något mer?','Got it. Need help with anything else?'],
+    goodbye:['Moikka!','Hej då!','See you!'],
+    wellbeing:['Hyvin, kiitos! Miten voin auttaa sinua?','Bra, tack! Hur kan jag hjälpa dig?','Doing well, thanks! How can I help you?']
+  };
+  const match=[
+    ['greeting',/^(moi(?: moi)?|moikka|hei|heippa|morjens|moro|terve|hey(?: there)?|hi(?: there)?|hello(?: there)?|hej|hejsan|tjena|god morgon|hyvaa huomenta|good morning)$/],
+    ['thanks',/^(kiitos(?: paljon| sulle)?|kiitti|kiitoksia|thanks(?: a lot)?|thank you(?: so much)?|tack(?: sa mycket)?|stort tack)$/],
+    ['identity',/^(kuka (?:sa|sina|olet|oot)(?: olet| oot)?|who are you|vem ar du|mika olet)$/],
+    ['capabilities',/^(mita (?:sa |sina )?(?:osaat|voit tehda|pystyt tekemaan|teet|voit auttaa)|missa voit auttaa|miten voit auttaa|mihin pystyt|what can you do|what do you do|how can you help(?: me)?|vad kan du gora|hur kan du hjalpa(?: mig)?)$/],
+    ['confirm',/^(ok|okei|okay|selva|joo|jep|hyva|jes|great|alright|bra|okej)$/],
+    ['goodbye',/^(heippa sitten|moi moi|nakemiin|moikka sitten|bye|goodbye|see you|hej da)$/],
+    ['wellbeing',/^(mita kuuluu|mites menee|miten menee|how are you|how's it going|hur mar du)$/]
+  ].find(([,p])=>p.test(q));
+  return match?replies[match[0]][i]:null;
+}
 export function rankDashboardTopics(question,available,previous=''){
   const words=normalize(question).split(/[^a-z]+/).filter(w=>w.length>=3);
   const allow=new Set(available);
@@ -114,8 +150,9 @@ export function createDashboardAssistant({translate,lang,navigate,available}){
   const send=make('button');send.type='submit';send.setAttribute('aria-label',t('Lähetä','Skicka','Send'));send.title=t('Lähetä','Skicka','Send');send.append(glyph('send'));send.disabled=true;form.append(input,send);
   const note=make('p','rs-help-note');note.append(glyph('lock'),make('span','',t('Avustaja antaa ohjeita eikä muuta asetuksia. Älä jaa henkilötietoja tai salasanoja.','Assistenten ger råd utan att ändra inställningar. Dela inte personuppgifter eller lösenord.','Guidance only. Never share personal information or passwords.')));
   composer.append(form,note);main.append(welcome,chat,composer);shell.append(top,main);root.append(shell);
-  let previous='',busy=false;
-  function message(text,role='assistant',keys=[]){
+  let previous='',busy=false,replyLang=lang==='fi'||lang==='sv'?lang:'en';
+  function message(text,role='assistant',keys=[],answerLang=replyLang){
+    const answerIndex=answerLang==='fi'?0:answerLang==='sv'?1:2;
     const bubble=make('div','rs-help-message '+role);
     const body=make('div','rs-help-message-body');
     body.append(make('div','rs-help-message-text',text));bubble.append(body);
@@ -123,7 +160,7 @@ export function createDashboardAssistant({translate,lang,navigate,available}){
     for(const key of keys){
       if(!available().includes(key))continue;
       const topic=topics.find(row=>row[0]===key);if(!topic)continue;
-      const button=make('button');button.type='button';button.append(make('span','',t('Avaa ','Öppna ','Open ')+topic[1][idx]),glyph('arrow'));
+      const button=make('button');button.type='button';button.append(make('span','',['Avaa ','Öppna ','Open '][answerIndex]+topic[1][answerIndex]),glyph('arrow'));
       button.onclick=()=>{if(available().includes(key))navigate(key);};actions.append(button);
     }
     if(actions.children.length)body.append(actions);
@@ -131,15 +168,19 @@ export function createDashboardAssistant({translate,lang,navigate,available}){
   }
   const syncSend=()=>{send.disabled=busy||!input.value.trim();reset.disabled=busy;};
   input.addEventListener('input',syncSend);
-  reset.addEventListener('click',()=>{if(busy)return;previous='';chat.replaceChildren();chat.hidden=true;welcome.hidden=false;input.value='';syncSend();input.focus({preventScroll:true});});
+  reset.addEventListener('click',()=>{if(busy)return;previous='';replyLang=lang==='fi'||lang==='sv'?lang:'en';chat.replaceChildren();chat.hidden=true;welcome.hidden=false;input.value='';syncSend();input.focus({preventScroll:true});});
   async function ask(raw){
     const question=raw.trim();if(!question||busy)return;
     busy=true;welcome.hidden=true;chat.hidden=false;input.value='';syncSend();message(question,'user');
     const pending=make('div','rs-help-pending');pending.setAttribute('role','status');pending.setAttribute('aria-label',t('Etsitään oikeaa toimintoa…','Hittar rätt funktion…','Finding the right feature…'));for(let i=0;i<3;i++){const dot=make('i');dot.setAttribute('aria-hidden','true');pending.append(dot);}chat.append(pending);chat.scrollTop=chat.scrollHeight;
+    replyLang=dashboardReplyLanguage(question,replyLang);
+    const answerIndex=replyLang==='fi'?0:replyLang==='sv'?1:2;
+    const social=dashboardSocialReply(question,replyLang);
+    if(social){pending.remove();message(social);busy=false;syncSend();if(root.isConnected)input.focus({preventScroll:true});return;}
     const ranked=rankDashboardTopics(question,available(),previous);
     if(!ranked.length){
       pending.remove();
-      message(t('En tunnistanut vielä toimintoa. Kerro mitä haluat tehdä, esimerkiksi muokata bottia, löytää liidit tai tarkistaa tilauksen.','Jag hittade ingen säker matchning. Berätta vad du vill göra, till exempel redigera botten, hitta leads eller kontrollera abonnemanget.','I could not identify the feature yet. Tell me what you want to do, such as edit the bot, find leads or check your subscription.'),'assistant',['overview','bot','knowledge','leads','billing']);
+      message(['Voitko tarkentaa, mitä haluaisit tehdä dashboardissa?','Kan du förtydliga vad du vill göra i kontrollpanelen?','Could you clarify what you’d like to do in your dashboard?'][answerIndex]);
     }else{
       let row=ranked[0].row;
       // Only fixed route IDs and allowlisted vocabulary leave the browser. The original question stays here.
@@ -153,8 +194,7 @@ export function createDashboardAssistant({translate,lang,navigate,available}){
       }
       pending.remove();
       previous=row[0];
-      const related=ranked.filter(x=>x.row[0]!==row[0]).slice(0,2).map(x=>x.row[0]);
-      message(row[3][idx],'assistant',[row[0],...related]);
+      message(row[3][answerIndex],'assistant',[row[0]]);
     }
     busy=false;syncSend();if(root.isConnected)input.focus({preventScroll:true});
   }
