@@ -80,6 +80,7 @@ import { qualityCenterOverview, createQualityReview, updateQualityReview } from 
 import {growthOverview,growthSettings,saveGrowthSettings,recordWidgetActivation,previewGrowthQuote,growthWeeklyReport,isPostcodeQuestion,serviceAreaResponse,suggestedGreeting,customerIntentStage,compareAnswerDrafts} from './respondo-growth-ops.mjs';
 import { conversionOverview } from './respondo-conversion-analytics.mjs';
 import { saveConversationFeedback, feedbackOverview } from './conversation-feedback.mjs';
+import {ensureWidgetIssueSchema,saveWidgetIssue,listWidgetIssues} from './widget-issues.mjs';
 import { queueBookingNotice,sendBookingNotice,bookingNoticesOverview } from './booking-customer-notices.mjs';
 import { stageWebsiteRefresh,websiteRefreshReviewOverview,decideWebsiteRefreshReview } from './website-refresh-review.mjs';
 import { summarizeInstantDemoHtml } from './instant-website-demo.mjs';
@@ -16813,6 +16814,32 @@ app.post('/api/public/:slug/handoff', publicChatLimiter, async (req,res) => {
   }
 });
 
+// Visitor reports go only to Respondo support; never to the tenant sales pipeline.
+app.post('/api/public/:slug/issue-report',publicContactLimiter,async(req,res)=>{
+  try{
+    const tr=await publicTenant(req.params.slug);
+    if(!tr.rowCount)return res.status(404).json({error:'Business not found'});
+    const tenant=tr.rows[0];
+    let body=req.body;
+    if(typeof body==='string'){try{body=JSON.parse(body);}catch{body={};}}
+    if(!body||typeof body!=='object'||Array.isArray(body))return res.status(400).json({error:'Invalid report'});
+    if(!validWidgetToken(req,tenant,body.widgetToken))return res.status(403).json({error:'Widget authorization required'});
+    setWidgetCors(req,res);
+    const report=await saveWidgetIssue(pool,tenant.id,body);
+    return res.status(201).json({recorded:true,id:report.id});
+  }catch(error){
+    if(error instanceof TypeError)return res.status(400).json({error:'Invalid report details'});
+    console.error('Widget issue report failed',error?.name||'error');
+    return res.status(503).json({error:'Report unavailable'});
+  }
+});
+app.get('/api/owner/widget-issues',auth,ownerTrafficOnly,async(req,res)=>{
+  try{
+    res.setHeader('Cache-Control','no-store');
+    return res.json({reports:await listWidgetIssues(pool)});
+  }catch(error){console.error('Widget issues read failed',error?.name||'error');return res.status(503).json({error:'Reports unavailable'});}
+});
+
 // Opt-in feedback linked to the actual answer, not inferred from messages.
 app.post('/api/public/:slug/feedback',publicChatLimiter,async(req,res)=>{
   try{
@@ -19702,6 +19729,7 @@ async function start() {
   try {
     await withRuntimeSchemaLock(() => ensureRuntimeSchema());
     await withRuntimeSchemaLock(() => ensureScheduledQualitySchema(pool));
+    await withRuntimeSchemaLock(() => ensureWidgetIssueSchema(pool));
     await withRuntimeSchemaLock(() => ensureOwnerSalesSchema(pool));
     await withRuntimeSchemaLock(() => ensureSalesPartnerSchema(pool));
     await initSales(pool);
