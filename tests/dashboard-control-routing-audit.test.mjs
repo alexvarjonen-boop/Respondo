@@ -59,7 +59,7 @@ test('dashboard deep links resolve to correct sections (including setup)',()=>{
     "const legacySectionAliases={"+match[1]+"};return legacySectionAliases[section]||section||'overview';");
   const expected={
     setup:'setup',account:'profile',integrations:'integrations',
-    automation:'automation',customers:'customers',answers:'answers',
+    automation:'automation',calendar:'calendar',customers:'customers',answers:'answers',
     install:'install',overview:'overview',conversations:'conversations',
     team:'team',billing:'billing',settings:'settings',profile:'profile',
     'business-profile':'settings','live-preview':'bot',
@@ -132,3 +132,5 @@ test('destructive account actions remain confirmation-gated',()=>{
   assert.match(app,/password/);
   assert.match(app,/deleteModalBackdrop/);
 });
+
+test('Respondo Calendar uses real workspace routing and refreshes when mounted',()=>{assert.match(workspace,/calendar:'booking-calendar'/);assert.match(workspace,/respondo:calendar-open/);assert.match(app,/root.addEventListener\('respondo:calendar-open',refresh\)/);assert.match(sidebar,/names:\['Respondo Calendar','Respondo Calendar','Respondo Calendar'\]/);});

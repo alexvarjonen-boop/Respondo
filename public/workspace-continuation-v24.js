@@ -323,6 +323,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     target.style.setProperty('display','block','important');
     card.appendChild(target);
     activePanel=target;
+    if(id==='booking-calendar')target.querySelector('#respondoCalendar')?.dispatchEvent(new Event('respondo:calendar-open'));
     return true;
   };
   const callout=(heading,body,cta=true)=>{
@@ -492,6 +493,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     customers:translate('Asiakkaat ja liidit','Kunder och leads','Customers & leads'),
     conversations:translate('Keskustelut','Konversationer','Conversations'),
     team:translate('Henkilökunta','Personal','Team'),
+    calendar:translate('Respondo Calendar','Respondo Calendar','Respondo Calendar'),
     integrations:translate('Respondon työkalut','Respondos verktyg','Respondo tools'),
     automation:translate('Myynti ja työt','Försäljning och jobb','Sales and work'),
     install:translate('Asennus','Installation','Installation'),
@@ -509,7 +511,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   };
   const primary={
     answers:'knowledge',customers:'leads',conversations:'conversations',team:'support-team',
-    automation:'actions2',install:'install',integrations:'native-operations',
+    calendar:'booking-calendar',automation:'actions2',install:'install',integrations:'native-operations',
     profile:'workspaces',billing:'billing'
   };
   const groupFor=(view,tab)=>tab==='booking-calendar'?'sales':
@@ -620,7 +622,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     [['Laskutus ja tilaus','Fakturering och abonnemang','Billing and subscription'],'billing','billing','stripe'],
     [['Tilin tietoturva','Kontosäkerhet','Account security'],'profile','account-security','salasana profiili'],
     [['Yritystilien hallinta','Hantera företag','Manage companies'],'profile','workspaces','tyotilat'],
-    [['Ajanvarauksen asetukset','Bokningsinställningar','Booking settings'],'integrations','booking-calendar','varaus aika'],
+    [['Respondo Calendar','Respondo Calendar','Respondo Calendar'],'calendar','booking-calendar','varaus aika kalenteri booking calendar'],
     [['CRM-yhteydet','CRM-anslutningar','CRM connections'],'integrations','crm-integration','hubspot pipedrive'],
     [['API ja webhookit','API och webhooks','API and webhooks'],'integrations','business-integrations','kehittaja'],
     [['Verkkokauppayhteydet','Webbutiksanslutningar','Online store connections'],'integrations','commerce-integration','shopify woocommerce'],
@@ -916,12 +918,13 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     if(!demo&&selected==='dashboard-assistant'){
       if(!dashboardAssistant)dashboardAssistant=createDashboardAssistant({translate,lang:workspace.dataset.lang,navigate:navigateOwner,available:()=>['overview',...catalog.filter(isAvailable).map(keyFor).filter(key=>key!=='dashboard-assistant')]});
       card.append(dashboardAssistant);
-    }else if(demo && ['customers','conversations','team','automation','install','integrations','billing','profile'].includes(selected)){
+    }else if(demo && ['customers','conversations','team','automation','calendar','install','integrations','billing','profile'].includes(selected)){
       const details={
         customers:translate('Liidit ja yhteydenotot näkyvät yritystilillä.','Leads och kontakter visas i företagskontot.','Leads and contacts appear in your company account.'),
         conversations:translate('Asiakaskeskustelut näkyvät yritystilillä.','Kundkonversationer visas i företagskontot.','Customer conversations appear in your company account.'),
         team:translate('Luo henkilökunnan profiilit yritystilillä.','Skapa personalprofiler i företagskontot.','Create team profiles in your company account.'),
         integrations:translate('Yhdistä ulkoiset palvelut yritystilillä.','Anslut externa tjänster i företagskontot.','Connect external services in your company account.'),
+        calendar:translate('Kalenteri on käytettävissä yritystilillä.','Kalendern är tillgänglig med företagskonto.','Calendar is available with a company account.'),
         automation:translate('Automaatiot ovat käytettävissä yritystilillä.','Automatiseringar finns med företagskonto.','Automations are available with a company account.'),
         install:translate('Asennuskoodi luodaan yritystilillä.','Installationskoden skapas i företagskontot.','Your website installation code is created in a company account.'),
         billing:translate('Demosta ei veloiteta. Valitse yrityksellesi tilaus.','Demon är gratis. Välj abonnemang för företaget.','This demo is free. Choose a plan for your company.'),

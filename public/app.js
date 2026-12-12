@@ -8778,6 +8778,7 @@ async function route() {
     side.append(btn(t('+ Luo vapaa aika','+ Skapa ledig tid','+ Create available time'),()=>createFor(selected),'rc-side-add'));
   }
   const select=document.getElementById('dashboardSectionSelect');select?.addEventListener('change',()=>{if(select.value==='calendar')refresh()});document.querySelectorAll('[data-dashboard-nav],[data-dashboard-open]').forEach(b=>b.addEventListener('click',()=>{if((b.dataset.dashboardNav||b.dataset.dashboardOpen)==='calendar')refresh()}));
+  root.addEventListener('respondo:calendar-open',refresh);
   if(select?.value==='calendar')refresh();else render();
 }
     mountRespondoCalendar();

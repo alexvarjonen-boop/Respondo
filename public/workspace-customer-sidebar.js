@@ -4,7 +4,7 @@ export const customerNavGroups=Object.freeze([
  {id:'overview',names:['Yleiskatsaus','Översikt','Overview'],keys:['overview','metrics']},
  {id:'customers',names:['Keskustelut','Konversationer','Conversations'],keys:['conversations','live-inbox']},
  {id:'sales',names:['Liidit ja tarjouspyynnöt','Leads och offertförfrågningar','Leads & quotes'],keys:['leads','actions2']},
- {id:'booking',names:['Ajanvaraukset','Bokningar','Bookings'],keys:['booking-calendar','tools/calendar']},
+ {id:'booking',names:['Respondo Calendar','Respondo Calendar','Respondo Calendar'],keys:['booking-calendar','tools/calendar']},
  {id:'bot',names:['Botti','Bot','Bot'],keys:['bot','setup','imported-information','knowledge','unanswered','install']},
  {id:'assistant',names:['Tekoälyavustaja','AI-assistent','AI assistant'],keys:['dashboard-assistant']},
  {id:'settings',names:['Asetukset','Inställningar','Settings'],keys:['settings','support-team','billing','workspaces','account-security','commerce-integration']}
@@ -40,7 +40,7 @@ export function createCustomerSidebar({workspace,catalog,keyFor,isAvailable,tran
   const key=activeKey();const focused=nav.contains(document.activeElement)?document.activeElement?.dataset.customerRoute:null;const scroll=nav.scrollTop;const entries=new Map(catalog.map(e=>[keyFor(e),e]));nav.replaceChildren();
   // Core routes only; keep advanced tools accessible through the existing
   // feature finder and saved deep links, not in daily navigation.
-  const bookingActive=Boolean(document.querySelector('#booking-calendar .booking-slot-item, #booking-calendar .calendar-sync-card.connected') || ['booking-calendar','tools/calendar'].includes(key));
+  const bookingActive=Boolean(entries.has('booking-calendar')&&isAvailable(entries.get('booking-calendar')));
   const makeLink=(k,label,group,selected)=>{const b=el('button','rs-customer-link');b.type='button';b.dataset.customerRoute=k;b.append(glyph(group),el('span','',label));if(selected)b.setAttribute('aria-current','page');b.onclick=()=>{close();navigate(k);};return b;};
   for(const group of customerNavGroups){
    if(group.id==='booking'&&!bookingActive)continue;
