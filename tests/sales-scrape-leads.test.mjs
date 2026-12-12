@@ -52,8 +52,8 @@ test('generic customer service number is never used as decision-maker contact',a
 
 test('fit scoring is bounded, explainable and does not invent affordability',()=>{
  const fit=scoreSalesEvidence({...candidate,industry:'43',signals:['Tarjouspyyntöihin liittyvää sisältöä','Mahdollinen verkkokauppa','Ajanvaraukseen liittyvää sisältöä','Tunnetun chat-palvelun tekninen viite','Tarjouspyyntöihin liittyvää sisältöä']});
- assert.equal(fit.score,100);
- assert.equal(fit.reasons.reduce((sum,r)=>sum+r.points,0),100);
+ assert.equal(fit.score,90);
+ assert.equal(fit.reasons.reduce((sum,r)=>sum+r.points,0),90);
  assert.equal(fit.chat_status,'detected');
  assert.equal(fit.pricing_fit,'unknown');
  assert.equal(fit.demand,'unverified');
@@ -65,4 +65,16 @@ test('commercial evidence determines ranking rather than AI order or contact ava
  assert.equal(r.leads[0].business_id,stronger.id);
  assert.ok(r.leads[0].lead_score>r.leads[1].lead_score);
  assert.equal(r.leads[0].pricing_fit,'unknown');
+});
+
+test('registry and website alone do not imply high commercial fit',()=>{
+ const fit=scoreSalesEvidence({...candidate,industry:'43',signals:[]});
+ assert.equal(fit.score,15);assert.equal(fit.benefit,'unknown');assert.equal(fit.interest,'unknown');
+});
+test('source-specific evidence and unknown chatbot capability remain distinct',()=>{
+ const key='Tarjouspyyntöihin liittyvää sisältöä';
+ const fit=scoreSalesEvidence({...candidate,signalSources:{[key]:['https://example.test/quote','javascript:alert(1)']}});
+ assert.equal(fit.confidence,'sourced_signals');
+ assert.deepEqual(fit.reasons.find(r=>r.id==='quote').sources,['https://example.test/quote']);
+ assert.equal(fit.chat_capabilities,'unknown');
 });
