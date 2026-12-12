@@ -4627,6 +4627,23 @@ async function dashboard(options = {}) {
         <button type="button" class="stat stat-contact-shortcut" id="dashboardContactShortcut" aria-label="${esc(appText('Näytä yhteydenotot','Visa kontaktförfrågningar','View contact requests'))}"><small>${appText('YHTEYDENOTOT','KONTAKTFÖRFRÅGNINGAR','CONTACT REQUESTS')}</small><b>${s.leads || 0}</b><span>${s.estimatedLeadValue > 0 ? appText('arvioitu arvo ','uppskattat värde ','estimated value ') + formatMoney(s.estimatedLeadValue) : appText('asiakasta jätti yhteystietonsa','kunder lämnade kontaktuppgifter','customers left their contact details')}</span></button>
       </section>
 
+      ${!isDemo ? `
+      <section class="customer-value-report dashboard-view-section" data-dashboard-view="overview" id="customerValueReport">
+        <article class="panel">
+          <div class="panel-head"><div><small>${appText('VIIMEISET 30 PÄIVÄÄ','SENASTE 30 DAGARNA','LAST 30 DAYS')}</small><h2>${appText('Palvelun hyöty','Tjänstens nytta','Service value')}</h2></div></div>
+          <div class="stats">
+            <article class="stat"><small>${appText('MITATTU · KYSYMYKSET','UPPMÄTT · FRÅGOR','MEASURED · QUESTIONS')}</small><b>${Number(s.last30 || 0)}</b><span>${appText('kirjattua keskustelutapahtumaa','registrerade konversationshändelser','recorded conversation events')}</span></article>
+            <article class="stat"><small>${appText('MITATTU · TOIMINNOT','UPPMÄTT · ÅTGÄRDER','MEASURED · ACTIONS')}</small><b>${Number(s.actions30 || 0)}</b><span>${appText('kirjattua toimintoa','registrerade åtgärder','recorded actions')}</span></article>
+          </div>
+          <p>${appText('Arvioi hyöty vain itse vahvistamiesi tulosten perusteella. Keskustelujen määrä ei osoita ratkaistujen asioiden tai kauppojen määrää.','Beräkna nyttan endast utifrån resultat du själv bekräftat. Antalet konversationer visar inte antalet lösta ärenden eller affärer.','Estimate value using only outcomes you have confirmed. Conversation volume does not establish resolutions or sales.')}</p>
+          <div class="profile-grid">
+            ${[['resolved',appText('Vahvistetut itsenäisesti ratkaistut asiat','Bekräftade självständigt lösta ärenden','Confirmed independently resolved cases'),0],['minutes',appText('Arvioitu säästö / asia (min)','Uppskattad besparing / ärende (min)','Estimated minutes saved per case'),5],['hourly',appText('Työajan kustannus (€/h)','Arbetskostnad (€/h)','Labor cost (€/h)'),0],['converted',appText('Vahvistetut uudet asiakkaat','Bekräftade nya kunder','Confirmed new customers'),0],['value',appText('Arvioitu asiakaskohtainen arvo (€)','Uppskattat kundvärde (€)','Estimated value per customer'),Number(t.average_lead_value||0)]].map(([key,label,val])=>`<label class="field"><span>${label}</span><input type="number" min="0" max="10000000" step="any" inputmode="decimal" data-value-field="${key}" value="${val}"></label>`).join('')}
+          </div>
+          <p><strong data-value-hours>0 h</strong> · <strong data-value-labor>0 €</strong> · <strong data-value-sales>0 €</strong></p>
+          <p>${appText('Laskennalliset arviot: säästetty työaika, työajan arvo ja uusien asiakkaiden arvo. Ei todennettu liikevaihto eikä nettotuotto.','Beräknade uppskattningar: sparad arbetstid, arbetets värde och nya kunders värde. Inte verifierad omsättning eller nettovinst.','Estimates: time saved, labor value and new customer value. Not verified revenue or net profit.')}</p>
+          <small>${appText('Syötteet ovat laskentaa varten, eivät tallennu palvelimelle.','Inmatningen används för beräkning och sparas inte på servern.','Inputs are for calculation and are not saved to the server.')}</small>
+        </article>
+      </section>` : ''}
       <section class="respondo-intelligence dashboard-view-section" data-dashboard-view="overview">
         <article class="panel truth-score-card">
           <div class="intelligence-icon">✓</div>
@@ -7287,6 +7304,19 @@ async function route() {
       profileToggle.setAttribute('aria-expanded', String(!open));
     });
 
+    const valueReport=$('#customerValueReport');
+    if(valueReport){
+      const calc=()=>{
+        const num=key=>{const el=valueReport.querySelector('[data-value-field="'+key+'"]');return Math.max(0,Math.min(10000000,Number(el?.value)||0));};
+        const hours=num('resolved')*num('minutes')/60;
+        const money=n=>new Intl.NumberFormat(appLocale(),{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
+        valueReport.querySelector('[data-value-hours]').textContent=new Intl.NumberFormat(appLocale(),{maximumFractionDigits:1}).format(hours)+' h';
+        valueReport.querySelector('[data-value-labor]').textContent=money(hours*num('hourly'));
+        valueReport.querySelector('[data-value-sales]').textContent=money(num('converted')*num('value'));
+      };
+      valueReport.addEventListener('input',calc);
+      calc();
+    }
     const guidedForm = $('#guidedSetupForm');
     if (guidedForm) {
       guidedForm.noValidate = true;
