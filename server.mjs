@@ -3903,6 +3903,7 @@ function subjectSupportedByServiceRow(row,subjectTokens){
   }));
 }
 
+const localDenseReranker=createDenseReranker((route,body)=>route==='/api/embed'&&body?.model==='bge-m3'?localAiBridge.embed(body.input):null);
 function selectRelevantKnowledge(rows, query, limit = 6, { hybrid = process.env.RESPONDO_MULTILINGUAL_RETRIEVAL === '1' } = {}) {
   const q = normalizeSearchText(query);
   const wantedTopic = queryTopic(query);
@@ -8021,7 +8022,7 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi', { exact=fals
   };
 }
 
-async function generateRuleGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {}, multiPart = false, allowLocalAi = false }) {
+async function generateRuleGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {}, multiPart = false, allowLocalAi = false, tenantId, denseRerankAllowed=false }) {
   const responseLang = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   rows = (rows || []).filter(row=>row&&row.approved!==false).filter(usableWebsiteRow).filter(row=>{
     // An imported FAQ without a traceable source must not be treated as an
@@ -8647,6 +8648,14 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   }
 
   let selected = selectRelevantKnowledge(rows, localQuery, 8);
+  // Dense retrieval is deliberately restricted to approved public facts and
+  // explicit tenant opt-in. A vector similarity score is never factual proof.
+  if(denseRerankAllowed && !queryTopic(localQuery) && !history.length && selected.length>1 &&
+      selected.every(row=>publicTenantLocalAiRows([row],tenantId).length===1) &&
+      selected.every(row=>tenantLocalAiQuestionSafe(String(row.title||'').slice(0,280)) &&
+        !/[@\d]|https?:|www\./i.test(String(row.answer||'')))) {
+    selected=await localDenseReranker(selected,cleanMessage,tenantId);
+  }
 
 
   // Short, contextual service follow-ups need a direct yes/no answer. If there
@@ -8865,6 +8874,7 @@ async function generateGroundedAnswer(args={}) {
   // The local engine runs first. No external calls for ordinary verified replies.
   const benefitOverview=publicServiceBenefitQuestion(originalQuestion) && !lexicalProtected;
   let rawResult=await generateRuleGroundedAnswer({...args,allowLocalAi:false,
+    denseRerankAllowed:mayUseLocal&&localTenantApproved&&process.env.RESPONDO_BGE_M3_BRIDGE==='1'&&localAiBridge.embeddingReady(),
     ...(benefitOverview?{message:publicServiceCompositionQuestion(args.lang)}:{})});
   if(benefitOverview && !rawResult?.qualityFlag && args.verifiedServiceFallback?.sourceIds?.length)rawResult=args.verifiedServiceFallback;
   if(!lexicalProtected && !args.multiPart && rawResult?.intent==='Palvelut' &&
