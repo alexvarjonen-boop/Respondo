@@ -4631,14 +4631,15 @@ async function dashboard(options = {}) {
       </section>
 
       ${!isDemo ? `
-      <section class="customer-value-report dashboard-view-section" data-dashboard-view="overview" id="customerValueReport" data-tenant-id="${esc(t.id)}" data-questions="${Number(s.last30||0)}" data-answers="${Number(s.answered30||0)}" data-leads="${Number(s.leads30||0)}" data-actions="${Number(s.actions30||0)}">
+      <section class="customer-value-report dashboard-view-section" data-dashboard-view="overview" id="customerValueReport" data-tenant-id="${esc(t.id)}" data-questions="${Number(s.last30||0)}" data-answers="${Number(s.answered30||0)}" data-leads="${Number(s.leads30||0)}" data-actions="${Number(s.actions30||0)}" data-previous-month="${esc(JSON.stringify(s.previousMonth||null))}" data-snapshot="${new Date().toISOString()}">
         <article class="panel">
-          <div class="panel-head"><div><small>${appText('VIIMEISET 30 PÄIVÄÄ','SENASTE 30 DAGARNA','LAST 30 DAYS')}</small><h2>${appText('Palvelun hyöty','Tjänstens nytta','Service value')}</h2></div></div>
+          <div class="panel-head"><div><small>${appText('HYÖTYRAPORTTI','NYTTORAPPORT','VALUE REPORT')}</small><h2>${appText('Palvelun hyöty','Tjänstens nytta','Service value')}</h2></div></div>
+          <label class="field"><span>${appText('Raportointijakso','Rapportperiod','Reporting period')}</span><select data-value-period><option value="rolling">${appText('Viimeiset 30 päivää','Senaste 30 dagarna','Last 30 days')}</option>${s.previousMonth?'<option value="month">'+esc(appText('Edellinen kalenterikuukausi (UTC)','Föregående kalendermånad (UTC)','Previous calendar month (UTC)'))+'</option>':''}</select></label>
           <div class="stats">
-            <article class="stat"><small>${appText('MITATTU · KYSYMYKSET','UPPMÄTT · FRÅGOR','MEASURED · QUESTIONS')}</small><b>${Number(s.last30 || 0)}</b><span>${appText('kirjattua keskustelutapahtumaa','registrerade konversationshändelser','recorded conversation events')}</span></article>
-            <article class="stat"><small>${appText('MITATTU · EI SIIRTOA IHMISELLE','UPPMÄTT · UTAN ÖVERLÄMNING','MEASURED · NO HANDOFF')}</small><b>${Number(s.answered30||0)}</b><span>${appText('vastaustapahtumaa, ei vahvistettu ratkaisu','svarshändelser, inte bekräftade lösningar','answer events, not confirmed resolutions')}</span></article>
-            <article class="stat"><small>${appText('MITATTU · LIIDIT','UPPMÄTT · LEADS','MEASURED · LEADS')}</small><b>${Number(s.leads30||0)}</b><span>${appText('kerättyä liidiä','insamlade leads','collected leads')}</span></article>
-            <article class="stat"><small>${appText('MITATTU · TOIMINNOT','UPPMÄTT · ÅTGÄRDER','MEASURED · ACTIONS')}</small><b>${Number(s.actions30 || 0)}</b><span>${appText('kirjattua toimintoa','registrerade åtgärder','recorded actions')}</span></article>
+            <article class="stat"><small>${appText('MITATTU · KYSYMYKSET','UPPMÄTT · FRÅGOR','MEASURED · QUESTIONS')}</small><b data-value-metric="questions">${Number(s.last30 || 0)}</b><span>${appText('kirjattua keskustelutapahtumaa','registrerade konversationshändelser','recorded conversation events')}</span></article>
+            <article class="stat"><small>${appText('MITATTU · EI SIIRTOA IHMISELLE','UPPMÄTT · UTAN ÖVERLÄMNING','MEASURED · NO HANDOFF')}</small><b data-value-metric="answers">${Number(s.answered30||0)}</b><span>${appText('vastaustapahtumaa, ei vahvistettu ratkaisu','svarshändelser, inte bekräftade lösningar','answer events, not confirmed resolutions')}</span></article>
+            <article class="stat"><small>${appText('MITATTU · LIIDIT','UPPMÄTT · LEADS','MEASURED · LEADS')}</small><b data-value-metric="leads">${Number(s.leads30||0)}</b><span>${appText('kerättyä liidiä','insamlade leads','collected leads')}</span></article>
+            <article class="stat"><small>${appText('MITATTU · TOIMINNOT','UPPMÄTT · ÅTGÄRDER','MEASURED · ACTIONS')}</small><b data-value-metric="actions">${Number(s.actions30 || 0)}</b><span>${appText('kirjattua toimintoa','registrerade åtgärder','recorded actions')}</span></article>
           </div>
           <p>${appText('Arvioi hyöty vain itse vahvistamiesi tulosten perusteella. Keskustelujen määrä ei osoita ratkaistujen asioiden tai kauppojen määrää.','Beräkna nyttan endast utifrån resultat du själv bekräftat. Antalet konversationer visar inte antalet lösta ärenden eller affärer.','Estimate value using only outcomes you have confirmed. Conversation volume does not establish resolutions or sales.')}</p>
           <div class="profile-grid">
@@ -4647,7 +4648,15 @@ async function dashboard(options = {}) {
           <p><strong data-value-hours>0 h</strong> · <strong data-value-labor>0 €</strong> · <strong data-value-sales>0 €</strong></p>
           <p>${appText('Laskennalliset arviot: säästetty työaika, työajan arvo ja uusien asiakkaiden arvo. Ei todennettu liikevaihto eikä nettotuotto.','Beräknade uppskattningar: sparad arbetstid, arbetets värde och nya kunders värde. Inte verifierad omsättning eller nettovinst.','Estimates: time saved, labor value and new customer value. Not verified revenue or net profit.')}</p>
           <small>${appText('Kustannus- ja arvoasetukset tallennetaan vain tähän selaimeen. Vahvistettujen tulosten määrät syötetään raportointijaksolle erikseen.','Kostnads- och värdeinställningar sparas endast i denna webbläsare. Bekräftade resultat anges separat för varje rapportperiod.','Cost and value settings are stored only in this browser. Confirmed outcomes are entered separately for each reporting period.')}</small>
-          <div class="guided-card-actions"><button type="button" class="btn ghost" data-value-export>${appText('Lataa 30 päivän raportti','Ladda ner 30-dagarsrapport','Download 30-day report')}</button></div>
+          <div class="guided-card-actions"><button type="button" class="btn ghost" data-value-export>${appText('Lataa raportti','Ladda ner rapport','Download report')}</button></div>
+          <div class="website-import-review">
+            <h3>${appText('Suositellut seuraavat toimet','Rekommenderade nästa steg','Recommended next steps')}</h3>
+            ${!installedDone?`<p>${appText('Asennusta ei ole merkitty valmiiksi tässä selaimessa. Tarkista, että botti näkyy oikealla verkkosivulla.','Installationen är inte markerad som klar i denna webbläsare. Kontrollera att botten visas på rätt webbplats.','Installation is not marked complete in this browser. Check that the bot appears on your website.')} <button type="button" class="btn ghost" data-workspace-nav="install">${appText('Asennus','Installation','Installation')}</button></p>`:''}
+            ${!profileDone?`<p>${appText('Täydennä palvelut, hinnat ja aukioloajat soveltuvin osin.','Komplettera tjänster, priser och öppettider där det är relevant.','Fill in services, prices and opening hours where applicable.')} <button type="button" class="btn ghost" data-workspace-nav="setup">${appText('Yritystiedot','Företagsuppgifter','Business details')}</button></p>`:''}
+            ${gaps.length?`<p>${appText('Tarkista kysymykset, joihin botti ei löytänyt vastausta.','Granska frågor som botten inte kunde besvara.','Review questions the bot could not answer.')} <button type="button" class="btn ghost" data-workspace-nav="unanswered">${appText('Vastauspuutteet','Svarsluckor','Knowledge gaps')}</button></p>`:''}
+            ${!Number(s.last30||0)?`<p>${appText('Viimeisen 30 päivän aikana ei ole kirjattu keskustelutapahtumia. Testaa botti ja sen näkyvyys sivustolla.','Inga konversationshändelser har registrerats de senaste 30 dagarna. Testa botten och dess synlighet på webbplatsen.','No conversation events were recorded in the past 30 days. Test the bot and its visibility on your website.')} <button type="button" class="btn ghost" data-workspace-nav="bot">${appText('Testaa bottia','Testa botten','Test chatbot')}</button></p>`:''}
+            ${installedDone&&profileDone&&!gaps.length&&Number(s.last30||0)>0?`<p>${appText('Näiden tietojen perusteella ei ole kiireellisiä toimenpiteitä. Tarkista raportti kuukausittain.','Inga brådskande åtgärder framgår av dessa uppgifter. Granska rapporten varje månad.','No urgent actions are indicated by these data. Review your report monthly.')}</p>`:''}
+          </div>
         </article>
       </section>` : ''}
       <section class="respondo-intelligence dashboard-view-section" data-dashboard-view="overview">
@@ -7313,6 +7322,11 @@ async function route() {
     const valueReport=$('#customerValueReport');
     if(valueReport){
       const key='respondo-value-settings-'+valueReport.dataset.tenantId;
+      const snapshot=new Date(valueReport.dataset.snapshot);
+      const rolling={starts:new Date(snapshot.getTime()-30*86400000).toISOString(),ends:snapshot.toISOString(),questions:Number(valueReport.dataset.questions),answered:Number(valueReport.dataset.answers),leads:Number(valueReport.dataset.leads),actions:Number(valueReport.dataset.actions)};
+      let month=null;try{month=JSON.parse(valueReport.dataset.previousMonth);}catch{}
+      let period=rolling;
+      const periodSelect=valueReport.querySelector('[data-value-period]');
       const field=name=>valueReport.querySelector('[data-value-field="'+name+'"]');
       const num=name=>Math.max(0,Math.min(10000000,Number(field(name)?.value)||0));
       try{
@@ -7326,24 +7340,27 @@ async function route() {
         valueReport.querySelector('[data-value-labor]').textContent=money(hours*num('hourly'));
         valueReport.querySelector('[data-value-sales]').textContent=money(num('converted')*num('value'));
       };
+      periodSelect?.addEventListener('change',()=>{
+        period=periodSelect.value==='month'&&month?month:rolling;
+        for(const [key,value] of Object.entries({questions:period.questions,answers:period.answered,leads:period.leads,actions:period.actions}))valueReport.querySelector('[data-value-metric="'+key+'"]').textContent=String(Number(value)||0);
+        field('resolved').value='0';field('converted').value='0';calc();
+      });
       valueReport.addEventListener('input',()=>{
         calc();
         try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(['minutes','hourly','value'].map(name=>[name,num(name)]))));}catch{}
       });
       valueReport.querySelector('[data-value-export]')?.addEventListener('click',()=>{
         const hours=num('resolved')*num('minutes')/60;
-        const now=new Date();
-        const from=new Date(now.getTime()-30*86400000);
         const rows=[
-          ['period_start_utc',from.toISOString()],['period_end_utc',now.toISOString()],
-          ['measured_question_events',Number(valueReport.dataset.questions)],['measured_no_handoff_answer_events',Number(valueReport.dataset.answers)],
-          ['measured_leads',Number(valueReport.dataset.leads)],['measured_actions',Number(valueReport.dataset.actions)],
+          ['period_start_utc',new Date(period.starts).toISOString()],['period_end_utc',new Date(period.ends).toISOString()],
+          ['measured_question_events',Number(period.questions)],['measured_no_handoff_answer_events',Number(period.answered)],
+          ['measured_leads',Number(period.leads)],['measured_actions',Number(period.actions)],
           ['customer_confirmed_resolved_cases',num('resolved')],['customer_confirmed_new_customers',num('converted')],
           ['estimated_minutes_per_case',num('minutes')],['assumed_hourly_cost_eur',num('hourly')],['assumed_customer_value_eur',num('value')],
           ['estimated_hours_saved',hours],['estimated_labor_value_eur',hours*num('hourly')],['estimated_customer_value_eur',num('converted')*num('value')]
         ];
         const url=URL.createObjectURL(new Blob([rows.map(row=>row.join(',')).join('\n')],{type:'text/csv;charset=utf-8'}));
-        const link=document.createElement('a');link.href=url;link.download='respondo-value-'+now.toISOString().slice(0,10)+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        const link=document.createElement('a');link.href=url;link.download='respondo-value-'+new Date(period.ends).toISOString().slice(0,10)+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       });
       calc();
     }
