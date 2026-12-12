@@ -56,7 +56,10 @@ export function createPipelinePage({container,header,legacy,api,getMe,notice,ope
   if(!loaded)return;
   if(!records.length){ui.empty.replaceChildren(EmptyState({title:'No leads yet',hint:'Use Find leads to pull in real businesses from one niche, or add a lead by hand.'}));ui.empty.hidden=false;ui.board.hidden=true;return;}
   ui.empty.hidden=true;ui.board.hidden=false;
-  for(const stage of groupLeads(records)){
+  const min=ui.fitFilter.value;
+  const filtered=records.filter(r=>min==='all'||(min==='unknown'?!r.sales_fit_version:r.sales_fit_version&&Number.isInteger(r.lead_score)&&r.lead_score>=Number(min)));
+  const sorted=[...filtered].sort((a,b)=>(b.sales_fit_version?b.lead_score??-1:-1)-(a.sales_fit_version?a.lead_score??-1:-1));
+  for(const stage of groupLeads(sorted)){
    const col=el('section','sales-pipeline-column');col.dataset.stage=stage.id;
    const head=el('div','sales-pipeline-column-head');head.append(el('h2','',stage.label),el('span','sales-pipeline-muted',String(stage.leads.length)));col.append(head);
    const list=el('div','sales-pipeline-cards');col.append(list);
@@ -68,6 +71,21 @@ export function createPipelinePage({container,header,legacy,api,getMe,notice,ope
     if(pending.has(lead.id))card.classList.add('is-saving');
     card.append(el('div','sales-pipeline-company',lead.company),el('div','sales-pipeline-muted',[lead.niche,(lead.touch_count??0)+' touches'].filter(Boolean).join(' · ')));
     const badges=el('div','sales-pipeline-pills');
+    if(lead.sales_fit_version&&Number.isInteger(lead.lead_score)){
+     badges.append(Pill({label:'Fit '+lead.lead_score+'/100'}));
+     const details=el('details','sales-pipeline-muted');
+     details.append(el('summary','','Scoring evidence'));
+     details.addEventListener('click',e=>e.stopPropagation());
+     details.addEventListener('keydown',e=>e.stopPropagation());
+     for(const reason of lead.sales_fit_evidence?.reasons||[]){
+      const p=el('p','',String(reason.points)+' — '+reason.note);
+      for(const src of reason.sources||[]){try{const u=new URL(src);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)continue;const a=el('a','',' Source');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';p.append(a);}catch{}}
+      details.append(p);
+     }
+     details.append(el('p','','Confidence: '+(lead.sales_fit_evidence?.confidence||'unknown')+' · Pricing and demand unverified.'));
+     if(lead.next_action)details.append(el('p','',lead.next_action));
+     card.append(details);
+    }else badges.append(Pill({label:'Fit not assessed'}));
     badges.append(Pill({label:lead.email_status==='found'?'Email found':lead.email_status==='not_found'?'Call list':'Email not searched',tone:lead.email_status==='found'?'success':lead.email_status==='not_found'?'warn':'neutral'}));
     if(lead.demo_status&&lead.demo_status!=='not_offered')badges.append(Pill({label:labelOf(DEMO_STATUSES,lead.demo_status)}));
     if(isOverdue(lead))badges.append(Pill({label:'Overdue',tone:'danger'}));
@@ -103,8 +121,11 @@ export function createPipelinePage({container,header,legacy,api,getMe,notice,ope
   exportButton.prepend(downloadIcon());const add=btn('Add lead',()=>addDialog.open(),'primary');
   const legacyBtn=btn('Company register',async()=>{advanced=!advanced;legacyBtn.textContent=advanced?'Hide company register':'Company register';legacyBtn.setAttribute('aria-expanded',String(advanced));legacy.hidden=!advanced;if(advanced)await openLegacy();},'sales-agency-quiet');
   legacyBtn.setAttribute('aria-expanded','false');
-  container.replaceChildren(err,empty,board,legacyBtn,toastEl,addDialog.dialog);
-  ui={board,empty,error:err,toast:toastEl,export:exportButton,add};
+  const fitFilter=el('select');fitFilter.setAttribute('aria-label','Minimum fit score');
+  for(const [value,label] of [['all','All fit scores'],['70','70+ fit'],['40','40+ fit'],['unknown','Not assessed']]){const opt=el('option','',label);opt.value=value;fitFilter.append(opt);}
+  fitFilter.addEventListener('change',draw);
+  container.replaceChildren(err,fitFilter,empty,board,legacyBtn,toastEl,addDialog.dialog);
+  ui={board,empty,error:err,toast:toastEl,export:exportButton,add,fitFilter};
  }
  function show(){
   const user=getMe();if(!user)return;

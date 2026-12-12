@@ -33,6 +33,13 @@ CREATE TABLE IF NOT EXISTS respondo_crm.leads (
  updated_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS source_business_id text;
+ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS lead_score integer CHECK(lead_score BETWEEN 0 AND 100);
+ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS sales_fit_evidence jsonb;
+ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS sales_fit_scored_at timestamptz;
+ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS sales_fit_version text;
+ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS sales_confirmed_interest text CHECK(sales_confirmed_interest IN ('interested','not_interested','unknown'));
+CREATE INDEX IF NOT EXISTS sales_leads_fit_idx ON respondo_crm.leads(created_by,lead_score DESC NULLS LAST);
+
 ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS subscription_plan text CHECK(subscription_plan IN ('monthly','yearly'));
 ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS demo_status_changed_at timestamptz;
 ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS won_at timestamptz;

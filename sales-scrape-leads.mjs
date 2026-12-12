@@ -11,6 +11,28 @@ export function normalizeScrapeInput(input={}){
  const count=Number.isFinite(value)?Math.min(15,Math.max(1,Math.trunc(value))):10;
  return {niche,location,count};
 }
+// Commercial fit is a transparent estimate, not measured demand or revenue.
+// Missing evidence receives no demand points; detected chat is not proof of AI capability.
+export function scoreSalesEvidence(c){
+ const signals=new Set(Array.isArray(c?.signals)?c.signals:[]);
+ const reasons=[],registry='https://avoindata.prh.fi/fi/ytj';
+ const safeSources=values=>[...new Set((Array.isArray(values)?values:[]).filter(v=>{try{const u=new URL(v);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password&&!u.port&&v.length<=2048;}catch{return false;}}))].slice(0,6);
+ const add=(id,points,note,sources)=>reasons.push({id,points,note,sources:safeSources(sources)});
+ const signal=(id,points,key,note)=>{if(signals.has(key))add(id,points,note,c?.signalSources?.[key]);};
+ if(c?.verified&&c?.website)add('website',10,'Yrityksen verkkosivu on varmennettu.',[c.siteSource||c.website]);
+ if(c?.industry)add('industry',3,'Toimialatieto löytyy yritysrekisteristä.',[registry]);
+ if(c?.city)add('location',2,'Sijaintitieto löytyy yritysrekisteristä.',[registry]);
+ signal('quote',30,'Tarjouspyyntöihin liittyvää sisältöä','Mahdollisuus kerätä tarjouspyynnöt valmiiksi työntekijälle.');
+ signal('shop',25,'Mahdollinen verkkokauppa','Mahdollisuus automatisoida tuote- ja toimituskysymyksiä.');
+ signal('booking',20,'Ajanvaraukseen liittyvää sisältöä','Mahdollisuus vastata ajanvarauskysymyksiin.');
+ signal('faq',15,'Usein kysyttyihin kysymyksiin liittyvää sisältöä','Sivuston FAQ-sisältö voi soveltua automaattisiin vastauksiin.');
+ signal('catalog',10,'Palvelu- tai tuotevalikoimaan liittyvää sisältöä','Valikoimaan liittyvä sisältö voi auttaa tietohaussa; valikoiman kokoa ei ole varmennettu.');
+ const need=reasons.filter(r=>!['website','industry','location'].includes(r.id));
+ const raw=reasons.reduce((sum,r)=>sum+r.points,0);
+ // Cap overlapping use cases transparently so the displayed point total always matches.
+ if(raw>100)add('overlap',100-raw,'Päällekkäisten käyttötapausten enimmäispisteiden rajaus.',[]);
+ return {score:Math.min(100,raw),reasons,version:'evidence-v2',confidence:need.length&&need.every(r=>r.sources.length)?'sourced_signals':c?.verified?'limited':'unknown',benefit:need.length?'potential_use_cases':'unknown',chat_status:!c?.verified?'unknown':signals.has('Tunnetun chat-palvelun tekninen viite')?'detected':'not_detected',chat_sources:safeSources(c?.signalSources?.['Tunnetun chat-palvelun tekninen viite']),chat_capabilities:'unknown',pricing_fit:'unknown',interest:'unknown',demand:'unverified',financial_data:'unknown',contact_availability:(c?.decisionMakers||[]).some(p=>p?.source&&p?.role&&typeof p?.value==='string'&&/^\+358\d{6,10}$/.test(p.value))?'published_role_contact':'unknown'};
+}
 function verifiedCandidate(c){
  if(!c||!clean(c.name,300)||!c.verified||!c.website||!/^\d{7}-\d$/.test(c.id||''))return null;
  try{const u=new URL(c.website);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port)return null;
@@ -23,13 +45,16 @@ function verifiedCandidate(c){
  if(signals.includes('Tarjouspyyntöihin liittyvää sisältöä'))opportunities.push({id:'quote',note:'Sivustolla havaittiin tarjouspyyntöihin liittyvää sisältöä.',action:'Tarjoa demo, jossa botti kerää tarjouspyynnön tiedot valmiiksi ihmiselle.',score:4});
  if(signals.includes('Mahdollinen verkkokauppa'))opportunities.push({id:'shop',note:'Sivustolla havaittiin verkkokauppaan viittaavaa sisältöä.',action:'Esittele tuote- ja toimituskysymyksiin vastaava botti.',score:3});
  if(signals.includes('Ajanvaraukseen liittyvää sisältöä'))opportunities.push({id:'booking',note:'Sivustolla havaittiin ajanvaraukseen liittyvää sisältöä.',action:'Esittele ajanvarauskysymyksiin vastaava asiakaspalvelubotti.',score:3});
+ if(signals.includes('Usein kysyttyihin kysymyksiin liittyvää sisältöä'))opportunities.push({id:'faq',note:'Sivustolla havaittiin usein kysyttyihin kysymyksiin liittyvää sisältöä.',action:'Esittele demo, joka vastaa sivuston FAQ-kysymyksiin.',score:3});
+ if(signals.includes('Palvelu- tai tuotevalikoimaan liittyvää sisältöä'))opportunities.push({id:'catalog',note:'Sivustolla havaittiin valikoimaan liittyvää sisältöä.',action:'Esittele palvelu- tai tuotetietoja hyödyntävä demo.',score:2});
  if(!chat)opportunities.push({id:'chat',note:'Tarkistetuilta sivuilta ei löytynyt tunnetun chat-palvelun teknistä viitettä. Chatbotin puuttumista ei ole varmistettu.',action:'Tarkista nykyinen chat-palvelu ennen henkilökohtaisen demon tarjoamista.',score:2});
  // A site with known chat and no other evidence is not a weak-presence lead.
- if(!opportunities.length)return null;
+ if(!opportunities.length)opportunities.push({id:'review',note:'Sivustolla havaittiin chat-palvelun tekninen viite. Sen toiminnallisuutta tai kehitystarvetta ei ole varmennettu.',action:'Kartoita nykyinen asiakaspalveluratkaisu ennen demon tarjoamista.',score:0});
  const direct=(c.decisionMakers||[]).find(p=>typeof p?.value==='string'&&/^\+358\d{6,10}$/.test(p.value)&&p.source&&p.role);
  const phone=direct?.value||'';
  const email=(c.emails||[]).find(p=>typeof p?.value==='string'&&/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(p.value)&&p.source)?.value||'';
- return {id:c.id,company:clean(c.name,300),website:c.website,phone,decisionMaker:direct||null,email,address:[c.postcode,c.city].filter(Boolean).join(' '),opportunities,score:Math.max(...opportunities.map(o=>o.score))+(chat?0:2)};
+ const fit=scoreSalesEvidence(c);
+ return {id:c.id,company:clean(c.name,300),website:c.website,phone,decisionMaker:direct||null,email,address:[c.postcode,c.city].filter(Boolean).join(' '),opportunities,fit,score:fit.score};
 }
 // Local model receives only structured evidence gathered online by the server.
 // It selects candidates and factual observation/action IDs, never invents text.
@@ -54,13 +79,17 @@ export function formatScrapedLeads(candidates,ranking,{niche,count}){
  const push=(c,o)=>{
   if(!c||!o||seen.has(c.id)||out.length>=count)return;
   seen.add(c.id);
-  out.push({business_id:c.id,company:c.company,website:c.website,phone:c.phone,contact_name:c.decisionMaker?.name||'',contact_role:c.decisionMaker?.role||'',phone_source:c.decisionMaker?.source||'',email:c.email,address:c.address,current_site_weaknesses:o.note,suggested_first_action:o.action,niche});
+  out.push({business_id:c.id,company:c.company,website:c.website,phone:c.phone,contact_name:c.decisionMaker?.name||'',contact_role:c.decisionMaker?.role||'',phone_source:c.decisionMaker?.source||'',email:c.email,address:c.address,current_site_weaknesses:o.note,suggested_first_action:o.action,lead_score:c.fit?.score??null,score_reasons:c.fit?.reasons??[],sales_fit_evidence:c.fit??null,sales_fit_version:c.fit?.version??null,sales_fit_scored_at:new Date().toISOString(),chat_status:c.fit?.chat_status??'unknown',pricing_fit:'unknown',demand:'unverified',niche});
  };
- for(const c of [...candidates].filter(c=>c.decisionMaker).sort((a,b)=>b.decisionMaker.score-a.decisionMaker.score||b.score-a.score))push(c,[...c.opportunities].sort((a,b)=>b.score-a.score)[0]);
+ const choices=new Map();
  for(const choice of Array.isArray(ranking)?ranking:[]){
-  const c=byId.get(choice?.id);if(c)push(c,c.opportunities.find(o=>o.id===choice.observation_id));
+  const c=byId.get(choice?.id);
+  if(c&&!choices.has(c.id)&&c.opportunities.some(o=>o.id===choice.observation_id))choices.set(c.id,choice.observation_id);
  }
- for(const c of [...candidates].sort((a,b)=>b.score-a.score||a.company.localeCompare(b.company,'fi')))push(c,[...c.opportunities].sort((a,b)=>b.score-a.score)[0]);
+ for(const c of [...candidates].sort((a,b)=>b.score-a.score||Number(!!b.decisionMaker)-Number(!!a.decisionMaker)||a.company.localeCompare(b.company,'fi'))){
+  const best=c.opportunities.find(o=>o.id===choices.get(c.id))||[...c.opportunities].sort((a,b)=>b.score-a.score)[0];
+  push(c,best);
+ }
  return out;
 }
 export async function scrapeLeads({sales,input,pool,parse,fetchPublicHtml,discover=discoverAgency,rank=rankWithLocalAI,endpoint=process.env.SALES_OLLAMA_URL,model=process.env.SALES_OLLAMA_MODEL}){
@@ -76,7 +105,7 @@ export async function scrapeLeads({sales,input,pool,parse,fetchPublicHtml,discov
    catch(e){if(!candidates.size||e.invalidIndustry)throw e;partial=true;break;}
    partial=partial||!!result.partial;
    for(const raw of result.results||[]){const c=verifiedCandidate(raw);if(c&&!candidates.has(c.id))candidates.set(c.id,c);}
-   if([...candidates.values()].filter(c=>c.decisionMaker).length>=opts.count)break;
+   if(candidates.size>=opts.count*3)break;
    if(result.nextOffset===offset&&result.nextSiteOffset===siteOffset)break;
    offset=result.nextOffset??null;siteOffset=result.nextSiteOffset??0;
   }

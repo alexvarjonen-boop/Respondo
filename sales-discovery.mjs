@@ -341,6 +341,8 @@ export function extractSiteEvidence(html,url){
  if(/(?:woocommerce|cdn\.shopify\.com|shopify-section|add.to.cart|ostoskori|checkout)/i.test(clean))signals.push('Mahdollinen verkkokauppa');
  if(/(?:ajanvaraus|appointment.booking|varaa-aika|boka-tid|book-an-appointment)/i.test(clean))signals.push('Ajanvaraukseen liittyvää sisältöä');
  if(/(?:tarjouspyyntö|pyydä tarjous|request.a.quote|offertförfrågan)/i.test(clean))signals.push('Tarjouspyyntöihin liittyvää sisältöä');
+ if(/(?:usein kysytyt kysymykset|frequently asked questions|vanliga frågor|FAQPage)/i.test(clean))signals.push('Usein kysyttyihin kysymyksiin liittyvää sisältöä');
+ if(/(?:Service|Product)["']\s*[,}]/i.test(clean)||links.filter(m=>/(?:\/palvelut\/|\/services\/|\/tuotteet\/|\/products\/)/i.test(m[1])).length>=3)signals.push('Palvelu- tai tuotevalikoimaan liittyvää sisältöä');
  return {phones:[...phones].slice(0,5),emails:[...emails].slice(0,5),contacts:contacts.slice(0,12),decisionMakers:extractDecisionMakerPhones(clean,url),signals};
 }
 export async function inspectCompanySite(id,fetchPublicHtml){
@@ -358,7 +360,7 @@ export async function inspectCompanySite(id,fetchPublicHtml){
    const final=home.finalUrl||url.href;
    if(websiteHost(final)!==websiteHost(url))return {reachable:true,redirected:true,source:final,phones:[],emails:[],signals:[],message:'Sivu ohjautui toiseen verkkotunnukseen. Tarkista yrityksen henkilöllisyys käsin.'};
    const evidence=extractSiteEvidence(home.html,final),sources=[final];
-   const phones=evidence.phones.map(value=>({value,source:final})),emails=evidence.emails.map(value=>({value,source:final})),signals=new Set(evidence.signals),decisionMakers=[...evidence.decisionMakers];
+   const phones=evidence.phones.map(value=>({value,source:final})),emails=evidence.emails.map(value=>({value,source:final})),signals=new Set(evidence.signals),signalSources=Object.fromEntries(evidence.signals.map(s=>[s,[final]])),decisionMakers=[...evidence.decisionMakers];
    const nextPages=evidence.contacts.filter(u=>u!==final&&u!==url.href).sort((a,b)=>Number(/(?:team|tiimi|henkil|johto|management|ledning|staff|people)/i.test(b))-Number(/(?:team|tiimi|henkil|johto|management|ledning|staff|people)/i.test(a))).slice(0,3);
    for(const next of nextPages)try{
     const contact=await fetchPublicHtml(next,4000,400000),source=contact.finalUrl||next;
@@ -367,10 +369,10 @@ export async function inspectCompanySite(id,fetchPublicHtml){
      decisionMakers.push(...found.decisionMakers);
      for(const value of found.phones)if(!phones.some(p=>p.value===value))phones.push({value,source});
      for(const value of found.emails)if(!emails.some(p=>p.value===value))emails.push({value,source});
-     for(const signal of found.signals)signals.add(signal);
+     for(const signal of found.signals){signals.add(signal);(signalSources[signal]??=[]).push(source);}
     }
    }catch{}
-   const value={reachable:true,source:final,sources,phones:phones.slice(0,6),decisionMakers:[...new Map(decisionMakers.sort((a,b)=>a.score-b.score).map(p=>[p.value,p])).values()].sort((a,b)=>b.score-a.score).slice(0,6),emails:emails.slice(0,6),signals:[...signals],message:'Julkisilta sivuilta löydetyt linkit. Varmista, että ne kuuluvat oikealle yritykselle; chat-viitteen puuttuminen ei todista chatbotin puuttumista.'};
+   const value={reachable:true,source:final,sources,phones:phones.slice(0,6),decisionMakers:[...new Map(decisionMakers.sort((a,b)=>a.score-b.score).map(p=>[p.value,p])).values()].sort((a,b)=>b.score-a.score).slice(0,6),emails:emails.slice(0,6),signals:[...signals],signalSources,message:'Julkisilta sivuilta löydetyt linkit. Varmista, että ne kuuluvat oikealle yritykselle; chat-viitteen puuttuminen ei todista chatbotin puuttumista.'};
    if(inspections.size>=150)inspections.delete(inspections.keys().next().value);
    inspections.set(key,{at:Date.now(),value});return value;
   }catch{return {reachable:false,phones:[],emails:[],signals:[],message:'Sivua ei voitu tarkistaa. Se voi olla estetty, hidas tai tilapäisesti poissa käytöstä.'};}
@@ -390,7 +392,7 @@ async function discoverAgencyPage({q,pool,parse,fetchPublicHtml,fetcher=fetch}){
   const checked=await Promise.all(candidates.slice(i,i+3).map(async c=>{
    const evidence=await inspectCompanySite(c.id,fetchPublicHtml);
    if(!evidence.reachable||evidence.redirected)return null;
-   return {...c,verified:true,phones:evidence.decisionMakers||[],decisionMakers:evidence.decisionMakers||[],emails:evidence.emails||[],signals:evidence.signals||[]};
+   return {...c,verified:true,phones:evidence.decisionMakers||[],decisionMakers:evidence.decisionMakers||[],emails:evidence.emails||[],signals:evidence.signals||[],signalSources:evidence.signalSources||{},siteSource:evidence.source};
   }));
   results.push(...checked.filter(Boolean));
  }

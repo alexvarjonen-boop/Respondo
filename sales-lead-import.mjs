@@ -34,7 +34,14 @@ export function mapSearchLead(row,query,now=new Date()){
 }
 export async function importSearchLeads(pool,sales,input,now=new Date()){
  const {query,rows}=selectedSearchLeads(sales,input,now.getTime());
- const mapped=rows.map(row=>({data:mapSearchLead(row,query,now),businessId:row.business_id,key:looseName(row.company)}));
+ const mapped=rows.map(row=>{
+  const data=mapSearchLead(row,query,now);
+  // Only the server-owned search cache may supply scoring evidence.
+  const fit=row.sales_fit_evidence;
+  const valid=fit&&Number.isInteger(fit.score)&&fit.score>=0&&fit.score<=100&&fit.version==='evidence-v2'&&Array.isArray(fit.reasons);
+  Object.assign(data,{lead_score:valid?fit.score:null,sales_fit_evidence:valid?JSON.stringify(fit):null,sales_fit_version:valid?fit.version:null,sales_fit_scored_at:valid?now.toISOString():null});
+  return {data,businessId:row.business_id,key:looseName(row.company)};
+ });
  return withLeadActor(pool,sales,async(c,who)=>{
   const keys=[...new Set(mapped.map(r=>r.key).filter(Boolean))].sort();
   const ids=mapped.map(r=>r.businessId);
