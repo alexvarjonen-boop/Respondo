@@ -63,6 +63,7 @@ import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenan
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
+import { rankMultilingualKnowledge, createDenseReranker } from './multilingual-retrieval.mjs';
 import {storeAvailabilityAnswer,catalogStockAnswer} from './store-availability.mjs';
 import {liveInventoryTarget,readLiveInventory} from './live-inventory.mjs';
 import {customerThreadMemory,setCustomerThreadLink} from './customer-thread-memory.mjs';
@@ -1804,6 +1805,10 @@ async function ensureSetupIntakeImages(query=q){
     image_bytes BYTEA NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW()+INTERVAL '36 hours')
   )`);
+  // Images are accessed only through server-side, token-scoped handlers.
+  // Deny Data API access; the table owner retains server-side access.
+  await query('ALTER TABLE public.setup_intake_images ENABLE ROW LEVEL SECURITY');
+  await query('REVOKE ALL ON TABLE public.setup_intake_images FROM PUBLIC, anon, authenticated');
 }
 function setupGreetingInput(raw,selected){
   if(!selected)return '';
@@ -2653,6 +2658,8 @@ const exchangeWord=/\b(?:vaihto(?!eht)\w*|vaihd\w*|vaihta\w*)\b/;
 
 function knowledgeTopic(value) {
   const t=normalizeSearchText(value);
+  // A pickup/return address is a location, not a return or shipping policy.
+  if(/\b(?:nouto|palautus|pickup|drop off|hamtning|aterlamning)[\w -]{0,30}(?:osoite|address|adress)\b/.test(t))return 'stores';
   if (/tarjouspyynt|quote|estimate|offert/.test(t)) return 'quote';
   // Explicit ecommerce policy rows must be classified before generic product words.
   if (/^(?:palautukset?|palautus|returns?|refund|retur|vaihto|exchange)\b/.test(t)) return 'returns';
@@ -2703,7 +2710,7 @@ function queryTopic(query) {
   if(implicitReturnQuestion(q))return 'returns';
   const explicitContact=explicitContactQuestion(q);
   if(explicitContact) return 'contact';
-  if(explicitBusinessLocationQuestion(q)) return 'stores';
+  if(explicitBusinessLocationQuestion(q) || /\b(?:nouto|palautus|pickup|drop off|hamtning|aterlamning)[\w -]{0,30}(?:osoite|address|adress)\b/.test(q)) return 'stores';
   // Recognize explicit delivery timing questions even without the noun
   // "delivery" or "leverans". Do not classify arbitrary service verbs.
   if(/^(?:when (?:do|will|can) you deliver|nar levererar ni|nar kan ni leverera|nar kommer leveransen)\b/.test(q))return 'delivery';
@@ -3804,6 +3811,10 @@ function knowledgeRowTopic(row) {
   const title=String(row?.title||'');
   const category=String(row?.category||'');
   const keywords=Array.isArray(row?.keywords)?row.keywords.join(' '):String(row?.keywords||'');
+  // An explicit prices category is more reliable than an arbitrary service
+  // title, unless the title itself is a specific policy (e.g. delivery fees).
+  if(/^(?:hinnat|hinta|hinnoittelu|pricing|prices|price|priser|pris|prislista)$/.test(normalizeSearchText(category)) &&
+    !['delivery','returns','warranty','payment','quote'].includes(knowledgeTopic(title)))return 'pricing';
   const combined=knowledgeTopic(title+' '+category+' '+keywords);
   if ((combined==='materials' || combined==='quality')
       && (knowledgeTopic(title)==='warranty' || knowledgeTopic(category)==='warranty')) return 'warranty';
@@ -3832,10 +3843,11 @@ function scoreKnowledgeRow(row, query) {
   const q=expandSearchConcepts(query), qTokens=searchTokens(q);
   const title=normalizeSearchText(row.title), answer=normalizeSearchText(row.answer);
   const category=normalizeSearchText(row.category||'');
-  const keywordText=normalizeSearchText((row.keywords||[]).join(' '));
+  const keywords=Array.isArray(row.keywords)?row.keywords:typeof row.keywords==='string'?[row.keywords]:[];
+  const keywordText=normalizeSearchText(keywords.join(' '));
   let score=0;
   if(title && q.includes(title)) score+=14;
-  for(const rawKeyword of row.keywords||[]){
+  for(const rawKeyword of keywords){
     const kw=normalizeSearchText(rawKeyword);
     if(kw && (q.includes(kw)||kw.includes(q))) score+=9;
   }
@@ -3898,7 +3910,8 @@ function subjectSupportedByServiceRow(row,subjectTokens){
   }));
 }
 
-function selectRelevantKnowledge(rows, query, limit = 6) {
+const localDenseReranker=createDenseReranker((route,body)=>route==='/api/embed'&&body?.model==='bge-m3'?localAiBridge.embed(body.input):null);
+function selectRelevantKnowledge(rows, query, limit = 6, { hybrid = process.env.RESPONDO_MULTILINGUAL_RETRIEVAL === '1' } = {}) {
   const q = normalizeSearchText(query);
   const wantedTopic = queryTopic(query);
   const serviceSubjects = wantedTopic==='services' ? concreteServiceSubjectTokens(query) : [];
@@ -3908,7 +3921,7 @@ function selectRelevantKnowledge(rows, query, limit = 6) {
     word.length >= 4 && !/^(?:hinn|hint|maks|kustann|palvel|service|price|pricing|cost|much$|per$|hour|tunt|euro|eur$|pris|kost|vilken|mycket$|paljon|alka|from$|starting|does$|finns$|teetteko$|pesu|puhdist|siivou|oljy|asenn|maal|korj|huol|raiva|poisvien|kuljet)/.test(word)
   ) : [];
   const legalQuery = /tietosuoja|privacy|käyttöeh|kayttoeh|terms|ehto|cookie|eväste|evaste|gdpr/.test(q);
-  return rows
+  const eligible = rows
     .filter(usableWebsiteRow)
     .filter((x) => normalizeSearchText(x.title) !== 'vastaustyyli')
     .filter((x) => !importedKnowledgeJunk(String(x.title||'')+' '+String(x.answer||'')))
@@ -3934,8 +3947,11 @@ function selectRelevantKnowledge(rows, query, limit = 6) {
       }
       return true;
     })
-    .map((x) => ({ ...x, _score: scoreKnowledgeRow(x, query) }))
-    .filter((x) => x._score >= 2)
+    .map((x) => ({ ...x, _score: scoreKnowledgeRow(x, query) }));
+  // Retain every existing topic and exact subject filter. Protected requests
+  // keep their deterministic ordering; hybrid search is a non-transactional pilot.
+  if(hybrid && !wantedTopic) return rankMultilingualKnowledge(eligible,query,limit);
+  return eligible.filter((x) => x._score >= 2)
     .sort((a, b) => b._score - a._score)
     .slice(0, limit);
 }
@@ -4363,6 +4379,33 @@ function verifiedBusinessLocationValue(rows) {
 }
 
 
+
+function exactLabeledServicePrice(rows,message,history,lang) {
+  const q=normalizeSearchText(message);
+  const direct=q.match(/^(?:(?:paljonko|paljoko|paljo|mita) (.+?) (?:maksaa|maaksaa)(?: tunnilta)?|mika on (?:palvelun )?(.+) hinta|(?:vad|va|hur mycket) (?:kostar|kostarr) (.+?)(?: per timme)?|how much (?:does (.+?) cost(?: per hour)?|is (.+))|what (?:is the (?:price|prcie) of (.+)|does (.+) cost))$/);
+  let subject=direct?.slice(1).find(Boolean)||'';
+  if (/^(?:se|tama|tuo|det|den|detta|it|that|this)$/.test(subject)) {
+    const prev=normalizeSearchText(meaningfulConversationTurn(history)?.question||'');
+    const offer=prev.match(/^(?:tarjoatteko (.+)|teetteko (.+)|erbjuder ni (.+)|do you offer (.+)|do you provide (.+))$/);
+    subject=offer?.slice(1).find(Boolean)||'';
+  }
+  if(!subject || subject.length<3 || subject.length>120)return null;
+  const matches=(rows||[]).filter(row=>{
+    if(row.approved===false || !row.id || !usableWebsiteRow(row) || importedKnowledgeJunk(String(row.title||'')+' '+String(row.answer||'')))return false;
+    const category=normalizeSearchText(row.category);
+    if(!/^(?:hinnat|hinta|hinnoittelu|pricing|prices|price|priser|pris|prislista)$/.test(category) || normalizeSearchText(row.title)!==subject)return false;
+    const answer=cleanKnowledgeText(row.answer);
+    const colon=answer.indexOf(':');
+    if(colon<1 || normalizeSearchText(answer.slice(0,colon))!==subject)return false;
+    return /^(?:(?:alkaen|fran|från|from)\s+)?(?:[€$£]\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*(?:€|EUR|SEK|USD|kr|\$|£))(?:\s*(?:\/\s*(?:h|tunti|kk|kpl|timme|hour|month|st|item)|per\s+(?:timme|hour|month|item)|i\s+timmen))?\.?$/i.test(answer.slice(colon+1).trim());
+  });
+  if(!matches.length)return null;
+  const distinct=new Set(matches.map(row=>normalizeSearchText(cleanKnowledgeText(row.answer))));
+  if(distinct.size!==1)return {answer:'',handoff:true,confidence:0.2,intent:'Hinta',sourceIds:[],selected:[]};
+  const row=matches[0];
+  return {answer:cleanKnowledgeText(row.answer),handoff:false,confidence:0.97,intent:'Hinta',sourceIds:[row.id],selected:[row]};
+}
+
 async function directServicePriceFollowup(rows,message,history=[],lang='fi') {
   const q=normalizeSearchText(message);
   const priceFollowup=
@@ -4516,7 +4559,14 @@ function directMultilingualServicePrice(rows,message,lang='fi') {
       if(!/[€$£]|\b\d+(?:[.,]\d+)?\s*(?:eur|usd|sek|nok|dkk|kr)\b/i.test(answer)) return null;
       const available=multilingualServiceConcepts(evidence);
       const matched=[...requested].filter((concept)=>available.has(concept)).length;
-      if(!matched) return null;
+      const genericActions=new Set(['repair','install','clean','cut','paint','maintain']);
+      if([...requested].every(x=>genericActions.has(x))) {
+        const subjectWords=searchTokens(q).filter(word=>!/^(?:paljon|maks|hinn|hint|what|how|much|does|cost|price|vad|kost|hur|pris|repair|korj|repar|install|asenn|clean|pesu|puhdist|cut|leikka|paint|maal|maintain|huol)/.test(word));
+        const titleWords=searchTokens(row.title);
+        if(!subjectWords.length || !subjectWords.every(word=>titleWords.some(t=>t===word)))return null;
+      }
+      // A shared action such as repair is not evidence of the requested object.
+      if(!matched || matched!==requested.size) return null;
       let score=matched*35;
       if(matched===requested.size) score+=45;
       if(/premium|pidennetty|extended|päähier|paahier|head massage|scalp massage|razor|veitsiraj|bundle|paketti|package|student|junior|jasen|jäsen|member/.test(evidence)) score-=30;
@@ -5673,7 +5723,15 @@ function contextualizeConversationQuery(message, history = []) {
 
   // An explicit new topic wins over the preceding product/service answer.
   // Otherwise delivery questions inherit catalog keywords and retrieve products.
-  if (restTopic && restTopic !== 'services' && restTopic !== previousTopic) return rest;
+  if (restTopic && restTopic !== 'services' && restTopic !== previousTopic) {
+    // A changed intent is not a changed entity. Carry only the preceding
+    // customer question for an explicitly referential price follow-up.
+    if (restTopic==='pricing' && ['services','products'].includes(previousTopic) &&
+        /^(?:paljonko (?:se|tama|tuo) maksaa|mita (?:se|tama|tuo) maksaa|mika (?:sen|taman) hinta on|how much (?:does (?:it|that|this) cost|is (?:it|that|this))|what (?:does (?:it|that|this) cost|is (?:its|the) price)|vad kostar (?:det|den|detta)|hur mycket kostar (?:det|den|detta))$/.test(rest)) {
+      return [rest,previous].join(' ');
+    }
+    return rest;
+  }
   const hints={
     pricing:'hinta maksaa price cost pris kostar',
     hours:'aukioloajat opening hours oppettider',
@@ -7015,7 +7073,9 @@ function importedKnowledgeJunk(value) {
   if (/(skip to content|toggle nav|toggle navigation|ved[aä] liukus[aä][aä]dint[aä]|n[aä]hd[aä]ksesi muutos|katso video ty[oö]n etenemisest[aä]|arvostelut?\s*\(\s*\)|lis[aä][aä] ostoskoriin|add to cart|tuotenumero\s*[:#]?|product code\s*[:#]?|sku\s*[:#]?|varaa aika\s+ota yhteytt[aä]|helppo ja nopea palvelu\s+varaa aika|more to (?:enjoy|get|unlock|qualify for) free shipping|away from free shipping|unlock free shipping|(?:spend|add).{0,40}more.{0,40}free shipping)/i.test(raw)) return true;
   if (/^(?:regular price|unit price|select option|choose option|product description|product description shipping (?:&|and) return)$/i.test(raw)) return true;
   if (/(?:simple checkout|secure payment options?|save favorites?|track your orders)/i.test(raw)) return true;
-  if (/(const |let |var |function |document |window |=>|webpack|sourceMappingURL)/i.test(raw)) return true;
+  // A plain "window cleaning" or "document delivery" is business content,
+  // not JavaScript. Keep code-property and declaration signatures blocked.
+  if (/(const |let |var |function |(?:document|window)\s*[.\[]|=>|webpack|sourceMappingURL)/i.test(raw)) return true;
   // A long run of menu/category labels without sentence punctuation is not a fact.
   const words = text.split(' ').filter(Boolean);
   if (words.length >= 12 && !/[.!?]/.test(raw) && /(?:tuotteet|myymalat|myymälät|kampanja|nav|menu|kategori|category)/i.test(raw)) return true;
@@ -7971,7 +8031,7 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi', { exact=fals
   };
 }
 
-async function generateRuleGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {}, multiPart = false, allowLocalAi = false }) {
+async function generateRuleGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {}, multiPart = false, allowLocalAi = false, tenantId, denseRerankAllowed=false }) {
   const responseLang = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   rows = (rows || []).filter(row=>row&&row.approved!==false).filter(usableWebsiteRow).filter(row=>{
     // An imported FAQ without a traceable source must not be treated as an
@@ -8056,6 +8116,10 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
       };
     }
   }
+
+  // Exact labeled rates and conflicts precede specialist service shortcuts.
+  const exactServicePrice=exactLabeledServicePrice(rows,originalMessage,history,responseLang)||exactLabeledServicePrice(rows,cleanMessage,history,responseLang);
+  if(exactServicePrice)return exactServicePrice;
 
   // Understand elliptical specialist follow-ups using the latest verified
   // customer subject, but NEVER reuse an earlier assistant answer as a fact.
@@ -8593,6 +8657,14 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   }
 
   let selected = selectRelevantKnowledge(rows, localQuery, 8);
+  // Dense retrieval is deliberately restricted to approved public facts and
+  // explicit tenant opt-in. A vector similarity score is never factual proof.
+  if(denseRerankAllowed && !queryTopic(localQuery) && !history.length && selected.length>1 &&
+      selected.every(row=>publicTenantLocalAiRows([row],tenantId).length===1) &&
+      selected.every(row=>tenantLocalAiQuestionSafe(String(row.title||'').slice(0,280)) &&
+        !/[@\d]|https?:|www\./i.test(String(row.answer||'')))) {
+    selected=await localDenseReranker(selected,cleanMessage,tenantId);
+  }
 
 
   // Short, contextual service follow-ups need a direct yes/no answer. If there
@@ -8775,8 +8847,9 @@ async function generateGroundedAnswer(args={}) {
   // Enforce the approval boundary before *any* local or model-based routing,
   // not just when constructing product cards or checking numeric claims.
   // Legacy public demo rows have no approval field and remain eligible.
-  args={...args,rows:(Array.isArray(args.rows)?args.rows:[]).filter(row=>row&&row.approved!==false),
-    ...(Array.isArray(args.modelRows)?{modelRows:args.modelRows.filter(row=>row&&row.approved!==false)}:{})};
+  const eligibleRow=row=>row&&row.approved!==false&&(!args.tenantId||!row.tenant_id||String(row.tenant_id)===String(args.tenantId))&&!containsKnowledgeInstructionAttack([row.title,row.answer,...(Array.isArray(row.keywords)?row.keywords:[])].join('\n'));
+  args={...args,rows:(Array.isArray(args.rows)?args.rows:[]).filter(eligibleRow),
+    ...(Array.isArray(args.modelRows)?{modelRows:args.modelRows.filter(eligibleRow)}:{})};
   const originalQuestion=String(args.message||'');
   // Preview-only diagnostics: no prompts, credentials, source contents or IDs.
   const trace=args.previewHybridTrace;
@@ -8810,6 +8883,7 @@ async function generateGroundedAnswer(args={}) {
   // The local engine runs first. No external calls for ordinary verified replies.
   const benefitOverview=publicServiceBenefitQuestion(originalQuestion) && !lexicalProtected;
   let rawResult=await generateRuleGroundedAnswer({...args,allowLocalAi:false,
+    denseRerankAllowed:mayUseLocal&&localTenantApproved&&process.env.RESPONDO_BGE_M3_BRIDGE==='1'&&localAiBridge.embeddingReady(),
     ...(benefitOverview?{message:publicServiceCompositionQuestion(args.lang)}:{})});
   if(benefitOverview && !rawResult?.qualityFlag && args.verifiedServiceFallback?.sourceIds?.length)rawResult=args.verifiedServiceFallback;
   if(!lexicalProtected && !args.multiPart && rawResult?.intent==='Palvelut' &&
@@ -8833,6 +8907,27 @@ async function generateGroundedAnswer(args={}) {
   // actually approved *pricing* evidence, never products or delivery policy.
   const servicePriceSources=citedRows.length>0 &&
     citedRows.every(row=>knowledgeRowTopic(row)==='pricing');
+  // A downstream specialist resolver can bypass the exact labeled-rate path.
+  // Never publish one arbitrary amount when approved rows for the identical
+  // service and billing unit disagree. Distinct labeled tiers remain separate.
+  const simpleRate = row => {
+    const title=normalizeSearchText(row.title), text=String(row.answer||'').trim();
+    const colon=text.indexOf(':');
+    if(colon<1||normalizeSearchText(text.slice(0,colon))!==title)return null;
+    const match=text.slice(colon+1).trim().match(/^(\d+(?:[.,]\d+)?)\s*(€|EUR|SEK|USD|kr|\$|£)(?:\s*(?:\/\s*|per\s+)(tunti|h|timme|hour|kk|month|kpl|st|item))?\.?$/i);
+    if(!match)return null;
+    const unit=String(match[3]||'').toLowerCase();
+    return {amount:Number(match[1].replace(',','.')),currency:match[2].toUpperCase()==='€'?'EUR':match[2].toUpperCase(),
+      unit:/^(?:tunti|h|timme|hour)$/.test(unit)?'hour':/^(?:kk|month)$/.test(unit)?'month':/^(?:kpl|st|item)$/.test(unit)?'item':unit};
+  };
+  if(isPriceRequest && servicePriceSources && !rawResult?.handoff && citedRows.some(row=>{
+    const rate=simpleRate(row);
+    return rate && args.rows.some(peer=>{
+      if(peer===row||knowledgeRowTopic(peer)!=='pricing'||normalizeSearchText(peer.title)!==normalizeSearchText(row.title))return false;
+      const other=simpleRate(peer);
+      return other&&rate.unit===other.unit&&rate.currency===other.currency&&rate.amount!==other.amount;
+    });
+  })) return {answer:'',handoff:true,confidence:0.2,intent:'Hinta',sourceIds:[],selected:[]};
   if(isPriceRequest && servicePriceSources && !rawResult?.handoff &&
       String(rawResult?.answer||'').trim()) {
     const refersBack=/\b(?:se|sen|sita|siita|tama|tuo|it|that|this|det|den|detta)\b/.test(normalized);
@@ -17453,14 +17548,8 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     }
     const mainioPreviousContextQuestion=mainioConversationContextQuestion(history);
 
-    let firstPartyHomepageWidget=false;
-    try {
-      const pageUrl=new URL(String(body.pageContext?.url || req.get('referer') || ''),BASE);
-      firstPartyHomepageWidget=
-        normalizeHost(pageUrl.hostname)===normalizeHost(BASE) &&
-        pageUrl.pathname==='/';
-    } catch {}
-    const firstPartyRespondo = isFirstPartyRespondoTenant(t) || firstPartyHomepageWidget;
+    // Only the server-resolved tenant may select first-party Respondo facts.
+    const firstPartyRespondo = isFirstPartyRespondoTenant(t);
     const safeKnowledgeRows = firstPartyRespondo
       ? kr.rows.filter((row)=>String(row?.source_type||'')==='respondo_seed')
       : kr.rows;
