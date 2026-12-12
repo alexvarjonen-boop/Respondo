@@ -36,7 +36,7 @@ ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS source_business_id text;
 ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS subscription_plan text CHECK(subscription_plan IN ('monthly','yearly'));
 ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS demo_status_changed_at timestamptz;
 ALTER TABLE respondo_crm.leads ADD COLUMN IF NOT EXISTS won_at timestamptz;
-CREATE OR REPLACE FUNCTION respondo_crm.lead_demo_clock() RETURNS trigger LANGUAGE plpgsql AS $demo_clock$
+CREATE OR REPLACE FUNCTION respondo_crm.lead_demo_clock() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $demo_clock$
  BEGIN
   IF TG_OP='INSERT' THEN
    NEW.demo_status_changed_at=CASE WHEN NEW.demo_status<>'not_offered' THEN now() ELSE NULL END;
@@ -87,7 +87,7 @@ CREATE POLICY lead_delete ON respondo_crm.leads FOR DELETE USING (
  created_by = nullif(current_setting('respondo.lead_actor',true),'')
  OR (nullif(current_setting('respondo.lead_actor',true),'') IS NOT NULL AND current_setting('respondo.lead_admin',true)='true')
 );
-CREATE OR REPLACE FUNCTION respondo_crm.lead_update_guard() RETURNS trigger LANGUAGE plpgsql AS $lead_guard$
+CREATE OR REPLACE FUNCTION respondo_crm.lead_update_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $lead_guard$
  BEGIN
   IF NEW.created_by IS DISTINCT FROM OLD.created_by THEN
    RAISE EXCEPTION 'Lead creator is immutable';
@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS respondo_crm.pipeline_search_exclusions (
 ALTER TABLE respondo_crm.pipeline_search_exclusions ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON respondo_crm.pipeline_search_exclusions FROM PUBLIC;
 CREATE INDEX IF NOT EXISTS pipeline_search_exclusions_lookup ON respondo_crm.pipeline_search_exclusions(kind,key);
-CREATE OR REPLACE FUNCTION respondo_crm.sync_pipeline_search_exclusions() RETURNS trigger LANGUAGE plpgsql AS $pipeline_search$
+CREATE OR REPLACE FUNCTION respondo_crm.sync_pipeline_search_exclusions() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $pipeline_search$
  BEGIN
   DELETE FROM respondo_crm.pipeline_search_exclusions WHERE lead_id=NEW.id;
   INSERT INTO respondo_crm.pipeline_search_exclusions(lead_id,kind,key)
