@@ -64,6 +64,7 @@ import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenan
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
+import { rankMultilingualKnowledge, createDenseReranker } from './multilingual-retrieval.mjs';
 import {storeAvailabilityAnswer,catalogStockAnswer} from './store-availability.mjs';
 import {liveInventoryTarget,readLiveInventory} from './live-inventory.mjs';
 import {customerThreadMemory,setCustomerThreadLink} from './customer-thread-memory.mjs';
@@ -3906,7 +3907,8 @@ function subjectSupportedByServiceRow(row,subjectTokens){
   }));
 }
 
-function selectRelevantKnowledge(rows, query, limit = 6) {
+const localDenseReranker=createDenseReranker((route,body)=>route==='/api/embed'&&body?.model==='bge-m3'?localAiBridge.embed(body.input):null);
+function selectRelevantKnowledge(rows, query, limit = 6, { hybrid = process.env.RESPONDO_MULTILINGUAL_RETRIEVAL === '1' } = {}) {
   const q = normalizeSearchText(query);
   const wantedTopic = queryTopic(query);
   const serviceSubjects = wantedTopic==='services' ? concreteServiceSubjectTokens(query) : [];
@@ -3916,7 +3918,7 @@ function selectRelevantKnowledge(rows, query, limit = 6) {
     word.length >= 4 && !/^(?:hinn|hint|maks|kustann|palvel|service|price|pricing|cost|much$|per$|hour|tunt|euro|eur$|pris|kost|vilken|mycket$|paljon|alka|from$|starting|does$|finns$|teetteko$|pesu|puhdist|siivou|oljy|asenn|maal|korj|huol|raiva|poisvien|kuljet)/.test(word)
   ) : [];
   const legalQuery = /tietosuoja|privacy|käyttöeh|kayttoeh|terms|ehto|cookie|eväste|evaste|gdpr/.test(q);
-  return rows
+  const eligible = rows
     .filter(usableWebsiteRow)
     .filter((x) => normalizeSearchText(x.title) !== 'vastaustyyli')
     .filter((x) => !importedKnowledgeJunk(String(x.title||'')+' '+String(x.answer||'')))
@@ -3942,8 +3944,11 @@ function selectRelevantKnowledge(rows, query, limit = 6) {
       }
       return true;
     })
-    .map((x) => ({ ...x, _score: scoreKnowledgeRow(x, query) }))
-    .filter((x) => x._score >= 2)
+    .map((x) => ({ ...x, _score: scoreKnowledgeRow(x, query) }));
+  // Retain every existing topic and exact subject filter. Protected requests
+  // keep their deterministic ordering; hybrid search is a non-transactional pilot.
+  if(hybrid && !wantedTopic) return rankMultilingualKnowledge(eligible,query,limit);
+  return eligible.filter((x) => x._score >= 2)
     .sort((a, b) => b._score - a._score)
     .slice(0, limit);
 }
@@ -8023,7 +8028,7 @@ async function directlyVerifiedFaqAnswer(rows, question, lang='fi', { exact=fals
   };
 }
 
-async function generateRuleGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {}, multiPart = false, allowLocalAi = false }) {
+async function generateRuleGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {}, multiPart = false, allowLocalAi = false, tenantId, denseRerankAllowed=false }) {
   const responseLang = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   rows = (rows || []).filter(row=>row&&row.approved!==false).filter(usableWebsiteRow).filter(row=>{
     // An imported FAQ without a traceable source must not be treated as an
@@ -8649,6 +8654,15 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   }
 
   let selected = selectRelevantKnowledge(rows, localQuery, 8);
+  // Dense retrieval is deliberately restricted to approved public facts and
+  // explicit tenant opt-in. A vector similarity score is never factual proof.
+  if(denseRerankAllowed && !queryTopic(localQuery) && !history.length && selected.length>1 &&
+      selected.every(row=>publicTenantLocalAiRows([row],tenantId).length===1) &&
+      selected.every(row=>tenantLocalAiQuestionSafe(String(row.title||'').slice(0,280)) &&
+        !/[@\d]|https?:|www\./i.test(String(row.answer||'')))) {
+    selected=await localDenseReranker(selected,cleanMessage,tenantId);
+  }
+
 
 
   // Short, contextual service follow-ups need a direct yes/no answer. If there
@@ -8867,6 +8881,7 @@ async function generateGroundedAnswer(args={}) {
   // The local engine runs first. No external calls for ordinary verified replies.
   const benefitOverview=publicServiceBenefitQuestion(originalQuestion) && !lexicalProtected;
   let rawResult=await generateRuleGroundedAnswer({...args,allowLocalAi:false,
+    denseRerankAllowed:mayUseLocal&&localTenantApproved&&process.env.RESPONDO_BGE_M3_BRIDGE==='1'&&localAiBridge.embeddingReady(),
     ...(benefitOverview?{message:publicServiceCompositionQuestion(args.lang)}:{})});
   if(benefitOverview && !rawResult?.qualityFlag && args.verifiedServiceFallback?.sourceIds?.length)rawResult=args.verifiedServiceFallback;
   if(!lexicalProtected && !args.multiPart && rawResult?.intent==='Palvelut' &&

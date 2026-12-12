@@ -68,6 +68,11 @@ jobs:
           node --input-type=module -e 'import fs from "node:fs"; for (const f of ["before","after"]) { const r=JSON.parse(fs.readFileSync("quality-reports/"+f+".json","utf8")); console.log(f, JSON.stringify({overall:r.overall,byLanguage:r.byLanguage,followups:r.followups})); }'
           echo "Baseline exit: $before_status; candidate exit: $after_status"
           exit "$after_status"
+      - name: Validate enabled multilingual sparse retrieval without external services
+        if: github.event_name == 'pull_request' && github.base_ref == 'feature/ollama-stable-release'
+        run: |
+          NODE_ENV=test RESPONDO_MULTILINGUAL_RETRIEVAL=1 RESPONDO_BGE_M3_BRIDGE=0 node scripts/chatbot-quality-benchmark.mjs > quality-reports/hybrid-enabled.json
+          NODE_ENV=test RESPONDO_MULTILINGUAL_RETRIEVAL=1 RESPONDO_BGE_M3_BRIDGE=0 node --test tests/hybrid-retrieval-bridge-release.test.mjs
       - name: Upload benchmark reports
         if: always() && github.event_name == 'pull_request' && github.base_ref == 'feature/ollama-stable-release'
         uses: actions/upload-artifact@v4
