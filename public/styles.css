@@ -9313,3 +9313,12 @@ body.deletion-modal-open{overflow:hidden!important}
 #respondoCalendar .rc-mini .has-events{background:#233b60;color:#d4e5ff}
 @media(max-width:850px){#respondoCalendar .rc-body{grid-template-columns:1fr}}
 @media(max-width:520px){#respondoCalendar .rc-hours-day span{padding:6px 8px}#respondoCalendar .rc-hours-controls{gap:5px}}
+
+#respondoCalendar .rc-google{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#a8a8ad}
+#respondoCalendar .rc-google[hidden],#respondoCalendar .rc-google-connect[hidden]{display:none!important}
+#respondoCalendar .rc-google-status[data-status=connected]{color:#8ad6aa}
+#respondoCalendar .rc-google-status[data-status=unavailable]{color:#f3b26d}
+#respondoCalendar .rc-google-connect{color:#d4e5ff;text-decoration:underline}
+#respondoCalendar .rc-google-refresh{font-size:12px;background:#242424;color:#d4d4d8}
+#respondoCalendar .rc-event.google,#respondoCalendar .rc-event.blocked{background:#38252c;color:#ffc6cb;border-color:#c87987}
+#respondoCalendar .rc-event.unverified{background:#3a3122;color:#f5d399;border-color:#c7a263}
