@@ -91,8 +91,9 @@ test('legacy paid-channel cleanup is schema-aware and does not query a removed t
   assert.match(entry, /to_regclass\('public\.missed_call_sms_events'\)/);
   assert.match(
     entry,
-    /if \(legacySmsTable\.rows\[0\]\?\.relation_name\) \{\s*await pool\.query\('DELETE FROM missed_call_sms_events'\);\s*\}/,
+    /if \(process\.env\.RESPONDO_LEGACY_CLEANUP_APPROVED === '1' && legacySmsTable\.rows\[0\]\?\.relation_name\) \{\s*await pool\.query\('DELETE FROM missed_call_sms_events'\);\s*\}/,
   );
+  assert.match(entry, /if \(process\.env\.RESPONDO_LEGACY_CLEANUP_APPROVED === '1' && assignments\.length\) \{/);
   assert.match(entry, /writesRemovedPaidChannelState/);
   assert.match(entry, /writesRemovedSmsEvents/);
 });

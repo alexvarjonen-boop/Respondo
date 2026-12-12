@@ -25,7 +25,7 @@ const ssl = isProduction ? { rejectUnauthorized: false } : undefined;
 
 async function clearLegacyPaidChannelState() {
   if (!process.env.DATABASE_URL) return;
-  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl });
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl, connectionTimeoutMillis: 10000, statement_timeout: 60000 });
   try {
     // Old paid-channel columns may still exist in databases upgraded from older
     // Respondo versions. Inspect the schema first so startup never references a
@@ -64,7 +64,8 @@ async function clearLegacyPaidChannelState() {
       ...[...booleanResetSql].filter(([name]) => existing.has(name)).map(([,sql]) => sql),
     ];
 
-    if (assignments.length) {
+    // Legacy data cleanup is an explicit maintenance operation, not a restart side effect.
+    if (process.env.RESPONDO_LEGACY_CLEANUP_APPROVED === '1' && assignments.length) {
       const dirtyPredicates = [
         ...[...nullableResetSql].filter(([name]) => existing.has(name)).map(([name]) => name + ' IS NOT NULL'),
         ...[...booleanResetSql].filter(([name]) => existing.has(name)).map(([name]) => name + '=TRUE'),
@@ -78,7 +79,7 @@ async function clearLegacyPaidChannelState() {
     const legacySmsTable = await pool.query(
       "SELECT to_regclass('public.missed_call_sms_events') AS relation_name",
     );
-    if (legacySmsTable.rows[0]?.relation_name) {
+    if (process.env.RESPONDO_LEGACY_CLEANUP_APPROVED === '1' && legacySmsTable.rows[0]?.relation_name) {
       await pool.query('DELETE FROM missed_call_sms_events');
     }
     // This table tracks which accounts have already received their welcome
@@ -117,8 +118,9 @@ await clearLegacyPaidChannelState();
 // encrypted in a tenant-specific table that is inaccessible through Data API.
 async function initializeCrmConnectors() {
   if (!process.env.DATABASE_URL) return;
-  const pool = new pg.Pool({connectionString:process.env.DATABASE_URL,ssl});
+  const pool = new pg.Pool({connectionString:process.env.DATABASE_URL,ssl,connectionTimeoutMillis:10000,statement_timeout:60000});
   try {
+    const started = Date.now();
     await ensureCrmSchema(pool);
     await ensureCrmCredentialsSchema(pool);
     await ensureNativeOperationsSchema(pool);
@@ -139,6 +141,7 @@ async function initializeCrmConnectors() {
     await ensureWidgetCampaignSchema(pool);
     await ensureGrowthOperationsSchema(pool);
     await ensureManualVersionSchema(pool);
+    console.info('Startup connector schema initialization completed', {durationMs:Date.now()-started});
   } finally {await pool.end();}
 }
 await initializeCrmConnectors();
