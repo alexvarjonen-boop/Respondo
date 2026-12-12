@@ -9,7 +9,7 @@ test('calendar date range endpoint is owner scoped and bounded',()=>{assert.matc
 test('calendar persists opening hours and manual events per workspace',()=>{
  assert.match(server,/app.put\('\/api\/app\/calendar-hours', auth, ownerOnly, subscribed/);
  assert.match(server,/app.post\('\/api\/app\/calendar-events', auth, ownerOnly, subscribed/);
- assert.match(server,/CREATE TABLE IF NOT EXISTS calendar_events/);
+ assert.match(server,/CREATE TABLE IF NOT EXISTS (?:public\.)?calendar_events/);
  assert.match(server,/manualConflict\.rowCount/);
  assert.match(server,/NOT EXISTS\(SELECT 1 FROM calendar_events manual/);
  assert.match(app,/classList\.add\('outside'\)/);
