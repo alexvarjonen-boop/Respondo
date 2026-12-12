@@ -3,7 +3,7 @@ import { bindQuoteRuleHistory } from './quote-rule-history.mjs?v=2';
 import { bindProductStory } from './home-product-story.js?v=2-no-public-demo-20261203';
 import { avatarContainRect } from './avatar-contain.js?v=20261101-avatar-fit-v1';
 import { customerPasswordValid, customerPasswordChecks, customerPasswordStrength } from './customer-password-policy.mjs?v=20261029-strength-v1';
-import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1-readable-nav-20261201-v1-compact-directory-v2-owner-five-orbit-v1-orbit-only-nav-v1-hybrid-control-v1-public-hybrid-default-v1-hybrid-runtime-v1-guided-review-v3-owner-touch-v2-customer-sidebar-v1-mobile-drawer-v2-core-only-20261211-v3-visitor-chart-20261211-v1-dashboard-help-v1-assistant-polish-v2-imessage-v3-white-imessage-v4-white-input-v5-natural-replies-v6';
+import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1-readable-nav-20261201-v1-compact-directory-v2-owner-five-orbit-v1-orbit-only-nav-v1-hybrid-control-v1-public-hybrid-default-v1-hybrid-runtime-v1-guided-review-v3-owner-touch-v2-customer-sidebar-v1-mobile-drawer-v2-core-only-20261211-v3-visitor-chart-20261211-v1-dashboard-help-v1-assistant-polish-v2-imessage-v3-white-imessage-v4-white-input-v5-natural-replies-v6-product-value-v1';
 import { globalResourcesMarkup, GLOBAL_GUIDE_PATHS, globalGuideData } from './global-resources.mjs?v=20261012-world-guides-multi-v2-scorecard-v1-interactive-v1-comparison-v1-pricing-v1-pricing-20261014-ape-v1-annual-120-v1-guides-three-20261014-v1-refresh-20261103-v51-navigation-v52-dashboard-groups-v1-verified-only-v1-20261130-price250-week-trial-v1-no-public-demo-20261203-commercial-guides-20261209-v1-core-scope-20261211';
 import { VERTICAL_LANDING_PATHS, verticalMetaForPath, verticalLandingMarkup } from './vertical-landing.mjs?v=20261013-salon-cleaning-v1-no-public-demo-20261203';
 import { customerServiceLandingMarkup } from './customer-service-landing.mjs?v=20261013-buyers-intent-v1-ai-links-v1-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250-no-public-demo-20261203';
@@ -4285,6 +4285,7 @@ async function dashboard(options = {}) {
     const value = String(businessProfile[key] || '').trim();
     return obviouslyCorruptProfileValue(value) ? '' : value;
   };
+  const guidedDefaultName = String(t.bot_name && t.bot_name.toUpperCase()!=='RESPONDO AI' ? t.bot_name : t.name || appText('Asiakaspalvelu','Kundservice','Customer service')).slice(0,40);
   const guidedExistingProfile = {
     pricing:guidedExistingField('Hinnat'),
     hours:guidedExistingField('Aukioloajat'),
@@ -4477,14 +4478,14 @@ async function dashboard(options = {}) {
             <p>${appText('Valitse kuvake ja anna botille nimi. Näet valinnat heti esikatselussa.','Välj en ikon och ge botten ett namn. Du ser valen direkt i förhandsvisningen.','Choose an icon and give the bot a name. Your choices appear in the preview immediately.')}</p>
             <div class="guided-bot-layout">
               <div>
-                <label class="guided-main-field"><span>${appText('Botin nimi','Bottens namn','Bot name')}</span><input name="botName" maxlength="40" required value="${esc(t.bot_name || 'RESPONDO AI')}" placeholder="${appText('Esim. Aino','T.ex. Anna','E.g. Alex')}"></label>
+                <label class="guided-main-field"><span>${appText('Botin nimi','Bottens namn','Bot name')}</span><input name="botName" maxlength="40" required value="${esc(isDemo ? t.bot_name || 'RESPONDO AI' : guidedDefaultName)}" placeholder="${appText('Esim. Aino','T.ex. Anna','E.g. Alex')}"></label>
                 <input type="hidden" name="botAvatar" value="${esc(t.bot_avatar || 'robot-1')}">
                 <div class="guided-avatar-grid" role="list" aria-label="${esc(appText('Valitse botin kuvake','Välj botikon','Choose bot icon'))}">
                   ${BOT_AVATAR_PRESETS.map((avatar) => `<button type="button" class="guided-avatar-option ${(t.bot_avatar || 'robot-1') === avatar.id ? 'selected' : ''}" data-guided-avatar="${avatar.id}" title="${esc(avatar.label)}">${botAvatarMarkup(avatar.id)}<small>${esc(avatar.label)}</small></button>`).join('')}
                 </div>
                 <label class="guided-upload"><span>＋</span><b>${appText('Tai lataa oma kuva','Eller ladda upp egen bild','Or upload your own image')}</b><input id="guidedAvatarUpload" type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
               </div>
-              <div class="guided-bot-preview"><div id="guidedAvatarPreview">${botAvatarMarkup(t.bot_avatar || 'robot-1')}</div><b id="guidedBotNamePreview">${esc(t.bot_name || 'RESPONDO AI')}</b><small>${appText('paikalla nyt','online nu','online now')}</small></div>
+              <div class="guided-bot-preview"><div id="guidedAvatarPreview">${botAvatarMarkup(t.bot_avatar || 'robot-1')}</div><b id="guidedBotNamePreview">${esc(isDemo ? t.bot_name || 'RESPONDO AI' : guidedDefaultName)}</b><small>${appText('paikalla nyt','online nu','online now')}</small></div>
             </div>
             <div class="guided-card-actions"><button class="guided-back" type="button" data-guided-back>${appText('Takaisin','Tillbaka','Back')}</button><button class="guided-continue" type="button" data-guided-next>${appText('Jatka','Fortsätt','Continue')} <span>→</span></button></div>
             <div class="guided-step-message" aria-live="polite"></div>
@@ -4493,7 +4494,8 @@ async function dashboard(options = {}) {
           <article class="guided-card" data-guided-step="3" hidden>
             <small>${appText('VAIHE 3 / 5 · VAPAAEHTOINEN','STEG 3 / 5 · VALFRITT','STEP 3 OF 5 · OPTIONAL')}</small>
             <h1>${appText('Täydennä yrityksesi tietoja.','Komplettera företagsuppgifterna.','Add missing business information.')}</h1>
-            <p>${appText('Lisää tärkeimmät vastaukset, joita verkkosivulta ei välttämättä löydy. Verkkosivun tiedot haetaan ja tarkistetaan viimeistelyn jälkeen.','Lägg till viktiga svar som kanske saknas på webbplatsen. Webbplatsuppgifterna hämtas och granskas efter slutförandet.','Add important answers that may be missing from the website. Website data will be scanned and reviewed after finishing.')}</p>
+            <p>${appText('Lisää tärkeimmät vastaukset, joita verkkosivulta ei välttämättä löydy. Tarkista myös sivustolta löydetyt tiedot.','Lägg till viktiga svar som kanske saknas på webbplatsen. Granska också uppgifterna som hittats.','Add important answers that may be missing from the website. Review the discovered information.')}</p>
+            ${isDemo?'':`<div id="guidedScanReview" class="website-import-review" aria-live="polite"></div>`}
             <div class="guided-qa-list">
               ${[1].map((i) => `<div class="guided-qa-row" data-guided-qa-row="${i}"><label><span>${appText('Kysymys','Fråga','Question')} ${i}</span><input name="question${i}" placeholder="${esc(appText('Esim. Mitkä ovat aukioloaikanne?','T.ex. Vilka är era öppettider?','E.g. What are your opening hours?'))}"></label><label><span>${appText('Vastaus','Svar','Answer')} ${i}</span><textarea name="answer${i}" placeholder="${esc(appText('Kirjoita hyväksytty vastaus tähän','Skriv det godkända svaret här','Write the approved answer here'))}"></textarea></label></div>`).join('')}
             </div>
@@ -4509,6 +4511,7 @@ async function dashboard(options = {}) {
               <label class="guided-main-field guided-wide"><span>${appText('Ensimmäinen viesti asiakkaalle','Första meddelandet till kunden','First message to the customer')}</span><input name="greeting" maxlength="220" value="${esc(t.greeting || appText('Hei! Miten voin auttaa?','Hej! Hur kan jag hjälpa?','Hi! How can I help?'))}"></label>
               <label class="guided-main-field"><span>${appText('Puhelinnumero (valinnainen)','Telefonnummer (valfritt)','Phone number (optional)')}</span><input name="phone" inputmode="tel" value="${esc(guidedExistingProfile.phone)}" placeholder="040 123 4567"></label>
               <label class="guided-main-field"><span>${appText('Sähköposti (valinnainen)','E-post (valfritt)','Email (optional)')}</span><input name="email" type="email" value="${esc(guidedExistingProfile.email)}" placeholder="${appText('info@yritys.fi','info@foretag.se','info@company.fi')}"></label>
+              ${isDemo?'':`<label class="guided-main-field guided-wide"><span>${appText('Liidi-ilmoitusten sähköposti (valinnainen)','E-post för leadaviseringar (valfritt)','Lead notification email (optional)')}</span><input name="salesNotificationEmail" type="email" placeholder="info@company.fi" value="${esc(t.sales_notification_email||'')}"></label>`}
               <label class="guided-main-field guided-wide"><span>${appText('Aukioloajat (valinnainen)','Öppettider (valfritt)','Opening hours (optional)')}</span><input name="hours" value="${esc(guidedExistingProfile.hours)}" placeholder="${appText('Ma–Pe 8–17','Mån–Fre 8–17','Mon–Fri 8–17')}"></label>
             </div>
             <div class="guided-card-actions"><button class="guided-back" type="button" data-guided-back>${appText('Takaisin','Tillbaka','Back')}</button><button class="guided-continue" type="button" data-guided-next>${appText('Jatka','Fortsätt','Continue')} <span>→</span></button></div>
@@ -7322,6 +7325,52 @@ async function route() {
       guidedForm.noValidate = true;
       const guidedQaController=initGuidedQaRows(guidedForm);
       let guidedStep = 1;
+      let guidedScan={website:'',state:'idle',result:null,promise:null};
+      const scanHost=guidedForm.querySelector('#guidedScanReview');
+      const scanText=(message)=>{
+        if(scanHost){scanHost.replaceChildren();const p=document.createElement('p');p.textContent=message;scanHost.append(p);}
+      };
+      const startGuidedScan=()=>{
+        if(!scanHost)return;
+        const website=String(guidedForm.elements.website.value||'').trim();
+        if(guidedScan.website===website && ['running','done'].includes(guidedScan.state))return;
+        if(guidedScan.state==='running')return;
+        const job={website,state:'running',result:null,promise:null};
+        guidedScan=job;
+        guidedForm.elements.website.readOnly=true;
+        scanText(appText('Tiedonhaku käynnistyy…','Skanningen startar…','Starting website scan…'));
+        job.promise=(async()=>{
+          try{
+            const start=await api('/api/app/import-website/start',{method:'POST',body:JSON.stringify({website})});
+            if(!start?.jobId)throw new Error('Scan could not start');
+            const deadline=Date.now()+6*60*1000;
+            while(Date.now()<deadline && guidedForm.isConnected){
+              await new Promise(resolve=>setTimeout(resolve,1000));
+              const status=await api('/api/app/import-website/status/'+encodeURIComponent(start.jobId));
+              scanText(appText('Tarkistettuja sivuja: ','Kontrollerade sidor: ','Pages inspected: ')+Number(status.scanned||0)+' / '+Number(status.total||0)+' · '+Number(status.percent||0)+'%');
+              if(status.status==='error')throw new Error(status.error||'Scan failed');
+              if(status.status!=='done')continue;
+              job.result=status.result;
+              job.state='done';
+              const items=Array.isArray(job.result?.candidates)?job.result.candidates:[];
+              scanText(appText('Tarkista löydetyt tiedot ja valitse vain oikeat: ','Granska uppgifterna och välj endast korrekta: ','Review the information and select only correct items: ')+items.length);
+              for(const [index,item] of items.entries()){
+                const label=document.createElement('label');label.className='website-import-candidate';
+                const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.guidedImportIndex=String(index);
+                const body=document.createElement('span');const title=document.createElement('b');title.textContent=String(item.title||'');
+                const answer=document.createElement('p');answer.textContent=String(item.answer||'');
+                const source=document.createElement('small');source.textContent=String(item.sourceUrl||'');
+                body.append(title,answer,source);label.append(checkbox,body);scanHost.append(label);
+              }
+              return;
+            }
+            throw new Error('Scan timeout');
+          }catch{
+            job.state='error';
+            scanText(appText('Tietojen haku jäi kesken. Voit jatkaa ja yrittää uudelleen hallintapaneelissa.','Skanningen slutfördes inte. Fortsätt och försök igen i kontrollpanelen.','The scan did not finish. Continue and retry in the dashboard.'));
+          }finally{guidedForm.elements.website.readOnly=false;}
+        })();
+      };
       let existingProfile = {};
       try { existingProfile = JSON.parse(guidedForm.dataset.existingProfile || '{}'); } catch {}
       let savedProfilePayload = '';
@@ -7373,6 +7422,8 @@ async function route() {
         }
         if (guidedStep === 4) {
           const email = guidedForm.elements.email;
+          const notification=guidedForm.elements.salesNotificationEmail;
+          if(notification?.value&&!notification.checkValidity()){notification.reportValidity();return false;}
           if (email?.value && !email.checkValidity()) {
             email.reportValidity();
             return false;
@@ -7382,7 +7433,7 @@ async function route() {
       };
       guidedForm.querySelectorAll('[data-guided-next]').forEach((button) => button.addEventListener('click', () => {
         if (guidedStep === 3 && button.classList.contains('guided-skip')) guidedQaController.reset();
-        if (validateGuidedStep()) showGuidedStep(guidedStep + 1);
+        if (validateGuidedStep()) {if(guidedStep===1)startGuidedScan();showGuidedStep(guidedStep + 1);}
       }));
       guidedForm.querySelectorAll('[data-guided-back]').forEach((button) => button.addEventListener('click', () => showGuidedStep(guidedStep - 1)));
       guidedForm.querySelectorAll('[data-guided-avatar]').forEach((button) => button.addEventListener('click', () => {
@@ -7417,7 +7468,7 @@ async function route() {
         // Enter on the website field must advance the wizard, never save a
         // partially completed bot before step five.
         if (guidedStep !== 5) {
-          if (validateGuidedStep()) showGuidedStep(guidedStep + 1);
+          if (validateGuidedStep()) {if(guidedStep===1)startGuidedScan();showGuidedStep(guidedStep + 1);}
           return;
         }
         if (!validateGuidedStep() || guidedForm.querySelector('.guided-submit').disabled) return;
@@ -7440,6 +7491,7 @@ async function route() {
             phone:values.get('phone') || existingProfile.phone || '',
             email:values.get('email') || existingProfile.email || '',
             hours:values.get('hours') || existingProfile.hours || '',
+            ...(values.has('salesNotificationEmail')?{salesNotificationEmail:String(values.get('salesNotificationEmail')||'')}:{}),
           });
           if (savedProfilePayload !== profilePayload) {
             await api('/api/app/business-profile', { method:'POST', body:profilePayload });
@@ -7465,8 +7517,19 @@ async function route() {
           if(displayAvatar)displayAvatar.innerHTML=botAvatarMarkup(String(values.get('botAvatar')||'robot-1'));
           const greetingBubble=$('#previewChat .preview-bubble.bot');
           if(greetingBubble && $('#previewChat')?.children.length===1)greetingBubble.textContent=String(values.get('greeting')||'');
+          let earlyApproved=false;
+          if(guidedScan.state==='done' && guidedScan.website===String(values.get('website')||'').trim()){
+            const indexes=[...guidedForm.querySelectorAll('[data-guided-import-index]:checked')].map(el=>Number(el.dataset.guidedImportIndex));
+            if(indexes.length && guidedScan.result?.jobId){
+              try{
+                const approved=await api('/api/app/import-website/approve',{method:'POST',body:JSON.stringify({jobId:guidedScan.result.jobId,indexes})});
+                earlyApproved=Number(approved.added||0)>0;
+              }catch{ /* Existing review flow remains available when the scan expired. */ }
+            }
+          }
           mountProductionWidgetPreview();
-          activateRespondoWorkspace({view:'bot', autoReview:true});
+          activateRespondoWorkspace({view:'bot', autoReview:!earlyApproved});
+          if(earlyApproved)return;
           if(message) message.textContent = appText('Botti valmis. Haetaan verkkosivun tiedot…','Botten är klar. Hämtar webbplatsuppgifter…','Bot ready. Scanning your website…');
           requestAnimationFrame(()=>{
             const importButton=$('#importWebsite');
