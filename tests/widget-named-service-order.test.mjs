@@ -26,6 +26,7 @@ test('installed widget route uses a verified service, holds the draft, and only 
   if(query.startsWith('SELECT question, answer'))return result();
   if(query.startsWith('WITH message AS'))return result([{id:'fixture-msg'}]);
   if(query.startsWith('SELECT * FROM knowledge WHERE'))return result(knowledge);
+  if(query.startsWith('SELECT config,enabled FROM respondo_service_capacity'))return result([{config:{serviceKey:'window_cleaning'},enabled:true}]);
   if(query.startsWith('SELECT sales_flow,mode'))return result([thread]);
   if(query.startsWith('SELECT count(*)::int AS n FROM sales_photos'))return result([{n:0}]);
   if(query.startsWith('INSERT INTO leads')){leadWrites++;return result();}
@@ -60,8 +61,29 @@ test('installed widget route uses a verified service, holds the draft, and only 
  }
  knowledge=[row('lawn','Palvelut: Nurmikonleikkuu','Nurmikonleikkuu')];
  assert.match((await ask('Miten tilaan pensasaitojen leikkuun?')).answer,/En löydä vahvistettua/);
+ for(const [lang,message,location,date,answer] of [
+  ['fi','onks teil huome aikaa leikata 100 m2 nurmikko',/Missä päin/,/huomenna/,/En voi vielä vahvistaa/],
+  ['fi','Onko teillä huomenna aikaa leikata 100 m² nurmikko?',/Missä päin/,/huomenna/,/En voi vielä vahvistaa/],
+  ['sv','Har ni tid i morgon att klippa 100 m² gräsmatta?',/Var finns/,/i morgon/,/inte bekräfta/],
+  ['en','Do you have time tomorrow to mow my 100 m² lawn?',/Where is/,/tomorrow/,/can’t confirm/],
+  ['fi','Haluaisin varata nurmikonleikkuun huomiselle, noin 100 m²',/Missä päin/,/huomiselle/,/En voi vielä vahvistaa/],
+  ['en','Can I book lawn mowing tomorrow for 100 m²?',/Where is/,/tomorrow/,/can’t confirm/]
+ ]){
+  const first=await ask(message,lang);
+  assert.match(first.answer,location);
+  assert.match(first.answer,answer);
+  assert.equal(thread.sales_flow.values.size,'100 m²');
+  assert.match(thread.sales_flow.values.timing,date);
+  assert.equal(thread.sales_flow.fields[thread.sales_flow.index],'address');
+  await ask('Esimerkkikatu 1, Turku',lang);
+  assert.equal(thread.sales_flow.fields[thread.sales_flow.index],'photos');
+  await ask(lang==='sv'?'avbryt':lang==='en'?'cancel':'peruuta',lang);
+  assert.equal(leadWrites,0);
+ }
  assert.equal(leadWrites,0);
  knowledge=[row('hedge','Palvelut: Pensasaitojen leikkuu','Pensasaitojen leikkuu')];
+ assert.match((await ask('onks teil huome aikaa leikata 100 m2 nurmikko')).answer,/En löydä vahvistettua/);
+ assert.equal(thread.sales_flow,null);
  for(const message of ['Miten tilaan pensasaitojen leikkuun?','20 m','2 m','Esimerkkikatu 1, Turku','Huomenna','Ohita','Testi Asiakas','fixture@example.com']){
   await ask(message);assert.equal(leadWrites,0);
  }

@@ -41,7 +41,7 @@ import { firecrawlEnabled, firecrawlMaxPages, maySpendOneFirecrawlCredit, fetchF
 import { assistedSetupCheckoutTrial, holdAssistedSetupBilling, releaseAssistedSetupBilling, assistedSetupBillingMode, ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS } from './assisted-setup-billing.mjs';
 import { serviceOverviewQuestion, verifiedServiceOverview, naturalServiceOverview } from './service-overview.mjs';
 import { buildRespondoFaqRows } from './respondo-faq.mjs';
-import { salesTurn, planLocalSalesFields, isNamedOnsiteOrder } from './sales-conversation.mjs';
+import { salesTurn, planLocalSalesFields, isNamedOnsiteOrder, isLawnAvailabilityRequest } from './sales-conversation.mjs';
 import { isRespondoCapabilityQuestion, isRespondoCustomerValueQuestion } from './respondo-capability-intent.mjs';
 import { respondoSiteNavigationActions, respondoSiteNavigationAnswer, respondoCheckoutAction } from './respondo-site-navigation.mjs';
 import { respondoAssistantPresentation } from './respondo-assistant-presentation.mjs';
@@ -17506,7 +17506,15 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     const activeLegacySales=history.at(-1)?.intent===INDUSTRY_INTAKE_INTENT;
     let sales=null;
     let salesKnowledge=null;
-    if(thread && (activeNewSales || (!isFirstPartyRespondoTenant(t) && !activeLegacySales && (industryIntakeKind(message)!=='booking' || isNamedOnsiteOrder(message)) && !isPostcodeQuestion(message)))){
+    // A configured rule for this actual service may answer availability first.
+    // Without a matching rule, collect a request instead of guessing at a slot.
+    const lawnCapacityCandidate=thread && !activeNewSales && !activeLegacySales &&
+      !isFirstPartyRespondoTenant(t) && !isPostcodeQuestion(message) && isLawnAvailabilityRequest(message);
+    const lawnCapacityReply=lawnCapacityCandidate
+      ? await serviceDialogue(pool,t.id,visitorRef,message,detectedLang,
+        minutes=>configuredServiceSlots(t,minutes),{namedCustomOnly:true})
+      : null;
+    if(!lawnCapacityReply && thread && (activeNewSales || (!isFirstPartyRespondoTenant(t) && !activeLegacySales && (industryIntakeKind(message)!=='booking' || isNamedOnsiteOrder(message)) && !isPostcodeQuestion(message)))){
       salesKnowledge=await q('SELECT * FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC, created_at DESC',[t.id]);
       sales=await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext,salesKnowledge.rows.filter(usableWebsiteRow),history.filter(row=>Date.now()-new Date(row.created_at).getTime()<45*60*1000));
     }
@@ -17551,7 +17559,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     const requestedIntake=industryIntakeKind(message);
     let knowledgeResult=salesKnowledge;
     let industryReply;
-    if(!sales?.append && thread && (activeIntake || requestedIntake) && !isFirstPartyRespondoTenant(t) && !isMainioMovingTenant(t)){
+    if(!lawnCapacityReply && !sales?.append && thread && (activeIntake || requestedIntake) && !isFirstPartyRespondoTenant(t) && !isMainioMovingTenant(t)){
       knowledgeResult=await q('SELECT * FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC, created_at DESC',[t.id]);
       const serviceRows=knowledgeResult.rows.filter(usableWebsiteRow)
         .filter(row=>['services','products'].includes(knowledgeRowTopic(row)));
@@ -17566,9 +17574,9 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     }
     // An enabled duration rule still takes precedence for new booking requests.
     // Quote and purchase intake never calls a calendar or confirms a booking.
-    const serviceReply=sales?.append || (industryReply && (activeIntake || requestedIntake!=='booking'))
+    const serviceReply=lawnCapacityReply || ((lawnCapacityCandidate || sales?.append || (industryReply && (activeIntake || requestedIntake!=='booking')))
       ? null : await serviceDialogue(pool,t.id,visitorRef,message,detectedLang,
-        minutes=>configuredServiceSlots(t,minutes));
+        minutes=>configuredServiceSlots(t,minutes)));
     if(serviceReply){
       const answer=serviceReply.answer;
       if(thread)await appendChatMessage({tenantId:t.id,threadId:thread.id,sourceChannel:'website',

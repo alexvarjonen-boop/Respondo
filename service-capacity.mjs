@@ -274,17 +274,18 @@ async function customServiceDialogue(db,tenantId,visitor,message,lang,availableS
   }
 }
 
-export async function serviceDialogue(db,tenantId,visitorRef,message,lang,availableSlots){
+export async function serviceDialogue(db,tenantId,visitorRef,message,lang,availableSlots,{namedCustomOnly=false}={}){
   const visitor=tr(visitorRef,160);
   if(!visitor)return null;
   const rules=await listServiceRules(db,tenantId);
   const rule=rules.find(x=>x.serviceKey==='window_cleaning'&&x.enabled);
   const custom=rules.filter(x=>x.serviceKey?.startsWith('custom_')&&x.enabled);
-  if(!rule&&!custom.length)return null;
+  const named=customMatch(message,custom);
+  if(namedCustomOnly?!named:(!rule&&!custom.length))return null;
   const previous=await db.query(`SELECT facts,preferred_text FROM respondo_service_dialogues
     WHERE tenant_id=$1 AND visitor_ref=$2 AND updated_at>NOW()-INTERVAL '45 minutes'`,[tenantId,visitor]);
   const old=previous.rows[0]||{};
-  const named=customMatch(message,custom);
+  if(namedCustomOnly)return customServiceDialogue(db,tenantId,visitor,message,lang,availableSlots,named,old,custom);
   const priorCustom=custom.find(x=>x.serviceKey===old.facts?._serviceKey);
   const isService=hasIntent(message),isAppointment=appointmentIntent(message);
   const raw=lower(message);
