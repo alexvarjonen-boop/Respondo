@@ -13,7 +13,7 @@ test('restored cinematic opening uses approved geometry and versioned assets', (
   assert.doesNotMatch(source('logo-reveal.js'), /AudioContext|rl-chapter|rl-intro-skip/);
 });
 
-test('opening plays once per document, closes automatically, and replays on restored homepage', () => {
+test('public homepage never blocks initial paint or replays full-screen intro on history restore', () => {
   for (const [pathname, reduced] of [['/',false],['/',true],['/app',false]]) {
     let count=0, locked=false, mutation, next=0;
     const events={}, timers=new Map(), frames=[];
@@ -30,13 +30,13 @@ test('opening plays once per document, closes automatically, and replays on rest
       requestAnimationFrame:fn=>{frames.push(fn);return frames.length;},
       MutationObserver:class{constructor(fn){mutation=fn;}observe(){}}});
     frames.splice(0).forEach(fn=>fn());
-    const active=pathname==='/'&&!reduced;
-    assert.equal(count,active?1:0);
-    assert.equal(locked,active);
-    if(active){
-      mutation();frames.splice(0).forEach(fn=>fn());assert.equal(count,1);
-      [...timers.values()].find(x=>x.delay===3050).fn();assert.equal(locked,false);
-      events.pageshow({persisted:true});assert.equal(count,2);assert.equal(locked,true);
+    assert.equal(count,0);
+    assert.equal(locked,false);
+    if(pathname==='/'){
+      mutation();frames.splice(0).forEach(fn=>fn());
+      assert.equal(count,0);
+      events.pageshow({persisted:true});
+      assert.equal(count,0);assert.equal(locked,false);
       events.pagehide();assert.equal(locked,false);
     }
   }

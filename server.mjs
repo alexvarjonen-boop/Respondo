@@ -227,7 +227,7 @@ const SEO_APP_PATHS = new Set([
 
 const SEO_META = {
   fi: {
-    '/': ['AI-chatbot yrityksille | Tekoälyasiakaspalvelu | Respondo AI', 'Suomalainen AI-chatbot yrityksen verkkosivuille. Vastaa asiakkaiden kysymyksiin 24/7 omilla yritystiedoillasi, kerää tarjouspyyntöjä ja tukee ajanvarausta.'],
+    '/': ['AI-chatbot yrityksille | Tekoälyasiakaspalvelu | Respondo AI', 'Suomalainen tekoälyasiakaspalvelu- ja myyntiratkaisu. Vähennä toistuvia kysymyksiä, kerää tarjouspyyntöjä ja palvele 24/7. Kokeile maksutta 7 päivää.'],
     '/ominaisuudet': ['AI-asiakaspalvelubotin ominaisuudet | Respondo AI', 'Tutustu Respondon ominaisuuksiin: verkkosivubotti, yrityksen oma tietopohja, yhteydenotot, ajanvaraus, keskustelut ja asiakaspalvelun hallinta yhdessä paikassa.'],
     '/kenelle-sopii': ['Kenelle Respondo AI sopii? | Toimialat ja käyttökohteet','Respondo AI sopii autokorjaamoille, LVI-yrityksille, verkkokaupoille sekä asiakaspalvelun ja ajanvarauksen tueksi. Tutustu ratkaisuihin.'],
     '/guides': ['AI-asiakaspalvelun oppaat | Respondo AI','Käytännön oppaita AI-asiakaspalveluboteista ja yrityksen verkkosivun tietopohjan rakentamisesta.'],
@@ -251,7 +251,7 @@ const SEO_META = {
     '/dpa': ['Tietojenkäsittely | Respondo AI', 'Tietoa henkilötietojen käsittelystä, kun Respondo toimii yritysasiakkaan henkilötietojen käsittelijänä.'],
   },
   sv: {
-    '/': ['Respondo AI | AI-kundservicebot för företag', 'Respondo AI svarar på webbplatsens kundfrågor dygnet runt med företagets egna uppgifter, samlar kontaktförfrågningar och stöder bokningar. Prova gratis i 7 dagar.'],
+    '/': ['Respondo AI | AI-kundservicebot för företag', 'Intelligent kundservice och försäljning för företag. Minska återkommande frågor, samla offertförfrågningar och ge service dygnet runt. Prova gratis i 7 dagar.'],
     '/ominaisuudet': ['Funktioner för AI-kundservicebot | Respondo AI', 'Se Respondos funktioner för kundservice, kunskapsbas, kontaktförfrågningar, bokningar och kunddialoger.'],
     '/kenelle-sopii': ['Vem passar Respondo AI för? | Branscher och användning','Respondo AI passar bilverkstäder, VVS-företag och webbutiker och hjälper till med kundservice och bokningsförfrågningar. Upptäck lösningarna.'],
     '/guides': ['Guider till AI-kundservice | Respondo AI','Praktiska guider om AI-kundservice, webbplatsbotar och pålitliga kunskapsbaser.'],
@@ -275,7 +275,7 @@ const SEO_META = {
     '/dpa': ['Databehandling | Respondo AI', 'Information om personuppgiftsbehandling när Respondo fungerar som personuppgiftsbiträde för företagskunden.'],
   },
   en: {
-    '/': ['Respondo AI | AI Customer Service Bot for Businesses', 'Respondo AI answers website customer questions 24/7 using company-approved information, captures contact requests and supports bookings. Try it free for 7 days.'],
+    '/': ['Respondo AI | AI Customer Service Bot for Businesses', 'AI customer service and sales for businesses. Reduce repetitive enquiries, capture quote requests and support customers 24/7. Try free for 7 days.'],
     '/ominaisuudet': ['AI Customer Service Bot Features | Respondo AI', 'Explore Respondo features for customer service, your knowledge base, contact requests, bookings and customer conversations.'],
     '/kenelle-sopii': ['Who Is Respondo AI For? | Industries and Use Cases','Respondo AI supports auto repair shops, plumbing and HVAC companies, ecommerce stores, customer support and booking enquiries.'],
     '/guides': ['AI Customer Support Guides | Respondo AI','Independent practical guides to website AI chatbots, customer service automation, human handoff and reliable business knowledge.'],
@@ -10072,7 +10072,7 @@ app.get('/asiakaspalvelijabotti', (req,res) => {
 app.get('/robots.txt', (req,res) => {
   // Specific search crawler groups must inherit the same private path exclusions.
   // Leave the public workspace login shell crawlable so noindex can be seen.
-  const rules = ['Allow: /','Disallow: /api/','Disallow: /app/'];
+  const rules = ['Allow: /','Disallow: /api/','Disallow: /app/','Disallow: /sales/','Disallow: /demo/','Disallow: /traffic/','Disallow: /sales-'];
   const robots = ['User-agent: OAI-SearchBot','User-agent: ChatGPT-User','User-agent: PerplexityBot',...rules,'',
     'User-agent: *',...rules,'',
     'Sitemap: ' + SEO_CANONICAL_ORIGIN + '/sitemap.xml',''].join('\n');
@@ -10174,7 +10174,7 @@ app.get('/llms.txt', (req,res) => {
     '- Features (Finnish): ' + SEO_CANONICAL_ORIGIN + '/ominaisuudet',
     '- Features (Swedish): ' + SEO_CANONICAL_ORIGIN + '/funktioner',
     '- Features (English): ' + SEO_CANONICAL_ORIGIN + '/features',
-    '- Customer service bot: ' + SEO_CANONICAL_ORIGIN + '/asiakaspalvelubotti',
+    '- Customer service bot: ' + SEO_CANONICAL_ORIGIN + CUSTOMER_SERVICE_SEO_PATH,
     '- Service automation: ' + SEO_CANONICAL_ORIGIN + '/asiakaspalvelun-automatisointi',
     '- Shopify chatbot: ' + SEO_CANONICAL_ORIGIN + '/shopify-chatbot',
     '- Lead capture with chatbot: ' + SEO_CANONICAL_ORIGIN + '/liidien-keruu-chatbotilla',
