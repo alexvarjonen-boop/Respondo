@@ -4458,11 +4458,11 @@ async function dashboard(options = {}) {
       ${showGuidedSetup ? `<section class="guided-setup" id="guidedSetup" aria-labelledby="guidedSetupTitle">
         ${isDemo ? `<div class="guided-demo-brand"><div class="guided-demo-brandname">${logo()}</div><div class="guided-demo-languages">${languageSwitch()}</div></div>` : ''}
         <div class="guided-setup-progress" aria-label="${esc(appText('Käyttöönoton edistyminen','Kom igång-förlopp','Setup progress'))}">
-          ${(isDemo?[1,2,3,4,5]:[1,2,5]).map((step) => `<span class="${step===1?'active':''}" data-guided-progress="${step}" >${!isDemo&&step===5?3:step}</span>`).join('<i></i>')}
+          ${[1,2,3,4,5].map((step) => `<span class="${step===1?'active':''}" data-guided-progress="${step}" >${step}</span>`).join('<i></i>')}
         </div>
         <form id="guidedSetupForm" class="guided-setup-form" data-existing-profile="${esc(JSON.stringify(guidedExistingProfile))}">
           <article class="guided-card" data-guided-step="1">
-            <small>${isDemo?appText('VAIHE 1 / 5','STEG 1 / 5','STEP 1 OF 5'):appText('VAIHE 1 / 3','STEG 1 / 3','STEP 1 OF 3')}</small>
+            <small>${appText('VAIHE 1 / 5','STEG 1 / 5','STEP 1 OF 5')}</small>
             <h1 id="guidedSetupTitle">${appText('Mikä on yrityksesi verkkosivu?','Vilken är företagets webbplats?','What is your company website?')}</h1>
             <p>${isDemo ? appText('Syötä yrityksen verkkosivu. Haemme sen julkisia tietoja väliaikaiseen bottikokeiluun.','Ange företagets webbplats. Vi hämtar offentlig information till en tillfällig botdemo.','Enter a company website. We will scan its public information for a temporary bot demo.') : appText('Respondo käyttää osoitetta yrityksesi tietojen löytämiseen ja toimii vain tällä verkkosivulla.','Respondo använder adressen för att hitta företagsinformation och fungerar endast på den här webbplatsen.','Respondo uses the address to find your company information and only works on this website.')}</p>
             <label class="guided-main-field"><span>${appText('Verkkosivun osoite','Webbadress','Website address')}</span><input name="website" type="url" inputmode="url" autocomplete="url" required placeholder="${appText('https://yritys.fi','https://foretag.se','https://company.fi')}"></label>
@@ -4471,7 +4471,7 @@ async function dashboard(options = {}) {
           </article>
 
           <article class="guided-card" data-guided-step="2" hidden>
-            <small>${isDemo?appText('VAIHE 2 / 5','STEG 2 / 5','STEP 2 OF 5'):appText('VAIHE 2 / 3','STEG 2 / 3','STEP 2 OF 3')}</small>
+            <small>${appText('VAIHE 2 / 5','STEG 2 / 5','STEP 2 OF 5')}</small>
             <h1>${appText('Tee botista yrityksesi näköinen.','Gör botten till företagets egen.','Make the bot feel like your company.')}</h1>
             <p>${appText('Valitse kuvake ja anna botille nimi. Näet valinnat heti esikatselussa.','Välj en ikon och ge botten ett namn. Du ser valen direkt i förhandsvisningen.','Choose an icon and give the bot a name. Your choices appear in the preview immediately.')}</p>
             <div class="guided-bot-layout">
@@ -4491,8 +4491,8 @@ async function dashboard(options = {}) {
 
           <article class="guided-card" data-guided-step="3" hidden>
             <small>${appText('VAIHE 3 / 5 · VAPAAEHTOINEN','STEG 3 / 5 · VALFRITT','STEP 3 OF 5 · OPTIONAL')}</small>
-            <h1>${appText('Lisää valmiita kysymyksiä ja vastauksia.','Lägg till färdiga frågor och svar.','Add ready-made questions and answers.')}</h1>
-            <p>${appText('Voit ohittaa tämän kokonaan. Vastauksia voi lisätä ja muokata myöhemmin hallintapaneelissa.','Du kan hoppa över detta helt. Svar kan läggas till och redigeras senare.','You can skip this entirely. Answers can be added and edited later.')}</p>
+            <h1>${appText('Täydennä yrityksesi tietoja.','Komplettera företagsuppgifterna.','Add missing business information.')}</h1>
+            <p>${appText('Lisää tärkeimmät vastaukset, joita verkkosivulta ei välttämättä löydy. Verkkosivun tiedot haetaan ja tarkistetaan viimeistelyn jälkeen.','Lägg till viktiga svar som kanske saknas på webbplatsen. Webbplatsuppgifterna hämtas och granskas efter slutförandet.','Add important answers that may be missing from the website. Website data will be scanned and reviewed after finishing.')}</p>
             <div class="guided-qa-list">
               ${[1].map((i) => `<div class="guided-qa-row" data-guided-qa-row="${i}"><label><span>${appText('Kysymys','Fråga','Question')} ${i}</span><input name="question${i}" placeholder="${esc(appText('Esim. Mitkä ovat aukioloaikanne?','T.ex. Vilka är era öppettider?','E.g. What are your opening hours?'))}"></label><label><span>${appText('Vastaus','Svar','Answer')} ${i}</span><textarea name="answer${i}" placeholder="${esc(appText('Kirjoita hyväksytty vastaus tähän','Skriv det godkända svaret här','Write the approved answer here'))}"></textarea></label></div>`).join('')}
             </div>
@@ -4502,7 +4502,7 @@ async function dashboard(options = {}) {
 
           <article class="guided-card" data-guided-step="4" hidden>
             <small>${appText('VAIHE 4 / 5 · VAPAAEHTOINEN','STEG 4 / 5 · VALFRITT','STEP 4 OF 5 · OPTIONAL')}</small>
-            <h1>${appText('Viimeistele botin ensimmäinen viesti.','Slutför bottens första meddelande.','Finish the bot’s first message.')}</h1>
+            <h1>${appText('Miten asiakkaat voivat ottaa yhteyttä?','Hur kan kunder kontakta er?','How can customers contact you?')}</h1>
             <p>${appText('Nämä tiedot auttavat bottia palvelemaan asiakkaita heti, mutta voit täydentää ne myöhemmin.','Dessa uppgifter hjälper botten direkt, men du kan komplettera dem senare.','These details help the bot right away, but you can complete them later.')}</p>
             <div class="guided-fields-grid">
               <label class="guided-main-field guided-wide"><span>${appText('Ensimmäinen viesti asiakkaalle','Första meddelandet till kunden','First message to the customer')}</span><input name="greeting" maxlength="220" value="${esc(t.greeting || appText('Hei! Miten voin auttaa?','Hej! Hur kan jag hjälpa?','Hi! How can I help?'))}"></label>
@@ -4515,7 +4515,7 @@ async function dashboard(options = {}) {
           </article>
 
           <article class="guided-card guided-finish-card" data-guided-step="5" hidden>
-            <small>${isDemo?appText('VAIHE 5 / 5','STEG 5 / 5','STEP 5 OF 5'):appText('VAIHE 3 / 3','STEG 3 / 3','STEP 3 OF 3')}</small>
+            <small>${appText('VAIHE 5 / 5','STEG 5 / 5','STEP 5 OF 5')}</small>
             <div class="guided-ready-mark">✓</div>
             <h1>${isDemo ? appText('Kokeile bottiasi.','Testa din bot.','Try your bot.') : appText('Bottisi on valmis luotavaksi.','Din bot är redo att skapas.','Your bot is ready to be created.')}</h1>
             <p>${isDemo ? appText('Tarkista valintasi. Respondo hakee sivuston julkiset tiedot vain tähän kokeiluun. Mitään ei tallenneta yritystilille.','Kontrollera dina val. Respondo hämtar offentliga webbplatsuppgifter bara till denna demo. Inget sparas på ett företagskonto.','Review your choices. Respondo will scan public website data for this demo only. Nothing is saved to a company account.') : appText('Tarkista tiedot. Luomisen jälkeen Respondo hakee verkkosivultasi tiedot tarkistettavaksesi.','Kontrollera uppgifterna. När botten har skapats hämtar Respondo information från din webbplats för granskning.','Review the details. After creating the bot, Respondo will scan your website for you to review.')}</p>
@@ -7298,7 +7298,7 @@ async function route() {
       const guidedCards = [...guidedForm.querySelectorAll('[data-guided-step]')];
       const guidedProgress = [...document.querySelectorAll('[data-guided-progress]')];
       const showGuidedStep = (next) => {
-        guidedStep = next===3 ? 5 : next===4 ? 2 : Math.max(1, Math.min(5, next));
+        guidedStep = Math.max(1, Math.min(5, next));
         guidedCards.forEach((card) => { card.hidden = Number(card.dataset.guidedStep) !== guidedStep; });
         guidedProgress.forEach((item) => {
           const itemStep = Number(item.dataset.guidedProgress);
