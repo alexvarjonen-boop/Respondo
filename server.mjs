@@ -1804,6 +1804,10 @@ async function ensureSetupIntakeImages(query=q){
     image_bytes BYTEA NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     expires_at TIMESTAMPTZ NOT NULL DEFAULT (NOW()+INTERVAL '36 hours')
   )`);
+  // Images are accessed only through server-side, token-scoped handlers.
+  // Deny Data API access; the table owner retains server-side access.
+  await query('ALTER TABLE public.setup_intake_images ENABLE ROW LEVEL SECURITY');
+  await query('REVOKE ALL ON TABLE public.setup_intake_images FROM PUBLIC, anon, authenticated');
 }
 function setupGreetingInput(raw,selected){
   if(!selected)return '';
@@ -8821,8 +8825,9 @@ async function generateGroundedAnswer(args={}) {
   // Enforce the approval boundary before *any* local or model-based routing,
   // not just when constructing product cards or checking numeric claims.
   // Legacy public demo rows have no approval field and remain eligible.
-  args={...args,rows:(Array.isArray(args.rows)?args.rows:[]).filter(row=>row&&row.approved!==false),
-    ...(Array.isArray(args.modelRows)?{modelRows:args.modelRows.filter(row=>row&&row.approved!==false)}:{})};
+  const eligibleRow=row=>row&&row.approved!==false&&!containsKnowledgeInstructionAttack([row.title,row.answer,...(Array.isArray(row.keywords)?row.keywords:[])].join('\n'));
+  args={...args,rows:(Array.isArray(args.rows)?args.rows:[]).filter(eligibleRow),
+    ...(Array.isArray(args.modelRows)?{modelRows:args.modelRows.filter(eligibleRow)}:{})};
   const originalQuestion=String(args.message||'');
   // Preview-only diagnostics: no prompts, credentials, source contents or IDs.
   const trace=args.previewHybridTrace;
