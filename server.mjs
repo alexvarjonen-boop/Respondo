@@ -8884,6 +8884,27 @@ async function generateGroundedAnswer(args={}) {
   // actually approved *pricing* evidence, never products or delivery policy.
   const servicePriceSources=citedRows.length>0 &&
     citedRows.every(row=>knowledgeRowTopic(row)==='pricing');
+  // A downstream specialist resolver can bypass the exact labeled-rate path.
+  // Never publish one arbitrary amount when approved rows for the identical
+  // service and billing unit disagree. Distinct labeled tiers remain separate.
+  const simpleRate = row => {
+    const title=normalizeSearchText(row.title), text=String(row.answer||'').trim();
+    const colon=text.indexOf(':');
+    if(colon<1||normalizeSearchText(text.slice(0,colon))!==title)return null;
+    const match=text.slice(colon+1).trim().match(/^(\d+(?:[.,]\d+)?)\s*(€|EUR|SEK|USD|kr|\$|£)(?:\s*(?:\/\s*|per\s+)(tunti|h|timme|hour|kk|month|kpl|st|item))?\.?$/i);
+    if(!match)return null;
+    const unit=String(match[3]||'').toLowerCase();
+    return {amount:Number(match[1].replace(',','.')),currency:match[2].toUpperCase()==='€'?'EUR':match[2].toUpperCase(),
+      unit:/^(?:tunti|h|timme|hour)$/.test(unit)?'hour':/^(?:kk|month)$/.test(unit)?'month':/^(?:kpl|st|item)$/.test(unit)?'item':unit};
+  };
+  if(isPriceRequest && servicePriceSources && !rawResult?.handoff && citedRows.some(row=>{
+    const rate=simpleRate(row);
+    return rate && args.rows.some(peer=>{
+      if(peer===row||knowledgeRowTopic(peer)!=='pricing'||normalizeSearchText(peer.title)!==normalizeSearchText(row.title))return false;
+      const other=simpleRate(peer);
+      return other&&rate.unit===other.unit&&rate.currency===other.currency&&rate.amount!==other.amount;
+    });
+  })) return {answer:'',handoff:true,confidence:0.2,intent:'Hinta',sourceIds:[],selected:[]};
   if(isPriceRequest && servicePriceSources && !rawResult?.handoff &&
       String(rawResult?.answer||'').trim()) {
     const refersBack=/\b(?:se|sen|sita|siita|tama|tuo|it|that|this|det|den|detta)\b/.test(normalized);
