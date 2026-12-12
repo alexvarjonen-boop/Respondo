@@ -4363,6 +4363,34 @@ function verifiedBusinessLocationValue(rows) {
 }
 
 
+
+function exactLabeledServicePrice(rows,message,history,lang) {
+  const q=normalizeSearchText(message);
+  const direct=q.match(/^(?:paljonko (.+) maksaa|mita (.+) maksaa|mika on (?:palvelun )?(.+) hinta|vad kostar (.+)|hur mycket kostar (.+)|how much does (.+) cost|what is the price of (.+))$/);
+  let subject=direct?.slice(1).find(Boolean)||'';
+  if (/^(?:se|tama|tuo|det|den|detta|it|that|this)$/.test(subject)) {
+    const prev=normalizeSearchText(meaningfulConversationTurn(history)?.question||'');
+    const offer=prev.match(/^(?:tarjoatteko (.+)|teetteko (.+)|erbjuder ni (.+)|do you offer (.+)|do you provide (.+))$/);
+    subject=offer?.slice(1).find(Boolean)||'';
+  }
+  if(!subject || subject.length<3 || subject.length>120)return null;
+  const matches=(rows||[]).filter(row=>{
+    if(row.approved===false || !row.id || !usableWebsiteRow(row) || importedKnowledgeJunk(String(row.title||'')+' '+String(row.answer||'')))return false;
+    if(knowledgeRowTopic(row)!=='pricing' || normalizeSearchText(row.title)!==subject)return false;
+    const answer=cleanKnowledgeText(row.answer);
+    const colon=answer.indexOf(':');
+    if(colon<1 || normalizeSearchText(answer.slice(0,colon))!==subject)return false;
+    // Only straightforward labeled rate facts. Complex tiers, discounts,
+    // minimum charges and product variants retain the established resolvers.
+    return /^(?:(?:alkaen|fran|from)\s+)?(?:[€$£]\s*\d+(?:[.,]\d+)?|\d+(?:[.,]\d+)?\s*(?:€|EUR|SEK|USD|kr|\$|£))(?:\s*(?:\/\s*(?:h|tunti|kk|kpl|timme|hour|month|st|item)|per\s+(?:timme|hour|month|item)|i\s+timmen))?\.?$/i.test(answer.slice(colon+1).trim());
+  });
+  if(!matches.length)return null;
+  const distinct=new Set(matches.map(row=>normalizeSearchText(cleanKnowledgeText(row.answer))));
+  if(distinct.size!==1)return {answer:'',handoff:true,confidence:0.2,intent:'Hinta',sourceIds:[],selected:[]};
+  const row=matches[0];
+  return {answer:cleanKnowledgeText(row.answer),handoff:false,confidence:0.97,intent:'Hinta',sourceIds:[row.id],selected:[row]};
+}
+
 async function directServicePriceFollowup(rows,message,history=[],lang='fi') {
   const q=normalizeSearchText(message);
   const priceFollowup=
@@ -4516,7 +4544,14 @@ function directMultilingualServicePrice(rows,message,lang='fi') {
       if(!/[€$£]|\b\d+(?:[.,]\d+)?\s*(?:eur|usd|sek|nok|dkk|kr)\b/i.test(answer)) return null;
       const available=multilingualServiceConcepts(evidence);
       const matched=[...requested].filter((concept)=>available.has(concept)).length;
-      if(!matched) return null;
+      const genericActions=new Set(['repair','install','clean','cut','paint','maintain']);
+      if([...requested].every(x=>genericActions.has(x))) {
+        const subjectWords=searchTokens(q).filter(word=>!/^(?:paljon|maks|hinn|hint|what|how|much|does|cost|price|vad|kost|hur|pris|repair|korj|repar|install|asenn|clean|pesu|puhdist|cut|leikka|paint|maal|maintain|huol)/.test(word));
+        const titleWords=searchTokens(row.title);
+        if(!subjectWords.length || !subjectWords.every(word=>titleWords.some(t=>t===word)))return null;
+      }
+      // A shared action such as repair is not evidence of the requested object.
+      if(!matched || matched!==requested.size) return null;
       let score=matched*35;
       if(matched===requested.size) score+=45;
       if(/premium|pidennetty|extended|päähier|paahier|head massage|scalp massage|razor|veitsiraj|bundle|paketti|package|student|junior|jasen|jäsen|member/.test(evidence)) score-=30;
@@ -8363,6 +8398,9 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
     }
     return expertAnswer;
   }
+
+  const exactServicePrice=exactLabeledServicePrice(rows,cleanMessage,history,responseLang);
+  if(exactServicePrice)return exactServicePrice;
 
   const servicePriceFollowup=await directServicePriceFollowup(rows,followupKind==='pricing' ? followupCanonical : cleanMessage,history,responseLang);
   if(servicePriceFollowup) return servicePriceFollowup;
