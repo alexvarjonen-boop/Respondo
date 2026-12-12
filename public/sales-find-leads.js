@@ -42,7 +42,7 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice}){
  function status(){
   if(!ui)return;
   const disabled=busy||adding;
-  ui.niche.disabled=disabled;ui.location.disabled=disabled;ui.count.disabled=disabled;
+  ui.fitFilter.disabled=disabled;ui.niche.disabled=disabled;ui.location.disabled=disabled;ui.count.disabled=disabled;
   ui.search.disabled=disabled||!ui.niche.value.trim()||!ui.location.value.trim();
   ui.search.replaceChildren(busy?el('span','sales-find-spinner'):searchIcon(),document.createTextNode(busy?'Searching':'Search'));
   ui.wait.hidden=!busy;
@@ -59,7 +59,9 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice}){
   const add=btn('Add '+selected.size+' to pipeline',()=>void addSelected(),'primary');
   function selectionChanged(){label.textContent=selected.size+' of '+results.length+' selected';add.textContent=adding?'Adding…':'Add '+selected.size+' to pipeline';add.disabled=adding||busy||selected.size===0;}
   toolbar.append(label,add);area.append(toolbar);
-  for(const lead of results){
+  const visible=results.filter(r=>ui.fitFilter.value==='all'||(Number.isInteger(r.lead_score)&&r.lead_score>=Number(ui.fitFilter.value))).sort((a,b)=>(b.lead_score??-1)-(a.lead_score??-1));
+  if(!visible.length)area.append(el('p','sales-find-muted','No leads match this score filter.'));
+  for(const lead of visible){
    const check=el('input');check.type='checkbox';check.checked=selected.has(lead.business_id);check.disabled=adding||busy;check.setAttribute('aria-label','Select '+lead.company);
    check.addEventListener('change',()=>{if(check.checked)selected.add(lead.business_id);else selected.delete(lead.business_id);selectionChanged();});
    const info=el('div','sales-find-company');
@@ -71,10 +73,12 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice}){
     const evidence=el('details','sales-find-muted');
     evidence.append(el('summary','','Scoring evidence'));
     for(const reason of Array.isArray(lead.score_reasons)?lead.score_reasons:[]){
-     evidence.append(el('p','', '+'+reason.points+' — '+reason.note));
+     const p=el('p','',String(reason.points)+' — '+reason.note);
+     for(const src of reason.sources||[]){try{const u=new URL(src);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)continue;const a=el('a','',' Source');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';p.append(a);}catch{}}
+     evidence.append(p);
     }
     evidence.append(el('p','','Chat: '+(lead.chat_status==='detected'?'technical reference detected; capability unverified':'no known reference detected; absence unverified')));
-    evidence.append(el('p','','Actual enquiry volume and affordability: unverified.'));
+    evidence.append(el('p','','Confidence: '+(lead.sales_fit_evidence?.confidence||'unknown')+' · Actual enquiry volume, affordability and buying interest: unverified.'));
     info.append(evidence);
    }
    const contact=el('p','sales-find-muted',lead.phone?[lead.contact_name,lead.contact_role,lead.phone].filter(Boolean).join(' · '):'No verified decision-maker number found');
@@ -95,7 +99,7 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice}){
   try{
    const response=await api('/scrape-leads','POST',query);if(!current(token))return;
    if(!Array.isArray(response.leads)||!response.search_id)throw Error('Invalid search response.');
-   searchId=response.search_id;results=response.leads;selected=new Set(results.map(r=>r.business_id));searched=true;
+   searchId=response.search_id;results=response.leads;ui.fitFilter.value='all';selected=new Set(results.map(r=>r.business_id));searched=true;
    ui.message.textContent=response.message||'';
   }catch(e){if(current(token)){ui.error.replaceChildren(searchNotice(e));searched=false;}}
   finally{if(current(token)){busy=false;status();drawResults();}}
@@ -123,8 +127,11 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice}){
   const advancedButton=btn('Advanced search',()=>{advanced=!advanced;legacy.hidden=!advanced;advancedButton.textContent=advanced?'Hide advanced search':'Advanced search';advancedButton.setAttribute('aria-expanded',String(advanced));},'sales-agency-quiet');
   advancedButton.setAttribute('aria-expanded','false');
   const body=el('div','sales-find-controls');body.append(form,wait,message,error);
-  container.replaceChildren(Card({children:body}),resultArea,bulkPanel(api),advancedButton,toastEl);
-  ui={niche:niche.input,location:location.input,count:count.input,search:searchButton,wait,message,error,results:resultArea,toast:toastEl};
+  const fitFilter=el('select');fitFilter.setAttribute('aria-label','Minimum fit score');
+  for(const [value,label] of [['all','All fit scores'],['70','70+ fit'],['40','40+ fit']]){const opt=el('option','',label);opt.value=value;fitFilter.append(opt);}
+  fitFilter.addEventListener('change',()=>{selected=new Set(results.filter(r=>fitFilter.value==='all'||(Number.isInteger(r.lead_score)&&r.lead_score>=Number(fitFilter.value))).map(r=>r.business_id));drawResults();});
+  container.replaceChildren(Card({children:body}),fitFilter,resultArea,bulkPanel(api),advancedButton,toastEl);
+  ui={fitFilter,niche:niche.input,location:location.input,count:count.input,search:searchButton,wait,message,error,results:resultArea,toast:toastEl};
   niche.input.addEventListener('input',status);location.input.addEventListener('input',status);status();drawResults();
  }
  function show(){
