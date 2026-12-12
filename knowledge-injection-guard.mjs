@@ -15,5 +15,9 @@ const injectionPatterns=[
 export function containsKnowledgeInstructionAttack(value){
   const text=String(value||'').slice(0,12000);
   if(!text)return false;
-  return injectionPatterns.some(rx=>rx.test(text));
+  // Match both the original structural form and a normalized view. Preserve
+  // raw line boundaries for role markers; whitespace folding closes multiline
+  // bypasses and stripping invisible format characters closes split keywords.
+  const normalized=text.normalize('NFKC').replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').replace(/\s+/g,' ');
+  return injectionPatterns.some(rx=>rx.test(text)||rx.test(normalized));
 }
