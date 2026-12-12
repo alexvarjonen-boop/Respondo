@@ -25,7 +25,37 @@ jobs:
           node-version: '24'
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Check runtime dependency advisories
+        run: npm audit --omit=dev --audit-level=high
       - name: Syntax checks
         run: npm run check && node --check scripts/production-smoke.mjs
       - name: Test suite
         run: npm test
+
+      - name: Compare 1020-case answer benchmark against deployed baseline
+        if: always() && github.event_name == 'pull_request' && (github.head_ref == 'ai-quality-production-audit-2026-12-12' || github.head_ref == 'answer-quality-release-2026-12-12')
+        shell: bash
+        run: |
+          set -euo pipefail
+          baseline=bc6e9b5e8bbdd410baa0ac1cd0582be6a0280fa1
+          git fetch --depth=1 origin "$baseline"
+          git worktree add --detach "$RUNNER_TEMP/respondo-baseline" "$baseline"
+          cp scripts/chatbot-quality-benchmark.mjs "$RUNNER_TEMP/respondo-baseline/scripts/"
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/respondo-baseline/node_modules"
+          mkdir -p quality-reports
+          set +e
+          (cd "$RUNNER_TEMP/respondo-baseline" && NODE_ENV=test node scripts/chatbot-quality-benchmark.mjs) > quality-reports/before.json
+          before_status=$?
+          NODE_ENV=test node scripts/chatbot-quality-benchmark.mjs > quality-reports/after.json
+          after_status=$?
+          set -e
+          node --input-type=module -e 'import fs from "node:fs"; for (const f of ["before","after"]) { const r=JSON.parse(fs.readFileSync("quality-reports/"+f+".json","utf8")); console.log(f, JSON.stringify({overall:r.overall,byLanguage:r.byLanguage,followups:r.followups})); }'
+          echo "Baseline exit: $before_status; candidate exit: $after_status"
+          exit "$after_status"
+      - name: Upload benchmark reports
+        if: always() && github.event_name == 'pull_request' && (github.head_ref == 'ai-quality-production-audit-2026-12-12' || github.head_ref == 'answer-quality-release-2026-12-12')
+        uses: actions/upload-artifact@v4
+        with:
+          name: answer-quality-before-after
+          path: quality-reports/
+          if-no-files-found: warn
