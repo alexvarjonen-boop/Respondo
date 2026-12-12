@@ -4004,63 +4004,8 @@ async function dashboard(options = {}) {
 
       <section class="dashboard-view-section dashboard-view-hidden" data-dashboard-view="calendar" id="calendar-view">
         <article class="panel booking-calendar-panel" id="booking-calendar">
-          <div class="panel-head">
-            <div>
-              <small>AJANVARAUKSET</small>
-              <h2>Respondo Calendar</h2>
-              <p>${appText('Asiakas näkee chatissa vain nämä ajat. Kun yksi varataan, se lukittuu heti pois muilta.','Kunden ser endast dessa tider i chatten. När en tid bokas låses den direkt för andra.','Customers only see these times in chat. Once booked, a slot is immediately unavailable to others.')}</p>
-            </div>
-            <span class="install-badge">${bookingSlots.filter((x) => x.status === 'open').length} vapaana</span>
-          </div>
-
-          ${!planAccess.googleCalendar ? `<div class="calendar-sync-card"><div><small>GOOGLE CALENDAR</small><b>Advanced / Business</b><p>${appText('Respondon oma ajanvaraus toimii tässä paketissa. Google Calendar -synkronointi sisältyy Advanced- ja Business-tilauksiin.','Respondos egen bokning fungerar i detta abonnemang. Google Calendar-synkronisering ingår i Advanced och Business.','Respondo booking works on this plan. Google Calendar sync is included in Advanced and Business.')}</p></div></div>` : ''}
-          <div class="calendar-sync-card ${googleCalendar.connected ? 'connected' : ''}" ${planAccess.googleCalendar ? '' : 'hidden'}>
-            <div>
-              <small>GOOGLE CALENDAR</small>
-              <b>${googleCalendar.connected ? 'Yhdistetty ✓' : 'Ei yhdistetty'}</b>
-              <p>${googleCalendar.connected ? ('Varaukset synkronoidaan kalenteriin ' + esc(googleCalendar.email || '')) : 'Yhdistä Google Calendar, niin Respondo tarkistaa myös siellä olevat varaukset ja luo uudet varaukset automaattisesti.'}</p>
-            </div>
-            <div class="calendar-sync-actions">
-              ${googleCalendar.connected
-                ? '<button type="button" class="btn integration-test-btn" id="disconnectGoogleCalendar">Katkaise yhteys</button>'
-                : '<a class="btn dashboard-action" id="connectGoogleCalendar" href="/api/app/google-calendar/start">Yhdistä Google Calendar <span>↗</span></a>'}
-            </div>
-          </div>
-          <div id="calendarConnectMsg"></div>
-
-          <div id="respondoCalendar"></div>
-          <details class="rc-settings" id="rcAvailability"><summary>${appText('Luo vapaita aikoja','Skapa lediga tider','Create available times')}</summary>
-          <form id="bookingSlotsForm" class="booking-slots-form">
-            <div class="booking-generator-grid">
-              <div class="field"><label>Alkaen</label><input name="startDate" type="date" value="${tomorrowValue}" required></div>
-              <div class="field"><label>Päättyen</label><input name="endDate" type="date" value="${weekValue}" required></div>
-              <div class="field"><label>Päivä alkaa</label><input name="startTime" type="time" value="09:00" required></div>
-              <div class="field"><label>Päivä päättyy</label><input name="endTime" type="time" value="16:00" required></div>
-              <div class="field"><label for="bookingDuration">${appText('Ajan pituus','Tidslängd','Duration')}</label><select id="bookingDuration" name="duration"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>60 min</option><option value="90">90 min</option><option value="120">120 min</option><option value="custom">${appText('Oma kesto','Egen längd','Custom')}</option></select></div>
-            </div>
-            <div id="bookingCustomDuration" class="booking-custom-duration" hidden>
-              <div class="field"><label for="bookingCustomHours">${appText('Tunnit','Timmar','Hours')}</label><input id="bookingCustomHours" name="customHours" type="number" min="0" max="24" step="1" inputmode="numeric" value="1" required disabled></div>
-              <div class="field"><label for="bookingCustomMinutes">${appText('Minuutit','Minuter','Minutes')}</label><input id="bookingCustomMinutes" name="customMinutes" type="number" min="0" max="59" step="1" inputmode="numeric" value="0" required disabled></div>
-              <p class="booking-custom-duration-hint">${appText('Aseta kesto tunteina ja minuutteina (vähintään 1 minuutti).','Ange längden i timmar och minuter (minst 1 minut).','Set the duration in hours and minutes (minimum 1 minute).')}</p>
-            </div>
-            <div class="weekday-picker">
-              ${[['1',appText('Ma','Mån','Mon')],['2',appText('Ti','Tis','Tue')],['3',appText('Ke','Ons','Wed')],['4',appText('To','Tor','Thu')],['5',appText('Pe','Fre','Fri')],['6',appText('La','Lör','Sat')],['0',appText('Su','Sön','Sun')]].map(([v,l]) => `<label><input type="checkbox" name="weekday" value="${v}" ${['1','2','3','4','5'].includes(v) ? 'checked' : ''}><span>${l}</span></label>`).join('')}
-            </div>
-            <button class="btn dashboard-action" type="submit">${appText('Luo vapaat ajat','Skapa lediga tider','Create available times')} <span>→</span></button>
-            <div id="bookingSlotsMsg"></div>
-          </form>
-
-          </details>
-          <details class="rc-settings"><summary>${appText('Vapaat ja varatut ajat – lista','Lediga och bokade tider – lista','Available and booked times – list')}</summary>
-          <div class="booking-slot-list">
-            ${bookingSlots.length ? bookingSlots.slice(0,18).map((slot) => `
-              <div class="booking-slot-item ${slot.status}">
-                <div><b>${new Date(slot.starts_at).toLocaleString(appLocale(),{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</b><small>${slot.status === 'booked' ? appText('Varattu','Bokad','Booked') : appText('Vapaa','Ledig','Available')}</small></div>
-                ${slot.status === 'open' ? `<button type="button" class="delete-booking-slot" data-id="${esc(slot.id)}">${appText('Poista','Ta bort','Delete')}</button>` : '<span>✓</span>'}
-              </div>
-            `).join('') : `<div class="empty-state compact"><p>${appText('Et ole vielä luonut vapaita aikoja.','Du har ännu inte skapat lediga tider.','You have not created any available times yet.')}</p></div>`}
-          </div>
-          </details>
+          <div id="calendarConnectMsg" hidden></div>
+          <div id="respondoCalendar" data-google-enabled="${planAccess.googleCalendar ? 'true' : 'false'}"></div>
         </article>
 
 
@@ -6465,7 +6410,7 @@ async function route() {
   const time=d=>new Date(d).toLocaleTimeString(appLocale(),{hour:'2-digit',minute:'2-digit'});
   const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
   const btn=(txt,fn,cls='')=>{const b=el('button',cls,txt);b.type='button';b.addEventListener('click',fn);return b};
-  let selected=local(new Date()), mode='month', slots=[], query='', filter='all', seq=0, loading=false, error='', activeId=null;
+  let selected=local(new Date()), mode='month', slots=[], query='', filter='all', seq=0, loading=false, error='', activeId=null, creating=false, googleStatus='loading';
   const toolbar=el('div','rc-toolbar'), modes=el('div','rc-modes'), nav=el('div','rc-nav'), title=el('h3','rc-title'), body=el('div','rc-body'), grid=el('div','rc-grid'), side=el('aside','rc-side'), status=el('p','rc-status');
   const labels={day:t('Päivä','Dag','Day'),week:t('Viikko','Vecka','Week'),month:t('Kuukausi','Månad','Month'),year:t('Vuosi','År','Year'),list:t('Lista','Lista','List')};
   const modeButtons={};Object.keys(labels).forEach(m=>{modeButtons[m]=btn(labels[m],()=>{mode=m;activeId=null;refresh()});modes.append(modeButtons[m])});
@@ -6473,31 +6418,44 @@ async function route() {
   const prev=btn('‹',()=>move(-1)), next=btn('›',()=>move(1));prev.setAttribute('aria-label',t('Edellinen','Föregående','Previous'));next.setAttribute('aria-label',t('Seuraava','Nästa','Next'));
   nav.append(prev,btn(t('Tänään','Idag','Today'),()=>{selected=local(new Date());activeId=null;refresh()}),next);
   const search=el('input','rc-search');search.type='search';search.placeholder=t('Etsi aikoja','Sök tider','Search times');search.setAttribute('aria-label',search.placeholder);search.addEventListener('input',()=>{query=search.value.toLowerCase();render()});
-  const plus=btn('+',()=>createFor(selected),'rc-add');plus.setAttribute('aria-label',t('Luo vapaa aika','Skapa ledig tid','Create available time'));
-  toolbar.append(nav,modes,search,plus);body.append(grid,side);root.append(toolbar,title,status,body);
+  const plus=btn('+',()=>createFor(selected),'rc-add');plus.setAttribute('aria-label',t('Lisää tapahtuma','Lägg till händelse','Add event'));
+  const hoursForm=el('form','rc-hours'), hoursTitle=el('strong','',t('Yrityksen aukioloajat','Företagets öppettider','Business opening hours')), days=el('div','rc-hours-days'), hourMessage=el('span','rc-hours-message');
+  const weekdays=[1,2,3,4,5,6,0].map((day,i)=>{const label=el('label','rc-hours-day'),input=el('input');input.type='checkbox';input.value=String(day);input.checked=day>=1&&day<=5;label.append(input,el('span','',fmt(new Date(2026,0,5+i,12),{weekday:'short'})));days.append(label);return input});
+  const from=el('input'),to=el('input');from.type=to.type='time';from.value='08:00';to.value='18:00';from.required=to.required=true;from.setAttribute('aria-label',t('Avaa','Öppnar','Opens'));to.setAttribute('aria-label',t('Sulkee','Stänger','Closes'));
+  const saveHours=el('button','rc-save',t('Tallenna','Spara','Save'));saveHours.type='submit';saveHours.disabled=true;
+  const hourControls=el('div','rc-hours-controls');hourControls.append(days,from,el('span','','–'),to,saveHours);hoursForm.append(hoursTitle,hourControls,hourMessage);
+  hoursForm.addEventListener('submit',async e=>{e.preventDefault();if(from.value>=to.value){hourMessage.textContent=t('Tarkista kellonajat','Kontrollera tiderna','Check opening hours');return}const hours=Array.from({length:7},(_,i)=>weekdays.find(x=>Number(x.value)===i)?.checked?{start:from.value,end:to.value}:null);saveHours.disabled=true;try{await api('/api/app/calendar-hours',{method:'PUT',body:JSON.stringify({hours})});hourMessage.textContent=t('Tallennettu','Sparat','Saved')}catch(e){hourMessage.textContent=e.message}finally{saveHours.disabled=false}});
+  async function loadHours(){try{const result=await api('/api/app/calendar-hours');if(Array.isArray(result.hours)){weekdays.forEach(x=>x.checked=Boolean(result.hours[Number(x.value)]));const first=result.hours.find(Boolean);if(first){from.value=first.start;to.value=first.end}}saveHours.disabled=false}catch(e){hourMessage.textContent=e.message}}
+  const google=el('div','rc-google');const googleText=el('span','rc-google-status','Google Calendar');const googleConnect=el('a','rc-google-connect',t('Yhdistä','Anslut','Connect'));googleConnect.href='/api/app/google-calendar/start';const googleRefresh=btn(t('Päivitä','Uppdatera','Refresh'),()=>{if(!creating)refresh()},'rc-google-refresh');
+  google.append(googleText,googleConnect,googleRefresh);google.hidden=root.dataset.googleEnabled!=='true';
+  toolbar.append(nav,modes,search,plus);body.append(grid,side);root.append(hoursForm,toolbar,google,title,status,body);loadHours();
   const legend=el('div','rc-legend');[['all',t('Kaikki','Alla','All')],['open',t('Vapaat','Lediga','Available')],['booked',t('Varatut','Bokade','Booked')]].forEach(([v,l])=>{const b=btn(l,()=>{filter=v;render()},'rc-filter '+v);b.dataset.filter=v;legend.append(b)});root.insertBefore(legend,body);
   function range(){if(mode==='year')return [new Date(selected.getFullYear(),0,1,12),new Date(selected.getFullYear()+1,0,1,12)];if(mode==='day')return [selected,add(selected,1)];if(mode==='week'){const d=monday(selected);return[d,add(d,7)]}const d=monday(new Date(selected.getFullYear(),selected.getMonth(),1,12));return[d,add(d,42)]}
-  async function refresh(){const id=++seq;const [start,end]=range();loading=true;error='';slots=[];render();try{const a=new Date(start);a.setHours(0,0,0,0);const b=new Date(end);b.setHours(0,0,0,0);const result=await api('/api/app/calendar-slots?start='+encodeURIComponent(a.toISOString())+'&end='+encodeURIComponent(b.toISOString()));if(id!==seq)return;slots=Array.isArray(result.slots)?result.slots:[];}catch(e){if(id!==seq)return;error=e.message||t('Kalenterin lataus epäonnistui','Kalendern kunde inte laddas','Calendar failed to load')}finally{if(id===seq){loading=false;render()}}}
-  const label=s=>s.status==='booked'?t('Varattu','Bokad','Booked'):t('Vapaa','Ledig','Available');
-  function matches(s){return(filter==='all'||s.status===filter)&&(!query||[key(new Date(s.starts_at)),fmt(new Date(s.starts_at),{dateStyle:'long'}),time(s.starts_at),time(s.ends_at),label(s)].join(' ').toLowerCase().includes(query))}
-  function daySlots(d){return slots.filter(s=>key(new Date(s.starts_at))===key(d)&&matches(s))}
-  function createFor(d){const form=document.getElementById('bookingSlotsForm'), details=document.getElementById('rcAvailability');if(!form||!details)return;details.open=true;const date=key(d<local(new Date())?local(new Date()):d);form.elements.startDate.value=date;form.elements.endDate.value=date;form.querySelectorAll('[name="weekday"]').forEach(x=>x.checked=true);details.scrollIntoView({block:'nearest',behavior:'smooth'});form.elements.startTime.focus({preventScroll:true})}
-  function event(s){const b=btn(time(s.starts_at)+' '+label(s),()=>{selected=local(new Date(s.starts_at));activeId=s.id;render()},'rc-event '+s.status);b.title=time(s.starts_at)+'–'+time(s.ends_at)+' '+label(s);return b}
-  function choose(d){selected=local(d);activeId=null;if(mode==='year')mode='month';refresh()}
-  function render(){Object.entries(modeButtons).forEach(([m,b])=>b.setAttribute('aria-pressed',String(m===mode)));legend.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));
+  async function refresh(){const id=++seq;const [start,end]=range();loading=true;error='';slots=[];render();try{const a=new Date(start);a.setHours(0,0,0,0);const b=new Date(end);b.setHours(0,0,0,0);const result=await api('/api/app/calendar-slots?start='+encodeURIComponent(a.toISOString())+'&end='+encodeURIComponent(b.toISOString()));if(id!==seq)return;slots=Array.isArray(result.slots)?result.slots:[];googleStatus=result.googleStatus||'not_connected';}catch(e){if(id!==seq)return;error=e.message||t('Kalenterin lataus epäonnistui','Kalendern kunde inte laddas','Calendar failed to load')}finally{if(id===seq){loading=false;render()}}}
+  const label=s=>s.status==='manual'?s.title:s.status==='google'?t('Google · Varattu','Google · Bokad','Google · Busy'):s.status==='blocked'||s.status==='booked'?t('Varattu','Bokad','Booked'):s.status==='unverified'?t('Ei vahvistettu','Ej bekräftad','Unverified'):t('Vapaa','Ledig','Available');
+  function matches(s){return(filter==='all'||s.status===filter||(filter==='booked'&&['manual','google','blocked','unverified'].includes(s.status)))&&(!query||[key(new Date(s.starts_at)),fmt(new Date(s.starts_at),{dateStyle:'long'}),time(s.starts_at),time(s.ends_at),label(s)].join(' ').toLowerCase().includes(query))}
+  function daySlots(d){const a=new Date(d),b=add(d,1);a.setHours(0,0,0,0);b.setHours(0,0,0,0);return slots.filter(s=>new Date(s.starts_at)<b&&new Date(s.ends_at)>a&&matches(s))}
+  function createFor(d){selected=local(d);activeId=null;creating=true;render();side.querySelector('input')?.focus({preventScroll:true});if(window.innerWidth<=850)side.scrollIntoView({block:'nearest',behavior:'smooth'})}
+  function eventForm(){const form=el('form','rc-event-form');const name=el('input'),start=el('input'),end=el('input'),message=el('p','rc-form-message');name.type='text';name.placeholder=t('Esim. ikkunanpesu','T.ex. fönsterputsning','E.g. window cleaning');name.required=true;name.maxLength=160;name.setAttribute('aria-label',t('Tapahtuma','Händelse','Event'));start.type=end.type='time';start.value='14:30';end.value='16:00';start.required=end.required=true;const field=(label,input)=>{const l=el('label','rc-field');l.append(el('span','',label),input);return l};const save=el('button','rc-save',t('Tallenna','Spara','Save'));save.type='submit';const cancel=btn(t('Peruuta','Avbryt','Cancel'),()=>{creating=false;render()});form.append(field(t('Tapahtuma','Händelse','Event'),name),field(t('Alkaa','Börjar','Starts'),start),field(t('Päättyy','Slutar','Ends'),end),save,cancel,message);
+    form.addEventListener('submit',async e=>{e.preventDefault();const title=name.value.trim();if(!title||start.value>=end.value){message.textContent=t('Tarkista nimi ja kellonajat','Kontrollera namn och tider','Check name and times');return}const date=key(selected);const from=new Date(date+'T'+start.value),to=new Date(date+'T'+end.value);save.disabled=true;try{await api('/api/app/calendar-events',{method:'POST',body:JSON.stringify({title,start:from.toISOString(),end:to.toISOString()})});creating=false;await refresh()}catch(e){message.textContent=e.message;save.disabled=false}});return form;
+  }
+  function event(s){const b=btn(time(s.starts_at)+' '+label(s),()=>{selected=local(new Date(s.starts_at));activeId=s.id;creating=false;render()},'rc-event '+s.status);b.title=time(s.starts_at)+'–'+time(s.ends_at)+' '+label(s);return b}
+  function choose(d){const outside=mode==='month'&&d.getMonth()!==selected.getMonth();if(mode==='year'||outside){selected=local(d);mode='month';creating=true;activeId=null;refresh()}else createFor(d)}
+  function render(){googleText.textContent='Google Calendar · '+(googleStatus==='connected'?t('Synkronoitu','Synkroniserad','Synced'):googleStatus==='unavailable'?t('Ei voitu tarkistaa','Kunde inte kontrolleras','Could not verify'):googleStatus==='loading'?t('Tarkistetaan','Kontrollerar','Checking'):t('Ei yhdistetty','Inte ansluten','Not connected'));googleText.dataset.status=googleStatus;googleConnect.hidden=googleStatus==='connected'||googleStatus==='loading';googleRefresh.disabled=loading||creating;Object.entries(modeButtons).forEach(([m,b])=>b.setAttribute('aria-pressed',String(m===mode)));legend.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));
     const [start,end]=range();title.textContent=mode==='year'?String(selected.getFullYear()):mode==='day'?fmt(selected,{dateStyle:'full'}):mode==='week'?fmt(start,{day:'numeric',month:'short'})+' – '+fmt(add(end,-1),{day:'numeric',month:'short',year:'numeric'}):fmt(selected,{month:'long',year:'numeric'});
     status.textContent=loading?t('Ladataan…','Laddar…','Loading…'):error||'';status.setAttribute('role','status');grid.replaceChildren();side.replaceChildren();grid.className='rc-grid rc-'+mode;
     if(mode==='year'){for(let i=0;i<12;i++){const d=new Date(selected.getFullYear(),i,1,12), box=el('div','rc-year-month');box.append(btn(fmt(d,{month:'long'}),()=>choose(d),'rc-month-name'));const mini=el('div','rc-mini');for(let j=0;j<(d.getDay()+6)%7;j++)mini.append(el('span'));for(let j=1;j<=new Date(d.getFullYear(),i+1,0).getDate();j++){const day=new Date(d.getFullYear(),i,j,12);const b=btn(String(j),()=>{selected=day;mode='day';refresh()},daySlots(day).length?'has-events':'');if(key(day)===key(new Date()))b.classList.add('today');mini.append(b)}box.append(mini);grid.append(box)}}
     else if(mode==='list'){for(let d=start;d<end;d=add(d,1)){if(d.getMonth()!==selected.getMonth())continue;const list=daySlots(d);if(!list.length)continue;const row=el('div','rc-agenda-row');row.append(el('strong','',fmt(d,{dateStyle:'full'})),...list.map(event));grid.append(row)}if(!grid.children.length)grid.append(el('p','rc-empty',t('Ei aikoja','Inga tider','No times')))}
-    else if(mode==='month'){for(let i=0;i<7;i++)grid.append(el('div','rc-weekday',fmt(add(start,i),{weekday:'short'})));for(let d=start;d<end;d=add(d,1)){const date=d,cell=el('div','rc-cell');if(d.getMonth()!==selected.getMonth())cell.classList.add('outside');if(key(d)===key(selected))cell.classList.add('selected');const b=btn(String(d.getDate()),()=>choose(date),'rc-date');if(key(d)===key(new Date()))b.classList.add('today');b.setAttribute('aria-label',fmt(d,{dateStyle:'full'}));cell.append(b);const events=daySlots(d);cell.append(...events.slice(0,3).map(event));if(events.length>3)cell.append(btn('+'+(events.length-3),()=>{selected=date;mode='day';refresh()},'rc-more'));grid.append(cell)}}
-    else {for(let d=start;d<end;d=add(d,1)){const date=d,col=el('div','rc-day-column');col.append(btn(fmt(d,{weekday:'short',day:'numeric',month:'short'}),()=>{selected=date;activeId=null;render()},'rc-day-heading'));const timeline=el('div','rc-timeline');for(let h=0;h<24;h++){const row=el('div','rc-hour',String(h).padStart(2,'0')+':00');timeline.append(row)}for(const s of daySlots(d)){const a=new Date(s.starts_at),b=new Date(s.ends_at),n=event(s);const min=a.getHours()*60+a.getMinutes(),duration=Math.max(15,Math.min(1440-min,(b-a)/60000));n.style.top=(min/60*36)+'px';n.style.height=Math.max(20,duration/60*36)+'px';timeline.append(n)}col.append(timeline);grid.append(col)}}
+    else if(mode==='month'){for(let i=0;i<7;i++)grid.append(el('div','rc-weekday',fmt(add(start,i),{weekday:'short'})));for(let d=start;d<end;d=add(d,1)){const date=d,cell=el('div','rc-cell');cell.addEventListener('click',e=>{if(!e.target.closest('button'))choose(date)});if(d.getMonth()!==selected.getMonth())cell.classList.add('outside');if(key(d)===key(selected))cell.classList.add('selected');const b=btn(String(d.getDate()),()=>choose(date),'rc-date');if(key(d)===key(new Date()))b.classList.add('today');b.setAttribute('aria-label',fmt(d,{dateStyle:'full'}));cell.append(b);const events=daySlots(d);cell.append(...events.slice(0,3).map(event));if(events.length>3)cell.append(btn('+'+(events.length-3),()=>{selected=date;mode='day';refresh()},'rc-more'));grid.append(cell)}}
+    else {for(let d=start;d<end;d=add(d,1)){const date=d,col=el('div','rc-day-column');col.append(btn(fmt(d,{weekday:'short',day:'numeric',month:'short'}),()=>{createFor(date)},'rc-day-heading'));const timeline=el('div','rc-timeline');for(let h=0;h<24;h++){const row=el('div','rc-hour',String(h).padStart(2,'0')+':00');timeline.append(row)}for(const s of daySlots(d)){const dayStart=new Date(d),dayEnd=add(d,1);dayStart.setHours(0,0,0,0);dayEnd.setHours(0,0,0,0);const a=new Date(Math.max(+dayStart,+new Date(s.starts_at))),b=new Date(Math.min(+dayEnd,+new Date(s.ends_at))),n=event(s);const min=a.getHours()*60+a.getMinutes(),duration=Math.max(15,Math.min(1440-min,(b-a)/60000));n.style.top=(min/60*36)+'px';n.style.height=Math.max(20,duration/60*36)+'px';timeline.append(n)}col.append(timeline);grid.append(col)}}
     side.append(el('h4','',fmt(selected,{dateStyle:'full'})));const chosen=slots.find(s=>s.id===activeId);
-    if(chosen){side.append(el('strong','',label(chosen)),el('p','',time(chosen.starts_at)+' – '+time(chosen.ends_at)));if(chosen.status==='open'){const del=btn(t('Poista vapaa aika','Ta bort ledig tid','Delete available time'),async()=>{if(!confirm(t('Poistetaanko vapaa aika?','Ta bort ledig tid?','Delete available time?')))return;del.disabled=true;try{await api('/api/app/booking-slots/'+encodeURIComponent(chosen.id),{method:'DELETE'});activeId=null;refresh()}catch(e){del.disabled=false;status.textContent=e.message}},'rc-delete');side.append(del)}else side.append(el('p','',t('Asiakkaan varaus. Katso asiakkaiden pyynnöt Toiminnot-osiosta.','Kundbokning. Se kundförfrågningar under Funktioner.','Customer booking. See customer requests under Actions.')))}
+    if(creating){side.append(eventForm());}else if(chosen){side.append(el('strong','',label(chosen)),el('p','',time(chosen.starts_at)+' – '+time(chosen.ends_at)));if(chosen.status==='open'||chosen.status==='manual'){const del=btn(t('Poista tapahtuma','Ta bort händelse','Delete event'),async()=>{if(!confirm(t('Poistetaanko vapaa aika?','Ta bort ledig tid?','Delete available time?')))return;del.disabled=true;try{await api((chosen.status==='manual'?'/api/app/calendar-events/':'/api/app/booking-slots/')+encodeURIComponent(chosen.id),{method:'DELETE'});activeId=null;refresh()}catch(e){del.disabled=false;status.textContent=e.message}},'rc-delete');side.append(del)}else side.append(el('p','',chosen.status==='google'?t('Google-kalenterin varaama aika.','Tid bokad i Google Kalender.','Busy in Google Calendar.'):chosen.status==='unverified'?t('Vapautta ei voitu varmistaa.','Tillgängligheten kunde inte bekräftas.','Availability could not be verified.'):chosen.status==='blocked'?t('Päällekkäinen tapahtuma estää varauksen.','En överlappande händelse blockerar bokning.','An overlapping event blocks booking.'):t('Asiakkaan varaus. Katso asiakkaiden pyynnöt Toiminnot-osiosta.','Kundbokning. Se kundförfrågningar under Funktioner.','Customer booking. See customer requests under Actions.')))}
     else {const list=daySlots(selected);if(!list.length)side.append(el('p','rc-empty',t('Ei aikoja tälle päivälle','Inga tider denna dag','No times for this day')));else side.append(...list.map(event));}
-    side.append(btn(t('+ Luo vapaa aika','+ Skapa ledig tid','+ Create available time'),()=>createFor(selected),'rc-side-add'));
+    if(!creating)side.append(btn(t('+ Lisää tapahtuma','+ Lägg till händelse','+ Add event'),()=>createFor(selected),'rc-side-add'));
   }
   const select=document.getElementById('dashboardSectionSelect');select?.addEventListener('change',()=>{if(select.value==='calendar')refresh()});document.querySelectorAll('[data-dashboard-nav],[data-dashboard-open]').forEach(b=>b.addEventListener('click',()=>{if((b.dataset.dashboardNav||b.dataset.dashboardOpen)==='calendar')refresh()}));
   if(select?.value==='calendar')refresh();else render();
+  window.addEventListener('focus',()=>{if(root.isConnected&&!creating&&!root.closest('.dashboard-view-hidden'))refresh()});
 }
     mountRespondoCalendar();
 

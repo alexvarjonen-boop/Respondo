@@ -5637,16 +5637,16 @@ async function finishOauth(req, res, code, state) {
         sessionUser = sessionToken ? jwt.verify(sessionToken, JWT) : null;
       } catch {}
       if (!sessionUser?.sub || sessionUser.sub !== statePayload.userId) {
-        return res.redirect('/app?section=automation&calendar=auth_error');
+        return res.redirect('/app?section=calendar&calendar=auth_error');
       }
 
       const tenantId=String(statePayload.tenantId || '');
-      if (!tenantId) return res.redirect('/app?section=automation&calendar=missing_tenant');
+      if (!tenantId) return res.redirect('/app?section=calendar&calendar=missing_tenant');
       const tr = await q(
         'SELECT * FROM tenants WHERE owner_user_id=$1 AND id=$2 AND active=true AND subscription_status IN (\'active\',\'trialing\')',
         [statePayload.userId,tenantId],
       );
-      if (!tr.rowCount) return res.redirect('/app?section=automation&calendar=missing_tenant');
+      if (!tr.rowCount) return res.redirect('/app?section=calendar&calendar=missing_tenant');
       const tenant = tr.rows[0];
 
       const accessToken = String(token.access_token || '');
@@ -5655,7 +5655,7 @@ async function finishOauth(req, res, code, state) {
       const existingRefresh = tenant.google_calendar_refresh_token || null;
 
       if (!accessToken || (!refreshToken && !existingRefresh)) {
-        return res.redirect('/app?section=automation&calendar=no_refresh_token');
+        return res.redirect('/app?section=calendar&calendar=no_refresh_token');
       }
 
       await q(
@@ -5675,7 +5675,7 @@ async function finishOauth(req, res, code, state) {
           tenant.id,
         ],
       );
-      return res.redirect('/app?section=automation&calendar=connected');
+      return res.redirect('/app?section=calendar&calendar=connected');
     }
 
     if (statePayload.flow === 'login') {
@@ -5691,7 +5691,7 @@ async function finishOauth(req, res, code, state) {
   } catch (e) {
     console.error('Google OAuth failed', e);
     if (statePayload.flow === 'calendar') {
-      return res.redirect('/app?section=automation&calendar=failed');
+      return res.redirect('/app?section=calendar&calendar=failed');
     }
     return res.redirect(
       '/' + (statePayload.flow === 'signup' ? 'tilaus' : 'kirjaudu') +
@@ -6816,13 +6816,13 @@ https://www.respondoai.fi/dpa
 app.get('/api/app/google-calendar/start', auth, ownerOnly, subscribed, async (req,res) => {
   if(!await requirePlanCapability(req,res,'googleCalendar')) return;
   const cfg = oauthConfig('google');
-  if (!cfg.configured) return res.redirect('/app?section=automation&calendar=not_configured');
+  if (!cfg.configured) return res.redirect('/app?section=calendar&calendar=not_configured');
 
   const activeTenant=await q(
     'SELECT id FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1) LIMIT 1',
     [req.user.sub],
   );
-  if (!activeTenant.rowCount) return res.redirect('/app?section=automation&calendar=missing_tenant');
+  if (!activeTenant.rowCount) return res.redirect('/app?section=calendar&calendar=missing_tenant');
 
   const nonce = crypto.randomBytes(20).toString('hex');
   const state = jwt.sign({
@@ -6920,7 +6920,7 @@ app.get('/api/auth/oauth/google/callback', async (req, res) => {
     try {
       const statePayload = jwt.verify(state,JWT);
       if (statePayload.flow === 'calendar') {
-        return res.redirect('/app?section=automation&calendar=cancelled');
+        return res.redirect('/app?section=calendar&calendar=cancelled');
       }
     } catch {}
     return res.redirect('/kirjaudu?oauth_error=failed&provider=google');
@@ -9123,7 +9123,7 @@ app.post('/api/app/knowledge/:id/quick-reply', auth, ownerOnly, subscribed, asyn
 
 
 
-async function getGoogleCalendarAccessToken(tenant) {
+async function getGoogleCalendarAccessToken(tenant, client = null) {
   if (!tenant?.google_calendar_refresh_token && !tenant?.google_calendar_access_token) return '';
 
   const existing = decryptSecret(tenant.google_calendar_access_token);
@@ -9154,7 +9154,7 @@ async function getGoogleCalendarAccessToken(tenant) {
   if (!accessToken) throw new Error('Google Calendar access token missing');
   const expires = new Date(Date.now() + Number(token.expires_in || 3600) * 1000);
 
-  await q(
+  await (client ? client.query.bind(client) : q)(
     `UPDATE tenants
         SET google_calendar_access_token=$1,
             google_calendar_token_expires_at=$2,
@@ -9167,38 +9167,59 @@ async function getGoogleCalendarAccessToken(tenant) {
   return accessToken;
 }
 
-async function googleCalendarEvents(tenant, timeMin, timeMax) {
+// Google all-day event dates are local midnight in the calendar time zone.
+function googleCalendarDayStart(date, zone) {
+  if(typeof zone!=='string'||!zone||!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid Google Calendar date or time zone');
+  const target=Date.parse(date+'T00:00:00Z');
+  const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  let instant=target;
+  for(let i=0;i<4;i++){
+    const p=Object.fromEntries(format.formatToParts(new Date(instant)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
+    const represented=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
+    if(represented===target) return new Date(instant);
+    instant+=target-represented;
+  }
+  throw new Error('Google Calendar day boundary could not be verified');
+}
+
+async function googleCalendarEvents(tenant, timeMin, timeMax, client = null) {
   if (!tenant?.google_calendar_refresh_token && !tenant?.google_calendar_access_token) return [];
-  const token = await getGoogleCalendarAccessToken(tenant);
-  if (!token) return [];
+  const token = await getGoogleCalendarAccessToken(tenant, client);
+  if (!token) throw new Error('Google Calendar access unavailable');
   const calendarId = tenant.google_calendar_id || 'primary';
   const url = new URL('https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(calendarId) + '/events');
-  url.search = new URLSearchParams({
+  const params = new URLSearchParams({
     timeMin:new Date(timeMin).toISOString(),
     timeMax:new Date(timeMax).toISOString(),
     singleEvents:'true',
     orderBy:'startTime',
     maxResults:'250',
-  }).toString();
-
-  const response = await fetch(url, {
-    headers:{ Authorization:'Bearer ' + token },
   });
-  if (!response.ok) throw new Error('Google Calendar events fetch failed');
-  const data = await response.json();
-  return (Array.isArray(data.items) ? data.items : [])
-    .filter((event) => event.status !== 'cancelled' && event.start?.dateTime && event.end?.dateTime)
-    .map((event) => ({
-      id:event.id,
-      start:new Date(event.start.dateTime),
-      end:new Date(event.end.dateTime),
-    }))
-    .filter((event) => Number.isFinite(event.start.getTime()) && Number.isFinite(event.end.getTime()));
+  const result=[];
+  const seen=new Set();
+  for(let page=0;page<100;page++){
+    url.search=params.toString();
+    const response=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(10000)});
+    if(!response.ok) throw new Error('Google Calendar events fetch failed');
+    const data=await response.json();
+    if(data.items!==undefined&&!Array.isArray(data.items)) throw new Error('Invalid Google Calendar response');
+    for(const event of data.items||[]){
+      if(event.status==='cancelled'||event.transparency==='transparent') continue;
+      const start=event.start?.dateTime?new Date(event.start.dateTime):googleCalendarDayStart(event.start?.date||'',event.start?.timeZone||data.timeZone);
+      const end=event.end?.dateTime?new Date(event.end.dateTime):googleCalendarDayStart(event.end?.date||'',event.end?.timeZone||data.timeZone);
+      if(!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start) throw new Error('Invalid Google Calendar busy interval');
+      result.push({id:event.id,start,end,internal:event.extendedProperties?.private?.respondo_tenant_id===tenant.id});
+    }
+    if(!data.nextPageToken)return result;
+    if(seen.has(data.nextPageToken))throw new Error('Google Calendar pagination repeated');
+    seen.add(data.nextPageToken);params.set('pageToken',data.nextPageToken);
+  }
+  throw new Error('Google Calendar range incomplete');
 }
 
-async function googleCalendarHasConflict(tenant, start, end) {
+async function googleCalendarHasConflict(tenant, start, end, client = null) {
   if (!tenant?.google_calendar_refresh_token && !tenant?.google_calendar_access_token) return false;
-  const events = await googleCalendarEvents(tenant,start,end);
+  const events = await googleCalendarEvents(tenant,start,end,client);
   const a = new Date(start).getTime();
   const b = new Date(end).getTime();
   return events.some((event) => event.start.getTime() < b && event.end.getTime() > a);
@@ -10764,6 +10785,7 @@ async function handleWidgetBookingSlots(req,res,preview=false) {
       `SELECT id,starts_at,ends_at
          FROM booking_slots
         WHERE tenant_id=$1 AND status='open' AND starts_at >= NOW()
+          AND NOT EXISTS (SELECT 1 FROM calendar_events ce WHERE ce.tenant_id=booking_slots.tenant_id AND ce.starts_at<booking_slots.ends_at AND ce.ends_at>booking_slots.starts_at)
         ORDER BY starts_at ASC
         LIMIT 40`,
       [tenant.id],
@@ -10785,6 +10807,7 @@ async function handleWidgetBookingSlots(req,res,preview=false) {
         });
       } catch (e) {
         console.error('Google Calendar availability filter failed',e);
+        return res.status(503).json({error:'Kalenterin vapautta ei voitu juuri nyt varmistaa.',slots:[]});
       }
     }
 
@@ -10958,6 +10981,8 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        const lockedTenant=(await client.query('SELECT * FROM tenants WHERE id=$1 FOR UPDATE',[tenant.id])).rows[0];
+        if(!lockedTenant){await client.query('ROLLBACK');return res.status(409).json({error:'Yritystä ei löytynyt.'});}
         const sr = await client.query(
           `SELECT id,starts_at,ends_at,status
              FROM booking_slots
@@ -10970,15 +10995,18 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
           return res.status(409).json({ error:'Tämä aika ei ole enää vapaa. Valitse toinen aika.' });
         }
 
+        const manualConflict=await client.query('SELECT id FROM calendar_events WHERE tenant_id=$1 AND starts_at<$3 AND ends_at>$2 LIMIT 1',[tenant.id,sr.rows[0].starts_at,sr.rows[0].ends_at]);
+        if(manualConflict.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'Tämä aika ei ole enää vapaa. Valitse toinen aika.'});}
         // Recheck Google Calendar only after this booking slot is row-locked.
         // This closes the gap where an external calendar event could appear
         // between the initial availability view and the actual reservation.
-        if (actionAccess.googleCalendar && (tenant.google_calendar_refresh_token || tenant.google_calendar_access_token)) {
+        if (planEntitlements(lockedTenant.subscription_plan).googleCalendar && (lockedTenant.google_calendar_refresh_token || lockedTenant.google_calendar_access_token)) {
           try {
             const conflict = await googleCalendarHasConflict(
-              tenant,
+              lockedTenant,
               sr.rows[0].starts_at,
               sr.rows[0].ends_at,
+              client,
             );
             if (conflict) {
               await client.query('ROLLBACK');
@@ -11244,12 +11272,60 @@ app.get('/api/app/calendar-slots', auth, ownerOnly, subscribed, async (req,res) 
     const start = new Date(String(req.query.start || ''));
     const end = new Date(String(req.query.end || ''));
     if (!Number.isFinite(+start) || !Number.isFinite(+end) || end <= start || end-start > 367*86400000) return res.status(400).json({error:'Invalid calendar date range'});
-    const tr = await q('SELECT id FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',[req.user.sub]);
+    const tr = await q('SELECT * FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',[req.user.sub]);
     if (!tr.rowCount) return res.status(404).json({error:'Workspace not found'});
-    const result = await q('SELECT id,starts_at,ends_at,status FROM booking_slots WHERE tenant_id=$1 AND starts_at >= $2 AND starts_at < $3 ORDER BY starts_at LIMIT 10001',[tr.rows[0].id,start.toISOString(),end.toISOString()]);
+    const result = await q(`SELECT id,starts_at,ends_at,status,NULL::text AS title FROM booking_slots WHERE tenant_id=$1 AND ends_at > $2 AND starts_at < $3 UNION ALL SELECT id,starts_at,ends_at,'manual' AS status,title FROM calendar_events WHERE tenant_id=$1 AND ends_at > $2 AND starts_at < $3 ORDER BY starts_at LIMIT 10001`,[tr.rows[0].id,start.toISOString(),end.toISOString()]);
     if(result.rows.length>10000) return res.status(400).json({error:'Select a shorter calendar range'});
-    return res.json({slots:result.rows});
+    const tenant=tr.rows[0];
+    const connected=planEntitlements(tenant.subscription_plan).googleCalendar && Boolean(tenant.google_calendar_refresh_token||tenant.google_calendar_access_token);
+    let events=[], googleStatus=connected?'connected':'not_connected';
+    if(connected){try{events=await googleCalendarEvents(tenant,start,end)}catch(e){googleStatus='unavailable';console.error('Google Calendar dashboard sync failed',e)}}
+    const overlaps=(slot,event)=>event.start<new Date(slot.ends_at)&&event.end>new Date(slot.starts_at);
+    const manual=result.rows.filter(s=>s.status==='manual');
+    const slots=result.rows.map(s=>s.status==='open'?(googleStatus==='unavailable'?{...s,status:'unverified'}:events.some(e=>overlaps(s,e))||manual.some(e=>new Date(e.starts_at)<new Date(s.ends_at)&&new Date(e.ends_at)>new Date(s.starts_at))?{...s,status:'blocked'}:s):s);
+    for(const e of events){if(e.internal&&slots.some(s=>s.status==='booked'&&overlaps(s,e)))continue;slots.push({id:'google:'+e.id,starts_at:e.start.toISOString(),ends_at:e.end.toISOString(),status:'google'});}
+    return res.json({slots,googleStatus});
   } catch(e) { console.error('Calendar range failed',e); return res.status(500).json({error:'Calendar could not be loaded'}); }
+});
+
+app.get('/api/app/calendar-hours', auth, ownerOnly, subscribed, async (req,res) => {
+  try {
+    const tr=await q('SELECT calendar_hours FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',[req.user.sub]);
+    if(!tr.rowCount) return res.status(404).json({error:'Workspace not found'});
+    return res.json({hours:tr.rows[0].calendar_hours});
+  } catch(e) { return res.status(500).json({error:'Calendar hours could not be loaded'}); }
+});
+app.put('/api/app/calendar-hours', auth, ownerOnly, subscribed, async (req,res) => {
+  const hours=req.body.hours;
+  const validTime=v=>typeof v==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+  if(!Array.isArray(hours)||hours.length!==7||hours.some(h=>h!==null&&(!h||!validTime(h.start)||!validTime(h.end)||h.start>=h.end))) return res.status(400).json({error:'Invalid opening hours'});
+  try {
+    const tr=await q('UPDATE tenants SET calendar_hours=$2::jsonb WHERE owner_user_id=$1 AND id=active_tenant_for_user($1) RETURNING id',[req.user.sub,JSON.stringify(hours)]);
+    if(!tr.rowCount) return res.status(404).json({error:'Workspace not found'});
+    return res.json({ok:true});
+  } catch(e) { return res.status(500).json({error:'Calendar hours could not be saved'}); }
+});
+app.post('/api/app/calendar-events', auth, ownerOnly, subscribed, async (req,res) => {
+  const title=typeof req.body.title==='string'?req.body.title.trim():'';
+  const start=new Date(req.body.start),end=new Date(req.body.end);
+  if(!title||title.length>160||!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start||end-start>86400000) return res.status(400).json({error:'Invalid event'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const tr=await client.query('SELECT id FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1) FOR UPDATE',[req.user.sub]);
+    if(!tr.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Workspace not found'});}
+    const tenantId=tr.rows[0].id, params=[tenantId,start.toISOString(),end.toISOString()];
+    const overlap=await client.query(`SELECT id FROM booking_slots WHERE tenant_id=$1 AND status='booked' AND starts_at<$3 AND ends_at>$2 UNION ALL SELECT id FROM calendar_events WHERE tenant_id=$1 AND starts_at<$3 AND ends_at>$2 LIMIT 1`,params);
+    if(overlap.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'This time is already booked'});}
+    const r=await client.query('INSERT INTO calendar_events(id,tenant_id,title,starts_at,ends_at) VALUES($1,$2,$3,$4,$5) RETURNING id',[uid(),tenantId,title,start.toISOString(),end.toISOString()]);
+    await client.query('COMMIT');return res.status(201).json({id:r.rows[0].id});
+  } catch(e){try{await client.query('ROLLBACK')}catch{};return res.status(500).json({error:'Event could not be saved'});}finally{client.release()}
+});
+app.delete('/api/app/calendar-events/:id', auth, ownerOnly, subscribed, async (req,res) => {
+  try{
+    const r=await q('DELETE FROM calendar_events WHERE id::text=$2 AND tenant_id IN (SELECT id FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)) RETURNING id',[req.user.sub,req.params.id]);
+    return r.rowCount?res.json({ok:true}):res.status(404).json({error:'Event not found'});
+  }catch(e){return res.status(500).json({error:'Event could not be deleted'});}
 });
 
 app.post('/api/app/booking-slots/generate', auth, ownerOnly, subscribed, async (req,res) => {
@@ -12269,6 +12345,13 @@ async function ensureRuntimeSchema() {
     UNIQUE(tenant_id,starts_at)
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_booking_slots_tenant_start ON booking_slots(tenant_id, starts_at)');
+  await q('ALTER TABLE tenants ADD COLUMN IF NOT EXISTS calendar_hours JSONB');
+  await q(`CREATE TABLE IF NOT EXISTS calendar_events (
+    id UUID PRIMARY KEY, tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    title TEXT NOT NULL, starts_at TIMESTAMPTZ NOT NULL, ends_at TIMESTAMPTZ NOT NULL,
+    CHECK(ends_at>starts_at)
+  )`);
+  await q('CREATE INDEX IF NOT EXISTS idx_calendar_events_tenant_start ON calendar_events(tenant_id,starts_at)');
   await q(`CREATE TABLE IF NOT EXISTS chat_threads (
     id UUID PRIMARY KEY,
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
