@@ -680,7 +680,15 @@ async function renderIndexHtml(req) {
 const pool = process.env.DATABASE_URL
   ? new pg.Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
+      // Strict certificate validation can be enabled with the database provider's CA.
+      // Keep the existing deployment compatible until that CA has been provisioned.
+      ssl: process.env.NODE_ENV === 'production' ? {
+        rejectUnauthorized: process.env.DATABASE_TLS_VERIFY === 'true',
+        ...(process.env.DATABASE_TLS_CA ? {ca:process.env.DATABASE_TLS_CA.replace(/\\n/g,'\n'),rejectUnauthorized:true} : {}),
+      } : undefined,
+      connectionTimeoutMillis: 10000,
+      idleTimeoutMillis: 30000,
+      statement_timeout: 30000,
     })
   : null;
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
