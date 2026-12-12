@@ -28,12 +28,12 @@ jobs:
       - name: Check runtime dependency advisories
         run: npm audit --omit=dev --audit-level=high
       - name: Syntax checks
-        run: npm run check && node --check scripts/production-smoke.mjs
+        run: npm run check && node --check scripts/production-smoke.mjs && node --check scripts/production-chat-smoke.mjs && node --check scripts/chatbot-quality-benchmark.mjs
       - name: Test suite
         run: npm test
 
       - name: Compare 1020-case answer benchmark against deployed baseline
-        if: always() && github.event_name == 'pull_request' && (github.head_ref == 'ai-quality-production-audit-2026-12-12' || github.head_ref == 'answer-quality-release-2026-12-12')
+        if: always() && github.event_name == 'pull_request' && github.base_ref == 'feature/ollama-stable-release'
         shell: bash
         run: |
           set -euo pipefail
@@ -53,7 +53,7 @@ jobs:
           echo "Baseline exit: $before_status; candidate exit: $after_status"
           exit "$after_status"
       - name: Upload benchmark reports
-        if: always() && github.event_name == 'pull_request' && (github.head_ref == 'ai-quality-production-audit-2026-12-12' || github.head_ref == 'answer-quality-release-2026-12-12')
+        if: always() && github.event_name == 'pull_request' && github.base_ref == 'feature/ollama-stable-release'
         uses: actions/upload-artifact@v4
         with:
           name: answer-quality-before-after
