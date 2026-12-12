@@ -10326,6 +10326,9 @@ app.use(express.static(path.join(__dirname, 'public'), {
       filePath.endsWith('embed.js') ||
       filePath.endsWith('widget.js') ||
       filePath.endsWith('app.js') ||
+      filePath.endsWith('workspace-continuation-v24.js') ||
+      filePath.endsWith('workspace-customer-sidebar.js') ||
+      filePath.endsWith('dashboard-drawer.js') ||
       filePath.endsWith('apple-home.js') ||
       filePath.endsWith('spiral-hero.js') ||
       filePath.endsWith('studio-home.css') ||

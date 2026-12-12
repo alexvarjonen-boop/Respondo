@@ -1,6 +1,6 @@
 import { createOwnerVisitorChart } from './owner-visitor-chart.js?v=20261211-v1';
 import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47-owner-five-orbit-v1-owner-touch-v2';
-import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2-core-only-v4-help';
+import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2-core-only-v4-help-respondo-calendar-visible-v2';
 import {createDashboardAssistant} from './dashboard-help-assistant.js?v=20261211-v1-assistant-polish-v2-imessage-v3-white-imessage-v4-white-input-v5-natural-replies-v6';
 // A single dark workspace after the five-card setup.
 // Keep existing chat, scan and billing DOM nodes intact so their event handlers,
@@ -525,7 +525,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   // Do not show connector tabs simply because the server rendered their
   // forms. The configured, tenant-accessible provider probe must succeed.
   const moduleTabAvailable=id=>{
-    const target=storage.querySelector('#'+id)||card.querySelector('#'+id);
+    const target=storage.querySelector('#'+id)||card.querySelector('#'+id)||workspace.querySelector('#'+id);
     if(!target || target.dataset.respondoPlanLocked==='yes')return false;
     if(target.dataset.respondoProviderGated==='yes')
       return target.dataset.respondoConnectorAvailable==='yes';

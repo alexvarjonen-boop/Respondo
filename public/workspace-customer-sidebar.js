@@ -9,7 +9,7 @@ export const customerNavGroups=Object.freeze([
  {id:'assistant',names:['Tekoälyavustaja','AI-assistent','AI assistant'],keys:['dashboard-assistant']},
  {id:'settings',names:['Asetukset','Inställningar','Settings'],keys:['settings','support-team','billing','workspaces','account-security','commerce-integration']}
 ]);
-const paths={assistant:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',bot:'M4 5h16v12H9l-5 4z M8 10h8 M8 13h5',customers:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-2a8 8 0 0 1 16 0v2',sales:'M3 18l6-6 4 4 8-10 M15 6h6v6',settings:'M12 3v3 M12 18v3 M3 12h3 M18 12h3 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'};
+const paths={booking:'M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18',assistant:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',bot:'M4 5h16v12H9l-5 4z M8 10h8 M8 13h5',customers:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-2a8 8 0 0 1 16 0v2',sales:'M3 18l6-6 4 4 8-10 M15 6h6v6',settings:'M12 3v3 M12 18v3 M3 12h3 M18 12h3 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'};
 function glyph(id){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.5','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);p.setAttribute('d',paths[id]||paths.overview);svg.append(p);return svg;}
 export function createCustomerSidebar({workspace,catalog,keyFor,isAvailable,translate,navigate,activeKey}){
  const existing=workspace.querySelector('.rs-customer-sidebar');if(existing)existing.remove();
@@ -40,11 +40,11 @@ export function createCustomerSidebar({workspace,catalog,keyFor,isAvailable,tran
   const key=activeKey();const focused=nav.contains(document.activeElement)?document.activeElement?.dataset.customerRoute:null;const scroll=nav.scrollTop;const entries=new Map(catalog.map(e=>[keyFor(e),e]));nav.replaceChildren();
   // Core routes only; keep advanced tools accessible through the existing
   // feature finder and saved deep links, not in daily navigation.
-  const bookingActive=Boolean(entries.has('booking-calendar')&&isAvailable(entries.get('booking-calendar')));
+  const bookingActive=entries.has('booking-calendar');
   const makeLink=(k,label,group,selected)=>{const b=el('button','rs-customer-link');b.type='button';b.dataset.customerRoute=k;b.append(glyph(group),el('span','',label));if(selected)b.setAttribute('aria-current','page');b.onclick=()=>{close();navigate(k);};return b;};
   for(const group of customerNavGroups){
    if(group.id==='booking'&&!bookingActive)continue;
-   const available=group.keys.filter(k=>{const entry=entries.get(k);return k==='overview'||Boolean(entry&&isAvailable(entry));});
+   const available=group.keys.filter(k=>{const entry=entries.get(k);return k==='overview'||k==='booking-calendar'||Boolean(entry&&isAvailable(entry));});
    if(!available.length)continue;
    const section=el('section','rs-customer-group');
    const active=available.includes(key);
