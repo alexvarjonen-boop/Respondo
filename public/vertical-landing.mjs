@@ -2210,6 +2210,10 @@ export function verticalLandingMarkup(path, lang='fi') {
   if (!item) return '';
   const L=language(lang);
   const p=item[L];
+  const demoUrl='/yhteystiedot?intent=demo&lang='+L;
+  const trialUrl='/tilaus?plan=respondo_monthly&lang='+L;
+  const closingCta={fi:['Pyydä yrityksellesi demo','Kokeile 7 päivää maksutta'],sv:['Boka en demo för ditt företag','Prova gratis i 7 dagar'],en:['Request a demo for your business','Try free for 7 days']}[L];
+
   const card=p.features.map(([title,body]) => '<article><h3>'+h(title)+'</h3><p>'+h(body)+'</p></article>').join('');
   const faq=p.faq.map(([question,answer]) => '<details class="vertical-faq-item"><summary>'+h(question)+'</summary><p>'+h(answer)+'</p></details>').join('');
   const t={
@@ -2221,5 +2225,5 @@ export function verticalLandingMarkup(path, lang='fi') {
     '<section class="seo-landing-hero"><div class="container seo-landing-hero-inner"><div class="section-kicker">'+h(p.tag)+'</div><h1>'+h(p.h1)+'</h1><p>'+h(p.lead)+'</p><div class="seo-landing-actions"><a class="btn ink" href="'+('/yhteystiedot?intent=demo&lang='+L)+'">'+h(t.demo)+'</a><a class="btn ghost" href="'+url('/hinnat',L)+'">'+h(t.prices)+'</a></div></div></section>'+
     '<section class="section seo-landing-copy"><div class="container"><div class="seo-landing-intro"><h2>'+h(p.introTitle)+'</h2><p>'+h(p.intro)+'</p></div><div class="seo-landing-grid">'+card+'</div></div></section>'+
     '<section class="section"><div class="container vertical-faq-wrap"><h2>'+h(t.faq)+'</h2><div class="vertical-faq-list">'+faq+'</div></div></section>'+
-    '<section class="section seo-landing-closing"><div class="container"><div class="seo-landing-closing-card"><h2>'+h(p.h1)+'</h2><p>'+h(p.closing)+'</p><p class="vertical-landing-note">'+h(t.note)+'</p><a class="vertical-back-link" href="'+url('/kenelle-sopii',L)+'">'+h(t.more)+' →</a></div></div></section></main>';
+    '<section class="section seo-landing-closing"><div class="container"><div class="seo-landing-closing-card"><h2>'+h(p.h1)+'</h2><p>'+h(p.closing)+'</p><p class="vertical-landing-note">'+h(t.note)+'</p><div class="seo-landing-actions"><a class="btn ink" href="'+h(demoUrl)+'">'+h(closingCta[0])+'</a><a class="btn ghost" href="'+h(trialUrl)+'">'+h(closingCta[1])+'</a></div><a class="vertical-back-link" href="'+url('/kenelle-sopii',L)+'">'+h(t.more)+' →</a></div></div></section></main>';
 }
