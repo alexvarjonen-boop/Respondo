@@ -61,7 +61,9 @@ test('bot branding stays available without a premium capability gate',()=>{
 test('Starter keeps native booking while premium automation controls are gated',()=>{
   assert.match(server,/app\.post\('\/api\/app\/booking-slots\/generate', auth, ownerOnly, subscribed/);
   assert.doesNotMatch(server,/app\.post\('\/api\/app\/booking-slots\/generate'[\s\S]{0,180}requirePlanCapability\(req,res,'allCurrentFeatures'\)/);
-  assert.match(app,/Respondo booking works on this plan\. Google Calendar sync is included in Advanced and Business\./);
+  assert.match(app,/data-google-enabled="\$\{planAccess\.googleCalendar/);
+  assert.match(app,/google\.hidden=root\.dataset\.googleEnabled!=='true'/);
+  assert.match(server,/app\.post\('\/api\/app\/calendar-events', auth, ownerOnly, subscribed/);
   assert.match(app,/Quote requests work on every plan\. Automatic quote calculation is included in Business\./);
 });
 
