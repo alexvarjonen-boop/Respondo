@@ -9239,3 +9239,41 @@ body.deletion-modal-open{overflow:hidden!important}
 .pricing-section:has(.pricing-wrap > .price-card:only-child) > .container{width:100%!important;max-width:none!important;padding-inline:clamp(16px,3vw,48px)!important;box-sizing:border-box}
 .pricing-section .pricing-wrap:has(> .price-card:only-child){display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:none!important;margin-inline:0!important}
 .pricing-section .pricing-wrap > .price-card:only-child{grid-column:1/-1!important;width:100%!important;max-width:none!important;justify-self:stretch!important;box-sizing:border-box;rotate:none}
+
+/* Respondo Calendar */
+#calendar-view{min-width:0}#calendar-view #booking-calendar{width:100%;min-width:0;max-width:none;background:#fff;color:#202124}
+#respondoCalendar{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202124;min-width:0;--rc-accent:#d83b36}
+#respondoCalendar button{font:inherit;cursor:pointer;border:0;background:transparent;color:inherit;padding:5px 9px;border-radius:6px;min-height:32px}
+#respondoCalendar button:focus-visible,#respondoCalendar input:focus-visible{outline:2px solid #007aff;outline-offset:2px}
+#respondoCalendar .rc-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0}
+#respondoCalendar .rc-nav,#respondoCalendar .rc-modes{display:flex;align-items:center;gap:2px;background:#f0f0f2;border-radius:8px;padding:3px}
+#respondoCalendar .rc-modes button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #0002;font-weight:600}
+#respondoCalendar .rc-nav button{font-weight:600}#respondoCalendar .rc-nav button:first-child,#respondoCalendar .rc-nav button:last-child{font-size:23px;line-height:1}
+#respondoCalendar .rc-search{min-width:100px;max-width:180px;flex:1;background:#f0f0f2;border:0;border-radius:8px;padding:9px;color:#222}
+#respondoCalendar .rc-add{color:var(--rc-accent);font-size:28px;line-height:1;background:#f5f5f5}
+#respondoCalendar .rc-title{font-size:clamp(23px,3vw,34px);font-weight:650;letter-spacing:-.04em;margin:12px 0;text-transform:capitalize}
+#respondoCalendar .rc-status{font-size:13px;color:#666;margin:4px 0}#respondoCalendar .rc-status:empty{display:none}
+#respondoCalendar .rc-legend{display:flex;gap:4px;margin:6px 0 12px}#respondoCalendar .rc-filter[aria-pressed=true]{background:#eee}#respondoCalendar .rc-filter.open{color:#17643c}#respondoCalendar .rc-filter.booked{color:#225fb7}
+#respondoCalendar .rc-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,220px);border:1px solid #dddde0;border-radius:10px;overflow:hidden}
+#respondoCalendar .rc-grid{min-width:0;overflow:auto;background:white}#respondoCalendar .rc-month,#respondoCalendar .rc-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#respondoCalendar .rc-weekday{font-size:12px;text-align:right;padding:8px;color:#666;border-bottom:1px solid #dddde0;text-transform:capitalize}
+#respondoCalendar .rc-cell{min-width:0;min-height:106px;border-bottom:1px solid #e4e4e7;border-right:1px solid #e4e4e7;display:flex;flex-direction:column;align-items:stretch;padding:3px;gap:2px}
+#respondoCalendar .rc-cell.outside{background:#fafafa;color:#8e8e93}#respondoCalendar .rc-cell.selected{background:#fff5f4}
+#respondoCalendar .rc-date{align-self:flex-end;font-size:13px;width:28px;height:28px;min-height:28px;padding:0;border-radius:50%}
+#respondoCalendar .today{background:var(--rc-accent)!important;color:white!important;border-radius:50%}
+#respondoCalendar .rc-event{display:block;text-align:left;background:#e4f5ea;color:#17643c;border-left:3px solid #42a76b;padding:3px 4px;font-size:11px;min-height:22px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+#respondoCalendar .rc-event.booked{background:#e5efff;color:#2056a2;border-color:#4c8dea}#respondoCalendar .rc-more{font-size:11px;min-height:20px;padding:2px;color:#666}
+#respondoCalendar .rc-side{padding:14px;background:#f8f8fa;border-left:1px solid #dddde0;min-width:0;display:flex;flex-direction:column;gap:9px;overflow-wrap:anywhere}
+#respondoCalendar .rc-side h4{font-size:15px;margin:0 0 8px}#respondoCalendar .rc-side p,.rc-empty{font-size:13px;color:#666;margin:5px 0}
+#respondoCalendar .rc-side-add,#respondoCalendar .rc-delete{color:var(--rc-accent);text-align:left;background:#fff;font-size:13px}
+#respondoCalendar .rc-day-column{min-width:0;border-right:1px solid #e3e3e5}#respondoCalendar .rc-day-heading{width:100%;text-align:center;font-size:12px}
+#respondoCalendar .rc-timeline{position:relative}#respondoCalendar .rc-hour{height:36px;border-top:1px solid #ededf0;font-size:10px;color:#888;padding:2px 4px}
+#respondoCalendar .rc-timeline .rc-event{position:absolute;left:25px;right:2px;width:auto;z-index:1}
+#respondoCalendar .rc-week,#respondoCalendar .rc-day{max-height:640px;overflow:auto}#respondoCalendar .rc-week .rc-day-column{min-width:75px}
+#respondoCalendar .rc-year{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:12px}
+#respondoCalendar .rc-mini{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px}
+#respondoCalendar .rc-mini button{padding:0;min-height:24px;font-size:10px}#respondoCalendar .rc-mini .has-events{color:#2056a2;font-weight:700;background:#e5efff}
+#respondoCalendar .rc-month-name{font-weight:650;text-transform:capitalize}#respondoCalendar .rc-agenda-row{padding:12px;border-bottom:1px solid #ddd;display:grid;gap:6px}
+#calendar-view .rc-settings{border-top:1px solid #e4e4e7;margin-top:18px;padding:12px 0;color:#222}#calendar-view .rc-settings summary{cursor:pointer;font-size:14px;font-weight:600}
+@media(max-width:850px){#respondoCalendar .rc-body{grid-template-columns:1fr}#respondoCalendar .rc-side{border-left:0;border-top:1px solid #dddde0}#respondoCalendar .rc-cell{min-height:84px}#respondoCalendar .rc-week{grid-template-columns:repeat(7,minmax(90px,1fr))}}
+@media(max-width:520px){#calendar-view #booking-calendar{padding:10px}#respondoCalendar .rc-toolbar{gap:6px}#respondoCalendar .rc-modes{order:3;flex:1;justify-content:space-between}#respondoCalendar .rc-modes button{padding:4px;font-size:12px}#respondoCalendar .rc-cell{min-height:67px;padding:1px}#respondoCalendar .rc-event{font-size:9px;padding:2px}#respondoCalendar .rc-year{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}

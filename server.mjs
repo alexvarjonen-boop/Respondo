@@ -11238,6 +11238,20 @@ app.post('/api/app/quote-engine', auth, ownerOnly, subscribed, async (req,res) =
   }
 });
 
+
+app.get('/api/app/calendar-slots', auth, ownerOnly, subscribed, async (req,res) => {
+  try {
+    const start = new Date(String(req.query.start || ''));
+    const end = new Date(String(req.query.end || ''));
+    if (!Number.isFinite(+start) || !Number.isFinite(+end) || end <= start || end-start > 367*86400000) return res.status(400).json({error:'Invalid calendar date range'});
+    const tr = await q('SELECT id FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',[req.user.sub]);
+    if (!tr.rowCount) return res.status(404).json({error:'Workspace not found'});
+    const result = await q('SELECT id,starts_at,ends_at,status FROM booking_slots WHERE tenant_id=$1 AND starts_at >= $2 AND starts_at < $3 ORDER BY starts_at LIMIT 10001',[tr.rows[0].id,start.toISOString(),end.toISOString()]);
+    if(result.rows.length>10000) return res.status(400).json({error:'Select a shorter calendar range'});
+    return res.json({slots:result.rows});
+  } catch(e) { console.error('Calendar range failed',e); return res.status(500).json({error:'Calendar could not be loaded'}); }
+});
+
 app.post('/api/app/booking-slots/generate', auth, ownerOnly, subscribed, async (req,res) => {
   const client = await pool.connect();
   try {
