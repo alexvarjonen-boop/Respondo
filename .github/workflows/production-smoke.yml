@@ -30,3 +30,6 @@ jobs:
         env:
           RESPONDO_SMOKE_ATTEMPTS: '8'
           RESPONDO_SMOKE_RETRY_MS: '20000'
+
+      - name: Verify real widget, public assistant and billing configuration
+        run: node scripts/production-chat-smoke.mjs
