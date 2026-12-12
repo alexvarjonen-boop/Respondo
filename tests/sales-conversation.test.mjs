@@ -172,7 +172,7 @@ test('named hedge orders in Finnish, Swedish, and English use service-specific q
  }
 });
 test('service questions are not turned into orders by accident',()=>{
- for(const message of ['Do you offer hedge trimming?','What is your address?','Where is my order for hedge trimming?','I do not want to order hedge trimming','Can I book an appointment?']){
+ for(const message of ['Do you offer hedge trimming?','What is your address?','Where is my order for hedge trimming?','I do not want to order hedge trimming','Can I book an appointment?','Teettekö nurmikonleikkuuta?','What is the price for lawn mowing tomorrow?','Hur lång tid tar det att klippa en gräsmatta?','How long does it take to mow a lawn?']){
   assert.equal(isNamedOnsiteOrder(message),false, message);
  }
 });

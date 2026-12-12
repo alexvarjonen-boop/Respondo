@@ -4,7 +4,7 @@ const foldService = value => String(value || '').toLowerCase().normalize('NFD').
 const namedServices = [
  ['hedge', /\b(?:pensasait\w*|pensasai[dt]\w*|pensasleikk\w*)\s*(?:leikku\w*|leikka\w*|trimma\w*)|\b(?:hackklipp\w*|klipp\w*\s+(?:en\s+)?hack\w*|hedge\s+(?:trim\w*|cut\w*)|trim\w*\s+(?:the\s+|my\s+|a\s+)?hedge\w*)\b/],
  ['windows', /ikkuna\w*pes|ikkunoiden\s+(?:pes|puhdist)|fonsterputs|fonstertvatt|window\s+(?:clean|wash)/],
- ['lawn', /nurmikonleik|nurmen\s+leik|ruohonleik|ruohon\s+leik|grasklipp|lawn\s+(?:mow|cut)|grass\s+cut/],
+ ['lawn', /nurmikonleik|nurmen\s+leik|ruohonleik|ruohon\s+leik|grasklipp|lawn\s+(?:mow|cut)|grass\s+cut|\b(?:leik(?:ata|kaisitte|kaatte)|klippa|mow|cut)\b[^.!?;]{0,65}\b(?:nurmik(?:ko|on|koa|koni)|grasmatta\w*|lawn)\b/],
  ['moving', /muuttopalvel|muuttokuljet|muuttoapu|flytt(?:tjanst|hjalp|firma)|moving\s+(?:service|house|company)|\bmovers\b/]
 ];
 function namedService(value) {
@@ -14,10 +14,21 @@ function namedService(value) {
 const orderNamed=/\b(?:tilaa\w*|tilat\w*|varaa\w*|varata|tarvitsen|tarvitsisimme|haluaisin|haluan|tarjous\w*|bestall\w*|boka\w*|offert\w*|(?:jag|vi)\s+(?:vill|behover)|order|book|schedule|quote|i\s+(?:need|want|would like))\b/;
 const otherIntent=/\b(?:tilausnumero|tilaukseni|palautus|reklamaatio|peruutus|lasku|en\s+(?:halua|tarvitse)|vill inte|behover inte|don.t want|do not want|do not need|order status|my order|refund|return policy|complaint|invoice|reklamation|retur|faktura|min bestallning)\b/;
 
+const lawnAvailability=/\b(?:aikaa|vapaita? aikoja?|vapaata aikaa|ehti[is]\w*|ehdit\w*|ledig\w*|har ni (?:tid|mojlighet)|hinner ni|(?:have|got) (?:any )?time|availab\w*|free (?:today|tomorrow|to)|time (?:to|tomorrow|today))\b/;
+const nonBookingLawn=/\b(?:hinta\w*|maksa\w*|kostar|pris\w*|cost\w*|price\w*|how long|kauanko|kuinka kauan|hur lang tid|saako leikata|is it (?:okay|legal)|can i (?:cut|mow)|hur (?:ofta|klipper)|how (?:often|to))\b/;
+const timingInRequest=/\b(?:(?:tanaan|huome(?:nna|nelle|n|ksi)?|huomis(?:elle|eksi)|ylihuomen(?:na|nelle)|ensi viik(?:olla|olle)|(?:ensi )?(?:maanantai|tiistai|keskiviikko|torstai|perjantai|lauantai|sunnuntai)(?:na|lle|ksi|n)?|tomorrow|today|tonight|next week|(?:next )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|i morgon|imorgon|idag|i dag|ikvall|nasta vecka|(?:nasta )?(?:mandag|tisdag|onsdag|torsdag|fredag|lordag|sondag))(?:\s+(?:aamulla|iltapaivalla|illalla|morning|afternoon|evening|formiddag|eftermiddag|kvall))?(?:\s+(?:klo\.?|kello|kl\.?|at)\s*\d{1,2}(?::\d{2})?)?)(?![a-z0-9])/;
+const areaInRequest=/(?<![\d.,-])(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:m\s*[²2]|neliometr\w*|nelio(?:ta|n)?|kvadratmetr\w*|square\s+met(?:er|re)s?)(?![\p{L}\d])/u;
+export function isLawnAvailabilityRequest(message) {
+ const text=foldService(message);
+ return namedService(text)==='lawn' && lawnAvailability.test(text) &&
+  !otherIntent.test(text) && !nonBookingLawn.test(text) &&
+  !/\b(?:en tarvitse|kaipaako|tarviiko|need to|should (?:i|we)|behover man)\b/.test(text);
+}
+
 // A specifically named on-site quote is not an ordinary calendar appointment.
 export function isNamedOnsiteOrder(message) {
  const text=foldService(message);
- return ['hedge','windows','lawn'].includes(namedService(text)) && orderNamed.test(text) && !otherIntent.test(text);
+ return ['hedge','windows','lawn'].includes(namedService(text)) && (orderNamed.test(text)||isLawnAvailabilityRequest(text)) && !otherIntent.test(text);
 }
 
 function hasNamedService(service, rows) {
@@ -30,7 +41,7 @@ function hasNamedService(service, rows) {
 }
 
 export function salesTurn({state,message,lang='fi',context='',knowledge=[],history=[],serviceKnowledge=knowledge,newId,now=Date.now(),preview=false}){
- const raw=String(message||'').trim().slice(0,1200), norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const raw=String(message||'').trim().normalize('NFC').slice(0,1200), norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const m=norm(raw), active=state&&state.expires>now&&state.phase!=='done';
  const namedOrder=isNamedOnsiteOrder(raw);
  const L=active?state.lang:(['fi','sv','en'].includes(lang)?lang:'fi');
@@ -133,8 +144,26 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
   if(!hasNamedService(focus,serviceKnowledge)){
    return {state:null,answer:tr('En löydä vahvistettua tietoa siitä, että yritys tarjoaa tätä palvelua. Kannattaa varmistaa asia suoraan yritykseltä.','Jag hittar ingen bekräftad uppgift om att företaget erbjuder tjänsten. Kontrollera gärna direkt med företaget.','I can’t verify that the company offers this service. Please check directly with the company.')};
   }
-  const next={id:newId,lang:L,phase:'collect',domain:'onsite',focusedService:focus,fields:[...focusedPlans[focus],'name','contact'],index:0,values:{},initial:raw,expires:now+24*60*60*1000};
-  return {state:next,answer:tr('Voin valmistella tarjouspyynnön yritykselle. ','Jag kan förbereda en offertförfrågan till företaget. ','I can prepare a quote request for the company. ')+prompt(next)};
+  const values={};
+  if(focus==='lawn'){
+   const area=m.match(areaInRequest);
+   const time=m.match(timingInRequest);
+   const chars=Array.from(raw);
+   if(area&&Number(area[1].replace(',','.'))>0)values.size=area[1]+' m²';
+   if(time){
+    const start=Array.from(m.slice(0,time.index)).length;
+    values.timing=chars.slice(start,start+Array.from(time[0]).length).join('').replace(/^huome\b/i,'huomenna');
+   }
+  }
+  const supplied=Object.keys(values);
+  const next={id:newId,lang:L,phase:'collect',domain:'onsite',focusedService:focus,fields:[...supplied,...focusedPlans[focus].filter(key=>!supplied.includes(key)),'name','contact'],index:supplied.length,values,initial:raw,expires:now+24*60*60*1000};
+  const availability=isLawnAvailabilityRequest(raw)||Boolean(values.timing);
+  const intro=availability
+    ?tr('En voi vielä vahvistaa vapaata aikaa. ','Jag kan inte bekräfta en ledig tid ännu. ','I can’t confirm availability yet. ')
+    :tr('Voin valmistella tarjouspyynnön yritykselle. ','Jag kan förbereda en offertförfrågan till företaget. ','I can prepare a quote request for the company. ');
+  return {state:next,answer:intro+(availability&&next.fields[next.index]==='address'
+   ?tr('Missä päin leikattava nurmikko sijaitsee?','Var finns gräsmattan som ska klippas?','Where is the lawn you’d like mowed?')
+   :prompt(next))};
  }
  if(!active){
   if(state?.phase==='done'&&state.expires>now&&yes)return {answer:done,state};
