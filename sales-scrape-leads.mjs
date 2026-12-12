@@ -11,6 +11,20 @@ export function normalizeScrapeInput(input={}){
  const count=Number.isFinite(value)?Math.min(15,Math.max(1,Math.trunc(value))):10;
  return {niche,location,count};
 }
+// Commercial fit is a transparent estimate, not measured demand or revenue.
+// Missing evidence receives no demand points; detected chat is not proof of AI capability.
+export function scoreSalesEvidence(c){
+ const signals=new Set(Array.isArray(c?.signals)?c.signals:[]);
+ const reasons=[];
+ const add=(id,points,note)=>reasons.push({id,points,note});
+ if(c?.verified&&c?.website)add('website',20,'Yrityksen verkkosivu on varmennettu.');
+ if(c?.industry)add('industry',10,'Toimialatieto löytyy yritysrekisteristä.');
+ if(c?.city)add('location',10,'Sijaintitieto löytyy yritysrekisteristä.');
+ if(signals.has('Tarjouspyyntöihin liittyvää sisältöä'))add('quote',25,'Tarjouspyyntösisältö viittaa mahdolliseen tarjousprosessin automatisointihyötyyn.');
+ if(signals.has('Mahdollinen verkkokauppa'))add('shop',20,'Verkkokauppaviitteet viittaavat mahdollisiin tuote- ja toimituskysymyksiin.');
+ if(signals.has('Ajanvaraukseen liittyvää sisältöä'))add('booking',15,'Ajanvarausviitteet osoittavat mahdollisen käyttötapauksen.');
+ return {score:reasons.reduce((sum,r)=>sum+r.points,0),reasons,chat_status:signals.has('Tunnetun chat-palvelun tekninen viite')?'detected':'not_detected',pricing_fit:'unknown',demand:'unverified'};
+}
 function verifiedCandidate(c){
  if(!c||!clean(c.name,300)||!c.verified||!c.website||!/^\d{7}-\d$/.test(c.id||''))return null;
  try{const u=new URL(c.website);if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.port)return null;
@@ -25,11 +39,11 @@ function verifiedCandidate(c){
  if(signals.includes('Ajanvaraukseen liittyvää sisältöä'))opportunities.push({id:'booking',note:'Sivustolla havaittiin ajanvaraukseen liittyvää sisältöä.',action:'Esittele ajanvarauskysymyksiin vastaava asiakaspalvelubotti.',score:3});
  if(!chat)opportunities.push({id:'chat',note:'Tarkistetuilta sivuilta ei löytynyt tunnetun chat-palvelun teknistä viitettä. Chatbotin puuttumista ei ole varmistettu.',action:'Tarkista nykyinen chat-palvelu ennen henkilökohtaisen demon tarjoamista.',score:2});
  // A site with known chat and no other evidence is not a weak-presence lead.
- if(!opportunities.length)return null;
+ if(!opportunities.length)opportunities.push({id:'review',note:'Sivustolla havaittiin chat-palvelun tekninen viite. Sen toiminnallisuutta tai kehitystarvetta ei ole varmennettu.',action:'Kartoita nykyinen asiakaspalveluratkaisu ennen demon tarjoamista.',score:0});
  const direct=(c.decisionMakers||[]).find(p=>typeof p?.value==='string'&&/^\+358\d{6,10}$/.test(p.value)&&p.source&&p.role);
  const phone=direct?.value||'';
  const email=(c.emails||[]).find(p=>typeof p?.value==='string'&&/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(p.value)&&p.source)?.value||'';
- return {id:c.id,company:clean(c.name,300),website:c.website,phone,decisionMaker:direct||null,email,address:[c.postcode,c.city].filter(Boolean).join(' '),opportunities,score:Math.max(...opportunities.map(o=>o.score))+(chat?0:2)};
+ return {id:c.id,company:clean(c.name,300),website:c.website,phone,decisionMaker:direct||null,email,address:[c.postcode,c.city].filter(Boolean).join(' '),opportunities,fit:scoreSalesEvidence(c),score:scoreSalesEvidence(c).score};
 }
 // Local model receives only structured evidence gathered online by the server.
 // It selects candidates and factual observation/action IDs, never invents text.
@@ -54,13 +68,17 @@ export function formatScrapedLeads(candidates,ranking,{niche,count}){
  const push=(c,o)=>{
   if(!c||!o||seen.has(c.id)||out.length>=count)return;
   seen.add(c.id);
-  out.push({business_id:c.id,company:c.company,website:c.website,phone:c.phone,contact_name:c.decisionMaker?.name||'',contact_role:c.decisionMaker?.role||'',phone_source:c.decisionMaker?.source||'',email:c.email,address:c.address,current_site_weaknesses:o.note,suggested_first_action:o.action,niche});
+  out.push({business_id:c.id,company:c.company,website:c.website,phone:c.phone,contact_name:c.decisionMaker?.name||'',contact_role:c.decisionMaker?.role||'',phone_source:c.decisionMaker?.source||'',email:c.email,address:c.address,current_site_weaknesses:o.note,suggested_first_action:o.action,lead_score:c.fit?.score??null,score_reasons:c.fit?.reasons??[],chat_status:c.fit?.chat_status??'unknown',pricing_fit:'unknown',demand:'unverified',niche});
  };
- for(const c of [...candidates].filter(c=>c.decisionMaker).sort((a,b)=>b.decisionMaker.score-a.decisionMaker.score||b.score-a.score))push(c,[...c.opportunities].sort((a,b)=>b.score-a.score)[0]);
+ const choices=new Map();
  for(const choice of Array.isArray(ranking)?ranking:[]){
-  const c=byId.get(choice?.id);if(c)push(c,c.opportunities.find(o=>o.id===choice.observation_id));
+  const c=byId.get(choice?.id);
+  if(c&&!choices.has(c.id)&&c.opportunities.some(o=>o.id===choice.observation_id))choices.set(c.id,choice.observation_id);
  }
- for(const c of [...candidates].sort((a,b)=>b.score-a.score||a.company.localeCompare(b.company,'fi')))push(c,[...c.opportunities].sort((a,b)=>b.score-a.score)[0]);
+ for(const c of [...candidates].sort((a,b)=>b.score-a.score||Number(!!b.decisionMaker)-Number(!!a.decisionMaker)||a.company.localeCompare(b.company,'fi'))){
+  const best=c.opportunities.find(o=>o.id===choices.get(c.id))||[...c.opportunities].sort((a,b)=>b.score-a.score)[0];
+  push(c,best);
+ }
  return out;
 }
 export async function scrapeLeads({sales,input,pool,parse,fetchPublicHtml,discover=discoverAgency,rank=rankWithLocalAI,endpoint=process.env.SALES_OLLAMA_URL,model=process.env.SALES_OLLAMA_MODEL}){
@@ -76,7 +94,7 @@ export async function scrapeLeads({sales,input,pool,parse,fetchPublicHtml,discov
    catch(e){if(!candidates.size||e.invalidIndustry)throw e;partial=true;break;}
    partial=partial||!!result.partial;
    for(const raw of result.results||[]){const c=verifiedCandidate(raw);if(c&&!candidates.has(c.id))candidates.set(c.id,c);}
-   if([...candidates.values()].filter(c=>c.decisionMaker).length>=opts.count)break;
+   if(candidates.size>=opts.count*3)break;
    if(result.nextOffset===offset&&result.nextSiteOffset===siteOffset)break;
    offset=result.nextOffset??null;siteOffset=result.nextSiteOffset??0;
   }
