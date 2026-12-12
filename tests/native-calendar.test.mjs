@@ -173,13 +173,34 @@ test('server offers own protected booking and public overlap-safe display/commit
   const ui=readFileSync(new URL('../public/native-ai-operations.js',import.meta.url),'utf8');
   assert.match(entry,/await ensureNativeCalendarSchema\(pool\)/);
   assert.match(server,/app\.get\('\/api\/app\/native\/calendar',auth,ownerOnly,subscribed/);
-  assert.match(server,/decideNativeBooking\(pool,id,req.params.id,req.user.sub,req.body\|\|\{\}\)/);
+  assert.match(server,/decideNativeBooking\(pool,id,req\.params\.id,req\.user\.sub,req\.body\|\|\{\},async\(client,capacity\)=>\{/);
   assert.match(server,/cancelNativeBooking\(pool,id,req.params.id,req.user.sub\)/);
   assert.match(server,/NOT EXISTS\(\s*SELECT 1 FROM booking_slots occupied/);
-  assert.match(server,/await client\.query\('SELECT id FROM tenants WHERE id=\$1 FOR UPDATE',\[tenant\.id\]\)/);
+  assert.match(server,/await client\.query\('SELECT \* FROM tenants WHERE id=\$1 FOR UPDATE',\[tenant\.id\]\)/);
   assert.match(server,/overlapping\.rowCount/);
   assert.match(ui,/calendarExternalWarning:/);
   assert.match(ui,/renderSchedule\(\)/);
   assert.match(ui,/decision:'confirm'/);
   assert.match(ui,/decision:'reject'/);
+});
+
+test('external calendar conflict or outage rolls back before any native booking write',async()=>{
+  for(const reason of ['Google Calendar is busy','Google Calendar availability could not be verified']){
+    const statements=[];
+    const client={query:async(sql,args)=>{
+      statements.push(sql);
+      if(sql.startsWith('SELECT id FROM tenants'))return {rowCount:1,rows:[{id:tenant}]};
+      if(sql.includes('FROM action_requests')&&sql.includes('FOR UPDATE'))return {rows:[request]};
+      if(sql.includes('FROM booking_slots')&&sql.includes('FOR UPDATE'))return {rows:[slot]};
+      return {rowCount:0,rows:[]};
+    },release(){}};
+    let checked=false;
+    await assert.rejects(decideNativeBooking({connect:async()=>client},tenant,req,user,{decision:'confirm'},async(db,capacity)=>{
+      assert.equal(db,client);assert.equal(capacity.startsAt,start);assert.equal(capacity.endsAt,end);checked=true;
+      throw new TypeError(reason);
+    }),{message:reason});
+    assert.equal(checked,true);
+    assert.equal(statements.at(-1),'ROLLBACK');
+    assert.ok(!statements.some(sql=>/UPDATE booking_slots|INSERT INTO respondo_native_calendar_events/.test(sql)));
+  }
 });

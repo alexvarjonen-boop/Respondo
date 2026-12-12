@@ -116,7 +116,7 @@ export async function nativeCalendarOverview(db,tenantId){
     bookingPolicy:'Requires owner decision and sufficient unoccupied native interval'
   };
 }
-export async function decideNativeBooking(db,tenantId,requestId,userId,input={}){
+export async function decideNativeBooking(db,tenantId,requestId,userId,input={},verifyExternalAvailability=null){
   if(!validId(requestId)||!['confirm','reject'].includes(input.decision))
     throw new TypeError('Invalid native booking decision');
   const note=text(input.note,600);
@@ -165,6 +165,7 @@ export async function decideNativeBooking(db,tenantId,requestId,userId,input={})
       AND starts_at < $3::timestamptz AND ends_at > $2::timestamptz LIMIT 1`,
       [tenantId,capacity.startsAt,capacity.endsAt]);
     if(nativeClash.rowCount)throw new TypeError('An existing Respondo reservation overlaps');
+    if(verifyExternalAvailability)await verifyExternalAvailability(client,capacity);
     const booked=await client.query(
       "UPDATE booking_slots SET status='booked' WHERE tenant_id=$1 AND id=$2 AND status='open' RETURNING id",
       [tenantId,slotId]);
