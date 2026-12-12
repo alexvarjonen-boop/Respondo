@@ -23,7 +23,7 @@ DROP POLICY IF EXISTS demo_owner ON respondo_crm.public_outreach_demos;
 CREATE POLICY demo_owner ON respondo_crm.public_outreach_demos FOR ALL USING(created_by=nullif(current_setting('respondo.lead_actor',true),'')) WITH CHECK(created_by=nullif(current_setting('respondo.lead_actor',true),''));
 DROP POLICY IF EXISTS demo_public_read ON respondo_crm.public_outreach_demos;
 CREATE POLICY demo_public_read ON respondo_crm.public_outreach_demos FOR SELECT USING(slug=nullif(current_setting('respondo.public_demo_slug',true),''));
-CREATE OR REPLACE FUNCTION respondo_crm.queue_automatic_outreach() RETURNS trigger LANGUAGE plpgsql AS $queue$
+CREATE OR REPLACE FUNCTION respondo_crm.queue_automatic_outreach() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $queue$
 BEGIN
  IF TG_OP='INSERT' THEN
   IF NEW.website IS NOT NULL AND btrim(NEW.website)<>'' AND NEW.pipeline_stage='new' AND coalesce(NEW.touch_count,0)=0 THEN NEW.outreach_state='queued'; END IF;
