@@ -15,7 +15,12 @@ test('five-card wizard has localized website, email and opening-hours examples',
 
 test('public setup opens chat; authenticated setup requires approved website knowledge before chat', () => {
   assert.match(app, /activateRespondoWorkspace\(\{demo:true,view:'bot'\}\)/);
-  assert.match(app, /activateRespondoWorkspace\(\{view:'bot', autoReview:true\}\)/);
+  assert.match(app, /activateRespondoWorkspace\(\{view:'bot', autoReview:!earlyApproved\}\)/);
+  assert.match(app, /let earlyApproved=false;/);
+  assert.match(app, /earlyApproved=Number\(approved\.added\|\|0\)>0/);
+  assert.match(app, /if\(earlyApproved\)\{void refreshApprovedKnowledge/);
+  assert.match(app, /if\(indexes\.length && guidedScan\.result\?\.jobId\)/);
+  assert.match(app, /if\(guidedStep===1\)startGuidedScan\(\)/);
   assert.match(workspace, /chatCard\.hidden=pending/);
   assert.match(workspace, /navigateOwner\('imported-information'\)/);
   assert.match(app, /Number\(saved\.added\|\|0\)>0\)document\.dispatchEvent\(new CustomEvent\('respondo:website-knowledge-approved'\)\)/);
