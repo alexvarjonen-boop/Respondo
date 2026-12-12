@@ -12,6 +12,7 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs/promises';
 import crypto from 'crypto';
+import { gzipSync, brotliCompressSync } from 'node:zlib';
 import dns from 'dns/promises';
 import net from 'net';
 import http from 'http';
@@ -297,6 +298,20 @@ function seoNoScriptMarkup(seo, rawPath) {
   return '<noscript><main><h1>' + escapeHtml(seo.title.replace(/\\s*\\|\\s*Respondo AI$/i,'')) + '</h1><p>' + escapeHtml(seo.description) + '</p><p><a href="' + SEO_CANONICAL_ORIGIN + '/">Respondo AI</a></p></main></noscript>';
 }
 
+// Preserve stylesheet cascade order while removing seven separate blocking requests.
+const SITE_CSS_FILES = ['styles.css','effects.css','apple-home.css','dashboard-drawer.css','ui-mobile-legibility.css','mobile-public-header.css','mobile-header-stability.css'];
+let siteCssPromise;
+function siteCssBundle() {
+  if (!siteCssPromise) {
+    siteCssPromise = Promise.all(SITE_CSS_FILES.map(file => fs.readFile(path.join(__dirname,'public',file),'utf8')))
+      .then(parts => {
+        const css = parts.join('\n');
+        return {css, hash:crypto.createHash('sha256').update(css).digest('hex').slice(0,20), gzip:gzipSync(css), br:brotliCompressSync(css)};
+      }).catch(error => { siteCssPromise = undefined; throw error; });
+  }
+  return siteCssPromise;
+}
+
 let cachedIndexHtml = '';
 async function renderIndexHtml(req) {
   if (!cachedIndexHtml) {
@@ -328,6 +343,17 @@ async function renderIndexHtml(req) {
     verification ? '<meta name="google-site-verification" content="' + escapeHtml(verification) + '">' : '',
   ].filter(Boolean).join('\n');
 
+  // Match only the exact existing stylesheet sequence; otherwise retain the original links.
+  if (process.env.NODE_ENV === 'production') {
+    const links = [...html.matchAll(/<link rel="stylesheet" href="\/([^"?]+)(?:\?[^"]*)?">/g)];
+    if (links.length === SITE_CSS_FILES.length && links.every((match,i)=>match[1]===SITE_CSS_FILES[i])) {
+      try {
+        const bundle = await siteCssBundle();
+        html = html.replace(links[0][0], '<link rel="stylesheet" href="/site-bundle.css?v=' + bundle.hash + '">');
+        for (const link of links.slice(1)) html = html.replace(link[0],'');
+      } catch (error) { console.error('CSS bundle unavailable',error); }
+    }
+  }
   html = html.replace('</head>', extraHead + '\n</head>');
   html = html.replace('<div id="app"></div>', '<div id="app">' + seoNoScriptMarkup(seo, req.path) + '</div>');
 
@@ -6152,6 +6178,22 @@ app.get('/llms.txt', (req,res) => {
   ].join('\n');
   res.setHeader('Cache-Control','public, max-age=3600');
   res.type('text/plain').send(text);
+});
+
+app.get('/site-bundle.css', async (req,res,next) => {
+  try {
+    const bundle = await siteCssBundle();
+    res.type('text/css');
+    res.vary('Accept-Encoding');
+    res.setHeader('Cache-Control',req.query.v === bundle.hash ? 'public, max-age=31536000, immutable' : 'no-cache');
+    const encoding = req.acceptsEncodings('br','gzip','identity');
+    if (encoding === 'br' || encoding === 'gzip') {
+      res.setHeader('Content-Encoding',encoding);
+      return res.send(encoding === 'br' ? bundle.br : bundle.gzip);
+    }
+    if (!encoding) return res.sendStatus(406);
+    return res.send(bundle.css);
+  } catch (error) { next(error); }
 });
 
 app.use(express.static(path.join(__dirname, 'public'), {
