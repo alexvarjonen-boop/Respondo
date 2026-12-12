@@ -180,21 +180,21 @@ const FAQ = [
         "Onko Respondossa ilmainen kokeilu?",
         "Voinko kokeilla Respondoa ilmaiseksi?"
       ],
-      "a": "Kyllä. Respondoa voi kokeilla 3 päivää ilmaiseksi."
+      "a": "Kyllä. Respondoa voi kokeilla 7 päivää ilmaiseksi."
     },
     "sv": {
       "q": [
         "Har Respondo en gratis provperiod?",
         "Kan jag prova Respondo gratis?"
       ],
-      "a": "Ja. Respondo kan provas gratis i 3 dagar."
+      "a": "Ja. Respondo kan provas gratis i 7 dagar."
     },
     "en": {
       "q": [
         "Does Respondo have a free trial?",
         "Can I try Respondo for free?"
       ],
-      "a": "Yes. Respondo has a 3-day free trial."
+      "a": "Yes. Respondo has a 7-day free trial."
     }
   },
   {
@@ -203,21 +203,21 @@ const FAQ = [
     "fi": {
       "q": [
         "Veloitetaanko kokeilun aikana?",
-        "Meneekö 3 päivän kokeilusta rahaa?"
+        "Meneekö 7 päivän kokeilusta rahaa?"
       ],
       "a": "Kokeilun aikana ei veloiteta tilausmaksua. Maksutapa lisätään Stripessä, ja jos tilausta ei peruta ennen kokeilun päättymistä, se jatkuu valitun laskutusjakson mukaisena maksullisena tilauksena."
     },
     "sv": {
       "q": [
         "Debiteras jag under provperioden?",
-        "Kostar den 3 dagar långa provperioden något?"
+        "Kostar den 7 dagar långa provperioden något?"
       ],
       "a": "Ingen abonnemangsavgift tas ut under provperioden. Betalningsmetoden läggs till i Stripe och om abonnemanget inte sägs upp innan provperioden slutar fortsätter det som ett betalt abonnemang enligt vald faktureringsperiod."
     },
     "en": {
       "q": [
         "Will I be charged during the trial?",
-        "Does the 3-day trial cost anything?"
+        "Does the 7-day trial cost anything?"
       ],
       "a": "No subscription fee is charged during the trial. A payment method is added in Stripe, and unless you cancel before the trial ends, the subscription continues as a paid plan using the selected billing period."
     }
@@ -1176,21 +1176,21 @@ const FAQ = [
         "Voiko Respondo laskea tarjouksen?",
         "Onko Respondossa tarjouslaskuria?"
       ],
-      "a": "Hallintapaneelissa on tarjouksiin liittyviä asetuksia, joilla yritys voi määrittää palvelun perushinnan, yksikköhinnan, minimihinnan, ALV:n ja yksikön silloin kun tarjouslaskenta otetaan käyttöön."
+      "a": "Nykyinen hallintapaneeli keskittyy tarjouspyyntöjen keräämiseen ja käsittelyyn. Yritys tarkistaa asiakkaan tiedot ja laskee tarjouksen itse; erillistä automaattista hintalaskuria ei luvata."
     },
     "sv": {
       "q": [
         "Kan Respondo räkna ut en offert?",
         "Finns det en offertkalkyl i Respondo?"
       ],
-      "a": "I kontrollpanelen finns offertinställningar där företaget kan ange grundpris, enhetspris, minimipris, moms och enhet när offertberäkningen används."
+      "a": "Den nuvarande kontrollpanelen fokuserar på att samla in och hantera offertförfrågningar. Företaget granskar uppgifterna och beräknar offerten; en separat automatisk kalkyl utlovas inte."
     },
     "en": {
       "q": [
         "Can Respondo calculate a quote?",
         "Does Respondo have a quote calculator?"
       ],
-      "a": "The dashboard includes quote settings where the business can configure a base price, unit price, minimum price, VAT, and unit when quote calculation is enabled."
+      "a": "The current dashboard focuses on capturing and managing quote requests. The business reviews the information and calculates the quote; a standalone automatic quote calculator is not promised."
     }
   },
   {
@@ -1200,21 +1200,21 @@ const FAQ = [
         "Voiko asiakas maksaa botin kautta?",
         "Voiko tarjouksesta avata maksun?"
       ],
-      "a": "Jos yrityksen oma Stripe on yhdistetty ja maksutoiminto on määritetty, chatissa laskettu tarjous voi avata maksun yrityksen Stripe-tilille."
+      "a": "Nykyinen asiakasnäkymä ei tarjoa erillistä botin maksutyökalua. Respondo-tilaus maksetaan Stripellä."
     },
     "sv": {
       "q": [
         "Kan kunden betala via botten?",
         "Kan en offert öppna en betalning?"
       ],
-      "a": "Om företagets eget Stripe-konto är anslutet och betalningsfunktionen är konfigurerad kan en offert i chatten öppna en betalning till företagets Stripe-konto."
+      "a": "Den nuvarande kundvyn erbjuder inget separat betalningsverktyg i botten. Respondo-abonnemang betalas via Stripe."
     },
     "en": {
       "q": [
         "Can a customer pay through the bot?",
         "Can a quote open a payment?"
       ],
-      "a": "If the company's own Stripe account is connected and the payment feature is configured, a quote calculated in chat can open a payment to the company's Stripe account."
+      "a": "The current customer workspace does not offer a standalone bot payment tool. Respondo subscriptions are paid through Stripe."
     }
   },
   {
@@ -1658,21 +1658,21 @@ const FAQ = [
         "Miten perun ilmaisen kokeilun?",
         "Voinko lopettaa ennen kuin kokeilu muuttuu maksulliseksi?"
       ],
-      "a": "Kyllä. Peru tilaus ennen 3 päivän kokeilun päättymistä hallintapaneelin Laskutus-kohdan kautta avautuvassa Stripen asiakasportaalissa, jos et halua tilauksen jatkuvan maksullisena."
+      "a": "Kyllä. Peru tilaus ennen 7 päivän kokeilun päättymistä hallintapaneelin Laskutus-kohdan kautta avautuvassa Stripen asiakasportaalissa, jos et halua tilauksen jatkuvan maksullisena."
     },
     "sv": {
       "q": [
         "Hur avbryter jag den gratis provperioden?",
         "Kan jag avsluta innan provperioden blir betald?"
       ],
-      "a": "Ja. Säg upp abonnemanget innan den 3 dagar långa provperioden slutar via Stripes kundportal som öppnas från Fakturering i kontrollpanelen om du inte vill fortsätta med ett betalt abonnemang."
+      "a": "Ja. Säg upp abonnemanget innan den 7 dagar långa provperioden slutar via Stripes kundportal som öppnas från Fakturering i kontrollpanelen om du inte vill fortsätta med ett betalt abonnemang."
     },
     "en": {
       "q": [
         "How do I cancel the free trial?",
         "Can I stop before the trial becomes paid?"
       ],
-      "a": "Yes. Cancel before the 3-day trial ends through the Stripe customer portal opened from Billing in the dashboard if you do not want the subscription to continue as a paid plan."
+      "a": "Yes. Cancel before the 7-day trial ends through the Stripe customer portal opened from Billing in the dashboard if you do not want the subscription to continue as a paid plan."
     }
   },
   {

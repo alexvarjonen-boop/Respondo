@@ -10,15 +10,15 @@ const pricing = app.slice(app.indexOf('function pricingSection()'),app.indexOf('
 const v16 = css.slice(css.indexOf('/* Observatory v16:'));
 
 test('single-plan pricing gives localized factual guidance without popularity claims',()=>{
-  assert.match(pricing,/Yksi selkeä kuukausihinta/);
-  assert.match(pricing,/Ett tydligt månadspris/);
-  assert.match(pricing,/One clear monthly price/);
+  assert.match(pricing,/Valitse kuukausi- tai vuosilaskutus/);
+  assert.match(pricing,/Välj månads- eller årsbetalning/);
+  assert.match(pricing,/Choose monthly or annual billing/);
   assert.doesNotMatch(pricing,/SUOSITUIN|POPULÄRAST|MOST POPULAR/);
 });
 
-test('one advertised price and optional setup link to demo instead of legacy checkout',()=>{
+test('both billing periods and optional setup retain direct checkout and demo',()=>{
   assert.match(pricing,/250 €/);assert.match(pricing,/200 €/);
-  assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/pricing-period-option/);
+  assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.match(pricing,/pricing-period-option/);assert.match(pricing,/data-yearly-monthly-price="200 €"/);assert.match(pricing,/2 400 €/);
 });
 
 test('v16 remains scoped, accessible and compatible with existing ten-scene homepage', () => {

@@ -491,5 +491,378 @@ export const SEO_SPECIALIST_GUIDES = {
         ]
       ]
     }
+  },
+
+  "/guides/chatbot-takaisinmaksuaika": {
+    "reading": "6",
+    "topic": "roi",
+    "fi": {
+      "title": "Chatbotin takaisinmaksuaika ja ROI – laske todellinen hyöty",
+      "subtitle": "Laske AI-chatbotin kannattavuus yrityksesi omilla keskustelumäärillä, käsittelyajoilla ja kustannuksilla. Erota ajansäästö toteutuneesta rahallisesta hyödystä.",
+      "sections": [
+        [
+          "Aloita nykyisestä työmäärästä",
+          "Mittaa esimerkiksi neljän viikon ajalta toistuvat asiakaskysymykset ja tarjouspyynnöt. Kirjaa niiden keskimääräinen käsittelyaika sekä se osuus, jonka botti voisi hoitaa oikein hyväksytyllä tietopohjalla. Älä laske epäselviä tai asiantuntijaa vaativia kysymyksiä automaattisesti säästöksi."
+        ],
+        [
+          "Laske työajan säästö",
+          "Jos kuukaudessa tulee 300 kysymystä, joista 40 % voidaan ratkaista automaattisesti, ja jokaisesta säästyy keskimäärin neljä minuuttia, vapautuu 300 × 0,40 × 4 / 60 = 8 tuntia kuukaudessa. Laske tähän myös jälkitarkastusten ja tietopohjan ylläpidon aika. Esimerkki on oletus, ei Respondo AI:n mitattu asiakastulos."
+        ],
+        [
+          "Vertaa hyötyä todellisiin kustannuksiin",
+          "Jos vapautuneen työajan arvo on 35 €/h, kahdeksan tuntia vastaa 280 euroa kuukaudessa ennen ylläpitokuluja. Respondo AI:n kuukausitilaus on 250 € tai vuositilaus 2 400 € (sis. ALV Suomessa). Arvonlisäverovelvollisen yrityksen kannattaa verrata vähennyskelpoisia kustannuksia samalla veroperusteella. Työajan arvo ei automaattisesti tarkoita säästyneitä palkkakuluja."
+        ],
+        [
+          "Laske takaisinmaksuaika oikein",
+          "Takaisinmaksuaika kuukausina = kertaluonteinen käyttöönottokustannus / positiivinen kuukausittainen nettohyöty. Jos käyttöönotto maksaa 200 € ja todennettava kuukausittainen nettohyöty on 50 €, laskennallinen takaisinmaksuaika on neljä kuukautta. Jos nettohyöty on nolla tai negatiivinen, takaisinmaksuaikaa ei voi laskea tällä mallilla."
+        ],
+        [
+          "Vahvista tulos pilotissa",
+          "Vertaa ennen ja jälkeen -jaksoja, joissa kävijämäärät ja sesonki ovat mahdollisimman samanlaiset. Mittaa oikein ratkaistut keskustelut, työntekijän käyttämä aika ja toteutuneet kaupat. Älä lisää kaikkia botin keräämiä liidejä liikevaihdoksi."
+        ]
+      ],
+      "faq": [
+        [
+          "Kuinka paljon chatbot säästää aikaa?",
+          "Riippuu kysymysten määrästä, automatisoitavasta osuudesta ja jälkityöstä. Käytä omia mitattuja lukuja."
+        ],
+        [
+          "Onko jokainen botin vastaus säästetty työminuutti?",
+          "Ei. Laske vain onnistuneet vastaukset, joiden käsittely olisi muuten vaatinut työaikaa."
+        ],
+        [
+          "Milloin chatbot kannattaa?",
+          "Kun todennettava hyöty ylittää tilaus-, käyttöönotto- ja ylläpitokustannukset ja asiakaspalvelun laatu säilyy."
+        ]
+      ]
+    },
+    "sv": {
+      "title": "Chatbotens återbetalningstid och ROI",
+      "subtitle": "Beräkna nyttan med egna ärendevolymer, handläggningstider och kostnader. Skilj frigjord tid från faktiska besparingar.",
+      "sections": [
+        [
+          "Mät nuläget",
+          "Mät återkommande kundfrågor och offertförfrågningar under exempelvis fyra veckor. Uppskatta vilka som kan lösas korrekt med godkänd information. Räkna inte expertärenden automatiskt som besparing."
+        ],
+        [
+          "Beräkna frigjord tid",
+          "300 frågor per månad × 40 % automatiserbara × 4 minuter / 60 = 8 timmar per månad. Dra av tid för granskning och underhåll av kunskapsbasen. Detta är ett räkneexempel, inte ett uppmätt Respondo-resultat."
+        ],
+        [
+          "Jämför kostnader på samma grund",
+          "Vid ett tidsvärde på 35 €/timme motsvarar åtta timmar 280 euro före underhåll. Respondo AI kostar 250 €/månad eller 2 400 €/år inklusive moms i Finland. Beakta avdragsgill moms konsekvent. Frigjord tid är inte automatiskt lägre lönekostnad."
+        ],
+        [
+          "Räkna återbetalningstid",
+          "Dela engångskostnaden med en positiv månatlig nettonytta. En kostnad på 200 euro och en verifierbar nettonytta på 50 euro per månad ger fyra månader. Vid noll eller negativ nettonytta saknas återbetalning enligt modellen."
+        ],
+        [
+          "Följ upp piloten",
+          "Jämför perioder med liknande trafik och säsong. Följ korrekt lösta frågor, personalens tid och faktiska affärer. Räkna inte varje lead som försäljning."
+        ]
+      ],
+      "faq": [
+        [
+          "Hur mycket tid sparar en chatbot?",
+          "Det beror på volym, automatiserbar andel och efterarbete. Använd egna mätningar."
+        ],
+        [
+          "Är varje botsvar en besparing?",
+          "Nej, räkna endast korrekt lösta ärenden som annars skulle kräva arbetstid."
+        ],
+        [
+          "När lönar sig en chatbot?",
+          "När verifierbar nytta överstiger kostnaderna och kundservicekvaliteten bibehålls."
+        ]
+      ]
+    },
+    "en": {
+      "title": "Chatbot ROI and payback period: a practical calculation",
+      "subtitle": "Calculate chatbot value using your own enquiry volumes, handling times and costs. Separate time released from actual cash savings.",
+      "sections": [
+        [
+          "Measure your baseline",
+          "Sample four weeks of recurring customer questions and quote enquiries. Estimate the share that could be resolved correctly using approved information. Do not automatically count specialist cases as savings."
+        ],
+        [
+          "Calculate time released",
+          "300 monthly questions × 40% automatable × 4 minutes / 60 = 8 hours per month. Deduct review and knowledge-base maintenance time. This is an illustrative calculation, not measured Respondo AI customer performance."
+        ],
+        [
+          "Compare costs consistently",
+          "At €35 per hour, eight hours represents €280 of time before maintenance costs. Respondo AI costs €250 monthly or €2,400 annually, including VAT in Finland. Compare costs on the same VAT basis where deductions apply. Released time is not automatically a reduction in payroll."
+        ],
+        [
+          "Calculate payback",
+          "Divide one-off setup cost by positive monthly net benefit. A €200 setup cost and €50 verified monthly net benefit imply four months. Zero or negative net benefit produces no payback under this model."
+        ],
+        [
+          "Validate during a pilot",
+          "Compare periods with similar traffic and seasonality. Track correctly resolved enquiries, staff handling time and actual sales. Do not count every captured lead as revenue."
+        ]
+      ],
+      "faq": [
+        [
+          "How much time does a chatbot save?",
+          "It depends on volume, automatable share and review effort. Measure using your own data."
+        ],
+        [
+          "Does every chatbot answer count as a saving?",
+          "No. Count correct resolutions that otherwise required staff time."
+        ],
+        [
+          "When is a chatbot worthwhile?",
+          "When verified benefits exceed subscription, setup and maintenance costs without reducing service quality."
+        ]
+      ]
+    }
+  },
+  "/guides/chatbot-pienyritykselle": {
+    "reading": "6",
+    "topic": "small-business",
+    "fi": {
+      "title": "Chatbot pienyritykselle – milloin se kannattaa ottaa käyttöön?",
+      "subtitle": "Käytännön valintaopas pienelle yritykselle: miten tunnistaa sopivat asiakaskysymykset, arvioida työmäärä ja aloittaa hallittu pilotti.",
+      "sections": [
+        [
+          "Tunnista toistuvat kysymykset",
+          "Pienyrityksessä sama henkilö voi hoitaa myynnin, työt ja puhelimet. Kerää yleiset hinta-, palvelu-, aukiolo- ja toimituskysymykset. Jos vastaukset vaihtuvat jatkuvasti eikä tietoa voida ylläpitää, aloita rajatulla käyttökohteella."
+        ],
+        [
+          "Valitse chatbotin ensimmäinen tehtävä",
+          "Palveluyritykselle hyvä aloitus voi olla tarjouspyynnön lähtötietojen kerääminen. Verkkokaupassa se voi olla palautusehtojen tai tuotteiden etsiminen. Älä automatisoi sitovia päätöksiä, jotka edellyttävät työntekijän hyväksyntää."
+        ],
+        [
+          "Tarkista käyttöönoton vaatima työ",
+          "Arvioi verkkosivujen tietojen ajantasaisuus, työntekijöiden vastuut ja testaukseen kuluva aika. Respondo AI voi käyttää yrityksen hyväksymiä tietoja ja ohjata epävarmat kysymykset ihmiselle. Varmista tämä käytännössä ennen julkaisua."
+        ],
+        [
+          "Vertaa vaihtoehtoja",
+          "Jos kysymyksiä tulee vain muutamia kuukaudessa, selkeä UKK ja yhteydenottolomake voivat olla edullisempi ratkaisu. Suuremmalla määrällä tai toistuvissa ilta-ajan yhteydenotoissa chatbotin kokeilu voi olla perusteltu."
+        ],
+        [
+          "Testaa ennen päätöstä",
+          "Kokeile viittä tavallista kysymystä, kahta kysymystä ilman hyväksyttyä vastausta ja yhtä tarjouspyyntöä. Tarkista toiminta puhelimella sekä yrityksesi tarvitsemilla kielillä. Mittaa hyöty toteutuneen käyttömäärän perusteella."
+        ]
+      ],
+      "faq": [
+        [
+          "Tarvitseeko pieni yritys chatbotin?",
+          "Ei aina. Ratkaisu riippuu asiakaskysymysten määrästä ja toistuvuudesta."
+        ],
+        [
+          "Pitääkö osata ohjelmoida?",
+          "Asennus riippuu verkkosivualustasta. Valmiin asennuskoodin lisääminen voi riittää, mutta testaus ja tietojen ylläpito tarvitaan."
+        ],
+        [
+          "Voiko botti tehdä tarjouksen itsenäisesti?",
+          "Vain jos yritys on määrittänyt luotettavat hinnoittelusäännöt ja hyväksynyt kyseisen prosessin. Muuten se kerää tiedot työntekijälle."
+        ]
+      ]
+    },
+    "sv": {
+      "title": "Chatbot för småföretag – när är den värd att använda?",
+      "subtitle": "En praktisk guide till återkommande kundfrågor, arbetsinsats och en kontrollerad pilot.",
+      "sections": [
+        [
+          "Identifiera återkommande frågor",
+          "I ett litet företag sköter samma person ofta försäljning, kundarbete och telefon. Samla återkommande frågor om pris, tjänster, öppettider och leveranser. Börja smalt om informationen ändras ofta."
+        ],
+        [
+          "Välj första uppgiften",
+          "Ett tjänsteföretag kan samla underlag för offerter. En webbutik kan hjälpa kunder hitta produkter eller returvillkor. Automatisera inte bindande beslut som kräver personalens godkännande."
+        ],
+        [
+          "Uppskatta arbetet",
+          "Kontrollera webbplatsens uppgifter, ansvar för uppdateringar och testtid. Respondo AI kan använda godkänd företagsinformation och lämna osäkra frågor till personalen. Verifiera det före publicering."
+        ],
+        [
+          "Jämför alternativ",
+          "Vid ett fåtal frågor per månad kan en tydlig FAQ och ett kontaktformulär vara billigare. Vid större volym eller återkommande kvällsförfrågningar kan en pilot vara motiverad."
+        ],
+        [
+          "Testa före beslut",
+          "Testa fem vanliga frågor, två utan godkänt svar och en offertförfrågan. Kontrollera mobil och företagets språk. Bedöm nyttan med faktiska användningsvolymer."
+        ]
+      ],
+      "faq": [
+        [
+          "Behöver alla småföretag en chatbot?",
+          "Nej, det beror på frågornas volym och hur ofta de upprepas."
+        ],
+        [
+          "Behöver jag kunna programmera?",
+          "Det beror på webbplattformen. En färdig installationskod kan räcka, men uppgifter och svar måste testas."
+        ],
+        [
+          "Kan botten ge en bindande offert?",
+          "Endast inom verifierade prisregler och en godkänd process; annars samlar den underlag åt personalen."
+        ]
+      ]
+    },
+    "en": {
+      "title": "Chatbots for small businesses: when are they worth it?",
+      "subtitle": "A practical guide to recurring customer questions, implementation workload and a controlled pilot.",
+      "sections": [
+        [
+          "Identify recurring questions",
+          "A small-business owner often handles sales, service delivery and the phone. Collect recurring price, service, opening-hour and delivery questions. Start with a narrow scope if information changes frequently."
+        ],
+        [
+          "Choose the first task",
+          "A service business might collect initial quote details. An online store might help find products or return terms. Avoid automating binding decisions that require staff approval."
+        ],
+        [
+          "Estimate implementation work",
+          "Check website information, update responsibilities and testing time. Respondo AI can use approved business facts and refer uncertain enquiries to a person. Verify these behaviours before publishing."
+        ],
+        [
+          "Compare alternatives",
+          "For just a handful of monthly questions, a clear FAQ and contact form may be more economical. Higher volumes or regular evening enquiries can justify a chatbot pilot."
+        ],
+        [
+          "Test before committing",
+          "Try five ordinary questions, two without approved answers and a quote enquiry. Check mobile usage and your required languages. Evaluate value using observed volumes."
+        ]
+      ],
+      "faq": [
+        [
+          "Does every small business need a chatbot?",
+          "No. It depends on the volume and repetitiveness of customer enquiries."
+        ],
+        [
+          "Do I need coding skills?",
+          "It depends on the website platform. A ready-made installation snippet may suffice, but content and answers still need testing."
+        ],
+        [
+          "Can a chatbot issue binding quotes?",
+          "Only within verified pricing rules and an approved process; otherwise it should collect information for staff."
+        ]
+      ]
+    }
+  },
+  "/guides/chatbot-tarjouspyynnot": {
+    "reading": "6",
+    "topic": "quote-intake",
+    "fi": {
+      "title": "Tarjouspyyntöjen kerääminen chatbotilla – käytännön opas",
+      "subtitle": "Näin verkkosivun chatbot voi kartoittaa asiakkaan tarpeet, kerätä olennaiset lähtötiedot ja valmistella yhteenvedon tarjouslaskijalle.",
+      "sections": [
+        [
+          "Aloita tarjouksen edellyttämistä tiedoista",
+          "Listaa tiedot, jotka työntekijä tarvitsee ennen hinnan arviointia. Muuttopalvelussa ne voivat olla lähtö- ja kohdealue, muuttopäivä, tavaramäärä ja kerrostiedot. Siivousyrityksessä pinta-ala, siivoustyyppi ja toistuvuus. Älä käytä samaa lomaketta kaikille toimialoille."
+        ],
+        [
+          "Kysy yksi asia kerrallaan",
+          "Vastaa ensin asiakkaan kysymykseen, jos hyväksytty tieto löytyy. Kartoita sitten puuttuvat lähtötiedot lyhyillä jatkokysymyksillä. Asiakas voi korjata tietoja tai keskeyttää keskustelun. Älä vaadi yhteystietoja ennen kuin niille on selkeä tarve."
+        ],
+        [
+          "Välitä ihmiselle käyttökelpoinen yhteenveto",
+          "Yhteenveto sisältää palvelun, asiakkaan vahvistamat lähtötiedot, puuttuvat tiedot ja toivotun yhteydenottotavan. Merkitse epävarmat asiat erikseen. Respondo AI:n käyttöönotossa testaa, että liidi näkyy oikeassa työtilassa eikä sekoitu toisen yrityksen tietoihin."
+        ],
+        [
+          "Pidä hinnoittelu ja vahvistus erillään",
+          "Julkaistu kiinteä hinta voidaan kertoa hyväksytystä tietolähteestä. Yksilöllinen urakkahinta, saatavuus tai varaus vahvistetaan yrityksen omassa prosessissa. Botti ei saa ilmoittaa kauppaa tai varausta vahvistetuksi, jos kyseessä on vasta pyyntö."
+        ],
+        [
+          "Mittaa tarjousprosessin hyöty",
+          "Vertaa käsittelyyn käytettyä aikaa, puuttuvien lähtötietojen määrää ja toteutuneiden tarjousten osuutta. Esimerkiksi 40 pyyntöä × (10 − 4) minuuttia = 240 minuuttia eli neljä tuntia kuukaudessa, jos työntekijän tarkistus sisältyy neljän minuutin käsittelyaikaan. Tämä on laskennallinen esimerkki."
+        ]
+      ],
+      "faq": [
+        [
+          "Mitä tarjouspyynnössä kannattaa kysyä?",
+          "Vain tarjouksen laatimiseen ja asiakkaan yhteydenottoon olennaiset tiedot, toimialan mukaan."
+        ],
+        [
+          "Lähettääkö chatbot sitovan tarjouksen?",
+          "Ei oletusarvoisesti. Työntekijä tarkistaa ja hinnoittelee yksilöllisen pyynnön."
+        ],
+        [
+          "Miten tarjouspyyntöjen laatua mitataan?",
+          "Mittaa täydelliset lähtötiedot, käsittelyaika, toteutuneet tarjoukset ja kaupat erikseen."
+        ]
+      ]
+    },
+    "sv": {
+      "title": "Samla offertförfrågningar med chatbot – praktisk guide",
+      "subtitle": "Kartlägg kundens behov och skapa en användbar sammanfattning till den som räknar offerten.",
+      "sections": [
+        [
+          "Utgå från offertens krav",
+          "Lista uppgifter personalen behöver. För flytt kan det vara orter, datum, mängd och våning; för städning yta, typ och intervall. Använd inte samma formulär för alla branscher."
+        ],
+        [
+          "Fråga en sak i taget",
+          "Besvara först kundens fråga om godkänd information finns. Be sedan om saknade uppgifter. Kunden ska kunna rätta information eller avbryta. Begär kontaktuppgifter först när de behövs."
+        ],
+        [
+          "Skicka en användbar sammanfattning",
+          "Inkludera tjänst, bekräftade uppgifter, saknade uppgifter och önskad kontaktväg. Markera osäkerhet. Testa att Respondo AI:s förfrågan hamnar i rätt arbetsyta och inte blandas med andra företag."
+        ],
+        [
+          "Skilj pris och bekräftelse från förfrågan",
+          "Publicerade fasta priser kan anges från godkända källor. Individuella offerter, tillgänglighet och bokningar bekräftas i företagets process. En förfrågan är inte en bekräftad beställning."
+        ],
+        [
+          "Mät nyttan",
+          "Jämför handläggningstid, saknade uppgifter och andel faktiska offerter. 40 förfrågningar × (10 − 4) minuter = 240 minuter per månad, om fyra minuter inkluderar personalens granskning. Detta är ett räkneexempel."
+        ]
+      ],
+      "faq": [
+        [
+          "Vad ska en offertförfrågan innehålla?",
+          "Endast uppgifter som behövs för offerten och kontakt, anpassade till branschen."
+        ],
+        [
+          "Skickar botten bindande offerter?",
+          "Inte som standard. Personal granskar och prissätter individuella förfrågningar."
+        ],
+        [
+          "Hur mäter man kvaliteten?",
+          "Mät kompletta underlag, handläggningstid, skickade offerter och faktiska affärer separat."
+        ]
+      ]
+    },
+    "en": {
+      "title": "Collect quote requests with a chatbot: practical guide",
+      "subtitle": "Discover customer needs, collect relevant details and deliver a useful brief to the person preparing the quote.",
+      "sections": [
+        [
+          "Start with quotation requirements",
+          "List information staff need. For removals, this may include locations, date, volume and floor details; for cleaning, area, service type and frequency. Avoid using one generic form across every industry."
+        ],
+        [
+          "Ask one question at a time",
+          "Answer the original question using approved information when available. Ask briefly for missing details. Allow corrections and abandonment. Request contact details only when needed."
+        ],
+        [
+          "Deliver a useful human-readable brief",
+          "Include the service, confirmed details, missing information and preferred contact method. Flag uncertainty. During Respondo AI setup, test that the request reaches the correct workspace without cross-company leakage."
+        ],
+        [
+          "Separate quotes and confirmations",
+          "Published fixed prices may be communicated from approved sources. Individual quotes, availability and bookings require the business’s confirmation process. An enquiry is not a confirmed order."
+        ],
+        [
+          "Measure the process",
+          "Compare handling time, incomplete details and actual quotations. 40 requests × (10 − 4) minutes = 240 minutes monthly, assuming four minutes includes staff review. This is an illustrative calculation."
+        ]
+      ],
+      "faq": [
+        [
+          "What should a quote request ask for?",
+          "Only information necessary for preparing the quote and contacting the customer, adapted to the sector."
+        ],
+        [
+          "Does the chatbot send binding quotes?",
+          "Not by default. Staff review and price individual requests."
+        ],
+        [
+          "How do you measure quote-request quality?",
+          "Track complete briefs, handling time, issued quotes and actual sales separately."
+        ]
+      ]
+    }
   }
 };

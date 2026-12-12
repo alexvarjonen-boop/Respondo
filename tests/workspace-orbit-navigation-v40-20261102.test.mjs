@@ -12,8 +12,11 @@ const app=read('app.js');
 
 const names=['overview','customers','conversations','team','setup','answers','automation','install','integrations','billing','settings','profile'];
 
-test('the sphere exposes twelve ordered, distinct and accessible sections',()=>{
-  const entries=[...sphere.matchAll(/\{id:'(overview|customers|conversations|team|setup|answers|automation|install|integrations|billing|settings|profile)',label:translate\(/g)]
+test('the owner sphere has five sections and the demo retains twelve distinct accessible sections',()=>{
+  const [ownerList,demoList]=sphere.split('const sections=owner?[')[1].split('const orb=document.createElement')[0].split(']:[');
+  const ownerEntries=[...ownerList.matchAll(/\{id:'([^']+)',label:translate\(/g)].map(m=>m[1]);
+  assert.deepEqual(ownerEntries,['overview','bot','customers','automation','settings']);
+  const entries=[...demoList.matchAll(/\{id:'(overview|customers|conversations|team|setup|answers|automation|install|integrations|billing|settings|profile)',label:translate\(/g)]
     .map(match=>match[1]);
   assert.deepEqual(entries,names);
   assert.equal(new Set(entries).size,12);
@@ -44,8 +47,8 @@ test('the existing visual orbit remains while icon hit testing and focus are ena
 test('clicking any icon keeps its correct chapter highlighted during panel smooth scroll',()=>{
   assert.match(sphere,/let navigationFreeze=false/);
   assert.match(sphere,/navigationFreeze=true;[\s\S]{0,300}selectIndex\(index\)/);
-  assert.match(sphere,/const progress=\(pinned\|\|navigationFreeze\)\?currentIndex\/\(sections\.length-1\)/);
-  assert.match(sphere,/if\(!pinned && !navigationFreeze\)selectIndex\(Math\.round\(position\)\)/);
+  assert.match(sphere,/const progress=\(pinned\|\|navigationFreeze\|\|gestureControlled\)\?currentIndex\/\(sections\.length-1\)/);
+  assert.match(sphere,/if\(!pinned && !navigationFreeze && !gestureControlled\)selectIndex\(Math\.round\(position\)\)/);
   assert.match(sphere,/navigationFreeze=false;[\s\S]{0,100}return/);
   assert.match(account,/workspace-orbit-v28\.js\?v=[^'"]*selected-state-v45/);
   assert.match(app,/workspace-continuation-v24\.js\?v=[^'"]*selected-state-v45/);
@@ -53,9 +56,9 @@ test('clicking any icon keeps its correct chapter highlighted during panel smoot
 });
 test('real tenant analytics, leads, conversations and staff editor are reachable',()=>{
   assert.match(account,/respondoWorkspaceOverviewStats/);
-  assert.match(account,/const overviewMetrics=\['stats','respondo-intelligence','dashboard-insights'\]/);
+  assert.match(account,/const overviewMetrics=\['stats','customer-value-report','respondo-intelligence','dashboard-insights'\]/);
   assert.match(account,/metricsHost\.hidden=selected!=='metrics'/);
-  assert.match(account,/selected==='overview'\)renderDirectory\(\)/);
+  assert.match(account,/if\(selected==='overview'\)\{renderDirectory\(\);if\(activeGroup==='all'\)showOverviewMetrics\(\);\}/);
   assert.match(account,/restoreOverviewMetrics\(\)/);
   assert.match(account,/customers:'leads'/);
   assert.match(account,/conversations:'conversations'/);

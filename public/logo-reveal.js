@@ -56,6 +56,8 @@
   }
   function playIntro(force) {
     if (reduced() || !root || !root.isConnected) return;
+    // The full-screen reveal is opt-in; never cover the initial customer-facing paint.
+    if (!force) return;
     if (!force && introPlayed) return;
     clearOpening(true);
     introPlayed = true;
@@ -102,7 +104,7 @@
   window.addEventListener('respondo:languagechange', scheduleRefresh, {passive:true});
   // Back/forward cache restores the old document rather than loading a new one.
   window.addEventListener('pageshow', function (event) {
-    if (event.persisted && root && root.isConnected) playIntro(true);
+    if (event.persisted) clearOpening(true);
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scheduleRefresh, {once:true});
   else scheduleRefresh();

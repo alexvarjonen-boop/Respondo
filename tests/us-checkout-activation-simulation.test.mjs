@@ -16,7 +16,7 @@ const startCheckout=extract("app.post('/api/auth/start-checkout', checkoutLimite
 const checkoutSuccess=extract("app.get('/api/auth/checkout-success', async (req, res) => {","app.post('/api/auth/agent-login', loginLimiter, async (req,res) => {");
 const source=policies+'\n'+startCheckout+'\n'+checkoutSuccess;
 
-function harness({country='US',state='CA',taxStatus='active',subscriptionStatus='trialing'}={}) {
+function harness({country='US',state='CA',taxStatus='active',subscriptionStatus='trialing',salesCrm=false}={}) {
   const handlers=new Map(),activity={sql:[],createArgs:null,subscriptionCanceled:[],login:[],taxChecks:0,invoiceTemplate:null,checkoutUpdate:null};
   const stored={userId:null,tenantId:null,email:null,company:null};
   let ids=0,finished=null;
@@ -62,7 +62,8 @@ function harness({country='US',state='CA',taxStatus='active',subscriptionStatus=
   }
   const fakeClient={query,release(){}};
   const ctx={
-    process:{env:{NODE_ENV:'test'}},
+    process:{env:{NODE_ENV:'test',...(salesCrm?{SALES_CRM_ENABLED:'1'}:{})}},
+    salesCheckoutMetadata:async(req,client,businessId,plan,free)=>{activity.salesCrmLookups=(activity.salesCrmLookups||0)+1;return {sales_company_id:'lead-test',sales_seller_id:'seller-test'};},
     app:{
       post(path,...args){handlers.set('POST '+path,args.at(-1));},
       get(path,...args){handlers.set('GET '+path,args.at(-1));}
@@ -74,6 +75,11 @@ function harness({country='US',state='CA',taxStatus='active',subscriptionStatus=
     normalizeCheckoutPlan:x=>x,normalizeReferralCode:code=>String(code||'').trim().toUpperCase(),isFreeReferralCode:()=>false,
     US_FIRST_YEAR_CAMPAIGN_CODE:'US20YEAR',
     isUSFirstYearCampaign:code=>code==='US20YEAR',
+    isXmasCampaign:code=>code==='XMAS26',
+    validXmasCampaign:plan=>plan==='respondo_monthly',
+    xmasCheckoutDiscounts:enabled=>enabled?{discounts:[{promotion_code:'promo_test_xmas'}]}:{},
+    xmasCheckoutLineItem:async()=>({price:'price_test_respondo_monthly',quantity:1}),
+    XMAS_CAMPAIGN_CODE:'XMAS26',
     usFirstYearCheckoutDiscounts:enabled=>enabled?{discounts:[{promotion_code:'promo_1UaYwqV05brJ7mTPYIVaciD1'}]}:{},
     assertUSFirstYearCheckoutPrice:async item=>assert.ok(item.price?.startsWith('price_test_')),
     planAllowsReferral:()=>true,
@@ -85,7 +91,8 @@ function harness({country='US',state='CA',taxStatus='active',subscriptionStatus=
     crypto:{randomBytes:()=>({toString:()=> '001122'})},
     ownerTestPlanEnabled:async()=>false,validOwnerTestAccessToken:()=>false,
     stripeCheckoutLineItem:async(plan)=>({price:'price_test_'+plan,quantity:1}),
-    assistedSetupCheckoutTrial:(setup)=>setup?{trial_period_days:365}:{trial_period_days:3},
+    ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS:7,
+    assistedSetupCheckoutTrial:(setup)=>setup?{trial_period_days:365}:{trial_period_days:7},
     ownerFreeSetupCheckoutLineItem:()=>null,setupServiceCheckoutLineItem:()=>({price_data:{currency:'eur',unit_amount:20000},quantity:1}),
     checkoutTaxExemptionMessage:()=> 'Seller is not VAT-registered',
     assistedSetupCheckoutNotice:()=> 'Setup charge',
@@ -146,7 +153,7 @@ function harness({country='US',state='CA',taxStatus='active',subscriptionStatus=
   return {activity,stored,begin,complete,activate};
 }
 
-test('US first signup constructs a 3-day trial with Stripe Tax and both jurisdiction metadata copies',async()=>{
+test('US first signup constructs a 7-day trial with Stripe Tax and both jurisdiction metadata copies',async()=>{
   const h=harness();
   const response=await h.begin();
   assert.equal(response.statusCode,200);
@@ -154,7 +161,7 @@ test('US first signup constructs a 3-day trial with Stripe Tax and both jurisdic
   const p=h.activity.createArgs;
   assert.equal(p.mode,'subscription');
   assert.equal(p.automatic_tax.enabled,true);
-  assert.equal(p.subscription_data.trial_period_days,3);
+  assert.equal(p.subscription_data.trial_period_days,7);
   assert.equal(p.tax_id_collection.enabled,true);
   assert.equal(p.billing_address_collection,'required');
   assert.equal(p.line_items.length,1);
@@ -217,7 +224,7 @@ test('Finnish signup retains disabled automatic tax and does not require US stat
   assert.equal(result.statusCode,200);
   assert.equal(h.activity.createArgs.automatic_tax.enabled,false);
   assert.deepEqual(Array.from(h.activity.createArgs.line_items[0].tax_rates),['txr_test_fi']);
-  assert.equal(h.activity.createArgs.subscription_data.trial_period_days,3);
+  assert.equal(h.activity.createArgs.subscription_data.trial_period_days,7);
   assert.equal(h.activity.taxChecks,0);
 });
 
@@ -243,7 +250,7 @@ test('a completed checkout cannot be auto-logged in again using the consumed ses
 });
 
 test('US20YEAR gives a 12-month campaign discount on both monthly and yearly checkout',async()=>{
-  for(const plan of ['respondo_monthly']){
+  for(const plan of ['respondo_monthly','respondo_yearly']){
     const h=harness();
     const result=await h.begin({referralCode:'US20YEAR',plan});
     assert.equal(result.statusCode,200,plan+' promotion signup should succeed');
@@ -272,3 +279,17 @@ test('no campaign never opens Checkout generic promotion-code field',async()=>{
 });
 
  test('checkout rejects absent or obsolete DPA version before creating an account',async()=>{for(const dpaVersion of [null,'old']){const h=harness();const response=await h.begin({dpaVersion});assert.equal(response.statusCode,400);assert.equal(h.activity.createArgs,null);assert.equal(h.activity.sql.some(x=>x.sql.includes('INSERT INTO users(')),false);}});
+
+test('Finnish sales CRM attribution is copied to both Stripe metadata fields without changing prices',async()=>{
+ const h=harness({country:'FI',state:'',salesCrm:true});
+ const result=await h.begin({businessId:'1234567-1'});
+ assert.equal(result.statusCode,200);assert.equal(h.activity.salesCrmLookups,1);
+ assert.equal(h.activity.createArgs.metadata.sales_company_id,'lead-test');
+ assert.equal(h.activity.createArgs.subscription_data.metadata.sales_seller_id,'seller-test');
+ assert.equal(h.activity.createArgs.subscription_data.trial_period_days,7);
+});
+test('US checkout never calls Finnish sales CRM even when enabled',async()=>{
+ const h=harness({salesCrm:true});const result=await h.begin();
+ assert.equal(result.statusCode,200);assert.equal(h.activity.salesCrmLookups,undefined);
+ assert.equal(h.activity.createArgs.metadata.sales_company_id,undefined);
+});

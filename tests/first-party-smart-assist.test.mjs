@@ -8,7 +8,7 @@ const firstParty=readFileSync(new URL('../public/chat-first-home.js',import.meta
 
 test('marketing and installed customer bots have distinct shells but the Respondo site now offers Smart Assist',()=>{
   assert.match(effects,/class="fx-assistant fx-firstparty-smart"/);
-  assert.match(effects,/class="fx-assistant-launch fx-firstparty-launch"/);
+  assert.match(effects,/class="fx-assistant-launch fx-firstparty-launch(?: [^"]+)?"/);
   assert.match(effects,/class="fx-smart-home"/);
   assert.match(effects,/class="fx-smart-tiles"/);
   assert.match(effects,/class="fx-smart-guide"/);
@@ -22,11 +22,11 @@ test('first-party site assistant offers real page navigation and conversational 
   for(const key of [
     "at('Hinnat','Priser','Pricing')",
     "at('Ominaisuudet','Funktioner','Features')",
-    "at('Kokeile','Testa','Try it')",
+    "at('Pyydä demo','Boka demo','Book a demo')",
     "at('Yhteystiedot','Kontakt','Contact')",
   ])assert.ok(effects.includes(key),key);
   assert.match(effects,/href="\/hinnat\?lang=\$\{uiLang\}"/);
-  assert.match(effects,/href="\/assistant\?lang=\$\{uiLang\}"/);
+  assert.match(effects,/href="\/yhteystiedot\?intent=demo&lang=\$\{uiLang\}"/);
   assert.match(effects,/href="\/yhteystiedot\?lang=\$\{uiLang\}"/);
   assert.match(effects,/\/funktioner':uiLang==='en'\?'\/features':'\/ominaisuudet'/);
   assert.match(effects,/data-fx-smart-question/);

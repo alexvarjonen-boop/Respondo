@@ -38,7 +38,7 @@
   function marquee() {
     const hero = $('.hero');
     if (!hero || $('.respondo-marquee')) return;
-    const words = ['ASIAKASPALVELU YMPÄRI VUOROKAUDEN','YRITYKSESI OMA TIETO','EI KEKSITTYJÄ VASTAUKSIA','3 PÄIVÄÄ ILMAISEKSI','TEHTY YRITYKSILLE','RESPONDO AI'];
+    const words = ['ASIAKASPALVELU YMPÄRI VUOROKAUDEN','YRITYKSESI OMA TIETO','EI KEKSITTYJÄ VASTAUKSIA','7 PÄIVÄÄ ILMAISEKSI','TEHTY YRITYKSILLE','RESPONDO AI'];
     const row = [...words, ...words].map(x => `<span>${x}</span>`).join('');
     hero.insertAdjacentHTML('afterend', `<div class="respondo-marquee" aria-hidden="true"><div class="marquee-track">${row}</div></div>`);
   }
@@ -160,17 +160,17 @@
     {
       keys:['hinta','maksaa','49','129','149','39','119','139','kuukausi','vuosi','yearly','annual','årsabonnemang','price','pricing','cost','month','pris','kostar','kostnad','månad','manad'],
       answer:{
-        fi:'Respondo AI:n kuukausihinta on 250 € (sis. ALV Suomessa). Valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti (sis. ALV Suomessa). Pyydä maksuton demo.',
-        sv:'Respondo AI kostar 250 €/mån (inkl. moms i Finland). Valfri installation kostar 200 € som engångsavgift (inkl. moms i Finland). Boka en kostnadsfri demo.',
-        en:'Respondo AI costs €250/month (includes VAT in Finland). Optional assisted setup is a one-time €200 fee (includes VAT in Finland). Book a free demo.'
+        fi:'Respondo AI maksaa 250 €/kk tai 2 400 €/vuosi (200 €/kk), sis. ALV Suomessa. Valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti (sis. ALV Suomessa). Pyydä maksuton demo.',
+        sv:'Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån), inkl. moms i Finland. Valfri installation kostar 200 € som engångsavgift (inkl. moms i Finland). Boka en kostnadsfri demo.',
+        en:'Respondo AI costs €250/month or €2,400/year (€200/month equivalent), includes VAT in Finland. Optional assisted setup is a one-time €200 fee (includes VAT in Finland). Book a free demo.'
       }
     },
     {
-      keys:['kokeilu','ilmainen','3 päiv','trial','free','3 day','provperiod','prova','gratis','3 dagar'],
+      keys:['kokeilu','ilmainen','7 päiv','trial','free','7 day','provperiod','prova','gratis','7 dagar'],
       answer:{
-        fi:'Saat kokeilla Respondoa 3 päivää ilmaiseksi. Maksutapa lisätään alussa Stripessä, mutta veloitus alkaa vasta kokeilun jälkeen, jos et peru tilausta sitä ennen.',
-        sv:'Du kan prova Respondo gratis i 3 dagar. Betalningsmetoden läggs till i Stripe i början, men debiteringen börjar först efter provperioden om du inte avslutar innan dess.',
-        en:'You can try Respondo free for 3 days. You add a payment method in Stripe at the start, but billing begins only after the trial unless you cancel before it ends.'
+        fi:'Saat kokeilla Respondoa 7 päivää ilmaiseksi. Maksutapa lisätään alussa Stripessä, mutta veloitus alkaa vasta kokeilun jälkeen, jos et peru tilausta sitä ennen.',
+        sv:'Du kan prova Respondo gratis i 7 dagar. Betalningsmetoden läggs till i Stripe i början, men debiteringen börjar först efter provperioden om du inte avslutar innan dess.',
+        en:'You can try Respondo free for 7 days. You add a payment method in Stripe at the start, but billing begins only after the trial unless you cancel before it ends.'
       }
     },
     {
@@ -470,7 +470,7 @@
     const at = (fi,sv,en) => uiLang === 'sv' ? sv : uiLang === 'en' ? en : fi;
     const onDemo = false;
     document.body.insertAdjacentHTML('beforeend', `
-      <button class="fx-assistant-launch fx-firstparty-launch" type="button" aria-controls="respondo-site-chat" aria-expanded="false" aria-label="${at('Avaa Respondo','Öppna Respondo','Open Respondo')}"><i class="fx-brand-mark"><img src="/respondo-approved-arrow-20261012.png" alt="" aria-hidden="true" width="32" height="32" style="display:block;width:100%;height:100%;object-fit:contain"></i><span class="fx-smart-launch-copy"><strong>Respondo AI</strong><small>${at('Oma AI-avustajasi','Din AI-assistent','Your AI assistant')}</small></span><b class="fx-live" aria-hidden="true"></b><span class="fx-smart-launch-mark" aria-hidden="true">✦</span></button>
+      <button class="fx-assistant-launch fx-firstparty-launch fx-logo-only-launch" type="button" aria-controls="respondo-site-chat" aria-expanded="false" aria-label="${at('Avaa Respondo','Öppna Respondo','Open Respondo')}"><i class="fx-brand-mark"><img src="/respondo-approved-arrow-20261012.png" alt="" aria-hidden="true" width="32" height="32" style="display:block;width:100%;height:100%;object-fit:contain"></i><span class="fx-ask-me" aria-hidden="true">${at('Kysy minulta','Fråga mig','Ask me')}</span></button>
       <aside class="fx-assistant fx-firstparty-smart" id="respondo-site-chat" aria-label="${at('Respondo AI -avustaja','Respondo AI-assistent','Respondo AI assistant')}" role="region">
         <div class="fx-assistant-head"><div class="fx-assistant-id"><span class="fx-assistant-avatar fx-brand-mark"><img src="/respondo-approved-arrow-20261012.png" alt="" aria-hidden="true" width="32" height="32" style="display:block;width:100%;height:100%;object-fit:contain"></span><div><b>Respondo AI</b><small>${onDemo ? at('sama vastausmoottori kuin oikeassa botissa','samma svarsmotor som i den riktiga botten','the same response engine as the real bot') : at('valmis vastaamaan','redo att svara','ready to answer')}</small></div></div><div class="fx-smart-panel-tools"><button class="fx-smart-expand" type="button" aria-pressed="false" aria-label="${at('Laajenna näkymää','Utöka vyn','Expand view')}" title="${at('Laajenna näkymää','Utöka vyn','Expand view')}">⤢</button><button class="fx-assistant-close" type="button" aria-label="${at('Sulje','Stäng','Close')}">×</button></div></div>
         <div class="fx-assistant-messages"><div class="fx-chat-bubble bot">${onDemo ? at('Moi 👋 Testaa nyt yrityksen omilla tiedoilla. Kysy esimerkiksi hinnasta, aukioloajoista, palveluista tai omista lisäämistäsi kysymyksistä.','Hej 👋 Testa nu med företagets egna uppgifter. Fråga till exempel om priser, öppettider, tjänster eller frågor som du själv har lagt till.','Hi 👋 Test with your company details. Ask about prices, opening hours, services, or questions you added yourself.') : at('Hei! Kysy minulta mitä tahansa Respondosta: hinnat, ominaisuudet, kirjautuminen, kokeilu, yhteystiedot tai muut sivut. Vastaan ja ohjaan tarvittaessa oikeaan paikkaan.','Hej! Fråga mig om Respondo: priser, funktioner, inloggning, demo, kontakt eller andra sidor. Jag svarar och visar vägen.','Hi! Ask me about Respondo: pricing, features, sign-in, the demo, contact or any site page. I will answer and guide you.')}</div>${onDemo ? '' : `<section class="fx-smart-home" aria-label="${at('Miten voin auttaa','Hur kan jag hjälpa','How I can help')}">
@@ -480,7 +480,7 @@
   <div class="fx-smart-tiles" role="group" aria-label="${at('Aloita tästä','Börja här','Start here')}">
     <button type="button" class="fx-smart-tile" data-fx-smart-question="${at('Mitä paketit maksavat?','Vad kostar abonnemangen?','What do the plans cost?')}"><span class="fx-smart-tile-mark" aria-hidden="true">◈</span><strong>${at('Hinnat','Priser','Pricing')}</strong><small>${at('Vertaile paketteja','Jämför abonnemang','Compare plans')}</small></button>
     <button type="button" class="fx-smart-tile" data-fx-smart-question="${at('Mitä Respondo osaa?','Vad kan Respondo göra?','What can Respondo do?')}"><span class="fx-smart-tile-mark" aria-hidden="true">⌘</span><strong>${at('Ominaisuudet','Funktioner','Features')}</strong><small>${at('Tutustu palveluun','Utforska tjänsten','Explore capabilities')}</small></button>
-    <a class="fx-smart-tile" href="/assistant?lang=${uiLang}"><span class="fx-smart-tile-mark" aria-hidden="true">↗</span><strong>${at('Kokeile','Testa','Try it')}</strong><small>${at('Testaa itse','Testa själv','Try the demo')}</small></a>
+    <a class="fx-smart-tile" href="/yhteystiedot?intent=demo&lang=${uiLang}"><span class="fx-smart-tile-mark" aria-hidden="true">↗</span><strong>${at('Pyydä demo','Boka demo','Book a demo')}</strong><small>${at('Maksuton esittely','Kostnadsfri demo','Free demo')}</small></a>
   </div>
   <div class="fx-smart-guide" aria-label="${at('Sivuston pikalinkit','Snabblänkar på webbplatsen','Website shortcuts')}">
     <a href="/hinnat?lang=${uiLang}">${at('Hinnasto','Prislista','Plans')}</a>
@@ -835,9 +835,9 @@
       ['Omat kysymykset ja vastaukset',sv?'Egna frågor och svar':'Custom questions and answers'],['Lisää tähän asioita, joita asiakkaasi kysyvät usein.',sv?'Lägg till sådant som dina kunder ofta frågar om.':'Add things your customers often ask about.'],['+ Lisää kysymys',sv?'+ Lägg till fråga':'+ Add question'],['Asiakkaan kysymys tai aihe',sv?'Kundens fråga eller ämne':'Customer question or topic'],['Vastaus',sv?'Svar':'Answer'],['+ Lisää oma kysymys',sv?'+ Lägg till egen fråga':'+ Add custom question'],
       ['Mitä muuta asiakkaan pitäisi tietää?',sv?'Vad mer bör kunden veta?':'What else should the customer know?'],['Tallenna ja kokeile',sv?'Spara och testa':'Save and test'],
       ['HALUATKO TÄMÄN OMALLE SIVULLESI?',sv?'VILL DU HA DETTA PÅ DIN EGEN WEBBPLATS?':'WANT THIS ON YOUR WEBSITE?'],['Ota Respondo käyttöön omalla verkkosivullasi.',sv?'Ta Respondo i bruk på din egen webbplats.':'Add Respondo to your own website.'],
-      ['Kokeile 3 päivää ilmaiseksi. Valitse kuukausitilaus ja lisää maksutapa turvallisesti Stripessä.',sv?'Prova gratis i 3 dagar. Välj månadsabonnemang och lägg till betalningsmetod säkert via Stripe.':'Try free for 3 days. Choose a monthly plan and add your payment method securely with Stripe.'],
-      ['KUUKAUSITILAUS',sv?'MÅNADSABONNEMANG':'MONTHLY PLAN'],['49 €',sv?'49 €':'€49'],['/ kk',sv?'/ mån':'/ month'],['3 päivää ilmaiseksi',sv?'3 dagar gratis':'3 days free'],['Chat suoraan omalle verkkosivullesi',sv?'Chatt direkt på din webbplats':'Chat directly on your website'],['Vastaukset yrityksesi omista tiedoista',sv?'Svar från företagets egna uppgifter':'Answers from your company information'],['Voit perua milloin tahansa',sv?'Du kan säga upp när som helst':'Cancel anytime'],['Valitse kuukausi',sv?'Välj månad':'Choose monthly'],['Kaikki samat ominaisuudet kuin kuukausitilauksessa',sv?'Alla samma funktioner som i månadsabonnemanget':'All the same features as the monthly plan'],
-      ['Maksut turvallisesti Stripessä',sv?'Säkra betalningar via Stripe':'Secure payments with Stripe'],['Ei veloitusta 3 päivän kokeilun aikana',sv?'Ingen debitering under den 3 dagar långa provperioden':'No charge during the 3-day trial'],['Pääset alkuun heti tilauksen jälkeen',sv?'Kom igång direkt efter beställningen':'Get started immediately after subscribing']
+      ['Kokeile 7 päivää ilmaiseksi. Valitse kuukausitilaus ja lisää maksutapa turvallisesti Stripessä.',sv?'Prova gratis i 7 dagar. Välj månadsabonnemang och lägg till betalningsmetod säkert via Stripe.':'Try free for 7 days. Choose a monthly plan and add your payment method securely with Stripe.'],
+      ['KUUKAUSITILAUS',sv?'MÅNADSABONNEMANG':'MONTHLY PLAN'],['49 €',sv?'49 €':'€49'],['/ kk',sv?'/ mån':'/ month'],['7 päivää ilmaiseksi',sv?'7 dagar gratis':'7 days free'],['Chat suoraan omalle verkkosivullesi',sv?'Chatt direkt på din webbplats':'Chat directly on your website'],['Vastaukset yrityksesi omista tiedoista',sv?'Svar från företagets egna uppgifter':'Answers from your company information'],['Voit perua milloin tahansa',sv?'Du kan säga upp när som helst':'Cancel anytime'],['Valitse kuukausi',sv?'Välj månad':'Choose monthly'],['Kaikki samat ominaisuudet kuin kuukausitilauksessa',sv?'Alla samma funktioner som i månadsabonnemanget':'All the same features as the monthly plan'],
+      ['Maksut turvallisesti Stripessä',sv?'Säkra betalningar via Stripe':'Secure payments with Stripe'],['Ei veloitusta 7 päivän kokeilun aikana',sv?'Ingen debitering under den 7 dagar långa provperioden':'No charge during the 7-day trial'],['Pääset alkuun heti tilauksen jälkeen',sv?'Kom igång direkt efter beställningen':'Get started immediately after subscribing']
     ];
     const map=new Map(pairs), walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach(n=>{const raw=n.nodeValue||'',key=raw.trim();if(map.has(key))n.nodeValue=raw.replace(key,map.get(key));});
@@ -845,7 +845,7 @@
     root.querySelectorAll('[placeholder]').forEach(el=>{const v=el.getAttribute('placeholder');if(ph[v])el.setAttribute('placeholder',ph[v]);});
     const trust = root.querySelector('.assistant-order-trust');
     if (trust) {
-      const vals = sv ? ['✓ Säkra betalningar via Stripe','✓ Ingen debitering under den 3 dagar långa provperioden','✓ Kom igång direkt efter beställningen'] : ['✓ Secure payments with Stripe','✓ No charge during the 3-day trial','✓ Get started immediately after subscribing'];
+      const vals = sv ? ['✓ Säkra betalningar via Stripe','✓ Ingen debitering under den 7 dagar långa provperioden','✓ Kom igång direkt efter beställningen'] : ['✓ Secure payments with Stripe','✓ No charge during the 7-day trial','✓ Get started immediately after subscribing'];
       trust.querySelectorAll('span').forEach((el,i)=>{ if(vals[i]) el.textContent=vals[i]; });
     }
   }
@@ -947,9 +947,9 @@
 
             <section class="assistant-order" aria-label="Respondo AI">
   <div class="assistant-order-head"><h2>${pageTx("Yksi tilaus. Kaikki ominaisuudet.","Ett abonnemang. Alla funktioner.","One subscription. All features.")}</h2>
-  <p>${pageTx("250 €/kk (sis. ALV Suomessa)","250 €/mån (inkl. moms i Finland)","€250/month (includes VAT in Finland)")}</p>
+  <p>${pageTx("250 €/kk tai 2 400 €/vuosi (200 €/kk), sis. ALV Suomessa","250 €/mån eller 2 400 €/år (200 €/mån), inkl. moms i Finland","€250/month or €2,400/year (€200/month equivalent), includes VAT in Finland")}</p>
   <p>${pageTx("Valinnainen käyttöönottopalvelu 200 € (sis. ALV Suomessa)","Valfri installationstjänst 200 € (inkl. moms i Finland)","Optional assisted setup €200 (includes VAT in Finland)")}</p>
-  <a class="assistant-order-btn primary" href="/tilaus?plan=respondo_monthly">${pageTx("Tilaa nyt","Beställ nu","Subscribe now")} →</a><a class="assistant-order-btn" href="/yhteystiedot?intent=demo">${pageTx("Varaa maksuton demo","Boka en kostnadsfri demo","Book a free demo")} →</a></div>
+  <a class="assistant-order-btn primary" href="/tilaus?plan=respondo_monthly">${pageTx("Kuukausitilaus","Månadsabonnemang","Monthly plan")} →</a><a class="assistant-order-btn" href="/tilaus?plan=respondo_yearly">${pageTx("Vuositilaus −20 %","Årsabonnemang −20 %","Annual plan −20%")} →</a><a class="assistant-order-btn" href="/yhteystiedot?intent=demo">${pageTx("Varaa maksuton demo","Boka en kostnadsfri demo","Book a free demo")} →</a></div>
 </section>
           </section>
           <div class="assistant-demo-column" id="assistantDemoColumn" aria-label="Testibotti ja tilaus"></div>
@@ -1536,7 +1536,7 @@
 
   function ctaPopup() {
     if (mobileLite || $('.fx-modal-backdrop') || sessionStorage.getItem('respondoCtaSeen')) return;
-    document.body.insertAdjacentHTML('beforeend', `<div class="fx-modal-backdrop" role="dialog" aria-modal="true" aria-label="RESPONDO AI kokeilu"><div class="fx-modal"><button class="fx-modal-close" aria-label="Sulje">×</button><div class="fx-modal-kicker">RESPONDO AI / 3 PÄIVÄÄ</div><h3>Kokeile, miltä Respondo näyttäisi omassa yrityksessäsi.</h3><p>Luo tili, lisää yrityksesi tiedot ja kokeile palvelua 3 päivää ilmaiseksi.</p><div class="fx-modal-actions"><a class="btn ink" href="/tilaus">Kokeile ilmaiseksi →</a><button class="btn ghost fx-modal-later" type="button">Ehkä myöhemmin</button></div></div></div>`);
+    document.body.insertAdjacentHTML('beforeend', `<div class="fx-modal-backdrop" role="dialog" aria-modal="true" aria-label="RESPONDO AI kokeilu"><div class="fx-modal"><button class="fx-modal-close" aria-label="Sulje">×</button><div class="fx-modal-kicker">RESPONDO AI / 7 PÄIVÄÄ</div><h3>Kokeile, miltä Respondo näyttäisi omassa yrityksessäsi.</h3><p>Luo tili, lisää yrityksesi tiedot ja kokeile palvelua 7 päivää ilmaiseksi.</p><div class="fx-modal-actions"><a class="btn ink" href="/tilaus">Kokeile ilmaiseksi →</a><button class="btn ghost fx-modal-later" type="button">Ehkä myöhemmin</button></div></div></div>`);
     const bg = $('.fx-modal-backdrop');
     const close = () => { bg.classList.remove('open'); sessionStorage.setItem('respondoCtaSeen','1'); };
     $('.fx-modal-close').addEventListener('click', close); $('.fx-modal-later').addEventListener('click', close); bg.addEventListener('click', e => { if (e.target === bg) close(); });

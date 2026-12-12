@@ -1,0 +1,190 @@
+
+/* Customer dashboard contrast: pair every surface with a readable foreground.
+   Loaded after the legacy themes; scoped so marketing, demo and widget stay unchanged. */
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] {
+  --rs-client-subcard: #1c1c1f;
+  --rs-client-field: #111113;
+  --rs-client-readable: #f5f5f5;
+  --rs-client-secondary: #bcbcc2;
+  --rs-client-stroke: #424247;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-item,.unanswered-empty,.gap-jump) {
+  background: var(--rs-client-subcard)!important;
+  color: var(--rs-client-readable)!important;
+  border:1px solid var(--rs-client-stroke)!important;
+  box-shadow:none!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-item h3,.unanswered-empty b,.gap-jump span,.gap-jump b,.rs-growth-title) {
+  color:var(--rs-client-readable)!important;
+  opacity:1!important;
+  -webkit-text-fill-color:currentColor!important;
+  overflow-wrap:anywhere;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-meta,.unanswered-meta span,.unanswered-meta small,.unanswered-actions>span,.unanswered-empty p,.rs-growth-kicker,.rs-growth-status,.mini-bar small) {
+  color:var(--rs-client-secondary)!important;
+  -webkit-text-fill-color:currentColor!important;
+  opacity:1!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-answer,.rs-growth-field) {
+  background:var(--rs-client-field)!important;
+  color:var(--rs-client-readable)!important;
+  border:1px solid var(--rs-client-stroke)!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-answer,.rs-growth-field)::placeholder {
+  color:var(--rs-client-secondary)!important;
+  -webkit-text-fill-color:currentColor!important;
+  opacity:1!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-actions .dashboard-action,.rs-growth-button) {
+  background:#f5f5f5!important;color:#171717!important;border:1px solid #dedede!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .unanswered-actions .dashboard-action span {
+  color:#171717!important;-webkit-text-fill-color:currentColor!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .unanswered-head>span {
+  background:#f5f5f5!important;color:#171717!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .gap-jump:hover {
+  background:#29292d!important;border-color:#77777c!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .mini-bar i {
+  background:linear-gradient(180deg,#e1e1e5,#8b8b92)!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-item,.gap-summary,.trend-panel,#respondoGrowthCenter) :is(button,input,textarea,select):focus-visible {
+  outline:2px solid #c9c9cf!important;outline-offset:3px;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] :is(.unanswered-meta,.unanswered-actions>span) {
+  font-size:12px!important;line-height:1.5;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .unanswered-item h3 {
+  font-size:17px!important;line-height:1.45!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace.rs-customer-shell[data-demo="false"] .gap-jump {
+  min-height:42px;text-align:left;
+}
+
+/* Dark surfaces for contact requests and company management, including owner workspaces. */
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-item,#workspaces .workspace-manager-row) {
+  background:#23262c!important;color:#f5f6f8!important;
+  border:1px solid #40454f!important;box-shadow:none!important;
+  opacity:1!important;min-width:0;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-manager-row.active {
+  background:#272b32!important;border-color:#565e6b!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-item h3,#workspaces .workspace-manager-row b) {
+  color:#f5f6f8!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;
+  font-size:15px!important;font-weight:650!important;line-height:1.45!important;overflow-wrap:anywhere;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-item p,#leads .lead-item small,#workspaces .workspace-manager-row small) {
+  color:#c6cbd4!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;
+  line-height:1.55!important;overflow-wrap:anywhere;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #leads .lead-item p {font-size:14px!important;}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-item small,#workspaces .workspace-manager-row small) {font-size:12px!important;}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #leads .lead-contact a {
+  background:#1b222d!important;color:#a8d1ff!important;border:1px solid #485d78!important;
+  -webkit-text-fill-color:currentColor!important;opacity:1!important;
+  font-size:13px!important;max-width:100%;overflow-wrap:anywhere;white-space:normal;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-status,#workspaces .workspace-current-badge) {
+  background:#353d48!important;color:#ecf0f7!important;border:1px solid #555e6d!important;
+  -webkit-text-fill-color:currentColor!important;opacity:1!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-row-switch {
+  background:#343d4a!important;color:#f5f6f8!important;border:1px solid #586578!important;
+  -webkit-text-fill-color:currentColor!important;opacity:1!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-delete-trigger {
+  background:#38292b!important;color:#ffb5a9!important;border:1px solid #754d48!important;
+  -webkit-text-fill-color:currentColor!important;opacity:1!important;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-delete-trigger svg {color:inherit!important;stroke:currentColor!important;}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-contact a,#workspaces .workspace-row-switch):hover {border-color:#9bbde7!important;}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-delete-trigger:hover {background:#543336!important;border-color:#c77b72!important;}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(#leads .lead-contact a,#workspaces .workspace-row-switch,#workspaces .workspace-delete-trigger):focus-visible {
+  outline:2px solid #a8d1ff!important;outline-offset:3px;
+}
+#app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-manager-row>div:first-child {min-width:0;}
+@media(max-width:600px){
+  #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #workspaces .workspace-manager-row>div:first-child :is(b,small) {white-space:normal!important;overflow:visible!important;text-overflow:clip!important;}
+  #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #leads .lead-item {padding:14px!important;}
+}
+
+/* Account security: a password-strength panel must never stretch adjacent inputs. */
+#app #account-security :is(#accountEmailForm,#accountPasswordForm) {
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:start!important;
+  align-content:start!important;
+  gap:16px!important;
+}
+#app #account-security :is(#accountEmailForm,#accountPasswordForm) > .field {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  align-self:start!important;
+  gap:6px!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:0!important;
+}
+#app #account-security :is(#accountEmailForm,#accountPasswordForm) > .field > label {
+  flex:0 0 auto!important;
+  margin:0!important;
+}
+#app #account-security :is(#accountEmailForm,#accountPasswordForm) > .field > input {
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  height:48px!important;
+  min-height:48px!important;
+  max-height:48px!important;
+  flex:0 0 48px!important;
+  margin:0!important;
+}
+#app #account-security #accountPasswordForm .password-strength-panel {
+  flex:0 0 auto!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+  margin:6px 0 0!important;
+}
+#app #account-security :is(#accountEmailForm,#accountPasswordForm) > button[type="submit"] {
+  align-self:end!important;
+  box-sizing:border-box!important;
+  min-height:48px!important;
+  height:auto!important;
+  width:100%!important;
+}
+#app #account-security :is(#accountEmailMsg,#accountPasswordMsg) {grid-column:1/-1!important;}
+#app #account-security :is(#accountEmailMsg,#accountPasswordMsg):empty {display:none!important;}
+@media(max-width:760px){
+  #app #account-security :is(#accountEmailForm,#accountPasswordForm) {
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+}
+
+/* Keep the new password and confirmation together, independent of meter height. */
+#app #account-security #accountPasswordForm {
+  grid-template-areas:
+    "current current"
+    "new confirm"
+    "submit submit"
+    "message message"!important;
+}
+#app #account-security #accountPasswordForm > .field:has(> input[name="currentPassword"]) {grid-area:current!important;}
+#app #account-security #accountPasswordForm > .field:has(> input[name="newPassword"]) {grid-area:new!important;}
+#app #account-security #accountPasswordForm > .field:has(> input[name="confirmPassword"]) {grid-area:confirm!important;}
+#app #account-security #accountPasswordForm > button[type="submit"] {grid-area:submit!important;}
+#app #account-security #accountPasswordForm > #accountPasswordMsg {grid-area:message!important;}
+@media(max-width:760px){
+  #app #account-security #accountPasswordForm {
+    grid-template-areas:"current" "new" "confirm" "submit" "message"!important;
+  }
+}

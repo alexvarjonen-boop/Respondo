@@ -65,7 +65,7 @@ test('end-to-end company overview is a short, clean, evidence-only answer',async
   ];
   const result=await generateGroundedAnswer({rows,message:'mitä teette',lang:'fi'});
   assert.equal(result.handoff,false,JSON.stringify(result));
-  assert.match(result.answer,/Rakennusten kokonaispurku/);
+  assert.match(result.answer,/rakennusten kokonaispurku/i);
   assert.doesNotMatch(result.answer,/talkoot|päällikkö|Vaasassa/i);
   assert.ok(result.answer.length<300);
   assert.equal(result.selected.every(r=>rows.includes(r)),true);
@@ -82,8 +82,8 @@ test('language framing is localized without mixing the wrong company data',()=>{
   const rows=[row('Asbesti- ja haitta-ainekartoitus','/palvelut/asbesti/')];
   const en=verifiedServiceOverview(rows,{lang:'en'});
   const sv=verifiedServiceOverview(rows,{lang:'sv'});
-  assert.match(en.answer,/^We offer services such as /);
-  assert.match(sv.answer,/^Vi erbjuder bland annat /);
+  assert.match(en.answer,/^We can help with /);
+  assert.match(sv.answer,/^Vi hjälper dig med /);
 });
 
 test('named unsupported services do not match an unrelated category-only row',async()=>{
@@ -96,4 +96,20 @@ test('named unsupported services do not match an unrelated category-only row',as
     assert.equal(result.handoff,true,question+' '+JSON.stringify(result));
     assert.doesNotMatch(result.answer||'',/ikkuna|katonpesu/i);
   }
+});
+
+test('detailed imported garden service cards answer the exact customer overview question',async()=>{
+ const services=[
+ ['Nurmikonleikkuu','Nurmikon leikkaus, reunojen viimeistely ja leikkuujätteen siistiminen.'],
+ ['Pensasaitojen leikkaus','Pensasaitojen ja koristepensaiden muotoilu sekä leikkuujätteen kokoaminen.'],
+ ['Lehtien haravointi','Lehtien kerääminen, haravointi ja puutarhan kausisiivous.'],
+ ['Pihalaattojen pesu','Pihalaattojen ja kulkuväylien painepesu sekä pintojen siistiminen.'],
+ ];
+ const rows=services.map(([label,description],i)=>({id:'garden-'+i,category:'Palvelut',title:'Palvelut: '+label+': '+description,answer:label+': '+description,source_type:'website',source_url:'https://example.fi/home',approved:true}));
+ rows.push({id:'location',category:'Palvelut',title:'Palvelut: Palvelualue: Turku ja Raisio',answer:'Palvelualue: Turku ja Raisio',source_type:'website',source_url:'https://example.fi/home',approved:true});
+ const result=await generateGroundedAnswer({rows,message:'mitä teette',lang:'fi',disableAIFallback:true});
+ assert.equal(result.handoff,false,JSON.stringify(result));
+ for(const [label] of services)assert.match(result.answer,new RegExp(label,'i'));
+ assert.doesNotMatch(result.answer,/Palvelualue/i);
+ assert.ok(result.sourceIds.length>=4);
 });

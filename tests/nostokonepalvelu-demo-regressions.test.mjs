@@ -46,7 +46,7 @@ test('real question Mitä teette yields concise, single-language company service
   const ans=await generateGroundedAnswer({companyName:'Demo company',rows:services,
     message:'Mitä teette?',lang:'fi'});
   assert.equal(ans.handoff,false,JSON.stringify(ans));
-  assert.match(ans.answer,/Nostopalvelut ja -kalusto/);
+  assert.match(ans.answer,/nostopalvelut ja -kalusto/i);
   assert.doesNotMatch(ans.answer,/Nostokonepalvelu|Lifting services|Transport services/);
   assert.equal(ans.selected.length,4);
 });

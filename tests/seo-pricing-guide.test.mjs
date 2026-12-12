@@ -34,7 +34,7 @@ test('pricing page is indexable with matching metadata and an RSS feed entry', (
   assert.ok(serverSource.includes('...GLOBAL_GUIDE_PATHS'), 'sitemap must dynamically include all guide URLs');
   assert.ok(browserSource.includes("'"+path+"'"), 'browser metadata missing');
   const rss = readFileSync(new URL('../public/guides/feed.xml', import.meta.url), 'utf8');
-  assert.ok(rss.includes(path + '?lang=en'));
+  assert.ok(rss.includes(path + '</link>'));
   const shell = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.ok(shell.includes('-comparison-v1-pricing-v1'), 'cache-busted bundle not loaded');
   assert.ok(browserSource.includes('-comparison-v1-pricing-v1'), 'browser is still importing stale resource data');

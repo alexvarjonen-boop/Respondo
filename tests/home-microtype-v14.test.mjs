@@ -12,10 +12,10 @@ test('v14 corrects the legacy hero CTA text sizing in all three languages', () =
   assert.ok(finish.startsWith('/* Observatory v14'));
   assert.match(finish, /\.rs-first-order-link > span:only-child\s*\{[^}]*font-size:inherit!important/s);
   assert.doesNotMatch(finish, /\.rs-first-order-link::after/);
-  for (const [lang, i, label] of [['fi', 0, 'Kokeile bottia'], ['sv', 1, 'Testa botten'], ['en', 2, 'Try the bot']]) {
+  for (const [lang, i, label] of [['fi', 0, 'Pyydä demo'], ['sv', 1, 'Boka demo'], ['en', 2, 'Book a demo']]) {
     const hero = spiralHeroMarkup((...texts) => texts[i], lang);
     assert.equal((hero.match(/class="rs-first-order-link"/g) || []).length, 1);
-    assert.ok(hero.includes('href="/assistant?lang='+lang+'"'));
+    assert.ok(hero.includes('href="/yhteystiedot?intent=demo&lang='+lang+'"'));
     assert.ok(hero.includes(label));
     assert.match(hero, /class="rs-first-order-link"[^>]*>\s*<span>[^<]+<\/span>\s*<\/a>/);
   }
@@ -39,5 +39,5 @@ test('v14 stylesheet version reaches iOS Safari after existing v13 finishing CSS
   const app = read('app.js');
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
   assert.match(pricing,/250 €/);assert.match(pricing,/200 €/);
-  assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/pricing-period-option/);
+  assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.match(pricing,/pricing-period-option/);assert.match(pricing,/data-yearly-monthly-price="200 €"/);assert.match(pricing,/2 400 €/);
 });

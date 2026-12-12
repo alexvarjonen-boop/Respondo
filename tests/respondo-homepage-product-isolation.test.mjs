@@ -20,7 +20,7 @@ test('Respondo homepage purchase question answers with current demo request and 
   assert.ok(fi);
   assert.equal(fi.id,'respondo-faq-buy');
   assert.match(fi.answer,/respondoai\.fi\/tilaus/i);
-  assert.doesNotMatch(fi.answer,/Kokeile ilmaiseksi|3 päivän|vähäisen liiketoiminnan|arvonlisävero/i);
+  assert.doesNotMatch(fi.answer,/Kokeile ilmaiseksi|[37] päivän|vähäisen liiketoiminnan|arvonlisävero/i);
   assert.ok(fi.answer.length<210,fi.answer);
   assert.match(fi.answer,/250 €\/kk/);
   assert.match(fi.answer,/200 €/);
@@ -30,7 +30,7 @@ test('Respondo homepage purchase question answers with current demo request and 
   assert.ok(en);
   assert.equal(en.id,'respondo-faq-buy');
   assert.match(en.answer,/respondoai\.fi\/tilaus/i);
-  assert.doesNotMatch(en.answer,/Try for free|3-day trial/i);
+  assert.doesNotMatch(en.answer,/Try for free|[37]-day trial/i);
   assert.ok(en.answer.length<210,en.answer);
   assert.doesNotMatch(en.answer,/leave your contact/i);
 });

@@ -121,6 +121,7 @@ export function isConcreteServiceLabel(value) {
   // a service word (for example a company name containing "muuttopalvelu").
   // They are not service names and must not be listed as company offerings.
   if (/[.!?]/.test(raw)) return false;
+  if (/(?:ilman\s+turhaa\s+saat|utan\s+(?:onodigt\s+)?krangel|(?:without\s+the|no)\s+hassle|hassle[- ]free)/.test(n)) return false;
   if (/^(?:palvelut?|services?|tjanster|tjänster|palvelut ja hinnat|services and prices|tjanster och priser|tjänster och priser|asiakaspalvelu|customer service|kundservice)$/i.test(n)) return false;
   if (/\b(?:tutustu|lue|katso|tilaa|varaa|pyyda|pyydä|ota\s+yhtey|contact|kontakt|sijainti|kartalla|location|map|hyppaa|hyppää|mukaan|ajankohtaista|uutis|news|blog|tietopank|etusivu|home)\b/.test(n)) return false;
   if (/\b(?:hyvasti|hyvästi|vastarinn|paras|mainioit|helppo|nopea|reippaasti|sujuvat|taydella|täydellä)\b/.test(n)) return false;
@@ -137,7 +138,7 @@ export function isConcreteServiceLabel(value) {
 
   // Require a concrete service noun/stem instead of accepting every marketing
   // phrase from a card that happens to mention "service".
-  return /(?:palvelu|service|tjanst|tjänst|pesu|siivou|puhdist|maala|raivau|leikkaus|hiusten|haircut|harklipp|hårklipp|parturi|kampaamo|parran|beard|skagg|skägg|muotoil|styling|trimma|trimming|shave|ajo\b|skinfade|fade|varja|värjä|color|colour|farg|färg|wax|vaha|kynsi|nail|ripsi|lash|kulmakarv|eyebrow|huolto|asennu|korjau|kuljet|muut(?:to|ot|toa|toja|tojen)|varastointi|vuokraus|poisvienti|purku|kartoit|kierrat|kierrät|murske|asbesti|saneeraus|remont|rakennus|hiero|fysioter|hoito|koulutus|konsult|suunnittel|valokuva|catering|siirto|pakkaus|akun\s+vaihto|akkujen\s+vaihto|renkaa?n\w*\s+vaihto|rengas\w*vaihto|renka\w*\s+paikk|raide(?:tang|tank)\w*\s+vaihto|raidepaa\w*\s+vaihto|jarrulev\w*\s+vaihto|jarrupal\w*\s+vaihto|jakohih\w*\s+vaihto|tasapainot|pyoransuunta|nelipyorasuunta|vikakood|diagnos|dackbyte|batteribyte|dackrepar|brake\s+repair|battery\s+replac|tire\s+repair|tyre\s+repair|wheel\s+align|puncture\s+repair)/.test(n);
+  return /(?:palvelu|service|tjanst|tjänst|pesu|siivou|puhdist|maala|raivau|leikkaus|leikkuu|haravointi|lumenluonti|lumityot|ruohonleik|grass cutting|lawn mowing|snow removal|leaf raking|grasklipp|hackklipp|fonsterputs|fonstertvatt|window\s+(?:cleaning|washing)|snorojning|lovkratt|hiusten|haircut|harklipp|hårklipp|parturi|kampaamo|parran|beard|skagg|skägg|muotoil|styling|trimma|trimming|shave|ajo\b|skinfade|fade|varja|värjä|color|colour|farg|färg|wax|vaha|kynsi|nail|ripsi|lash|kulmakarv|eyebrow|huolto|asennu|korjau|kuljet|muut(?:to|ot|toa|toja|tojen)|varastointi|vuokraus|poisvienti|purku|kartoit|kierrat|kierrät|murske|asbesti|saneeraus|remont|rakennus|hiero|fysioter|hoito|koulutus|konsult|suunnittel|valokuva|catering|siirto|pakkaus|akun\s+vaihto|akkujen\s+vaihto|renkaa?n\w*\s+vaihto|rengas\w*vaihto|renka\w*\s+paikk|raide(?:tang|tank)\w*\s+vaihto|raidepaa\w*\s+vaihto|jarrulev\w*\s+vaihto|jarrupal\w*\s+vaihto|jakohih\w*\s+vaihto|tasapainot|pyoransuunta|nelipyorasuunta|vikakood|diagnos|dackbyte|batteribyte|dackrepar|brake\s+repair|battery\s+replac|tire\s+repair|tyre\s+repair|wheel\s+align|puncture\s+repair)/.test(n);
 }
 
 function stripProductHtml(value) {
@@ -1692,6 +1693,14 @@ export function usableWebsiteRow(row) {
     norm(serviceTitle[1])===norm(row.answer||'') &&
     isConcreteServiceLabel(row.answer)
   ) return true;
+  // Detailed service cards store a matching service label and its description.
+  // Keep the factual card, not only navigation links with identical short labels.
+  if(serviceTitle && norm(row.category||'')==='palvelut'){
+    const card=String(row.answer||'').match(/^([^:]{3,78}):\s*(.{12,})$/s);
+    const label=serviceTitle[1].split(':')[0].trim();
+    if(card && norm(card[1])===norm(label) && isConcreteServiceLabel(label)
+      && !/^(?:palvelualue|yhteystiedot|toimialue|hinnat|hinnasto)$/i.test(label))return true;
+  }
   if (/(?:^|\s)(?:tuotteet|products?|produkter)(?:\s|$)/.test(norm(row.category || ''))) {
     const product=parseProductKnowledgeRow(row);
     // A product can still be useful factual evidence even when an individual

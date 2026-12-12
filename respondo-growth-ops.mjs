@@ -1,6 +1,7 @@
 // First-party, tenant-private Growth Center. No paid AI calls, geocoding or outbound mail.
 import {calculateNativeQuote} from './native-ai-operations.mjs';
 import {runFreeQualitySuite} from './respondo-free-quality-gates.mjs';
+import {classifyLeadIntent} from './lead-qualification.mjs';
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const validTenant=id=>UUID.test(String(id||''));
@@ -56,13 +57,18 @@ export function suggestedGreeting(tone,lang,existing='',custom=false){
 }
 
 export function customerIntentStage(message=''){
-  const t=clean(message,600).toLowerCase();
-  if(!t)return {stage:'unknown',requiresHumanConfirmation:false};
-  if(/\b(?:ostan|haluan tilata|tilaan|buy now|i want to order|checkout|köp nu|jag vill beställa)\b/i.test(t))
-    return {stage:'purchase_ready',requiresHumanConfirmation:false};
-  if(/\b(?:tarjous|hinta|hinnasto|cost|price|quote|offert|pris)\b/i.test(t))
-    return {stage:'comparing',requiresHumanConfirmation:false};
-  return {stage:'researching',requiresHumanConfirmation:false};
+  const t=clean(message,600).normalize('NFKC').toLowerCase().replace(/’/g,"'");
+  const result=stage=>({stage,requiresHumanConfirmation:false});
+  if(!t)return result('unknown');
+  const lead=classifyLeadIntent(t);
+  const negative=/\b(?:emme|ei|don't|do not|never|not|inte|aldrig)\b|\ben\s+(?:halua|osta\w*|tilaa\w*|tarvitse|tahdo|hanki\w*)\b/u.test(t);
+  // A return, complaint or existing order is a service case, not an opportunity to upsell.
+  if(negative||lead.intent==='support')return result('researching');
+  if(lead.intent==='purchase'||/\b(?:ostan|haluan tilata|tilaan|buy now|i want to order|checkout|köp nu|jag vill beställa)\b/iu.test(t))
+    return result('purchase_ready');
+  if(lead.intent==='quote'||/\b(?:tarjous\w*|hinta\w*|hinnasto|cost|price|quote|offert|pris)\b/iu.test(t))
+    return result('comparing');
+  return result('researching');
 }
 
 export function compareAnswerDrafts({question,language='fi',first,second}={}){

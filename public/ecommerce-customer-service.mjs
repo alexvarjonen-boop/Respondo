@@ -20,7 +20,7 @@ const copy={
       ['Onko AI-chatbot sama kuin livechat?','Ei aivan. AI-chatbot vastaa automaattisesti dokumentoituihin kysymyksiin, kun taas livechatissa vastaa yleensä ihminen. Tarvittaessa molemmat voidaan yhdistää.'],
       ['Entä jos asiakkaan kysymykseen ei löydy vastausta?','Botti voi kertoa tiedon puuttuvan ja ohjata asiakkaan yhteydenottoon tai henkilökunnan jatkokäsittelyyn.']
     ],
-    related:'Lue myös', notice:'Respondo AI:n maksulliset yritystilaukset ovat tällä hetkellä saatavilla Suomessa.', demo:'Kokeile bottia', prices:'Katso hinnat'
+    related:'Lue myös', notice:'Respondo AI:n maksulliset yritystilaukset ovat tällä hetkellä saatavilla Suomessa.', demo:'Pyydä demo', prices:'Katso hinnat'
   },
   sv:{
     title:'Chattjänst för webbutik och AI-chatbot | Respondo AI',
@@ -41,7 +41,7 @@ const copy={
       ['Är en AI-chatbot samma sak som livechatt?','Nej. AI-chatboten besvarar rutinfrågor automatiskt medan en anställd vanligtvis svarar i livechatt.'],
       ['Vad händer om svaret saknas?','Kunden bör kunna kontakta företaget eller få frågan vidarebefordrad för mänsklig uppföljning.']
     ],
-    related:'Relaterade guider',notice:'Betalda Respondo AI-abonnemang finns för närvarande tillgängliga i Finland.',demo:'Testa chatbotten',prices:'Se priser'
+    related:'Relaterade guider',notice:'Betalda Respondo AI-abonnemang finns för närvarande tillgängliga i Finland.',demo:'Boka demo',prices:'Se priser'
   },
   en:{
     title:'Ecommerce Customer Service Chatbot for Online Stores | Respondo AI',
@@ -62,7 +62,7 @@ const copy={
       ['Is a customer service AI chatbot the same as live chat?','No. AI chatbots answer documented questions automatically, while live chat generally connects a customer to a human employee.'],
       ['What if the chatbot cannot answer a question?','It should acknowledge uncertainty and offer contact details or a way to hand the issue to a person.']
     ],
-    related:'Related guides',notice:'Respondo AI paid business subscriptions are currently available in Finland.',demo:'Try the chatbot',prices:'Compare plans'
+    related:'Related guides',notice:'Respondo AI paid business subscriptions are currently available in Finland.',demo:'Book a demo',prices:'Compare plans'
   }
 };
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -85,7 +85,7 @@ export function ecommerceCustomerServiceMarkup(lang='fi'){
   return '<main class="ai-topic-page ecommerce-customer-service">'+
     '<section class="seo-landing-hero"><div class="container seo-landing-hero-inner"><span class="section-kicker">'+esc(d.tag)+'</span>'+
     '<h1>'+esc(d.h1)+'</h1><p>'+esc(d.lead)+'</p>'+
-    '<div class="seo-landing-actions"><a class="btn ink" href="'+esc(url('/assistant',L))+'">'+esc(d.demo)+'</a><a class="btn ghost" href="'+esc(url('/hinnat',L))+'">'+esc(d.prices)+'</a></div></div></section>'+
+    '<div class="seo-landing-actions"><a class="btn ink" href="'+esc(('/yhteystiedot?intent=demo&lang='+L))+'">'+esc(d.demo)+'</a><a class="btn ghost" href="'+esc(url('/hinnat',L))+'">'+esc(d.prices)+'</a></div></div></section>'+
     '<section class="section ai-topic-body"><div class="container ai-topic-prose">'+sections+'</div></section>'+
     '<section class="section ai-topic-faq-area"><div class="container ai-topic-prose"><h2>'+esc({fi:'Usein kysyttyä verkkokaupan chat-palvelusta',sv:'Vanliga frågor om webbutikschatt',en:'Frequently asked questions about ecommerce chatbots'}[L])+'</h2>'+faqs+'</div></section>'+
     '<section class="section seo-landing-closing"><div class="container"><div class="seo-landing-closing-card"><h2>'+esc(d.related)+'</h2><nav class="ai-topic-links" aria-label="'+esc(d.related)+'">'+links+'</nav><p class="ai-topic-notice">'+esc(d.notice)+'</p></div></div></section></main>';

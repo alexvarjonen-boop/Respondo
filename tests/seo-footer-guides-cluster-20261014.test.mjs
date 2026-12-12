@@ -15,7 +15,7 @@ const NEW_PATHS=[
 ];
 
 test('three unique intent-led guides belong to the footer-linked library, with original multilingual copy',()=>{
-  assert.deepEqual(Object.keys(SEO_SPECIALIST_GUIDES),NEW_PATHS);
+  assert.deepEqual(Object.keys(SEO_SPECIALIST_GUIDES).filter(path=>NEW_PATHS.includes(path)),NEW_PATHS);
   for(const path of NEW_PATHS){
     assert.ok(GLOBAL_GUIDE_PATHS.includes(path),'guide missing from hub');
     for(const lang of ['fi','sv','en']){
@@ -56,8 +56,8 @@ test('guide hub is the discovery page without introducing new homepage sections'
 
 test('RSS feed and AI-readable source file make the new guides discoverable',()=>{
   for(const slug of NEW_PATHS){
-    assert.ok(rss.includes(slug+'?lang=en'),'missing guide in feed');
-    assert.ok(serverCode.includes("SEO_CANONICAL_ORIGIN + '/guides/"+slug.split('/').at(-1)+"?lang=en'"),'missing llms discovery');
+    assert.ok(rss.includes(slug+'</link>'),'missing canonical guide in feed');
+    assert.ok(serverCode.includes("SEO_CANONICAL_ORIGIN + '/guides/"+slug.split('/').at(-1)+"'"),'missing canonical llms discovery');
   }
 });
 
@@ -94,5 +94,5 @@ test('HTTP pages are full SSR content with correct title canonical hreflang, FAQ
     assert.ok(sitemap.includes(path+(lang==='en'?'':'?lang='+lang.replace('en','en'))),'not in XML sitemap '+path+suffix);
   }
   const llms=await(await fetch(base+'/llms.txt')).text();
-  for(const path of NEW_PATHS)assert.ok(llms.includes(path+'?lang=en'),'not in public AI source list');
+  for(const path of NEW_PATHS)for(const lang of ['fi','sv','en'])assert.ok(llms.includes(path+(lang==='en'?'':'?lang='+lang)+')'),'not in public AI source list');
 });

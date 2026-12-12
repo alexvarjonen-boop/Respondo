@@ -8,6 +8,37 @@
   const googleSitesKey = String(script?.dataset?.sitesKey || '').trim();
 
   const serviceOrigin = new URL(script.src).origin;
+  // Only the authenticated first-party dashboard may mount a preview.
+  const previewHost=serviceOrigin===location.origin && location.pathname.replace(/\/+$/,'')==='/app' && script.dataset.previewTarget
+    ? document.getElementById(script.dataset.previewTarget) : null;
+  const isPreview=Boolean(previewHost && typeof previewHost.respondoPreviewChat==='function');
+  const nativeFetch=window.fetch.bind(window);
+  const testResult=()=>widgetLang==='sv'?'Test klart – ingenting skickades.':widgetLang==='en'?'Test complete – nothing was sent.':'Testi valmis – mitään ei lähetetty.';
+  let previewPhotoCount=0;
+  // Intercept all visitor writes in preview. No production widget token.
+  const fetch=async (url,options={})=>{
+    if(!isPreview)return nativeFetch(url,options);
+    const target=new URL(url,serviceOrigin);
+    const prefix='/api/public/'+encodeURIComponent(company);
+    if(target.origin!==serviceOrigin || !target.pathname.startsWith(prefix+'/'))throw Error('Invalid preview endpoint');
+    const endpoint=target.pathname.slice(prefix.length);
+    const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json'}});
+    if(endpoint==='/widget-token')return nativeFetch(serviceOrigin+'/api/app/widget-preview/'+encodeURIComponent(company)+'/widget-token?lang='+encodeURIComponent(widgetLang),{credentials:'same-origin',cache:'no-store'});
+    if(endpoint==='/chat'){
+      const body=JSON.parse(options.body||'{}');
+      return reply(await previewHost.respondoPreviewChat({...body,signal:options.signal}));
+    }
+    if(endpoint==='/booking-slots')return nativeFetch(serviceOrigin+'/api/app/widget-preview/'+encodeURIComponent(company)+'/booking-slots',{credentials:'same-origin',cache:'no-store'});
+    if(endpoint==='/sales-photo'){
+      if(previewPhotoCount>=3)return reply({ok:false,error:testResult()},400);
+      return reply({ok:true,count:++previewPhotoCount,atPhotoStep:false});
+    }
+    if(endpoint==='/action-request'||endpoint==='/lead')return reply({ok:true,customerMessage:testResult()});
+    if(endpoint==='/handoff')return reply({requested:true,availableNow:false,preview:true});
+    if(endpoint==='/action-event'||endpoint==='/feedback')return reply({ok:true});
+    if(endpoint==='/issue-report')return reply({recorded:true,preview:true});
+    return reply({error:testResult()},400);
+  };
   const side = script.dataset.side === 'left' ? 'left' : 'right';
   // Existing embeds automatically receive Smart Assist; Classic and
   // Immersive can be selected with data-experience on the same script.
@@ -27,7 +58,7 @@
   // Swedish or English. If the host page does not declare a supported language,
   // fall back to the embed setting / saved browser language instead of silently
   // forcing Finnish.
-  const widgetLang = pageLang
+  const widgetLang = isPreview ? normalizeLang(requestedLang) : pageLang
     ? pageLang
     : requestedLang === 'auto'
       ? normalizeLang(storedLang || navigator.language)
@@ -53,14 +84,14 @@
   "Avaa chat": "Öppna chatten",
   "Ei käytettävissä": "Inte tillgänglig",
   "Laske tarjous tästä": "Beräkna offert här",
-  "Kerro määrä ja mitä tarvitset. Jos yritys on määrittänyt hintakaavan, Respondo laskee hinnan heti.": "Ange mängden och vad du behöver. Om företaget har angett en prisformel räknar Respondo ut priset direkt.",
+  "Kerro määrä ja mitä tarvitset. Jos yritys on määrittänyt hintakaavan, Botti laskee hinnan heti.": "Ange mängden och vad du behöver. Om företaget har angett en prisformel räknar Respondo ut priset direkt.",
   "Puhelin tai sähköposti": "Telefon eller e-post",
   "Määrä": "Antal",
   "Mitä tarvitset?": "Vad behöver du?",
   "Budjetti, jos tiedossa": "Budget, om känd",
   "Laske ja lähetä tarjouspyyntö": "Beräkna och skicka offertförfrågan",
   "Varaa vapaa aika": "Boka en ledig tid",
-  "Respondo näyttää vain oikeasti vapaat ajat. Valittu aika poistuu heti muiden varattavista.": "Respondo visar bara tider som faktiskt är lediga. När en tid bokas försvinner den direkt för andra.",
+  "Botti näyttää vain oikeasti vapaat ajat. Valittu aika poistuu heti muiden varattavista.": "Chatten visar bara tider som faktiskt är lediga. När en tid bokas försvinner den direkt för andra.",
   "Haetaan vapaita aikoja…": "Hämtar lediga tider…",
   "Lisätieto": "Ytterligare information",
   "Varaa aika": "Boka tid",
@@ -73,6 +104,8 @@
   "Maksa / hyväksy tarjous →": "Betala / godkänn offert →",
   "Yritys ei ole vielä yhdistänyt maksutiliä. Tarjouspyyntö on silti lähetetty.": "Företaget har ännu inte anslutit ett betalkonto. Offertförfrågan skickades ändå.",
   "Aika varattu": "Tid bokad",
+  "Varauspyyntö vastaanotettu": "Bokningsförfrågan mottagen",
+  "Kalenterisynkronointia ei voitu vahvistaa.": "Kalendersynkroniseringen kunde inte bekräftas.",
   "Valmis ✓": "Klart ✓",
   "Lähetys epäonnistui.": "Det gick inte att skicka.",
   "Haluatko, että joku yrityksestä ottaa sinuun yhteyttä?": "Vill du att någon från företaget kontaktar dig?",
@@ -161,7 +194,12 @@
     bottom: '18px',
     [side]: '18px',
   });
-  document.body.appendChild(root);
+  if(isPreview){
+    root.id='respondo-ai-widget-preview';
+    root.setAttribute('data-preview','');
+    Object.assign(root.style,{position:'relative',display:'block',zIndex:'auto',bottom:'auto',left:'auto',right:'auto',width:'max-content',maxWidth:'100%'});
+    previewHost.appendChild(root);
+  }else document.body.appendChild(root);
 
   const shadow = root.attachShadow({ mode: 'open' });
   shadow.innerHTML = `
@@ -252,6 +290,18 @@
       .composer{padding:12px;border-top:1px solid #e7e7e9;background:#fff;display:flex;gap:8px}
       .composer input{min-width:0;flex:1;border:1px solid #d9d9dc;border-radius:12px;padding:12px 13px;font:inherit;font-size:14px;outline:none}
       .composer input:focus{border-color:var(--bot-accent,#111113)}
+      .composer .attachment-btn{display:grid;place-items:center;flex:0 0 42px;width:42px;height:44px;background:#f2f3f5;color:#27272a;border:1px solid #e3e4e8}
+      .attachment-btn svg{width:20px;height:20px}
+      .attachment-btn:disabled{opacity:.5;cursor:default}
+      .attachment-menu{display:grid;gap:6px;padding:10px 12px;border-top:1px solid #ececef;background:#fff}
+      .attachment-menu[hidden],.attachment-status[hidden]{display:none!important}
+      .attachment-menu button{border:1px solid #e3e4e8;border-radius:10px;padding:10px 12px;background:#f7f7f8;color:#17191c;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+      .attachment-menu small,.attachment-status{color:#62646d;font-size:12px;line-height:1.45}
+      .attachment-status{padding:5px 13px 8px;background:#fff}
+      .experience-home,.image-text-tools{display:none!important}
+      .composer .voice-lang{display:none!important}
+      @media(max-width:370px){.composer{gap:5px;padding:9px}.composer .attachment-btn,.composer .voice-btn,.composer button[type=submit]{width:38px;flex-basis:38px}.composer input{padding:10px 8px}}
+
       .composer button{width:44px;flex:0 0 44px;border:0;border-radius:12px;background:var(--bot-accent,#111113);color:var(--bot-accent-ink,#fff);font-size:18px;font-weight:800;cursor:pointer}
       .composer .voice-lang{appearance:none;flex:0 0 44px;width:44px;height:44px;border-radius:12px;border:1px solid #e3e4e8;padding:0 5px;background:#f2f3f5;color:#27272a;font-size:11px;font-weight:700;cursor:pointer}
       .composer .voice-lang[hidden]{display:none}
@@ -375,24 +425,113 @@
       .answer-feedback-choice:hover{background:#edf1fa;border-color:#8292e6}
       .answer-feedback-choice:focus-visible{outline:2px solid #7181df;outline-offset:2px}
       .answer-feedback-choice:disabled{opacity:.65;cursor:default}
-      .powered{padding:0 12px 10px;text-align:center;background:#fff;color:#9a9aa0;font-size:10px;letter-spacing:.02em}
       /* iOS Safari: preserve viewport scale when keyboard opens. */
       @media(max-width:1024px), (hover:none) and (pointer:coarse){
         .composer input,.leadbox input,.actionbox input,.actionbox textarea,.actionbox select{font-size:16px!important}
       }
       @media(max-width:520px){
-        .panel{width:calc(100vw - 12px);height:calc(100dvh - 72px);border-radius:20px}
+        .panel{width:calc(100vw - 36px);height:min(640px,calc(100dvh - 92px));border-radius:20px}
       }
+
+      /* Messages: one consistent, uncluttered conversation surface for every embed mode. */
+      .wrap{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+      .wrap .panel,.wrap.experience-expanded .panel{width:min(440px,calc(100vw - 36px));height:min(660px,calc(100dvh - 36px));margin-bottom:0;border:1px solid #e1e1e5;border-radius:26px;background:#fff;box-shadow:0 20px 70px #0002,0 2px 12px #0001}
+      .panel.open + .launcher{display:none!important}
+      /* A single, compact chat bubble launcher. Customer identity remains in the header. */
+      .wrap .launcher{width:56px;height:56px;min-height:56px;max-width:56px;padding:0;gap:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--bot-accent,#111113);color:var(--bot-accent-ink,#fff);box-shadow:0 6px 24px #0002,0 1px 5px #0001}
+      .wrap .launcher:hover{transform:translateY(-2px);box-shadow:0 8px 26px #0003}
+      .wrap .launcher .launcher-avatar{width:56px;height:56px;display:grid;place-items:center;background:transparent;border-radius:50%;color:inherit}
+      .wrap .launcher .launcher-avatar svg{width:27px;height:27px;border-radius:0}
+      .wrap .launcher .launcher-copy,.wrap .launcher .launcher-spark,.wrap .launcher .launcher-close,.wrap .launcher .launcher-online{display:none!important}
+      @media(prefers-reduced-motion:reduce){.wrap .launcher:hover{transform:none}}
+      .wrap .head{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:12px 52px 10px;min-height:84px;background:#fafafa;border-bottom:1px solid #e8e8ed}
+      .head .mark,.head .mark img,.head .mark svg{width:38px;height:38px;border-radius:50%}
+      .headcopy{flex:none;min-width:0;max-width:100%;text-align:center}
+      .headcopy b{font-size:13px;font-weight:600;line-height:1.3}
+      .headcopy small{font-size:10px;justify-content:center;margin-top:1px;color:#6b6b70}
+      .headcopy .dot{display:none}
+      .wrap.is-ready .headcopy .dot{display:inline-block;width:7px;height:7px;background:#34c759!important;flex:0 0 7px}
+      .wrap .head .panel-close,.wrap .head .panel-info{appearance:none;display:grid;place-items:center;position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border:0;border-radius:12px;background:transparent;color:#007aff;cursor:pointer}
+      .wrap .head .panel-close{left:6px;right:auto}
+      .wrap .head .panel-info{right:6px}
+      .wrap .head :is(.panel-close,.panel-info) svg{width:24px;height:24px}
+      .wrap .head :is(.panel-close,.panel-info):hover{background:#007aff0c}
+      .wrap .head .panel-info:focus-visible{outline:2px solid #007aff;outline-offset:1px}
+      .wrap .head{background:#fff;min-height:91px;padding:9px 54px 10px;gap:3px;flex-shrink:0}
+      .wrap .head .mark,.wrap .head .mark img,.wrap .head .mark svg{width:40px;height:40px;border-radius:50%}
+      .wrap .headcopy b{font-size:14px;font-weight:650}
+      .wrap .headcopy small{font-size:11px;gap:4px}
+      .issue-sheet[hidden]{display:none!important}
+      .issue-sheet{position:absolute;inset:0;z-index:20;background:#0005;display:flex;align-items:flex-end}
+      .issue-card{width:100%;max-height:100%;overflow:auto;background:#fff;color:#161618;border-radius:22px 22px 0 0;padding:20px;box-shadow:0 -8px 36px #0001}
+      .issue-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+      .issue-title strong{font-size:19px;letter-spacing:-.3px}
+      .issue-card p{font-size:13px;line-height:1.5;color:#66666c;margin:0 0 14px}
+      .issue-card label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+      .issue-card select,.issue-card textarea{display:block;box-sizing:border-box;width:100%;border:1px solid #d5d5da;border-radius:12px;background:#f7f7f8;color:#161618;font:inherit;font-size:16px;padding:10px}
+      .issue-card textarea{min-height:90px;max-height:150px;resize:vertical}
+      .issue-card button{font:inherit;cursor:pointer}
+      .issue-card .issue-dismiss{padding:9px;border:0;background:transparent;color:#007aff;font-size:14px}
+      .issue-card .issue-submit{width:100%;min-height:44px;margin-top:14px;border:0;border-radius:12px;background:#007aff;color:#fff;font-weight:600}
+      .issue-card .issue-submit:disabled{opacity:.5;cursor:default}
+      .issue-card :is(button,select,textarea):focus-visible{outline:2px solid #007aff;outline-offset:2px}
+      .issue-card .issue-status{display:block;font-size:13px;line-height:1.45;margin-top:8px;overflow-wrap:anywhere}
+      .issue-card .issue-support{color:#0069d9;font-size:13px;display:inline-block;margin-top:8px}
+      .wrap .panel{position:relative}
+      .wrap .head .panel-expand,.experience-home,.quick,.image-text-tools{display:none!important}
+      .wrap .chat{background:#fff;min-height:0;padding:16px 16px 8px;gap:9px;overscroll-behavior:contain}
+      .wrap .chat .msg{font-size:15px;line-height:1.38;letter-spacing:-.12px;padding:10px 13px;border:0;border-radius:20px;max-width:82%;overflow-wrap:anywhere;word-break:normal}
+      .wrap .chat .msg.bot{background:#e9e9eb;color:#171719;border-bottom-left-radius:5px}
+      .wrap .chat .msg.user{background:#007aff;color:#fff;border-bottom-right-radius:5px}
+      .wrap .chat .msg{position:relative}
+      .wrap .chat .msg.bot::after,.wrap .chat .msg.user::after{content:'';position:absolute;bottom:0;width:8px;height:10px;background:inherit}
+      .wrap .chat .msg.bot::after{left:-4px;clip-path:polygon(100% 0,100% 100%,0 100%,56% 55%)}
+      .wrap .chat .msg.user::after{right:-4px;clip-path:polygon(0 0,44% 55%,100% 100%,0 100%)}
+      .wrap .composer{align-items:center;gap:8px;padding:9px 12px 10px;background:#fff;border:0}
+      .wrap .composer input{border:1px solid #d2d2d7;border-radius:999px;background:#fff;color:#161618;padding:9px 13px;min-height:40px;font-size:16px}
+      .wrap .composer input::placeholder{color:#8e8e93}
+      .wrap .composer input:focus{border-color:#8e8e93}
+      .wrap .composer .attachment-btn,.wrap .composer .voice-btn{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:50%;background:#efeff2;color:#55555d}
+      .wrap .composer .voice-btn[hidden]{display:none}
+      .wrap .composer button[type=submit]{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;background:#007aff;border:0;border-radius:50%;color:#fff;padding:0}
+      .wrap .composer button[type=submit] svg{width:19px;height:19px}
+      .wrap .composer button:focus-visible,.wrap .head .panel-close:focus-visible{outline:2px solid #007aff;outline-offset:3px}
+      .wrap .composer .voice-btn.listening{color:#b42318;background:#fee8e5}
+      .wrap .attachment-menu{align-self:stretch;margin:0 12px 4px;padding:8px;background:#f6f6f8;border:1px solid #e9e9ed;border-radius:18px;gap:2px}
+      .wrap .attachment-menu button{display:flex;align-items:center;width:100%;min-height:42px;border:0;border-radius:10px;background:transparent;color:#0071e3;font-weight:500;margin:0}
+      .wrap .attachment-menu button:hover{background:#e9e9ef}
+      .wrap .attachment-menu button[hidden],.wrap .attachment-menu[hidden]{display:none!important}
+      .wrap .attachment-menu small{padding:5px 8px;font-size:11px;color:#68686f}
+      .wrap .actions{display:flex;align-self:flex-start;max-width:90%;gap:6px;flex-wrap:wrap}
+      .wrap .actions a,.wrap .actions button{min-height:36px;padding:8px 11px;border-radius:14px;border:1px solid #d7d7dc;background:#fff;color:#0069d9;font-weight:600}
+      @media(max-width:520px){.wrap .panel,.wrap.experience-expanded .panel{width:calc(100vw - 36px);height:min(660px,calc(100dvh - 36px));border-radius:23px}.wrap .chat{padding:12px}.wrap .composer{padding:8px;gap:5px}.wrap .composer input{padding:8px 10px}}
+      :host([data-preview]) .wrap .panel{max-width:100%;margin-inline:auto}
+      :host([data-preview]) .wrap .launcher{margin-inline:auto}
+      @media(max-width:350px){.wrap .composer .attachment-btn,.wrap .composer .voice-btn,.wrap .composer button[type=submit]{width:30px;height:30px;flex-basis:30px}}
     </style>
     <div class="wrap experience-${experienceMode}">
-      <section class="panel" id="respondo-chat-panel" aria-label="${t('Respondon asiakaspalvelu', 'RESPONDO AI customer service')}">
+      <section class="panel" id="respondo-chat-panel" aria-label="${experienceText('Asiakaspalvelu','Kundservice','Customer service')}">
         <header class="head">
           <div class="mark" aria-hidden="true">${widgetAvatarMarkup('robot-1')}</div>
-          <div class="headcopy"><b id="name">RESPONDO AI</b><small><span class="dot"></span> ${t('Paikalla nyt', 'Online now')}</small></div>
-          <button class="handoff-request" id="humanHelp" type="button" hidden aria-label="${experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänst','Talk to a person')}" title="${experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänst','Talk to a person')}">${experienceText('Ihminen','Personal','Human')}</button>
+          <div class="headcopy"><b id="name">${experienceText('Asiakaspalvelu','Kundservice','Customer service')}</b><small><span class="dot"></span><span id="headPresence">${experienceText('Yhdistetään…','Ansluter…','Connecting…')}</span></small></div>
           <button class="panel-expand" id="panelExpand" type="button" aria-pressed="false" aria-label="${experienceText('Laajenna näkymää','Utöka vyn','Expand view')}" title="${experienceText('Laajenna näkymää','Utöka vyn','Expand view')}">⤢</button>
-          <button class="panel-close" id="panelClose" type="button" aria-label="${experienceText('Sulje avustaja','Stäng assistenten','Close assistant')}">×</button>
+          <button class="panel-close" id="panelClose" type="button" aria-label="${experienceText('Sulje avustaja','Stäng assistenten','Close assistant')}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4-8 8 8 8"/></svg></button>
+          <button class="panel-info" id="panelInfo" type="button" aria-label="${experienceText('Ilmoita virheestä','Rapportera ett fel','Report an issue')}" aria-expanded="false" aria-controls="issueSheet"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".7" fill="currentColor"/></svg></button>
         </header>
+        <div class="issue-sheet" id="issueSheet" hidden>
+          <section class="issue-card" role="dialog" aria-modal="true" aria-labelledby="issueTitle">
+            <div class="issue-title"><strong id="issueTitle">${experienceText('Ilmoita virheestä','Rapportera ett fel','Report an issue')}</strong><button type="button" class="issue-dismiss" id="issueDismiss">${experienceText('Sulje','Stäng','Done')}</button></div>
+            <p>${experienceText('Ilmoitus lähetetään chat-palvelun tekniselle ylläpidolle. Keskustelua ei liitetä automaattisesti. Älä lisää henkilötietoja.','Rapporten skickas till chattjänstens tekniska support. Chatten bifogas inte automatiskt. Ange inga personuppgifter.','Your report goes to the chat service’s technical support. Your conversation is not automatically attached. Do not include personal information.')}</p>
+            <form id="issueForm">
+              <label for="issueCategory">${experienceText('Mikä meni vikaan?','Vad gick fel?','What went wrong?')}</label>
+              <select id="issueCategory" required><option value="incorrect">${experienceText('Virheellinen vastaus','Felaktigt svar','Incorrect answer')}</option><option value="technical">${experienceText('Tekninen ongelma','Tekniskt problem','Technical problem')}</option><option value="other">${experienceText('Muu ongelma','Annat problem','Other issue')}</option></select>
+              <label for="issueDescription">${experienceText('Kuvaile ongelmaa','Beskriv problemet','Describe the issue')}</label>
+              <textarea id="issueDescription" required maxlength="1000" rows="3"></textarea>
+              <button type="submit" class="issue-submit">${experienceText('Lähetä ilmoitus','Skicka rapport','Send report')}</button>
+              <span class="issue-status" id="issueStatus" role="status" aria-live="polite"></span>
+            </form>
+          </section>
+        </div>
         <section class="experience-home" id="experienceHome" aria-label="${experienceText('Avustajan aloitus','Assistentens start','Assistant welcome')}" hidden>
           <div>
             <small class="experience-eyebrow">${experienceText('OMA AVUSTAJASI','DIN ASSISTENT','YOUR ASSISTANT')}</small>
@@ -415,11 +554,21 @@
         <div class="chat" id="chat" role="log" aria-live="polite" aria-relevant="additions text"></div>
         <div class="quick" id="quick"></div>
         <div class="status" id="status">${t('Yhdistetään…', 'Connecting…')}</div>
+        <div class="attachment-menu" id="attachmentMenu" hidden>
+          <small>${experienceText('Kuva liitetään tarjouspyyntöön ja välitetään yritykselle vasta hyväksyntäsi jälkeen.','Bilden bifogas förfrågan och delas med företaget först efter ditt godkännande.','Photos are attached to a request and shared with the business only after your confirmation.')}</small>
+          <button type="button" id="chooseAttachment">${experienceText('Valitse kuva','Välj bild','Choose photo')}</button>
+          <button type="button" id="takeAttachment">${experienceText('Ota kuva','Ta bild','Take photo')}</button>
+          <button class="handoff-request" id="humanHelp" type="button" hidden aria-label="${experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänst','Talk to a person')}" title="${experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänst','Talk to a person')}">${experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänst','Talk to a person')}</button>
+        </div>
+        <input type="file" id="salesAttachmentFile" accept="image/*" multiple hidden>
+        <input type="file" id="salesCameraFile" accept="image/*" capture="environment" hidden>
+        <div class="attachment-status" id="attachmentStatus" role="status" aria-live="polite" hidden></div>
         <form class="composer" id="form">
-          <input id="input" autocomplete="off" placeholder="${t('Kysy jotain…', 'Type your question…')}" aria-label="${t('Kirjoita kysymyksesi', 'Type your question')}">
+          <button type="button" id="attachPhoto" class="attachment-btn" disabled aria-expanded="false" aria-controls="attachmentMenu" title="${experienceText('Liitä kuva','Bifoga bild','Attach photo')}" aria-label="${experienceText('Liitä tai ota kuva','Bifoga eller ta bild','Attach or take photo')}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          <input id="input" autocomplete="off" placeholder="${experienceText('Viesti','Meddelande','Message')}" aria-label="${t('Kirjoita kysymyksesi', 'Type your question')}">
           <select id="voiceLang" class="voice-lang" aria-label="${t('Puheen kieli', 'Speech language')}" title="${t('Puheen kieli', 'Speech language')}" hidden><option value="fi">FI</option><option value="sv">SV</option><option value="en">EN</option></select>
           <button type="button" id="voiceBtn" class="voice-btn" hidden aria-pressed="false" aria-label="${t('Puhu kysymyksesi', 'Speak your question')}" title="${t('Puhu kysymyksesi', 'Speak your question')}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button>
-          <button type="submit" aria-label="${t('Lähetä', 'Send')}">→</button>
+          <button type="submit" aria-label="${t('Lähetä', 'Send')}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
         </form>
         <div class="voice-note" id="voiceNote" role="status" aria-live="polite" hidden></div>
         <div class="image-text-tools" id="imageTextTools" hidden>
@@ -430,11 +579,10 @@
           <a href="${serviceOrigin}/window-measure.html?lang=${widgetLang}" target="_blank" rel="noopener noreferrer">${experienceText('Merkitse ja mittaa ikkunat kuvasta','Markera och mät fönster i bild','Mark and measure windows in a photo')}</a>
           <span id="imageTextStatus" role="status">${experienceText('Tulos lisätään luonnokseen.','Resultatet läggs till i utkastet.','The result is added to your draft.')}</span>
         </div>
-        <div class="powered">RESPONDO AI</div>
       </section>
       <button class="launcher" id="launcher" type="button" aria-controls="respondo-chat-panel" aria-expanded="false" aria-label="${t('Avaa chat', 'Open chat')}">
-        <span class="launcher-avatar" aria-hidden="true">${widgetAvatarMarkup('robot-1')}<span class="launcher-online"></span></span>
-        <span class="launcher-copy"><span class="launcher-name">RESPONDO AI</span><span class="launcher-subtitle">${t('Yhdistetään…', 'Connecting…')}</span></span>
+        <span class="launcher-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.5-.7L4 21l1.5-4.6a8.5 8.5 0 1 1 15-4.9Z"/></svg><span class="launcher-online"></span></span>
+        <span class="launcher-copy"><span class="launcher-name">${experienceText('Asiakaspalvelu','Kundservice','Customer service')}</span><span class="launcher-subtitle">${t('Yhdistetään…', 'Connecting…')}</span></span>
         <span class="launcher-spark" aria-hidden="true">✦</span>
         <span class="launcher-close" aria-hidden="true">×</span>
       </button>
@@ -491,12 +639,94 @@
   const experienceTiles = $('#experienceTiles');
   const panelClose = $('#panelClose');
   const panelExpand = $('#panelExpand');
+  const panelInfo=$('#panelInfo'),issueSheet=$('#issueSheet'),issueForm=$('#issueForm'),issueStatus=$('#issueStatus');
+  let issueSending=false;
+  function closeIssueSheet(restoreFocus=true){
+    issueSheet.hidden=true;panelInfo.setAttribute('aria-expanded','false');
+    if(restoreFocus)panelInfo.focus();
+  }
+  panelInfo.addEventListener('click',()=>{
+    issueSheet.hidden=false;panelInfo.setAttribute('aria-expanded','true');
+    $('#issueDismiss').focus();
+  });
+  $('#issueDismiss').addEventListener('click',()=>closeIssueSheet());
+  issueSheet.addEventListener('click',event=>{if(event.target===issueSheet)closeIssueSheet();});
+  issueForm.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(issueSending)return;
+    const description=$('#issueDescription').value.trim();
+    if(!description)return;
+    if(!ready||!token){issueStatus.textContent=experienceText('Chat ei ole yhdistetty. Yritä myöhemmin uudelleen.','Chatten är inte ansluten. Försök igen senare.','Chat is not connected. Try again later.');return;}
+    issueSending=true;const submit=issueForm.querySelector('button[type=submit]');submit.disabled=true;
+    issueStatus.textContent=experienceText('Lähetetään…','Skickar…','Sending…');
+    try{
+      const response=await fetch(serviceOrigin+'/api/public/'+encodeURIComponent(company)+'/issue-report',{
+        method:'POST',mode:'cors',credentials:'omit',
+        headers:{'Content-Type':'text/plain;charset=UTF-8'},
+        body:JSON.stringify({widgetToken:token,category:$('#issueCategory').value,description,lang:widgetLang}),
+        signal:AbortSignal.timeout(12000)
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||result.recorded!==true)throw Error('Report failed');
+      issueForm.reset();issueStatus.textContent=isPreview?testResult():experienceText('Kiitos. Ilmoitus vastaanotettu.','Tack. Rapporten har tagits emot.','Thank you. Report received.');
+    }catch{issueStatus.textContent=experienceText('Lähetys epäonnistui. Yritä uudelleen.','Rapporten kunde inte skickas. Försök igen.','Could not send. Try again.');}
+    finally{issueSending=false;submit.disabled=false;}
+  });
   const humanHelp=$('#humanHelp');
   let humanRequestPending=false;
   const wrap = $('.wrap');
 
   let token = '';
   let ready = false;
+  let widgetCampaign=null;
+  // Optional first-party promotional updates: consent is scoped to this
+  // merchant and browser, never to the contact form or other websites.
+  const campaignConsentKey='respondo-promo-consent-v1:'+encodeURIComponent(serviceOrigin)+':'+encodeURIComponent(company);
+  const campaignPanel=document.createElement('section');
+  campaignPanel.hidden=true;
+  campaignPanel.style.cssText='padding:8px 12px;font-size:12px;line-height:1.45;flex-shrink:0';
+  status.insertAdjacentElement('afterend',campaignPanel);
+  function renderWidgetCampaign(){
+    if(isPreview){campaignPanel.hidden=true;return;}
+    if(!ready||!panel.classList.contains('open'))return;
+    let consent=null;
+    try{
+      consent=JSON.parse(localStorage.getItem(campaignConsentKey)||'null');
+      if(!consent||!Number.isFinite(consent.at)||consent.at>Date.now()||Date.now()-consent.at>90*86400000){
+        if(consent)localStorage.removeItem(campaignConsentKey);
+        consent=null;
+      }
+    }catch{campaignPanel.hidden=true;return;}
+    const valid=widgetCampaign&&typeof widgetCampaign.id==='string'&&Date.parse(widgetCampaign.endsAt)>Date.now();
+    campaignPanel.replaceChildren();
+    campaignPanel.hidden=!valid&&!consent;
+    if(campaignPanel.hidden)return;
+    const toggle=document.createElement('button');toggle.type='button';
+    toggle.style.cssText='font:inherit;text-decoration:underline;border:0;background:transparent;color:inherit;padding:2px;cursor:pointer;text-align:left';
+    toggle.textContent=consent
+      ?experienceText('Peruuta tarjousviestit','Avsluta erbjudanden','Opt out of offers')
+      :experienceText('Salli tulevat tarjoukset tässä chatissa (90 pv)','Tillåt framtida erbjudanden i chatten (90 d)','Allow future offers in this chat (90 days)');
+    toggle.addEventListener('click',()=>{
+      try{
+        if(consent)localStorage.removeItem(campaignConsentKey);
+        else localStorage.setItem(campaignConsentKey,JSON.stringify({at:Date.now(),lastId:null,lastShownAt:0}));
+        renderWidgetCampaign();
+      }catch{campaignPanel.hidden=true;}
+    });
+    if(valid&&consent&&Date.now()-consent.at>=86400000&&consent.lastId!==widgetCampaign.id&&Date.now()-(Number(consent.lastShownAt)||0)>=86400000){
+      const message=widgetCampaign.messages?.[widgetLang];
+      if(typeof message==='string'&&message.length<=280){
+        try{
+          localStorage.setItem(campaignConsentKey,JSON.stringify({...consent,lastId:widgetCampaign.id,lastShownAt:Date.now()}));
+          const label=document.createElement('strong');
+          label.textContent=experienceText('Yrityksen tarjous','Företagets erbjudande','Offer from the business');
+          const body=document.createElement('div');body.textContent=message;
+          campaignPanel.append(label,body);
+        }catch{}
+      }
+    }
+    campaignPanel.appendChild(toggle);
+  }
   let visitorRef = '';
   let livePollAfter = '';
   let livePollTimer = null;
@@ -641,8 +871,8 @@
 
   try {
     const key = 'respondo-visitor-' + company;
-    visitorRef = sessionStorage.getItem(key) || crypto.randomUUID();
-    sessionStorage.setItem(key, visitorRef);
+    visitorRef = isPreview ? crypto.randomUUID() : (sessionStorage.getItem(key) || crypto.randomUUID());
+    if(!isPreview)sessionStorage.setItem(key, visitorRef);
   } catch {
     visitorRef = String(Date.now()) + Math.random().toString(36).slice(2);
   }
@@ -662,14 +892,14 @@
       '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'
     );
 
-  function addMessage(text, who = 'bot') {
+  function addMessage(text, who = 'bot', remember = true) {
     const el = document.createElement('div');
     el.className = 'msg ' + who;
     if (who === 'bot') el.innerHTML = linkify(text);
     else el.textContent = text;
     chat.appendChild(el);
     chat.scrollTop = chat.scrollHeight;
-    rememberSessionMessage(text,who);
+    if (remember) rememberSessionMessage(text,who);
     return el;
   }
 
@@ -682,7 +912,7 @@
   let replayingSession = false;
 
   function storeSessionSnapshot() {
-    if (!visitorRef || !sessionTranscript.length) return;
+    if (isPreview || !visitorRef || !sessionTranscript.length) return;
     try {
       sessionStorage.setItem(SESSION_HISTORY_KEY, JSON.stringify({
         version:1, visitorRef, savedAt:Date.now(),
@@ -702,6 +932,7 @@
   }
 
   function restoreSessionTranscript() {
+    if(isPreview)return false;
     try {
       const raw=sessionStorage.getItem(SESSION_HISTORY_KEY);
       if (!raw) return false;
@@ -1156,7 +1387,7 @@
     if (action.mode === 'quote_form') {
       box.innerHTML =
         '<b>' + t('Laske tarjous tästä', 'Calculate a quote') + '</b>' +
-        '<small>' + t('Kerro määrä ja mitä tarvitset. Jos yritys on määrittänyt hintakaavan, Respondo laskee hinnan heti.', 'Tell us the quantity and what you need. If the company has configured pricing, Respondo calculates it immediately.') + '</small>' +
+        '<small>' + t('Kerro määrä ja mitä tarvitset. Jos yritys on määrittänyt hintakaavan, Botti laskee hinnan heti.', 'Tell us the quantity and what you need. If the company has configured pricing, the assistant calculates it immediately.') + '</small>' +
         '<input name="name" maxlength="120" placeholder="' + t('Nimi', 'Name') + '">' +
         '<input name="contact" maxlength="220" required placeholder="' + t('Puhelin tai sähköposti', 'Phone or email') + '">' +
         '<input name="quantity" inputmode="decimal" min="0" step="0.01" placeholder="' + t('Määrä', 'Quantity') + '">' +
@@ -1322,9 +1553,13 @@
             weekday:'long', day:'2-digit', month:'2-digit', year:'numeric',
             hour:'2-digit', minute:'2-digit'
           });
+          const calendarPending = data.calendarSync?.status === 'failed';
           resultHtml += '<div class="booking-confirmed"><strong>' +
-            t('Aika varattu', 'Time booked') +
+            (calendarPending ? t('Varauspyyntö vastaanotettu', 'Booking request received') : t('Aika varattu', 'Time booked')) +
             '</strong><span>' + escapeHtml(formatted) + '</span></div>';
+          if (calendarPending) {
+            resultHtml += '<small>' + t('Kalenterisynkronointia ei voitu vahvistaa.', 'Calendar sync could not be confirmed.') + '</small>';
+          }
         }
 
         ok.innerHTML = resultHtml;
@@ -1394,7 +1629,7 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Lähetys epäonnistui');
-        box.querySelector('.lead-ok').textContent = contactText('Kiitos, yhteystiedot on lähetetty.','Tack, kontaktuppgifterna har skickats.','Thank you. Your contact details were sent.');
+        box.querySelector('.lead-ok').textContent = isPreview ? testResult() : contactText('Kiitos, yhteystiedot on lähetetty.','Tack, kontaktuppgifterna har skickats.','Thank you. Your contact details were sent.');
         box.querySelectorAll('input,button').forEach((el) => el.disabled = true);
         button.textContent = contactText('Lähetetty','Skickat','Sent');
       } catch {
@@ -1425,6 +1660,7 @@
   // existing tenant-scoped grounded-answer path.
   let experienceConversationStarted = false;
   function currentPageTopic() {
+    if(isPreview)return '';
     const heading = document.querySelector('main h1, h1');
     const candidate = String(heading?.textContent || document.title || '').replace(/\s+/g,' ').trim();
     if (candidate.length < 5 || candidate.length > 78) return '';
@@ -1507,6 +1743,16 @@
       : experienceText('Laajenna näkymää','Utöka vyn','Expand view'));
   });
   shadow.addEventListener('keydown',(event)=>{
+    if(!issueSheet.hidden){
+      if(event.key==='Escape'){event.preventDefault();closeIssueSheet();return;}
+      if(event.key==='Tab'){
+        const focusable=[...issueSheet.querySelectorAll('button:not(:disabled),select,textarea,a[href]')];
+        const first=focusable[0],last=focusable.at(-1);
+        if(event.shiftKey&&shadow.activeElement===first){event.preventDefault();last?.focus();}
+        else if(!event.shiftKey&&shadow.activeElement===last){event.preventDefault();first?.focus();}
+      }
+      return;
+    }
     if(!productSheet.hidden){
       if(event.key==='Escape'){event.preventDefault();closeProductSheet();return;}
       if(event.key==='Tab'){
@@ -1528,6 +1774,7 @@
 
   // Explicit consent by click; messages stay in the same tenant thread.
   humanHelp.addEventListener('click',async()=>{
+    toggleAttachmentMenu(false);
     if(!ready||!token||!visitorRef||humanRequestPending)return;
     humanRequestPending=true;humanHelp.disabled=true;
     try{
@@ -1538,7 +1785,7 @@
       });
       const data=await res.json().catch(()=>({}));
       if(!res.ok||!data.requested)throw new Error('Handoff not available');
-      status.textContent=data.availableNow
+      status.textContent=isPreview ? testResult() : data.availableNow
         ?experienceText('Pyyntö lähetetty asiakaspalvelijalle','Begäran har skickats till kundtjänsten','Request sent to the team')
         :experienceText('Pyyntö tallennettu. Työntekijä ei ole juuri nyt paikalla.','Begäran registrerad. Ingen är tillgänglig just nu.','Request saved. No staff member is currently online.');
       addMessage(status.textContent);
@@ -1606,6 +1853,7 @@
       if (!res.ok) throw new Error('Widget not allowed');
       const data = await res.json();
       token = data.token;
+      widgetCampaign=data.followupCampaign||null;
       quoteDistanceRequired = data.quoteDistanceRequired === true;
       if (Number.isSafeInteger(data.imageTextMaxBytes) && data.imageTextMaxBytes > 0) {
         imageTextMaxBytes = data.imageTextMaxBytes;
@@ -1619,16 +1867,20 @@
         imageWindowMaxBytes = data.imageWindowMaxBytes;
         imageWindowButton.hidden = false;
       }
-      imageTextTools.hidden = !imageTextMaxBytes && !imageObjectMaxBytes && !imageWindowMaxBytes;
+      imageTextTools.hidden = true;
+      $('#attachPhoto').disabled=false;
       ready = true;
+      wrap.classList.add('is-ready');
+      $('#headPresence').textContent=experienceText('Paikalla','Online','Online');
       humanHelp.hidden=false;
       if (!voiceButton.hidden) voiceButton.disabled = false;
-      const botDisplayName=String(data.name||'RESPONDO AI').trim().slice(0,100)||'RESPONDO AI';
+      const configuredName=String(data.name||'').trim();
+      const botDisplayName=((configuredName && !/^respondo(?:\s*ai)?$/i.test(configuredName) ? configuredName : String(data.companyName||'').trim()) || experienceText('Asiakaspalvelu','Kundservice','Customer service')).slice(0,100);
       const botAvatar=widgetAvatarMarkup(data.avatar || 'robot-1');
       name.textContent = botDisplayName;
       mark.innerHTML = botAvatar;
       launcherName.textContent = botDisplayName;
-      launcherAvatar.innerHTML = botAvatar + '<span class="launcher-online"></span>';
+      // Keep the launcher as a neutral message bubble; the avatar belongs in the conversation header.
       launcherSubtitle.textContent = t('Valmis auttamaan', 'Ready to help');
       launcher.classList.add('ready');
       launcher.setAttribute('aria-label',botDisplayName+' – '+t('Avaa chat','Open chat'));
@@ -1639,15 +1891,18 @@
       addMessage(data.greeting || t('Hei! Miten voin auttaa?', 'Hi! How can I help?'));
       restoreSessionTranscript();
       renderExperienceHome();
-      startLivePolling();
+      renderWidgetCampaign();
+      if(!isPreview)startLivePolling();
     } catch {
       ready = false;
+      wrap.classList.remove('is-ready');
+      $('#headPresence').textContent=experienceText('Ei käytettävissä','Inte tillgänglig','Unavailable');
       launcher.classList.remove('ready');
       launcherSubtitle.textContent = t('Ei käytettävissä', 'Unavailable');
       status.textContent = t('Chat ei ole käytössä tällä verkkosivulla.', 'The widget is not active on this website.');
       status.classList.add('error');
       form.style.display = 'none';
-      addMessage(t('Tätä chattia ei ole vielä otettu käyttöön tällä verkkosivulla.', 'This RESPONDO AI license is linked to another website or has not been activated yet.'));
+      addMessage(t('Tätä chattia ei ole vielä otettu käyttöön tällä verkkosivulla.', 'Chat is not available on this website yet.'));
     }
   }
 
@@ -1762,14 +2017,78 @@
   launcher.addEventListener('click', () => {
     const open = panel.classList.toggle('open');
     launcher.setAttribute('aria-expanded',String(open));
-    launcher.setAttribute('aria-label',(launcherName.textContent||'RESPONDO AI')+' – '+
+    launcher.setAttribute('aria-label',(launcherName.textContent||experienceText('Asiakaspalvelu','Kundservice','Customer service'))+' – '+
       (open?t('Sulje','Close'):t('Avaa chat','Open chat')));
     if (!open) cancelVoiceInput();
+    if (!open) toggleAttachmentMenu(false);
     if (!open) closeProductSheet(false);
+    if (!open) closeIssueSheet(false);
     if (open && ready) {
       renderExperienceHome();
+      renderWidgetCampaign();
       if (restoreKeyboardFocus()) setTimeout(() => input.focus({preventScroll:true}), 50);
     }
+  });
+
+  let photoStepFlow=null;
+  let attachmentBusy=false;
+  const attachmentButton=$('#attachPhoto'), attachmentMenu=$('#attachmentMenu');
+  const attachmentStatus=$('#attachmentStatus'), attachmentFile=$('#salesAttachmentFile'), cameraFile=$('#salesCameraFile');
+  function showSalesPhotoUpload(flowId) {
+    photoStepFlow=flowId||null;
+  }
+  function toggleAttachmentMenu(open){
+    attachmentMenu.hidden=!open;
+    attachmentButton.setAttribute('aria-expanded',String(open));
+  }
+  attachmentButton.addEventListener('click',()=>{
+    if(ready&&!input.disabled&&!attachmentBusy)toggleAttachmentMenu(attachmentMenu.hidden);
+  });
+  $('#chooseAttachment').addEventListener('click',()=>{toggleAttachmentMenu(false);attachmentFile.click();});
+  $('#takeAttachment').addEventListener('click',()=>{toggleAttachmentMenu(false);cameraFile.click();});
+  async function imageBitmapFromFile(file){
+    if(typeof createImageBitmap==='function'){
+      try{return await createImageBitmap(file);}catch{}
+    }
+    const url=URL.createObjectURL(file);
+    try{return await new Promise((resolve,reject)=>{
+      const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url;
+    });}finally{URL.revokeObjectURL(url);}
+  }
+  async function uploadAttachments(files){
+    if(!ready||input.disabled||attachmentBusy||!files.length)return;
+    attachmentBusy=true;input.disabled=true;attachmentButton.disabled=true;
+    attachmentStatus.hidden=false;toggleAttachmentMenu(false);
+    if(!voiceButton.hidden)voiceButton.disabled=true;
+    let uploaded=0,advancePhoto=false,hadError=false;
+    try{
+      for(const file of files.slice(0,3)){
+        if(file.size>15*1024*1024)throw Error('size');
+        attachmentStatus.textContent=experienceText('Lisätään kuvaa…','Bifogar bild…','Attaching photo…');
+        const bitmap=await imageBitmapFromFile(file);
+        const canvas=document.createElement('canvas'),scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));
+        canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+        const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+        let jpeg='';
+        for(const quality of [.82,.65,.45,.25]){jpeg=canvas.toDataURL('image/jpeg',quality).split(',')[1];if(jpeg.length<=666000)break;}
+        if(!jpeg||jpeg.length>666000)throw Error('size');
+        const response=await fetch(serviceOrigin+'/api/public/'+encodeURIComponent(company)+'/sales-photo',{method:'POST',mode:'cors',credentials:'omit',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({jpeg,flowId:photoStepFlow||'',visitorRef,widgetToken:token,lang:widgetLang})});
+        const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw Error(data.error||'upload');
+        uploaded++;photoStepFlow=data.atPhotoStep?data.flowId:null;advancePhoto=Boolean(data.atPhotoStep);
+        experienceConversationStarted=true;experienceHome.hidden=true;
+        const line=addMessage(experienceText('Kuva liitetty','Bild bifogad','Photo attached'),'user');
+        const preview=document.createElement('img');preview.alt=experienceText('Liitetty kuva','Bifogad bild','Attached photo');preview.src='data:image/jpeg;base64,'+jpeg;
+        preview.style.cssText='display:block;width:100%;max-width:180px;max-height:150px;object-fit:contain;border-radius:8px;margin-top:8px';
+        line.appendChild(preview);
+        if(data.started&&data.answer)addMessage(data.answer);
+        attachmentStatus.textContent=experienceText(data.count+' kuvaa liitetty',data.count+' bilder bifogade',data.count+' photos attached');
+      }
+    }catch{hadError=true;attachmentStatus.textContent=experienceText('Kuvan lisääminen epäonnistui. Voit yrittää uudelleen. Enintään kolme kuvaa per pyyntö.','Bilden kunde inte bifogas. Försök igen. Högst tre bilder per förfrågan.','Could not attach the photo. Try again. Up to three photos per request.');}
+    finally{attachmentBusy=false;input.disabled=false;attachmentButton.disabled=false;if(!voiceButton.hidden)voiceButton.disabled=false;}
+    if(uploaded&&advancePhoto&&!hadError)await sendMessage(experienceText('Kuvat liitetty','Bilder bifogade','Photos attached'));
+  }
+  for(const picker of [attachmentFile,cameraFile])picker.addEventListener('change',()=>{
+    const files=Array.from(picker.files||[]);picker.value='';void uploadAttachments(files);
   });
 
   async function sendMessage(rawMessage) {
@@ -1777,30 +2096,38 @@
     if (!message || !ready || input.disabled) return;
     experienceConversationStarted = true;
     experienceHome.hidden = true;
+    toggleAttachmentMenu(false);
+    attachmentStatus.hidden=true;
+    attachmentButton.disabled=true;
     // In SPA storefronts the visitor may have navigated to another product
     // since the widget loaded. Refresh only page context, not customer facts.
     pageContext.url = String(window.location.href || '').slice(0, 1000);
     pageContext.title = String(document.title || '').slice(0, 300);
     pageContext.path = String(window.location.pathname || '').slice(0, 500);
-    const voiceMessageLang = ['fi','sv','en'].includes(input.dataset.respondoVoiceLang) &&
-      message === input.value.trim() ? input.dataset.respondoVoiceLang : widgetLang;
+    const draft = input.value.trim() === message ? input.value : message;
+    const voiceDraftLang = message === input.value.trim() ? input.dataset.respondoVoiceLang : '';
+    const voiceMessageLang = ['fi','sv','en'].includes(voiceDraftLang) ? voiceDraftLang : widgetLang;
     delete input.dataset.respondoVoiceLang;
     cancelVoiceInput();
     showVoiceNote('');
     if (!voiceButton.hidden) voiceButton.disabled = true;
 
-    addMessage(message, 'user');
+    const outgoing = addMessage(message, 'user', false);
+    let answerReceived = false;
     input.value = '';
     input.disabled = true;
     const pending = addMessage('');
     pending.innerHTML = '<span class="typing-dots"><i></i><i></i><i></i></span>';
     chat.scrollTop = chat.scrollHeight;
 
+    const request = new AbortController();
+    const timeout = setTimeout(() => request.abort(), 30_000);
     try {
       const res = await fetch(
         serviceOrigin + '/api/public/' + encodeURIComponent(company) + '/chat',
         {
           method: 'POST',
+          signal: request.signal,
           mode: 'cors',
           credentials: 'omit',
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
@@ -1809,12 +2136,14 @@
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Chat failed');
+      answerReceived = true;
+      rememberSessionMessage(message,'user');
       const shownAnswer = data.answer || t('En löytänyt tähän varmaa vastausta.', 'I cannot find a reliable answer to this yet.');
       pending.innerHTML = linkify(shownAnswer);
       rememberSessionMessage(shownAnswer,'bot');
       // A quick, voluntary answer rating is tied to this actual conversation.
       // It never makes claims about verified customer resolution.
-      if(/^[a-f0-9-]{36}$/i.test(String(data.conversationId||''))){
+      if(data.showAnswerFeedback===true && /^[a-f0-9-]{36}$/i.test(String(data.conversationId||''))){
         const box=document.createElement('div');
         box.className='answer-feedback';box.setAttribute('role','group');
         box.setAttribute('aria-label',experienceText('Oliko vastauksesta apua?','Var svaret hjälpsamt?','Was this answer helpful?'));
@@ -1858,6 +2187,7 @@
         note.innerHTML = '<span>✓</span> ' + t('Varmennettu yrityksen tiedoista', 'Verified from company information');
         chat.appendChild(note);
       }
+      showSalesPhotoUpload(data.salesPhotoFlow);
       const hasProducts=renderProducts(data.products || []);
       renderActions((data.actions || []).filter((action)=>!hasProducts || action?.type!=='product'), message);
       renderBranchChoices(data.branchChoices || []);
@@ -1869,6 +2199,13 @@
     } catch {
       // A network or server error is NOT a successful answer or a confirmed
       // lead. Give a retry path plus an optional consent-based contact form.
+      if (!answerReceived) {
+        outgoing.remove();
+        if (!input.value) {
+          input.value = draft;
+          if (voiceDraftLang) input.dataset.respondoVoiceLang = voiceDraftLang;
+        }
+      }
       pending.textContent = experienceText(
         'Vastaus ei nyt onnistunut. Voit yrittää uudelleen tai jättää yhteydenottopyynnön.',
         'Svaret kunde inte hämtas. Försök igen eller lämna en frivillig kontaktförfrågan.',
@@ -1877,7 +2214,9 @@
       rememberSessionMessage(pending.textContent,'bot');
       showLeadForm(message);
     } finally {
+      clearTimeout(timeout);
       input.disabled = false;
+      attachmentButton.disabled=false;
       if (!voiceButton.hidden) voiceButton.disabled = false;
       if(productSheet.hidden && restoreKeyboardFocus()) input.focus({preventScroll:true});
       chat.scrollTop = chat.scrollHeight;
@@ -1890,5 +2229,6 @@
   });
 
 
+  if(isPreview){panel.classList.add('open');launcher.setAttribute('aria-expanded','true');}
   activate();
 })();

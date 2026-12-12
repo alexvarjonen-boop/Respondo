@@ -15,10 +15,10 @@ for (const [lang,label] of [['fi','Varaa demo'],['sv','Boka demo'],['en','Book a
     assert.match(html,/class="df-phone"/);
     assert.match(html,/class="df-benefits"/);
     assert.doesNotMatch(html,/class="(?:df-secondary|rs-chat-navigation-note)"/);
-    assert.match(html,/class="rs-first-order-link"/);
-    assert.match(html,/class="rs-book-demo" href="\/tilaus\?plan=respondo_monthly/);
+    assert.doesNotMatch(html,/class="rs-first-order-link"|class="rs-product-jump"|class="rs-book-demo"/);
+    assert.match(html,/class="df-trial" href="\/tilaus\?plan=respondo_monthly/);
     assert.ok(html.includes('/yhteystiedot?intent=demo&amp;lang='+lang));
-    assert.ok(html.includes('/assistant?lang='+lang));
+    assert.ok(html.includes('/yhteystiedot?intent=demo&amp;lang='+lang));
     assert.equal((html.match(/data-rs-card\b/g)||[]).length,10);
     assert.ok(html.includes('id="pricing"'));
     assert.match(html,/rs-studio-orbit-art/);assert.match(html,/class="rs-book-demo df-primary"/);assert.match(html,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(html,/rs-product-journeys/);

@@ -6,6 +6,7 @@ const read=(name)=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const app=read('public/app.js');
 const workspace=read('public/workspace-continuation-v24.js');
 const orbit=read('public/workspace-orbit-v28.js');
+const sidebar=read('public/workspace-customer-sidebar.js');
 const drawer=read('public/dashboard-drawer.js');
 const guide=read('public/integration-onboarding.js');
 const native=read('public/native-ai-operations.js');
@@ -19,12 +20,19 @@ const part=(source,start,end)=>{
 const pages=part(workspace,'const pages={','const tabs={');
 const tabs=part(workspace,'const tabs={','const primary={');
 const pageIds=new Set([...pages.matchAll(/^\s*([a-z]+):translate\(/gm)].map(m=>m[1]));
-const orbitIds=[...orbit.matchAll(/\{id:'([a-z-]+)',label:translate\(/g)].map(m=>m[1]);
+const orbitLists=part(orbit,'const sections=owner?[','const orb=document.createElement').split(']:[');
+const [ownerOrbitIds,orbitIds]=orbitLists.map(list=>[...list.matchAll(/\{id:'([a-z-]+)',label:translate\(/g)].map(m=>m[1]));
 const tabTargets=[...tabs.matchAll(/\['([a-z0-9-]+)',translate\(/g)].map(m=>m[1]);
 
-test('all 12 orbit buttons are mapped to real workspace destinations',()=>{
+test('customer sidebar and twelve demo orbit buttons are mapped to real workspace destinations',()=>{
   assert.equal(orbitIds.length,12);
-  for(const destination of orbitIds){
+  assert.deepEqual(ownerOrbitIds,['overview','bot','customers','automation','settings']);
+  assert.match(workspace,/else customerSidebar=createCustomerSidebar\(/);
+  assert.match(workspace,/navigate:navigateOwner/);
+  assert.match(sidebar,/isAvailable\(entry\)/);
+  assert.match(sidebar,/navigate\(k\)/);
+  assert.match(workspace,/const byKey=new Map\(catalog\.map/);
+  for(const destination of [...orbitIds,...ownerOrbitIds]){
     assert.ok(pageIds.has(destination),'Orbit destination missing: '+destination);
   }
   assert.match(orbit,/icons\.forEach\(\(item,index\)=>item\.addEventListener\('click'/);
@@ -51,7 +59,7 @@ test('dashboard deep links resolve to correct sections (including setup)',()=>{
     "const legacySectionAliases={"+match[1]+"};return legacySectionAliases[section]||section||'overview';");
   const expected={
     setup:'setup',account:'profile',integrations:'integrations',
-    automation:'automation',customers:'customers',answers:'answers',
+    automation:'automation',calendar:'calendar',customers:'customers',answers:'answers',
     install:'install',overview:'overview',conversations:'conversations',
     team:'team',billing:'billing',settings:'settings',profile:'profile',
     'business-profile':'settings','live-preview':'bot',
@@ -124,3 +132,5 @@ test('destructive account actions remain confirmation-gated',()=>{
   assert.match(app,/password/);
   assert.match(app,/deleteModalBackdrop/);
 });
+
+test('Respondo Calendar uses real workspace routing and refreshes when mounted',()=>{assert.match(workspace,/calendar:'booking-calendar'/);assert.match(workspace,/respondo:calendar-open/);assert.match(app,/root.addEventListener\('respondo:calendar-open',refresh\)/);assert.match(sidebar,/names:\['Respondo Calendar','Respondo Calendar','Respondo Calendar'\]/);});

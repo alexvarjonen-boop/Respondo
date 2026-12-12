@@ -26,7 +26,7 @@ test('spiral page renders 10 real feature cards after logo reveal in all languag
     assert.doesNotMatch(markup, /apple-highlights|apple-lead-calculator|rg-growth-section/);
     assert.ok(markup.indexOf('rs-spiral-section') < markup.indexOf('PLANS'));
     assert.equal((markup.match(/data-rs-card\b/g)||[]).length, 10);
-    assert.match(markup,/class="rs-book-demo"/);
+    assert.match(markup,/class="rs-book-demo df-primary"/);assert.match(markup,/class="df-trial"/);assert.doesNotMatch(markup,/class="rs-first-order-link"|class="rs-product-jump"|class="rs-book-demo"/);
     assert.ok(!markup.includes('apple-bottom-cta'));
     assert.ok(hero.includes(t('Seuraa keskusteluja ja tunnista','Följ konversationerna och se','Review conversations to see')));
   }
