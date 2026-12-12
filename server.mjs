@@ -10764,6 +10764,7 @@ async function handleWidgetBookingSlots(req,res,preview=false) {
       `SELECT id,starts_at,ends_at
          FROM booking_slots
         WHERE tenant_id=$1 AND status='open' AND starts_at >= NOW()
+          AND NOT EXISTS (SELECT 1 FROM calendar_events ce WHERE ce.tenant_id=booking_slots.tenant_id AND ce.starts_at<booking_slots.ends_at AND ce.ends_at>booking_slots.starts_at)
         ORDER BY starts_at ASC
         LIMIT 40`,
       [tenant.id],
@@ -10958,6 +10959,7 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        await client.query('SELECT id FROM tenants WHERE id=$1 FOR UPDATE',[tenant.id]);
         const sr = await client.query(
           `SELECT id,starts_at,ends_at,status
              FROM booking_slots
@@ -10970,6 +10972,8 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
           return res.status(409).json({ error:'Tämä aika ei ole enää vapaa. Valitse toinen aika.' });
         }
 
+        const manualConflict=await client.query('SELECT id FROM calendar_events WHERE tenant_id=$1 AND starts_at<$3 AND ends_at>$2 LIMIT 1',[tenant.id,sr.rows[0].starts_at,sr.rows[0].ends_at]);
+        if(manualConflict.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'Tämä aika ei ole enää vapaa. Valitse toinen aika.'});}
         // Recheck Google Calendar only after this booking slot is row-locked.
         // This closes the gap where an external calendar event could appear
         // between the initial availability view and the actual reservation.
@@ -11246,10 +11250,50 @@ app.get('/api/app/calendar-slots', auth, ownerOnly, subscribed, async (req,res) 
     if (!Number.isFinite(+start) || !Number.isFinite(+end) || end <= start || end-start > 367*86400000) return res.status(400).json({error:'Invalid calendar date range'});
     const tr = await q('SELECT id FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',[req.user.sub]);
     if (!tr.rowCount) return res.status(404).json({error:'Workspace not found'});
-    const result = await q('SELECT id,starts_at,ends_at,status FROM booking_slots WHERE tenant_id=$1 AND starts_at >= $2 AND starts_at < $3 ORDER BY starts_at LIMIT 10001',[tr.rows[0].id,start.toISOString(),end.toISOString()]);
+    const result = await q(`SELECT id,starts_at,ends_at,status,NULL::text AS title FROM booking_slots WHERE tenant_id=$1 AND starts_at >= $2 AND starts_at < $3 UNION ALL SELECT id,starts_at,ends_at,'manual' AS status,title FROM calendar_events WHERE tenant_id=$1 AND starts_at >= $2 AND starts_at < $3 ORDER BY starts_at LIMIT 10001`,[tr.rows[0].id,start.toISOString(),end.toISOString()]);
     if(result.rows.length>10000) return res.status(400).json({error:'Select a shorter calendar range'});
     return res.json({slots:result.rows});
   } catch(e) { console.error('Calendar range failed',e); return res.status(500).json({error:'Calendar could not be loaded'}); }
+});
+
+app.get('/api/app/calendar-hours', auth, ownerOnly, subscribed, async (req,res) => {
+  try {
+    const tr=await q('SELECT calendar_hours FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',[req.user.sub]);
+    if(!tr.rowCount) return res.status(404).json({error:'Workspace not found'});
+    return res.json({hours:tr.rows[0].calendar_hours});
+  } catch(e) { return res.status(500).json({error:'Calendar hours could not be loaded'}); }
+});
+app.put('/api/app/calendar-hours', auth, ownerOnly, subscribed, async (req,res) => {
+  const hours=req.body.hours;
+  const validTime=v=>typeof v==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+  if(!Array.isArray(hours)||hours.length!==7||hours.some(h=>h!==null&&(!h||!validTime(h.start)||!validTime(h.end)||h.start>=h.end))) return res.status(400).json({error:'Invalid opening hours'});
+  try {
+    const tr=await q('UPDATE tenants SET calendar_hours=$2::jsonb WHERE owner_user_id=$1 AND id=active_tenant_for_user($1) RETURNING id',[req.user.sub,JSON.stringify(hours)]);
+    if(!tr.rowCount) return res.status(404).json({error:'Workspace not found'});
+    return res.json({ok:true});
+  } catch(e) { return res.status(500).json({error:'Calendar hours could not be saved'}); }
+});
+app.post('/api/app/calendar-events', auth, ownerOnly, subscribed, async (req,res) => {
+  const title=typeof req.body.title==='string'?req.body.title.trim():'';
+  const start=new Date(req.body.start),end=new Date(req.body.end);
+  if(!title||title.length>160||!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start||end-start>86400000) return res.status(400).json({error:'Invalid event'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const tr=await client.query('SELECT id FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1) FOR UPDATE',[req.user.sub]);
+    if(!tr.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'Workspace not found'});}
+    const tenantId=tr.rows[0].id, params=[tenantId,start.toISOString(),end.toISOString()];
+    const overlap=await client.query(`SELECT id FROM booking_slots WHERE tenant_id=$1 AND status='booked' AND starts_at<$3 AND ends_at>$2 UNION ALL SELECT id FROM calendar_events WHERE tenant_id=$1 AND starts_at<$3 AND ends_at>$2 LIMIT 1`,params);
+    if(overlap.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'This time is already booked'});}
+    const r=await client.query('INSERT INTO calendar_events(id,tenant_id,title,starts_at,ends_at) VALUES($1,$2,$3,$4,$5) RETURNING id',[uid(),tenantId,title,start.toISOString(),end.toISOString()]);
+    await client.query('COMMIT');return res.status(201).json({id:r.rows[0].id});
+  } catch(e){try{await client.query('ROLLBACK')}catch{};return res.status(500).json({error:'Event could not be saved'});}finally{client.release()}
+});
+app.delete('/api/app/calendar-events/:id', auth, ownerOnly, subscribed, async (req,res) => {
+  try{
+    const r=await q('DELETE FROM calendar_events WHERE id::text=$2 AND tenant_id IN (SELECT id FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)) RETURNING id',[req.user.sub,req.params.id]);
+    return r.rowCount?res.json({ok:true}):res.status(404).json({error:'Event not found'});
+  }catch(e){return res.status(500).json({error:'Event could not be deleted'});}
 });
 
 app.post('/api/app/booking-slots/generate', auth, ownerOnly, subscribed, async (req,res) => {
@@ -12269,6 +12313,13 @@ async function ensureRuntimeSchema() {
     UNIQUE(tenant_id,starts_at)
   )`);
   await q('CREATE INDEX IF NOT EXISTS idx_booking_slots_tenant_start ON booking_slots(tenant_id, starts_at)');
+  await q('ALTER TABLE tenants ADD COLUMN IF NOT EXISTS calendar_hours JSONB');
+  await q(`CREATE TABLE IF NOT EXISTS calendar_events (
+    id UUID PRIMARY KEY, tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    title TEXT NOT NULL, starts_at TIMESTAMPTZ NOT NULL, ends_at TIMESTAMPTZ NOT NULL,
+    CHECK(ends_at>starts_at)
+  )`);
+  await q('CREATE INDEX IF NOT EXISTS idx_calendar_events_tenant_start ON calendar_events(tenant_id,starts_at)');
   await q(`CREATE TABLE IF NOT EXISTS chat_threads (
     id UUID PRIMARY KEY,
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
