@@ -129,7 +129,7 @@ import dns from 'dns/promises';
 import net from 'net';
 import http from 'http';
 import https from 'https';
-import { gunzip, inflate, brotliDecompress } from 'node:zlib';
+import { gunzip, inflate, brotliDecompress, brotliCompressSync, gzipSync, constants as zlibConstants } from 'node:zlib';
 import { promisify } from 'node:util';
 import { GLOBAL_GUIDE_PATHS, globalGuideData, globalResourcesMarkup } from './public/global-resources.mjs';
 import { VERTICAL_LANDING_PATHS, verticalMetaForPath, verticalLandingMarkup } from './public/vertical-landing.mjs';
@@ -575,10 +575,31 @@ function seoNoScriptMarkup(seo, rawPath) {
   return '<noscript><main><h1>' + escapeHtml(seo.title.replace(/\\s*\\|\\s*Respondo AI$/i,'')) + '</h1><p>' + escapeHtml(seo.description) + '</p><p><a href="' + SEO_CANONICAL_ORIGIN + '/">Respondo AI</a></p></main></noscript>';
 }
 
+// Bundle only adjacent stylesheet links; inline style/script boundaries keep their order.
+// Content hashes prevent stale CSS across deployments.
+const siteCssBundles = new Map();
+async function prepareSiteCss(html) {
+  const pattern=/(?:<link rel="stylesheet" href="\/[a-zA-Z0-9._-]+\.css(?:\?[^"]*)?">\s*){2,}/g;
+  const groups=[...html.matchAll(pattern)];
+  for(const group of groups){
+    const files=[...group[0].matchAll(/href="\/([a-zA-Z0-9._-]+\.css)/g)].map(m=>m[1]);
+    const css=(await Promise.all(files.map(file=>fs.readFile(path.join(__dirname,'public',file),'utf8')))).join('\n');
+    // Relative URLs remain relative to /; imports or charsets require separate files.
+    if(/@(?:import|charset)\b/i.test(css))continue;
+    const hash=crypto.createHash('sha256').update(css).digest('hex').slice(0,32);
+    if(!siteCssBundles.has(hash))siteCssBundles.set(hash,{css,br:brotliCompressSync(css,{params:{[zlibConstants.BROTLI_PARAM_QUALITY]:4}}),gzip:gzipSync(css)});
+    html=html.replace(group[0],'<link rel="stylesheet" href="/site-css/'+hash+'.css">\n');
+  }
+  return html;
+}
+
 let cachedIndexHtml = '';
 async function renderIndexHtml(req) {
   if (!cachedIndexHtml) {
     cachedIndexHtml = await fs.readFile(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    if(process.env.NODE_ENV==='production'){
+      try{cachedIndexHtml=await prepareSiteCss(cachedIndexHtml);}catch(error){console.error('CSS bundling fallback',error);}
+    }
   }
   const seo = seoMetaForRequest(req);
   let html = cachedIndexHtml
@@ -10249,6 +10270,26 @@ app.get('/sales-admin.html',auth,ownerTrafficOnly,(req,res)=>{
 app.get(['/myyntikumppani-ehdot.html','/sales-referral.html'],(req,res,next)=>{
   if(!salesPartnerProgramActive())return res.status(404).type('text/plain').send('Not available');
   return next();
+});
+app.get('/site-css/:hash.css', async (req,res,next)=>{
+  try{
+    if(!/^[a-f0-9]{32}$/.test(req.params.hash))return res.sendStatus(404);
+    if(!siteCssBundles.has(req.params.hash)){
+      const html=await fs.readFile(path.join(__dirname,'public','index.html'),'utf8');
+      await prepareSiteCss(html);
+    }
+    const asset=siteCssBundles.get(req.params.hash);
+    if(!asset)return res.sendStatus(404);
+    res.type('text/css').vary('Accept-Encoding');
+    res.set('Cache-Control','public, max-age=31536000, immutable');
+    const encoding=req.acceptsEncodings('br','gzip','identity');
+    if(!encoding)return res.sendStatus(406);
+    if(encoding==='br'||encoding==='gzip'){
+      res.set('Content-Encoding',encoding);
+      return res.send(asset[encoding]);
+    }
+    return res.send(asset.css);
+  }catch(error){next(error);}
 });
 app.use(createPublicAssetCompression(path.join(__dirname,'public')));
 app.use(express.static(path.join(__dirname, 'public'), {
