@@ -8838,7 +8838,7 @@ async function generateGroundedAnswer(args={}) {
   // Enforce the approval boundary before *any* local or model-based routing,
   // not just when constructing product cards or checking numeric claims.
   // Legacy public demo rows have no approval field and remain eligible.
-  const eligibleRow=row=>row&&row.approved!==false&&!containsKnowledgeInstructionAttack([row.title,row.answer,...(Array.isArray(row.keywords)?row.keywords:[])].join('\n'));
+  const eligibleRow=row=>row&&row.approved!==false&&(!args.tenantId||!row.tenant_id||String(row.tenant_id)===String(args.tenantId))&&!containsKnowledgeInstructionAttack([row.title,row.answer,...(Array.isArray(row.keywords)?row.keywords:[])].join('\n'));
   args={...args,rows:(Array.isArray(args.rows)?args.rows:[]).filter(eligibleRow),
     ...(Array.isArray(args.modelRows)?{modelRows:args.modelRows.filter(eligibleRow)}:{})};
   const originalQuestion=String(args.message||'');
