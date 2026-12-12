@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeScrapeInput,scrapeLeads,rankWithLocalAI} from '../sales-scrape-leads.mjs';
+import {normalizeScrapeInput,scrapeLeads,rankWithLocalAI,scoreSalesEvidence} from '../sales-scrape-leads.mjs';
 const actor={id:'seller-a',admin:false};
 const candidate={id:'1234567-8',name:'Test Oy',website:'https://example.test',verified:true,city:'Turku',phones:[{value:'+358401234567',source:'https://example.test'}],decisionMakers:[{value:'+358401234567',source:'https://example.test',role:'Owner / yrittäjä',score:95,name:'Test Person'}],emails:[],signals:['Tarjouspyyntöihin liittyvää sisältöä']};
 test('input trims and clamps',()=>{
@@ -49,3 +49,20 @@ test('global pipeline identities are checked after slow search and ranking',asyn
 });
 
 test('generic customer service number is never used as decision-maker contact',async()=>{const r=await scrapeLeads(opts({discover:async()=>({results:[{...candidate,decisionMakers:[],phones:[{value:'+35821234567',source:'https://example.test'}]}],nextOffset:null})}));assert.equal(r.leads[0].phone,'');assert.equal(r.leads[0].phone_source,'');});
+
+test('fit scoring is bounded, explainable and does not invent affordability',()=>{
+ const fit=scoreSalesEvidence({...candidate,industry:'43',signals:['Tarjouspyyntöihin liittyvää sisältöä','Mahdollinen verkkokauppa','Ajanvaraukseen liittyvää sisältöä','Tunnetun chat-palvelun tekninen viite','Tarjouspyyntöihin liittyvää sisältöä']});
+ assert.equal(fit.score,100);
+ assert.equal(fit.reasons.reduce((sum,r)=>sum+r.points,0),100);
+ assert.equal(fit.chat_status,'detected');
+ assert.equal(fit.pricing_fit,'unknown');
+ assert.equal(fit.demand,'unverified');
+ assert.equal(scoreSalesEvidence({}).score,0);
+});
+test('commercial evidence determines ranking rather than AI order or contact availability',async()=>{
+ const stronger={...candidate,id:'1234567-9',name:'Strong Oy',decisionMakers:[],industry:'43',signals:['Tarjouspyyntöihin liittyvää sisältöä','Mahdollinen verkkokauppa']};
+ const r=await scrapeLeads(opts({discover:async()=>({results:[candidate,stronger],nextOffset:null})}));
+ assert.equal(r.leads[0].business_id,stronger.id);
+ assert.ok(r.leads[0].lead_score>r.leads[1].lead_score);
+ assert.equal(r.leads[0].pricing_fit,'unknown');
+});
