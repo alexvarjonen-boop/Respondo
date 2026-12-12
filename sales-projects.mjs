@@ -52,7 +52,7 @@ CREATE POLICY project_read ON respondo_crm.client_projects FOR SELECT USING ((cr
 CREATE POLICY project_insert ON respondo_crm.client_projects FOR INSERT WITH CHECK (created_by=nullif(current_setting('respondo.lead_actor',true),''));
 CREATE POLICY project_update ON respondo_crm.client_projects FOR UPDATE USING ((created_by=nullif(current_setting('respondo.lead_actor',true),'') OR (nullif(current_setting('respondo.lead_actor',true),'') IS NOT NULL AND current_setting('respondo.lead_admin',true)='true'))) WITH CHECK ((created_by=nullif(current_setting('respondo.lead_actor',true),'') OR (nullif(current_setting('respondo.lead_actor',true),'') IS NOT NULL AND current_setting('respondo.lead_admin',true)='true')));
 CREATE POLICY project_delete ON respondo_crm.client_projects FOR DELETE USING ((created_by=nullif(current_setting('respondo.lead_actor',true),'') OR (nullif(current_setting('respondo.lead_actor',true),'') IS NOT NULL AND current_setting('respondo.lead_admin',true)='true')));
-CREATE OR REPLACE FUNCTION respondo_crm.project_update_guard() RETURNS trigger LANGUAGE plpgsql AS $project_guard$
+CREATE OR REPLACE FUNCTION respondo_crm.project_update_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $project_guard$
  BEGIN
   IF NEW.created_by IS DISTINCT FROM OLD.created_by THEN
    RAISE EXCEPTION 'Project creator is immutable';
