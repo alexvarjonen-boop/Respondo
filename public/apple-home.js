@@ -17,12 +17,12 @@ export function demoFirstHero(t,lang){
   const stats=[
     ['bolt','24/7',t('Aina tavoitettavissa','Alltid tillgänglig','Always available')],
     ['globe',t('Monikielinen','Flerspråkig','Multilingual'),'FI / SV / EN'],
-    ['growth',t('Lisää liidejä','Fler leads','More leads'),t('Vierailijoista asiakkaita','Från besökare till kunder','Turn visitors into customers')]
+    ['growth',t('Lisää liidejä','Fler leads','More leads'),t('Tarjouspyynnöt talteen','Samla offertförfrågningar','Capture quote requests')]
   ];
   const benefits=[
-    ['bolt',t('Säästä aikaa','Spara tid','Save time'),t('Vastaukset heti','Snabba svar','Instant answers'),features],
-    ['users',t('Kerää lisää liidejä','Få fler leads','Get more leads'),t('Kerää ja kartoita yhteydenotot','Samla och kvalificera förfrågningar','Capture and qualify enquiries'),features],
-    ['layers',t('Helppo käyttää','Enkel att använda','Easy to use'),t('Vaivaton käyttöönotto','Smidig installation','Simple setup'),features]
+    ['bolt',t('Säästä aikaa','Spara tid','Save time'),t('Vähemmän toistuvia kysymyksiä','Färre återkommande frågor','Fewer repetitive enquiries'),features],
+    ['users',t('Kerää lisää liidejä','Få fler leads','Get more leads'),t('Tiedot valmiiksi työntekijälle','Uppgifter klara för personalen','Details ready for your team'),features],
+    ['layers',t('Palvele 24/7','Service dygnet runt','Serve customers 24/7'),t('Myös aukioloaikojen ulkopuolella','Även utanför öppettider','Even outside business hours'),features]
   ];
   const statCards=stats.map(([glyph,title,copy])=>'<div class="df-stat">'+icon(glyph)+'<strong>'+title+'</strong><span>'+copy+'</span></div>').join('');
   const benefitCards=benefits.map(([glyph,title,copy,href])=>'<a class="df-benefit" href="'+href+'"><span class="df-benefit-icon">'+icon(glyph)+'</span><span class="df-benefit-copy"><strong>'+title+'</strong><span>'+copy+'</span></span><span class="df-chevron" aria-hidden="true">›</span></a>').join('');
@@ -31,8 +31,9 @@ export function demoFirstHero(t,lang){
     <div class="df-inner">
       <div class="df-eyebrow"><i></i> RESPONDO AI / 24/7</div>
       <h1 id="df-home-title">${t('Älykkäämpää','Smartare','Smarter')}<br><span>${t('asiakaspalvelua.','kundservice.','customer service.')}</span></h1>
-      <p class="df-description">${t('AI-chatbot yrityksesi verkkosivuille. Vastaa asiakkaiden kysymyksiin yrityksesi omilla tiedoilla, kerää yhteydenottoja ja tarjouspyyntöjä – 24/7.','AI-kundservice för din webbplats. Svara på frågor, hjälp kunder och samla förfrågningar – dygnet runt.','AI customer service for your website. Answers questions, helps your customers and captures enquiries — 24/7.')}</p>
+      <p class="df-description">${t('Älykäs asiakaspalvelu- ja myyntiratkaisu yrityksesi verkkosivuille. Respondo vastaa toistuviin kysymyksiin yrityksesi omilla tiedoilla ja kerää tarjouspyynnöt valmiiksi jatkokäsittelyyn – ympäri vuorokauden.','Intelligent kundservice och försäljning för företagets webbplats. Respondo besvarar återkommande frågor med era egna uppgifter och samlar offertförfrågningar för uppföljning – dygnet runt.','Intelligent customer service and sales for your website. Respondo answers recurring questions using your business information and collects quote requests for follow-up — 24/7.')}</p>
       <div class="df-hero-actions"><a class="rs-book-demo df-primary" href="${demo}">${t('Varaa demo','Boka demo','Book a demo')} ${arrow}</a><a class="df-trial" href="${order}">${t('Kokeile 7 päivää ilmaiseksi','Prova gratis i 7 dagar','Try free for 7 days')} ${arrow}</a></div>
+      <p class="df-trust"><a href="/hinnat?lang=${L}">${t('250 €/kk tai vuositilauksella 200 €/kk (2 400 €/vuosi). Sis. ALV Suomessa.','250 €/mån eller 200 €/mån med årsabonnemang (2 400 €/år). Inkl. moms i Finland.','€250/month or €200/month equivalent billed annually (€2,400/year). Includes VAT in Finland.')}</a></p>
       <div class="df-stats">${statCards}</div>
       <div class="df-visual">
         <a class="df-phone-link" href="${demo}" aria-label="${t('Pyydä demo','Boka demo','Book a demo')}">
@@ -43,7 +44,7 @@ export function demoFirstHero(t,lang){
             <div class="df-chat-bubble df-chat-in">${t('Hei! Miten voin auttaa tänään?','Hej! Hur kan jag hjälpa dig idag?','Hi! How can I help you today?')}</div>
             <div class="df-chat-bubble df-chat-out">${t('Voinko varata ajan?','Kan jag boka en tid?','Can I book an appointment?')}</div>
             <div class="df-chat-delivered">${t('Toimitettu','Levererat','Delivered')}</div>
-            <div class="df-chat-bubble df-chat-in df-chat-answer">${t('Totta kai! Mikä päivä sopisi sinulle?','Absolut! Vilken dag passar dig?','Of course! What day works for you?')}</div>
+            <div class="df-chat-bubble df-chat-in df-chat-answer">${t('Voin välittää ajanvarauspyyntösi. Mikä päivä sopisi sinulle?','Jag kan vidarebefordra din bokningsförfrågan. Vilken dag passar dig?','I can forward your booking request. Which day works for you?')}</div>
             <div class="df-typing" aria-hidden="true"><i></i><i></i><i></i></div>
           </div>
           </div></div>
