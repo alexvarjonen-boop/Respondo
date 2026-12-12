@@ -5673,7 +5673,15 @@ function contextualizeConversationQuery(message, history = []) {
 
   // An explicit new topic wins over the preceding product/service answer.
   // Otherwise delivery questions inherit catalog keywords and retrieve products.
-  if (restTopic && restTopic !== 'services' && restTopic !== previousTopic) return rest;
+  if (restTopic && restTopic !== 'services' && restTopic !== previousTopic) {
+    // A changed intent is not a changed entity. Carry only the preceding
+    // customer question for an explicitly referential price follow-up.
+    if (restTopic==='pricing' && ['services','products'].includes(previousTopic) &&
+        /^(?:paljonko (?:se|tama|tuo) maksaa|mita (?:se|tama|tuo) maksaa|mika (?:sen|taman) hinta on|how much (?:does (?:it|that|this) cost|is (?:it|that|this))|what (?:does (?:it|that|this) cost|is (?:its|the) price)|vad kostar (?:det|den|detta)|hur mycket kostar (?:det|den|detta))$/.test(rest)) {
+      return [rest,previous].join(' ');
+    }
+    return rest;
+  }
   const hints={
     pricing:'hinta maksaa price cost pris kostar',
     hours:'aukioloajat opening hours oppettider',
@@ -17453,14 +17461,8 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     }
     const mainioPreviousContextQuestion=mainioConversationContextQuestion(history);
 
-    let firstPartyHomepageWidget=false;
-    try {
-      const pageUrl=new URL(String(body.pageContext?.url || req.get('referer') || ''),BASE);
-      firstPartyHomepageWidget=
-        normalizeHost(pageUrl.hostname)===normalizeHost(BASE) &&
-        pageUrl.pathname==='/';
-    } catch {}
-    const firstPartyRespondo = isFirstPartyRespondoTenant(t) || firstPartyHomepageWidget;
+    // Only the server-resolved tenant may select first-party Respondo facts.
+    const firstPartyRespondo = isFirstPartyRespondoTenant(t);
     const safeKnowledgeRows = firstPartyRespondo
       ? kr.rows.filter((row)=>String(row?.source_type||'')==='respondo_seed')
       : kr.rows;
