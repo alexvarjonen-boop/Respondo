@@ -13,8 +13,8 @@ test('dynamic dashboard status strings are localized before rendering', () => {
   assert.match(app, /appText\('avoinna','öppna','open'\)/);
   assert.match(app, /appText\('Integraatio','Integration','Integration'\)/);
   assert.match(app, /appText\('Merkitse hoidetuksi','Markera som klar','Mark as done'\)/);
-  assert.match(app, /appText\('Varattu','Bokad','Booked'\)/);
-  assert.match(app, /appText\('Vapaa','Ledig','Available'\)/);
+  assert.match(app, /(?:appText|t)\('Varattu','Bokad','Booked'\)/);
+  assert.match(app, /(?:appText|t)\('Vapaa','Ledig','Available'\)/);
 });
 
 
