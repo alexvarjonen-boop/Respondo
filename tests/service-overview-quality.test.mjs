@@ -65,7 +65,7 @@ test('end-to-end company overview is a short, clean, evidence-only answer',async
   ];
   const result=await generateGroundedAnswer({rows,message:'mitä teette',lang:'fi'});
   assert.equal(result.handoff,false,JSON.stringify(result));
-  assert.match(result.answer,/Rakennusten kokonaispurku/);
+  assert.match(result.answer,/rakennusten kokonaispurku/i);
   assert.doesNotMatch(result.answer,/talkoot|päällikkö|Vaasassa/i);
   assert.ok(result.answer.length<300);
   assert.equal(result.selected.every(r=>rows.includes(r)),true);
@@ -82,8 +82,8 @@ test('language framing is localized without mixing the wrong company data',()=>{
   const rows=[row('Asbesti- ja haitta-ainekartoitus','/palvelut/asbesti/')];
   const en=verifiedServiceOverview(rows,{lang:'en'});
   const sv=verifiedServiceOverview(rows,{lang:'sv'});
-  assert.match(en.answer,/^We offer services such as /);
-  assert.match(sv.answer,/^Vi erbjuder bland annat /);
+  assert.match(en.answer,/^We can help with /);
+  assert.match(sv.answer,/^Vi hjälper dig med /);
 });
 
 test('named unsupported services do not match an unrelated category-only row',async()=>{

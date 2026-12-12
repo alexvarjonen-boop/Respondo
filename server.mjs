@@ -39,9 +39,9 @@ import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsitePr
 import {normalizedCrawlUrl,crawlUrlKey,customerPageScore,crawlPageLinks,sitemapEntries,selectSitemapPages} from './website-crawl-discovery.mjs';
 import { firecrawlEnabled, firecrawlMaxPages, maySpendOneFirecrawlCredit, fetchFirecrawlRenderedHtml } from './firecrawl-fallback.mjs';
 import { assistedSetupCheckoutTrial, holdAssistedSetupBilling, releaseAssistedSetupBilling, assistedSetupBillingMode, ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS } from './assisted-setup-billing.mjs';
-import { serviceOverviewQuestion, verifiedServiceOverview } from './service-overview.mjs';
+import { serviceOverviewQuestion, verifiedServiceOverview, naturalServiceOverview } from './service-overview.mjs';
 import { buildRespondoFaqRows } from './respondo-faq.mjs';
-import { salesTurn, planLocalSalesFields } from './sales-conversation.mjs';
+import { salesTurn, planLocalSalesFields, isNamedOnsiteOrder } from './sales-conversation.mjs';
 import { isRespondoCapabilityQuestion, isRespondoCustomerValueQuestion } from './respondo-capability-intent.mjs';
 import { respondoSiteNavigationActions, respondoSiteNavigationAnswer, respondoCheckoutAction } from './respondo-site-navigation.mjs';
 import { respondoAssistantPresentation } from './respondo-assistant-presentation.mjs';
@@ -3790,7 +3790,7 @@ function broadServiceListAnswer(rows) {
   }
 
   if(!found.length) return '';
-  return 'Palveluihimme kuuluvat: '+found.slice(0,14).join(', ')+'.';
+  return naturalServiceOverview(found,'fi');
 }
 function briefServiceAnswer(selected) {
   const candidates = [];
@@ -8845,8 +8845,8 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   };
 }
 
-// Local-first hybrid routing reserves model calls for unresolved customer
-// questions. Existing transaction, price and evidence checks remain the
+// Verify facts first, then prefer local conversational writing for eligible
+// answers. Existing transaction, price and evidence checks remain the
 // authority for sensitive requests, regardless of what the model predicts.
 async function generateGroundedAnswer(args={}) {
   // Enforce the approval boundary before *any* local or model-based routing,
@@ -8869,7 +8869,7 @@ async function generateGroundedAnswer(args={}) {
   // Environment allowlists cannot override a workspace owner's opt-out.
   const localTenantApproved=args.localTenantConsent===true && Boolean(args.tenantId) && tenantLocalAiQuestionSafe(originalQuestion);
   const publicCompositionOnly=args.allowLocalAi!==true && !localTenantApproved && args.localPublicComposition===true && Boolean(args.tenantId);
-  const localScope=args.allowLocalAi===true || localTenantApproved || (publicCompositionOnly && (genericCompanyQuestion(originalQuestion)||catalogOverview));
+  const localScope=args.allowLocalAi===true || localTenantApproved || publicCompositionOnly;
   const localEnv={...process.env,RESPONDO_LOCAL_AI_PROVIDER:'1',
     RESPONDO_LOCAL_AI_FIRST_PARTY:args.allowLocalAi===true?'1':'0',
     RESPONDO_CONVERSATIONAL_AI_INCLUDE_MANUAL:'0'};
@@ -8885,7 +8885,7 @@ async function generateGroundedAnswer(args={}) {
   }
   const mayUseModel=args.disableAIFallback!==true && !args.multiPart &&
     conversationalAIEnabled() && !lexicalProtected && conversationalQuestionSafe(originalQuestion);
-  // The local engine runs first. No external calls for ordinary verified replies.
+  // Construct a safe answer first; it is also the immediate offline fallback.
   const benefitOverview=publicServiceBenefitQuestion(originalQuestion) && !lexicalProtected;
   let rawResult=await generateRuleGroundedAnswer({...args,allowLocalAi:false,
     ...(benefitOverview?{message:publicServiceCompositionQuestion(args.lang)}:{})});
@@ -8968,10 +8968,18 @@ async function generateGroundedAnswer(args={}) {
   const serviceOverviewRewrite=!catalogOverviewRewrite && genericCompanyQuestion(originalQuestion) &&
     !result?.handoff && !result?.qualityFlag && Boolean(result?.sourceIds?.length) &&
     Boolean(String(result?.answer||'').trim()) && !lexicalProtected;
-  const localNeedsReasoning=needsHybridReasoning(result) || serviceOverviewRewrite || catalogOverviewRewrite ||
+  // Use Ollama for routine grounded conversational writing too, when the
+  // workspace allows the question. Restrict rewrites to the already cited facts.
+  const publicServiceRewrite=publicCompositionOnly && result?.intent==='Palvelut' &&
+    citedRows.length===1 && knowledgeRowTopic(citedRows[0])==='services';
+  const groundedLocalRewrite=(args.allowLocalAi===true || localTenantApproved || publicServiceRewrite) &&
+    !result?.handoff && !result?.qualityFlag && citedIds.size>0 &&
+    Boolean(String(result?.answer||'').trim()) &&
+    !serviceOverviewRewrite && !catalogOverviewRewrite;
+  const localNeedsReasoning=needsHybridReasoning(result) || serviceOverviewRewrite || catalogOverviewRewrite || groundedLocalRewrite ||
     (localContextual && Number(result?.confidence||0)<0.9);
   if(mayUseLocal && localNeedsReasoning && !result?.qualityFlag && !sensitiveIntent.test(String(result?.intent||'')) &&
-      (!publicCompositionOnly || serviceOverviewRewrite || catalogOverviewRewrite) && !conversationPhraseType(originalQuestion) &&
+      (!publicCompositionOnly || serviceOverviewRewrite || catalogOverviewRewrite || publicServiceRewrite) && !conversationPhraseType(originalQuestion) &&
       !/tarkennus|clarification|keskustelu|conversation|samtal/i.test(String(result?.intent||''))) {
     // Limit generation to safe public facts from this workspace; preserve every
     // existing rule, numeric, retail and handoff safeguard when the Mac is busy.
@@ -8980,16 +8988,21 @@ async function generateGroundedAnswer(args={}) {
       ? (available||[]).filter(row=>row.approved!==false&&(row.source_type==='website'||row.source_type==='respondo_seed'))
       : publicTenantLocalAiRows(available,args.tenantId);
     // Recheck immediately before dispatch; no wait or queue for a busy Mac.
-    const serviceRows=serviceOverviewRewrite?publicRows.filter(row=>knowledgeRowTopic(row)==='services'):publicRows;
+    const serviceRows=serviceOverviewRewrite?publicRows.filter(row=>{
+      if(knowledgeRowTopic(row)!=='services')return false;
+      const title=String(row.title||''),answer=String(row.answer||'');
+      return !/^(?:Palvelut|Services|Tjänster)\s*:/i.test(title) || isConcreteServiceLabel(answer);
+    }):publicRows;
     // In default public-only mode do not send a customer's actual words or
     // prior turns; pass only approved public service evidence and a fixed prompt.
     const catalogRows=catalogOverviewRewrite?publicRows.filter(row=>citedIds.has(String(row.id))):[];
-    const compositionRows=catalogOverviewRewrite?catalogRows:publicCompositionOnly?serviceRows:(serviceRows.length?serviceRows:publicRows);
+    const citedPublicRows=groundedLocalRewrite?publicRows.filter(row=>citedIds.has(String(row.id))):[];
+    const compositionRows=catalogOverviewRewrite?catalogRows:publicCompositionOnly&&!publicServiceRewrite?serviceRows:groundedLocalRewrite?citedPublicRows:(serviceRows.length?serviceRows:publicRows);
     if(!compositionRows.length){noteHybrid('no_public_evidence');return result;}
     if(args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId)){noteHybrid('tenant_rate_limit');return result;}
     noteHybrid('model_requested');
     const semantic=await tryConversationalAIResponse({
-      question:publicCompositionOnly?(catalogOverviewRewrite?(args.lang==='en'?'What do you sell?':args.lang==='sv'?'Vad säljer ni?':'Mitä myytte?'):publicServiceCompositionQuestion(args.lang,benefitOverview)):message,rows:compositionRows,
+      question:publicCompositionOnly?(catalogOverviewRewrite?(args.lang==='en'?'What do you sell?':args.lang==='sv'?'Vad säljer ni?':'Mitä myytte?'):publicServiceCompositionQuestion(args.lang,benefitOverview,publicServiceRewrite)):message,rows:compositionRows,
       rankingQuestion:message,serviceOverview:serviceOverviewRewrite,
       history:publicCompositionOnly?[]:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
       plan:catalogOverviewRewrite?{kind:'business',searchQueries:['tuotteet valikoima products sortiment']}:serviceOverviewRewrite?{kind:'business',searchQueries:['palvelut palvelumme services tjänster']}:null,
@@ -17307,7 +17320,8 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
     }
     const previous=locked.rows[0].sales_flow;
     const knowledge=(knowledgeRows||[]).slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
-    const turn=salesTurn({state:previous,message,lang,context:tenant.name,knowledge,history,newId:uid()});
+    const serviceKnowledge=(knowledgeRows||[]).filter(row=>['services','pricing',''].includes(knowledgeRowTopic(row)));
+    const turn=salesTurn({state:previous,message,lang,context:tenant.name,knowledge,serviceKnowledge,history,newId:uid()});
     const previousField=previous?.phase==='collect'?previous.fields?.[previous.index]:null;
     const mayReplan=turn?.state?.phase==='collect' && previousField &&
       ['scope','size','quantity','specification','detail','windowCount','windowSides','windowAccess','licence','guests'].includes(previousField) &&
@@ -17481,7 +17495,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     const activeLegacySales=history.at(-1)?.intent===INDUSTRY_INTAKE_INTENT;
     let sales=null;
     let salesKnowledge=null;
-    if(thread && (activeNewSales || (!isFirstPartyRespondoTenant(t) && !activeLegacySales && industryIntakeKind(message)!=='booking' && !isPostcodeQuestion(message)))){
+    if(thread && (activeNewSales || (!isFirstPartyRespondoTenant(t) && !activeLegacySales && (industryIntakeKind(message)!=='booking' || isNamedOnsiteOrder(message)) && !isPostcodeQuestion(message)))){
       salesKnowledge=await q('SELECT * FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC, created_at DESC',[t.id]);
       sales=await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext,salesKnowledge.rows.filter(usableWebsiteRow),history.filter(row=>Date.now()-new Date(row.created_at).getTime()<45*60*1000));
     }

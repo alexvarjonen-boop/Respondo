@@ -22,13 +22,13 @@ test('verified service overview questions may use local composition without weak
   assert.match(engine,/if\(mayUseLocal && localNeedsReasoning && !result\?\.qualityFlag/);
   assert.match(engine,/publicTenantLocalAiRows\(available,args.tenantId\)/);
   assert.match(engine,/reserveTenantLocalAi\(args.tenantId\)/);
-  assert.match(engine,/question:publicCompositionOnly\?\(catalogOverviewRewrite\?.*publicServiceCompositionQuestion\(args.lang,benefitOverview\)\):message,rows:compositionRows/);
+  assert.match(engine,/question:publicCompositionOnly\?\(catalogOverviewRewrite\?.*publicServiceCompositionQuestion\(args.lang,benefitOverview,publicServiceRewrite\)\):message,rows:compositionRows/);
   assert.match(engine,/rankingQuestion:message,serviceOverview:serviceOverviewRewrite/);
   assert.match(engine,/catalogRows=catalogOverviewRewrite\?publicRows\.filter\(row=>citedIds\.has\(String\(row\.id\)\)\)/);
   assert.match(engine,/catalogOverview && queryTopic\(originalQuestion\)==='products'/);
   assert.match(engine,/history:publicCompositionOnly\?\[\]:args.allowLocalAi===true/);
-  assert.match(engine,/\(!publicCompositionOnly \|\| serviceOverviewRewrite \|\| catalogOverviewRewrite\)/);
-  assert.match(engine,/const compositionRows=catalogOverviewRewrite\?catalogRows:publicCompositionOnly\?serviceRows/);
+  assert.match(engine,/\(!publicCompositionOnly \|\| serviceOverviewRewrite \|\| catalogOverviewRewrite \|\| publicServiceRewrite\)/);
+  assert.match(engine,/const compositionRows=catalogOverviewRewrite\?catalogRows:publicCompositionOnly&&!publicServiceRewrite\?serviceRows/);
   assert.match(engine,/if\(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds\?\.length\)return checked/);
   assert.match(engine,/if\(result!==rawResult\)return result/);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {salesTurn,applyDynamicSalesFields,planLocalSalesFields} from '../sales-conversation.mjs';
+import {salesTurn,applyDynamicSalesFields,planLocalSalesFields,isNamedOnsiteOrder} from '../sales-conversation.mjs';
 function flow(messages,lang='fi',context=''){
  let state=null, turns=[];
  for(const message of messages){
@@ -143,4 +143,62 @@ test('short scheduling follow-up uses the prior grounded service and retains req
 });
 test('short scheduling follow-up does not use a previous order-support conversation',()=>{
  assert.equal(salesTurn({message:'Huomiselle?',knowledge:['Nurmikonleikkuu'],history:[{question:'Nurmikonleikkuu tilausnumero',answer:'Nurmikonleikkuu'}],newId:'id',now:1}),null);
+});
+
+test('named hedge orders in Finnish, Swedish, and English use service-specific questions only when verified',async()=>{
+ for(const [lang,message,localTitle,first,second] of [
+  ['fi','Miten tilaan pensasaitojen leikkuun?','Pensasaitojen leikkuu',/pitkä/,/korkea/],
+  ['sv','Hur kan jag boka häckklippning?','Häckklippning',/lång/,/hög/],
+  ['en','Can I book hedge trimming?','Hedge trimming',/long/,/tall/],
+ ]){
+  const opts={lang,message,context:'Hedge trimming Oy',newId:'id',now:1};
+  const mixed=[{title:localTitle,answer:'Tarjoamme palvelua.'},{title:'Siivous',answer:'Lattian pinta-ala, budjetti ja ikkunat'}];
+  const turn=salesTurn({...opts,serviceKnowledge:mixed});
+  assert.equal(turn.state.phase,'collect');
+  assert.match(turn.answer,first);
+  assert.equal(turn.append,undefined);
+  assert.equal(turn.lead,undefined);
+  assert.deepEqual(turn.state.fields,['hedgeLength','hedgeHeight','address','timing','photos','name','contact']);
+  assert.match(salesTurn({...opts,state:turn.state,message:'20 m'}).answer,second);
+  assert.equal(salesTurn({...opts,state:turn.state,message:'Onko teillä tänään auki?'}).state.index,0);
+  assert.equal(salesTurn({...opts,state:turn.state,message:'kiitos'}).state.index,0);
+  assert.equal(await planLocalSalesFields({state:turn.state,knowledge:['unrelated'],endpoint:'http://127.0.0.1:11434',model:'test',fetcher:()=>assert.fail('fixed service should not be replanned')}),turn.state);
+  for(const rows of [[{title:'Lawn mowing',answer:'We offer this.'}], [{title:'Blog',answer:localTitle}], [{title:localTitle,answer:'We do not offer this.'}],[]]){
+   const missing=salesTurn({...opts,serviceKnowledge:rows});
+   assert.equal(missing.state,null);
+   assert.equal(missing.lead,undefined);
+   assert.match(missing.answer,/vahvistettua|bekräftad|verify/);
+  }
+ }
+});
+test('service questions are not turned into orders by accident',()=>{
+ for(const message of ['Do you offer hedge trimming?','What is your address?','Where is my order for hedge trimming?','I do not want to order hedge trimming','Can I book an appointment?']){
+  assert.equal(isNamedOnsiteOrder(message),false, message);
+ }
+});
+test('hedge summary never sends until an explicit yes and cannot send twice',()=>{
+ const opts={serviceKnowledge:[{title:'Pensasaitojen leikkaus'}],lang:'fi',newId:'id',now:1};
+ let turn=salesTurn({...opts,message:'Miten tilaan pensasaitojen leikkuun?'});
+ for(const message of ['20 metriä','2 metriä','Esimerkkikatu 1, Turku','Huomenna','Ohita','Testi Asiakas','test@example.com']){
+  assert.equal(turn.lead,undefined);
+  turn=salesTurn({...opts,state:turn.state,message});
+ }
+ assert.match(turn.answer,/Pituus: 20 metriä/);
+ assert.equal(turn.lead,undefined);
+ for(const message of ['ei','Onko tämä jo varattu?'])assert.equal(salesTurn({...opts,state:turn.state,message}).lead,undefined);
+ const confirmed=salesTurn({...opts,state:turn.state,message:'kyllä'});
+ assert.equal(confirmed.lead.contact,'test@example.com');
+ assert.equal(salesTurn({...opts,state:confirmed.state,message:'kyllä'}).lead,undefined);
+});
+test('named two-word timing follow-ups require same service in the prior answer and business knowledge',()=>{
+ for(const [question,answer,knowledge,field] of [
+  ['Do you offer window cleaning?','Window cleaning is offered',['Window cleaning'],'address'],
+  ['Do you offer moving service?','We offer moving service',['Moving service'],'from']
+ ]){
+  const opts={message:'Tomorrow?',lang:'en',knowledge,history:[{question,answer}],now:1,newId:'id'};
+  const turn=salesTurn(opts);
+  assert.equal(turn.state.fields[turn.state.index],field);
+  assert.equal(turn.state.values.timing,'Tomorrow');
+  assert.equal(salesTurn({...opts,knowledge:['Lawn mowing']}),null);
+ }
 });

@@ -205,12 +205,17 @@ export function verifiedServiceOverview(rows, { lang='fi', limit=7, companyName=
     return {answer:best.answer,selected:[best.row],names:[],confidence:best.score>=2?0.9:0.82};
   }
   const names=chosen.map(x=>x.displayName);
-  const format = items => items.length===1 ? items[0]
-    : items.slice(0,-1).join(', ')+(lang==='sv'?' och ':lang==='en'?' and ':' ja ')+items.at(-1);
-  const prefix=lang==='en'?'We offer services such as '
-    :lang==='sv'?'Vi erbjuder bland annat '
-    :'Palveluihimme kuuluvat: ';
-  const answer=prefix+format(names)+'.';
+  const answer=naturalServiceOverview(names,lang);
   const selected=[...new Set(chosen.map(x=>x.row))];
   return {answer,selected,names,confidence:chosen.every(x=>x.score>=90)?0.96:0.89};
+}
+
+// Use everyday language even when the worker is offline and only labels exist.
+export function naturalServiceOverview(names,lang='fi') {
+ const summary=names.slice(0,8).map(name=>/^[A-ZÅÄÖ]{2,}/.test(name) ? name : name.charAt(0).toLocaleLowerCase(lang)+name.slice(1));
+ if(!summary.length)return '';
+ const and=lang==='sv'?' och ':lang==='en'?' and ':' ja ';
+ const list=summary.length===1 ? summary[0] : summary.slice(0,-1).join(', ')+and+summary.at(-1);
+ const opening=lang==='en'?'We can help with ':lang==='sv'?'Vi hjälper dig med ':names.length>8?'Meiltä onnistuvat esimerkiksi ':summary.length===1?'Meiltä onnistuu ':'Meiltä onnistuvat ';
+ return opening+list+'.';
 }
