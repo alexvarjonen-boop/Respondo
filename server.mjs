@@ -1,3 +1,4 @@
+import { conversationSourceIds } from './conversation-source-ids.mjs';
 import { summarizeBusinessSignals } from './business-intelligence.mjs';
 import { groundedSupportedServiceLanguages } from './supported-service-languages.mjs';
 import { approvedProductLinkAnswer } from './product-url-match.mjs';
@@ -15576,7 +15577,7 @@ async function processExternalChannelMessage(tenant, channel, contactId, message
   await q(
     `INSERT INTO conversations(id,tenant_id,question,answer,intent,confidence,source_ids,handoff,visitor_ref,source_channel,external_contact_id)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-    [uid(),tenant.id,message,answer,result.intent,handoff ? Math.min(result.confidence,0.35) : result.confidence,result.sourceIds,handoff,contactId,channel,contactId],
+    [uid(),tenant.id,message,answer,result.intent,handoff ? Math.min(result.confidence,0.35) : result.confidence,conversationSourceIds(result.sourceIds),handoff,contactId,channel,contactId],
   );
   return {
     answer,handoff,
@@ -17699,7 +17700,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       `INSERT INTO conversations(id,tenant_id,question,answer,intent,confidence,source_ids,handoff,visitor_ref,page_url,page_title,source_channel,external_contact_id)
        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'website',$12)`,
       [
-        conversationId, t.id, message, answer, result.intent, handoff ? Math.min(result.confidence, 0.35) : result.confidence, result.sourceIds, handoff,
+        conversationId, t.id, message, answer, result.intent, handoff ? Math.min(result.confidence, 0.35) : result.confidence, conversationSourceIds(result.sourceIds), handoff,
         visitorRef || null,
         String(body.pageContext?.url || '').slice(0, 1000) || null,
         String(body.pageContext?.title || '').slice(0, 300) || null,
