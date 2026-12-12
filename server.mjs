@@ -16110,7 +16110,7 @@ app.get('/api/app/widget-preview/:slug/booking-slots', auth,ownerOnly,subscribed
         const events = await googleCalendarEvents(
           tenant,
           slots[0].starts_at,
-          slots[slots.length - 1].ends_at,
+          new Date(Math.max(...slots.map(slot=>new Date(slot.ends_at).getTime()))),
         );
         slots = slots.filter((slot) => {
           const start = new Date(slot.starts_at).getTime();
@@ -17907,7 +17907,7 @@ async function configuredServiceSlots(tenant,requiredMinutes){
   if(planEntitlements(tenant.subscription_plan).googleCalendar &&
     (tenant.google_calendar_refresh_token||tenant.google_calendar_access_token)){
     // Failure to read external calendar is NOT interpreted as availability.
-    busy=await googleCalendarEvents(tenant,slots[0].starts_at,slots[slots.length-1].ends_at);
+    busy=await googleCalendarEvents(tenant,slots[0].starts_at,new Date(Math.max(...slots.map(slot=>new Date(slot.ends_at).getTime()))));
   }
   return fitServiceSlots(slots,requiredMinutes,busy);
 }
@@ -17960,7 +17960,7 @@ app.get('/api/public/:slug/booking-slots', publicChatLimiter, async (req,res) =>
         const events = await googleCalendarEvents(
           tenant,
           slots[0].starts_at,
-          slots[slots.length - 1].ends_at,
+          new Date(Math.max(...slots.map(slot=>new Date(slot.ends_at).getTime()))),
         );
         slots = slots.filter((slot) => {
           const start = new Date(slot.starts_at).getTime();
@@ -18689,7 +18689,7 @@ app.get('/api/app/calendar-slots', auth, ownerOnly, subscribed, async (req,res) 
     let events=[], googleStatus=connected?'connected':'not_connected';
     if(connected){try{events=await googleCalendarEvents(tenant,start,end)}catch(e){googleStatus='unavailable';console.error('Google Calendar dashboard sync failed',e)}}
     const overlaps=(slot,event)=>event.start<new Date(slot.ends_at)&&event.end>new Date(slot.starts_at);
-    const manual=result.rows.filter(s=>s.status==='manual');
+    const manual=result.rows.filter(s=>s.status==='manual'||s.status==='booked');
     const slots=result.rows.map(s=>s.status==='open'?(googleStatus==='unavailable'?{...s,status:'unverified'}:events.some(e=>overlaps(s,e))||manual.some(e=>new Date(e.starts_at)<new Date(s.ends_at)&&new Date(e.ends_at)>new Date(s.starts_at))?{...s,status:'blocked'}:s):s);
     for(const e of events){if(e.internal&&slots.some(s=>s.status==='booked'&&overlaps(s,e)))continue;slots.push({id:'google:'+e.id,starts_at:e.start.toISOString(),ends_at:e.end.toISOString(),status:'google'});}
     return res.json({slots,googleStatus});
