@@ -14071,7 +14071,9 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
               count(*) FILTER(WHERE handoff=false)::int answered,
               count(*) FILTER(WHERE handoff=true)::int handoffs,
               count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '7 days')::int last7,
-              count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '30 days')::int last30
+              count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '30 days')::int last30,
+              count(*) FILTER(WHERE handoff=false AND created_at >= NOW() - INTERVAL '30 days')::int answered30,
+              count(*) FILTER(WHERE handoff=true AND created_at >= NOW() - INTERVAL '30 days')::int handoffs30
          FROM conversations WHERE tenant_id=$1`,
       [tenant.id],
     );
@@ -14120,6 +14122,19 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
         ORDER BY created_at DESC
         LIMIT 30`,
       [tenant.id],
+    );
+    const leads30 = await q("SELECT count(*)::int total FROM leads WHERE tenant_id=$1 AND created_at >= NOW() - INTERVAL '30 days'",[tenant.id]);
+    const monthlyUsage = await q(
+      `WITH period AS (
+        SELECT date_trunc('month', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS ends,
+               (date_trunc('month', NOW() AT TIME ZONE 'UTC') - INTERVAL '1 month') AT TIME ZONE 'UTC' AS starts
+      )
+      SELECT starts, ends,
+        (SELECT count(*)::int FROM conversations WHERE tenant_id=$1 AND created_at>=starts AND created_at<ends) AS questions,
+        (SELECT count(*)::int FROM conversations WHERE tenant_id=$1 AND handoff=false AND created_at>=starts AND created_at<ends) AS answered,
+        (SELECT count(*)::int FROM leads WHERE tenant_id=$1 AND created_at>=starts AND created_at<ends) AS leads,
+        (SELECT count(*)::int FROM action_events WHERE tenant_id=$1 AND created_at>=starts AND created_at<ends) AS actions
+      FROM period`,[tenant.id]
     );
     const actionStats = await q(
       `SELECT action_type, count(*)::int total
@@ -14320,6 +14335,10 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
         handoffRate: total ? Math.round((a.handoffs * 100) / total) : 0,
         last7: a.last7 || 0,
         last30: a.last30 || 0,
+        answered30: Number(a.answered30 || 0),
+        handoffs30: Number(a.handoffs30 || 0),
+        leads30: Number(leads30.rows[0]?.total || 0),
+        previousMonth: monthlyUsage.rows[0] || null,
         leads: leads.rows.length,
         actions30: actionStats.rows.reduce((sum, x) => sum + Number(x.total || 0), 0),
         estimatedLeadValue: Number(tenant.average_lead_value || 0) * leads.rows.length,

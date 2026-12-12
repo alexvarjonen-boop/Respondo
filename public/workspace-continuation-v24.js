@@ -217,7 +217,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     importedReviewMarker=null;
     $('#rsWorkspaceImportedReview')?.remove();
   }
-  const overviewMetrics=['stats','respondo-intelligence','dashboard-insights'];
+  const overviewMetrics=['stats','customer-value-report','respondo-intelligence','dashboard-insights'];
   const metricsHost=$('#respondoWorkspaceOverviewStats');
   let ownerTrafficPromise=null;
   function showOwnerTrafficWhenAuthorized(){
