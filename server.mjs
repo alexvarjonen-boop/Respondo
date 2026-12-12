@@ -9169,7 +9169,7 @@ async function getGoogleCalendarAccessToken(tenant, client = null) {
 
 // Google all-day event dates are local midnight in the calendar time zone.
 function googleCalendarDayStart(date, zone) {
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid Google Calendar date');
+  if(typeof zone!=='string'||!zone||!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Invalid Google Calendar date or time zone');
   const target=Date.parse(date+'T00:00:00Z');
   const format=new Intl.DateTimeFormat('en-GB',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
   let instant=target;
@@ -11274,7 +11274,7 @@ app.get('/api/app/calendar-slots', auth, ownerOnly, subscribed, async (req,res) 
     if (!Number.isFinite(+start) || !Number.isFinite(+end) || end <= start || end-start > 367*86400000) return res.status(400).json({error:'Invalid calendar date range'});
     const tr = await q('SELECT * FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',[req.user.sub]);
     if (!tr.rowCount) return res.status(404).json({error:'Workspace not found'});
-    const result = await q(`SELECT id,starts_at,ends_at,status,NULL::text AS title FROM booking_slots WHERE tenant_id=$1 AND starts_at >= $2 AND starts_at < $3 UNION ALL SELECT id,starts_at,ends_at,'manual' AS status,title FROM calendar_events WHERE tenant_id=$1 AND starts_at >= $2 AND starts_at < $3 ORDER BY starts_at LIMIT 10001`,[tr.rows[0].id,start.toISOString(),end.toISOString()]);
+    const result = await q(`SELECT id,starts_at,ends_at,status,NULL::text AS title FROM booking_slots WHERE tenant_id=$1 AND ends_at > $2 AND starts_at < $3 UNION ALL SELECT id,starts_at,ends_at,'manual' AS status,title FROM calendar_events WHERE tenant_id=$1 AND ends_at > $2 AND starts_at < $3 ORDER BY starts_at LIMIT 10001`,[tr.rows[0].id,start.toISOString(),end.toISOString()]);
     if(result.rows.length>10000) return res.status(400).json({error:'Select a shorter calendar range'});
     const tenant=tr.rows[0];
     const connected=planEntitlements(tenant.subscription_plan).googleCalendar && Boolean(tenant.google_calendar_refresh_token||tenant.google_calendar_access_token);
