@@ -4522,7 +4522,7 @@ async function dashboard(options = {}) {
             <small>${appText('VAIHE 5 / 5','STEG 5 / 5','STEP 5 OF 5')}</small>
             <div class="guided-ready-mark">✓</div>
             <h1>${isDemo ? appText('Kokeile bottiasi.','Testa din bot.','Try your bot.') : appText('Bottisi on valmis luotavaksi.','Din bot är redo att skapas.','Your bot is ready to be created.')}</h1>
-            <p>${isDemo ? appText('Tarkista valintasi. Respondo hakee sivuston julkiset tiedot vain tähän kokeiluun. Mitään ei tallenneta yritystilille.','Kontrollera dina val. Respondo hämtar offentliga webbplatsuppgifter bara till denna demo. Inget sparas på ett företagskonto.','Review your choices. Respondo will scan public website data for this demo only. Nothing is saved to a company account.') : appText('Tarkista tiedot. Luomisen jälkeen Respondo hakee verkkosivultasi tiedot tarkistettavaksesi.','Kontrollera uppgifterna. När botten har skapats hämtar Respondo information från din webbplats för granskning.','Review the details. After creating the bot, Respondo will scan your website for you to review.')}</p>
+            <p>${isDemo ? appText('Tarkista valintasi. Respondo hakee sivuston julkiset tiedot vain tähän kokeiluun. Mitään ei tallenneta yritystilille.','Kontrollera dina val. Respondo hämtar offentliga webbplatsuppgifter bara till denna demo. Inget sparas på ett företagskonto.','Review your choices. Respondo will scan public website data for this demo only. Nothing is saved to a company account.') : appText('Tarkista valinnat. Valitsemasi yritystiedot tallennetaan ja pääset kokeilemaan bottia. Jos haku jäi kesken, voit jatkaa sitä hallintapaneelissa.','Kontrollera valen. Valda uppgifter sparas och du kan testa botten. Om skanningen inte är klar kan du fortsätta i kontrollpanelen.','Review your choices. Selected information is saved and you can test the bot. If the scan is incomplete, continue in the dashboard.')}</p>
             <div class="guided-summary"><div><span>${appText('Verkkosivu','Webbplats','Website')}</span><b data-guided-summary="website">—</b></div><div><span>${appText('Botin nimi','Bottens namn','Bot name')}</span><b data-guided-summary="botName">—</b></div><div><span>${appText('Omat vastaukset','Egna svar','Custom answers')}</span><b data-guided-summary="answers">0</b></div></div>
             <div class="guided-card-actions"><button class="guided-back" type="button" data-guided-back>${appText('Takaisin','Tillbaka','Back')}</button><button class="guided-continue guided-submit" type="submit">${isDemo ? appText('Hae tiedot ja kokeile','Hämta uppgifter och testa','Scan website & try bot') : appText('Luo botti ja hae tiedot','Skapa botten och hämta data','Create bot & scan website')} <span>→</span></button></div>
             <div class="guided-step-message" aria-live="polite"></div>
@@ -4631,11 +4631,13 @@ async function dashboard(options = {}) {
       </section>
 
       ${!isDemo ? `
-      <section class="customer-value-report dashboard-view-section" data-dashboard-view="overview" id="customerValueReport">
+      <section class="customer-value-report dashboard-view-section" data-dashboard-view="overview" id="customerValueReport" data-tenant-id="${esc(t.id)}" data-questions="${Number(s.last30||0)}" data-answers="${Number(s.answered30||0)}" data-leads="${Number(s.leads30||0)}" data-actions="${Number(s.actions30||0)}">
         <article class="panel">
           <div class="panel-head"><div><small>${appText('VIIMEISET 30 PÄIVÄÄ','SENASTE 30 DAGARNA','LAST 30 DAYS')}</small><h2>${appText('Palvelun hyöty','Tjänstens nytta','Service value')}</h2></div></div>
           <div class="stats">
             <article class="stat"><small>${appText('MITATTU · KYSYMYKSET','UPPMÄTT · FRÅGOR','MEASURED · QUESTIONS')}</small><b>${Number(s.last30 || 0)}</b><span>${appText('kirjattua keskustelutapahtumaa','registrerade konversationshändelser','recorded conversation events')}</span></article>
+            <article class="stat"><small>${appText('MITATTU · EI SIIRTOA IHMISELLE','UPPMÄTT · UTAN ÖVERLÄMNING','MEASURED · NO HANDOFF')}</small><b>${Number(s.answered30||0)}</b><span>${appText('vastaustapahtumaa, ei vahvistettu ratkaisu','svarshändelser, inte bekräftade lösningar','answer events, not confirmed resolutions')}</span></article>
+            <article class="stat"><small>${appText('MITATTU · LIIDIT','UPPMÄTT · LEADS','MEASURED · LEADS')}</small><b>${Number(s.leads30||0)}</b><span>${appText('kerättyä liidiä','insamlade leads','collected leads')}</span></article>
             <article class="stat"><small>${appText('MITATTU · TOIMINNOT','UPPMÄTT · ÅTGÄRDER','MEASURED · ACTIONS')}</small><b>${Number(s.actions30 || 0)}</b><span>${appText('kirjattua toimintoa','registrerade åtgärder','recorded actions')}</span></article>
           </div>
           <p>${appText('Arvioi hyöty vain itse vahvistamiesi tulosten perusteella. Keskustelujen määrä ei osoita ratkaistujen asioiden tai kauppojen määrää.','Beräkna nyttan endast utifrån resultat du själv bekräftat. Antalet konversationer visar inte antalet lösta ärenden eller affärer.','Estimate value using only outcomes you have confirmed. Conversation volume does not establish resolutions or sales.')}</p>
@@ -4644,7 +4646,8 @@ async function dashboard(options = {}) {
           </div>
           <p><strong data-value-hours>0 h</strong> · <strong data-value-labor>0 €</strong> · <strong data-value-sales>0 €</strong></p>
           <p>${appText('Laskennalliset arviot: säästetty työaika, työajan arvo ja uusien asiakkaiden arvo. Ei todennettu liikevaihto eikä nettotuotto.','Beräknade uppskattningar: sparad arbetstid, arbetets värde och nya kunders värde. Inte verifierad omsättning eller nettovinst.','Estimates: time saved, labor value and new customer value. Not verified revenue or net profit.')}</p>
-          <small>${appText('Syötteet ovat laskentaa varten, eivät tallennu palvelimelle.','Inmatningen används för beräkning och sparas inte på servern.','Inputs are for calculation and are not saved to the server.')}</small>
+          <small>${appText('Kustannus- ja arvoasetukset tallennetaan vain tähän selaimeen. Vahvistettujen tulosten määrät syötetään raportointijaksolle erikseen.','Kostnads- och värdeinställningar sparas endast i denna webbläsare. Bekräftade resultat anges separat för varje rapportperiod.','Cost and value settings are stored only in this browser. Confirmed outcomes are entered separately for each reporting period.')}</small>
+          <div class="guided-card-actions"><button type="button" class="btn ghost" data-value-export>${appText('Lataa 30 päivän raportti','Ladda ner 30-dagarsrapport','Download 30-day report')}</button></div>
         </article>
       </section>` : ''}
       <section class="respondo-intelligence dashboard-view-section" data-dashboard-view="overview">
@@ -7309,15 +7312,39 @@ async function route() {
 
     const valueReport=$('#customerValueReport');
     if(valueReport){
+      const key='respondo-value-settings-'+valueReport.dataset.tenantId;
+      const field=name=>valueReport.querySelector('[data-value-field="'+name+'"]');
+      const num=name=>Math.max(0,Math.min(10000000,Number(field(name)?.value)||0));
+      try{
+        const saved=JSON.parse(localStorage.getItem(key)||'{}');
+        for(const name of ['minutes','hourly','value'])if(Number.isFinite(saved[name])&&saved[name]>=0)field(name).value=String(saved[name]);
+      }catch{}
       const calc=()=>{
-        const num=key=>{const el=valueReport.querySelector('[data-value-field="'+key+'"]');return Math.max(0,Math.min(10000000,Number(el?.value)||0));};
         const hours=num('resolved')*num('minutes')/60;
         const money=n=>new Intl.NumberFormat(appLocale(),{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
         valueReport.querySelector('[data-value-hours]').textContent=new Intl.NumberFormat(appLocale(),{maximumFractionDigits:1}).format(hours)+' h';
         valueReport.querySelector('[data-value-labor]').textContent=money(hours*num('hourly'));
         valueReport.querySelector('[data-value-sales]').textContent=money(num('converted')*num('value'));
       };
-      valueReport.addEventListener('input',calc);
+      valueReport.addEventListener('input',()=>{
+        calc();
+        try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(['minutes','hourly','value'].map(name=>[name,num(name)]))));}catch{}
+      });
+      valueReport.querySelector('[data-value-export]')?.addEventListener('click',()=>{
+        const hours=num('resolved')*num('minutes')/60;
+        const now=new Date();
+        const from=new Date(now.getTime()-30*86400000);
+        const rows=[
+          ['period_start_utc',from.toISOString()],['period_end_utc',now.toISOString()],
+          ['measured_question_events',Number(valueReport.dataset.questions)],['measured_no_handoff_answer_events',Number(valueReport.dataset.answers)],
+          ['measured_leads',Number(valueReport.dataset.leads)],['measured_actions',Number(valueReport.dataset.actions)],
+          ['customer_confirmed_resolved_cases',num('resolved')],['customer_confirmed_new_customers',num('converted')],
+          ['estimated_minutes_per_case',num('minutes')],['assumed_hourly_cost_eur',num('hourly')],['assumed_customer_value_eur',num('value')],
+          ['estimated_hours_saved',hours],['estimated_labor_value_eur',hours*num('hourly')],['estimated_customer_value_eur',num('converted')*num('value')]
+        ];
+        const url=URL.createObjectURL(new Blob([rows.map(row=>row.join(',')).join('\n')],{type:'text/csv;charset=utf-8'}));
+        const link=document.createElement('a');link.href=url;link.download='respondo-value-'+now.toISOString().slice(0,10)+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      });
       calc();
     }
     const guidedForm = $('#guidedSetupForm');
@@ -7529,7 +7556,7 @@ async function route() {
           }
           mountProductionWidgetPreview();
           activateRespondoWorkspace({view:'bot', autoReview:!earlyApproved});
-          if(earlyApproved)return;
+          if(earlyApproved){void refreshApprovedKnowledge(submit,scanHost);return;}
           if(message) message.textContent = appText('Botti valmis. Haetaan verkkosivun tiedot…','Botten är klar. Hämtar webbplatsuppgifter…','Bot ready. Scanning your website…');
           requestAnimationFrame(()=>{
             const importButton=$('#importWebsite');
