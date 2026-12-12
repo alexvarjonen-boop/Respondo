@@ -1913,7 +1913,7 @@ function updateDocumentLanguageMeta(lang) {
 
   const metaByPath = {
     '/': {
-      fi:['AI-chatbot yrityksille – tekoälyasiakaspalvelu | Respondo AI','Respondo AI vastaa verkkosivusi asiakkaiden kysymyksiin 24/7 yrityksesi tiedoilla, kerää yhteydenottoja ja tukee ajanvarausta. Kokeile 7 päivää maksutta.'],
+      fi:['AI-chatbot yrityksille – tekoälyasiakaspalvelu | Respondo AI','Suomalainen tekoälyasiakaspalvelu- ja myyntiratkaisu. Vähennä toistuvia kysymyksiä, kerää tarjouspyyntöjä ja palvele 24/7. Kokeile maksutta 7 päivää.'],
       sv:['Respondo AI | AI-kundservicebot för företag','Intelligent kundservice och försäljning för företag. Minska återkommande frågor, samla offertförfrågningar och ge service dygnet runt. Prova gratis i 7 dagar.'],
       en:['Respondo AI | AI Customer Service Bot for Businesses','AI customer service and sales for businesses. Reduce repetitive enquiries, capture quote requests and support customers 24/7. Try free for 7 days.'],
     },
