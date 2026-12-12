@@ -2658,6 +2658,8 @@ const exchangeWord=/\b(?:vaihto(?!eht)\w*|vaihd\w*|vaihta\w*)\b/;
 
 function knowledgeTopic(value) {
   const t=normalizeSearchText(value);
+  // A pickup/return address is a location, not a return or shipping policy.
+  if(/\b(?:nouto|palautus|pickup|drop off|hamtning|aterlamning)[\w -]{0,30}(?:osoite|address|adress)\b/.test(t))return 'stores';
   if (/tarjouspyynt|quote|estimate|offert/.test(t)) return 'quote';
   // Explicit ecommerce policy rows must be classified before generic product words.
   if (/^(?:palautukset?|palautus|returns?|refund|retur|vaihto|exchange)\b/.test(t)) return 'returns';
@@ -2708,7 +2710,7 @@ function queryTopic(query) {
   if(implicitReturnQuestion(q))return 'returns';
   const explicitContact=explicitContactQuestion(q);
   if(explicitContact) return 'contact';
-  if(explicitBusinessLocationQuestion(q)) return 'stores';
+  if(explicitBusinessLocationQuestion(q) || /\b(?:nouto|palautus|pickup|drop off|hamtning|aterlamning)[\w -]{0,30}(?:osoite|address|adress)\b/.test(q)) return 'stores';
   // Recognize explicit delivery timing questions even without the noun
   // "delivery" or "leverans". Do not classify arbitrary service verbs.
   if(/^(?:when (?:do|will|can) you deliver|nar levererar ni|nar kan ni leverera|nar kommer leveransen)\b/.test(q))return 'delivery';
@@ -3809,6 +3811,10 @@ function knowledgeRowTopic(row) {
   const title=String(row?.title||'');
   const category=String(row?.category||'');
   const keywords=Array.isArray(row?.keywords)?row.keywords.join(' '):String(row?.keywords||'');
+  // An explicit prices category is more reliable than an arbitrary service
+  // title, unless the title itself is a specific policy (e.g. delivery fees).
+  if(/^(?:hinnat|hinta|hinnoittelu|pricing|prices|price|priser|pris|prislista)$/.test(normalizeSearchText(category)) &&
+    !['delivery','returns','warranty','payment','quote'].includes(knowledgeTopic(title)))return 'pricing';
   const combined=knowledgeTopic(title+' '+category+' '+keywords);
   if ((combined==='materials' || combined==='quality')
       && (knowledgeTopic(title)==='warranty' || knowledgeTopic(category)==='warranty')) return 'warranty';
@@ -3837,10 +3843,11 @@ function scoreKnowledgeRow(row, query) {
   const q=expandSearchConcepts(query), qTokens=searchTokens(q);
   const title=normalizeSearchText(row.title), answer=normalizeSearchText(row.answer);
   const category=normalizeSearchText(row.category||'');
-  const keywordText=normalizeSearchText((row.keywords||[]).join(' '));
+  const keywords=Array.isArray(row.keywords)?row.keywords:typeof row.keywords==='string'?[row.keywords]:[];
+  const keywordText=normalizeSearchText(keywords.join(' '));
   let score=0;
   if(title && q.includes(title)) score+=14;
-  for(const rawKeyword of row.keywords||[]){
+  for(const rawKeyword of keywords){
     const kw=normalizeSearchText(rawKeyword);
     if(kw && (q.includes(kw)||kw.includes(q))) score+=9;
   }
@@ -7066,7 +7073,9 @@ function importedKnowledgeJunk(value) {
   if (/(skip to content|toggle nav|toggle navigation|ved[aä] liukus[aä][aä]dint[aä]|n[aä]hd[aä]ksesi muutos|katso video ty[oö]n etenemisest[aä]|arvostelut?\s*\(\s*\)|lis[aä][aä] ostoskoriin|add to cart|tuotenumero\s*[:#]?|product code\s*[:#]?|sku\s*[:#]?|varaa aika\s+ota yhteytt[aä]|helppo ja nopea palvelu\s+varaa aika|more to (?:enjoy|get|unlock|qualify for) free shipping|away from free shipping|unlock free shipping|(?:spend|add).{0,40}more.{0,40}free shipping)/i.test(raw)) return true;
   if (/^(?:regular price|unit price|select option|choose option|product description|product description shipping (?:&|and) return)$/i.test(raw)) return true;
   if (/(?:simple checkout|secure payment options?|save favorites?|track your orders)/i.test(raw)) return true;
-  if (/(const |let |var |function |document |window |=>|webpack|sourceMappingURL)/i.test(raw)) return true;
+  // A plain "window cleaning" or "document delivery" is business content,
+  // not JavaScript. Keep code-property and declaration signatures blocked.
+  if (/(const |let |var |function |(?:document|window)\s*[.\[]|=>|webpack|sourceMappingURL)/i.test(raw)) return true;
   // A long run of menu/category labels without sentence punctuation is not a fact.
   const words = text.split(' ').filter(Boolean);
   if (words.length >= 12 && !/[.!?]/.test(raw) && /(?:tuotteet|myymalat|myymälät|kampanja|nav|menu|kategori|category)/i.test(raw)) return true;
