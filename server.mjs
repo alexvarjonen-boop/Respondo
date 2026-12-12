@@ -75,7 +75,7 @@ const SEO_META = {
     '/asiakaspalvelubotti': ['Asiakaspalvelubotti yritykselle | Respondo AI', 'Asiakaspalvelubotti yrityksen verkkosivuille: vastaukset 24/7 omilla yritystiedoillasi, liidit, ajanvaraus ja tarvittaessa siirto ihmiselle.'],
     '/verkkokauppa-chatbot': ['Chatbot verkkokauppaan | Respondo AI', 'Verkkokaupan chatbot auttaa tuote-, hinta-, toimitus- ja palautuskysymyksissä sekä tukee Shopify- ja WooCommerce-asiakaspalvelua.'],
     '/ajanvaraus-chatbot': ['Ajanvaraus-chatbot yritykselle | Respondo AI', 'Ajanvaraus-chatbot vastaa asiakkaiden kysymyksiin, kerää ajanvarauspyyntöjä ja tukee kalenteripohjaisia asiakaspalveluprosesseja 24/7.'],
-    '/hinnat': ["Respondo AI hinnat | Kuukausi- ja vuositilaus", "Katso Respondon tilauspaketit, kuukausi- ja vuositilaukset sekä seitsemän päivän ilmainen kokeilu."],
+    '/hinnat': ["Respondo AI hinnat | Kuukausi- ja vuositilaus", "Respondo AI maksaa 250 €/kk tai 200 €/kk vuositilauksella (sis. alv). Kokeile AI-asiakaspalvelubottia 7 päivää maksutta."],
     '/yhteystiedot': ["Yhteystiedot | Respondo AI", "Ota yhteyttä Respondo AI:n asiakaspalveluun yhteydenottolomakkeella."],
     '/tietoturva': ['Tietoturva ja tietosuoja | Respondo AI', 'Näin Respondo suojaa yrityksen ja asiakkaiden tietoja, kirjautumisia, integraatioita ja palvelun käyttöä.'],
     '/kayttoehdot': ['Käyttöehdot | Respondo AI', 'Respondo AI -palvelun käyttöehdot yritysasiakkaille.'],
@@ -89,7 +89,7 @@ const SEO_META = {
     '/asiakaspalvelubotti': ['Kundservicebot för företag | Respondo AI', 'Kundservicebot för företagets webbplats: svar dygnet runt med företagets egna uppgifter, leads, bokning och överlämning till människa.'],
     '/verkkokauppa-chatbot': ['Chatbot för webbutik | Respondo AI', 'En chatbot för webbutik hjälper med produkt-, pris-, leverans- och returfrågor samt stödjer Shopify- och WooCommerce-kundservice.'],
     '/ajanvaraus-chatbot': ['Bokningschatbot för företag | Respondo AI', 'En bokningschatbot svarar på kundfrågor, samlar bokningsförfrågningar och stödjer kalenderbaserade kundserviceflöden dygnet runt.'],
-    '/hinnat': ["Respondo AI priser | Månads- och årsabonnemang", "Jämför abonnemang, månads- och årspriser samt sju dagars gratis provperiod."],
+    '/hinnat': ["Respondo AI priser | Månads- och årsabonnemang", "250 €/månad eller 200 €/månad med årsabonnemang (inkl. moms). Prova gratis i 7 dagar."],
     '/yhteystiedot': ["Kontakt | Respondo AI", "Kontakta Respondo AI med hjälp av kontaktformuläret."],
     '/tietoturva': ['Datasäkerhet och integritet | Respondo AI', 'Så skyddar Respondo företags- och kunddata, inloggningar, integrationer och användningen av tjänsten.'],
     '/kayttoehdot': ['Användarvillkor | Respondo AI', 'Användarvillkor för Respondo AI:s företagstjänst.'],
@@ -103,7 +103,7 @@ const SEO_META = {
     '/asiakaspalvelubotti': ['Customer Service Bot for Business | Respondo AI', 'A customer service bot for business websites: 24/7 answers from your approved company information, lead capture, bookings and human handoff.'],
     '/verkkokauppa-chatbot': ['Ecommerce Chatbot for Online Stores | Respondo AI', 'An ecommerce chatbot helps with product, price, delivery and return questions and supports Shopify and WooCommerce customer service.'],
     '/ajanvaraus-chatbot': ['Booking Chatbot for Business | Respondo AI', 'A booking chatbot answers customer questions, captures booking requests and supports calendar-based customer-service workflows around the clock.'],
-    '/hinnat': ["Respondo AI Pricing | Monthly and Annual Subscription", "Compare monthly and annual subscription plans, with a seven-day free trial."],
+    '/hinnat': ["Respondo AI Pricing | Monthly and Annual Subscription", "€250/month or €200/month with annual billing (VAT included). Try free for 7 days."],
     '/yhteystiedot': ["Contact | Respondo AI", "Contact the Respondo AI team using the contact form."],
     '/tietoturva': ['Security and Privacy | Respondo AI', 'See how Respondo protects company and customer data, sign-ins, integrations and service usage.'],
     '/kayttoehdot': ['Terms of Service | Respondo AI', 'Terms of service for Respondo AI business customers.'],
@@ -6059,8 +6059,6 @@ app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'
 app.get('/robots.txt', (req,res) => {
   const robots = [
     'User-agent: OAI-SearchBot',
-    'Allow: /',
-    '',
     'User-agent: *',
     'Allow: /',
     'Disallow: /api/',
@@ -6069,11 +6067,11 @@ app.get('/robots.txt', (req,res) => {
     'Disallow: /tilaus',
     'Disallow: /maksu-valmis',
     'Disallow: /assistant',
+    'Disallow: /sales',
     '',
     'Sitemap: ' + SEO_CANONICAL_ORIGIN + '/sitemap.xml',
-    'Host: ' + new URL(SEO_CANONICAL_ORIGIN).host,
     ''
-  ].join('\\n');
+  ].join('\n');
   res.setHeader('Cache-Control','public, max-age=3600');
   res.type('text/plain').send(robots);
 });
@@ -6087,15 +6085,14 @@ app.get('/sitemap.xml', (req,res) => {
     for (const lang of ['fi','sv','en']) {
       const loc = urls[lang];
       rows.push(
-        '  <url>\\n' +
-        '    <loc>' + escapeXml(loc) + '</loc>\\n' +
-        '    <lastmod>' + lastmod + '</lastmod>\\n' +
-        '    <changefreq>' + (basePath === '/' ? 'weekly' : 'monthly') + '</changefreq>\\n' +
-        '    <priority>' + (basePath === '/' ? '1.0' : basePath === '/ominaisuudet' ? '0.9' : ['/asiakaspalvelubotti','/verkkokauppa-chatbot','/ajanvaraus-chatbot'].includes(basePath) ? '0.8' : '0.5') + '</priority>\\n' +
-        '    <xhtml:link rel="alternate" hreflang="fi" href="' + escapeXml(urls.fi) + '" />\\n' +
-        '    <xhtml:link rel="alternate" hreflang="sv" href="' + escapeXml(urls.sv) + '" />\\n' +
-        '    <xhtml:link rel="alternate" hreflang="en" href="' + escapeXml(urls.en) + '" />\\n' +
-        '    <xhtml:link rel="alternate" hreflang="x-default" href="' + escapeXml(urls.fi) + '" />\\n' +
+        '  <url>\n' +
+        '    <loc>' + escapeXml(loc) + '</loc>\n' +
+        '    <changefreq>' + (basePath === '/' ? 'weekly' : 'monthly') + '</changefreq>\n' +
+        '    <priority>' + (basePath === '/' ? '1.0' : basePath === '/ominaisuudet' ? '0.9' : ['/asiakaspalvelubotti','/verkkokauppa-chatbot','/ajanvaraus-chatbot'].includes(basePath) ? '0.8' : '0.5') + '</priority>\n' +
+        '    <xhtml:link rel="alternate" hreflang="fi" href="' + escapeXml(urls.fi) + '" />\n' +
+        '    <xhtml:link rel="alternate" hreflang="sv" href="' + escapeXml(urls.sv) + '" />\n' +
+        '    <xhtml:link rel="alternate" hreflang="en" href="' + escapeXml(urls.en) + '" />\n' +
+        '    <xhtml:link rel="alternate" hreflang="x-default" href="' + escapeXml(urls.fi) + '" />\n' +
         '  </url>'
       );
     }
@@ -6103,11 +6100,11 @@ app.get('/sitemap.xml', (req,res) => {
   // Editorial guides currently exist in Finnish only.
   const guidePaths = ['/opas/asiakaspalvelun-automatisointi.html', '/opas/chatbot-verkkokauppaan.html'];
   for (const guidePath of guidePaths) {
-    rows.push('  <url><loc>' + escapeXml(SEO_CANONICAL_ORIGIN + guidePath) + '</loc><lastmod>2026-10-11</lastmod></url>');
+    rows.push('  <url><loc>' + escapeXml(SEO_CANONICAL_ORIGIN + guidePath) + '</loc></url>');
   }
-  const xml = '<?xml version="1.0" encoding="UTF-8"?>\\n' +
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\\n' +
-    rows.join('\\n') + '\\n</urlset>\\n';
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+    rows.join('\n') + '\n</urlset>\n';
   res.setHeader('Cache-Control','public, max-age=3600');
   res.type('application/xml').send(xml);
 });
@@ -6146,14 +6143,13 @@ app.get('/llms.txt', (req,res) => {
     '- Data processing: ' + SEO_CANONICAL_ORIGIN + '/dpa',
     '',
     '## Pricing',
-    '- Starter: EUR 29.90/month',
-    '- Advanced: EUR 39.90/month',
-    '- Business: EUR 49.90/month',
-    '- A 3-day free trial is offered on the public website.',
+    '- Monthly subscription: EUR 250/month, VAT included.',
+    '- Annual subscription: EUR 2400/year (EUR 200/month), VAT included.',
+    '- Free trial: 7 days.',
     '',
     'For current product claims, pricing and policies, use the canonical public pages above as the source of truth.',
     ''
-  ].join('\\n');
+  ].join('\n');
   res.setHeader('Cache-Control','public, max-age=3600');
   res.type('text/plain').send(text);
 });
