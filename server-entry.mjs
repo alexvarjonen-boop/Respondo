@@ -64,7 +64,8 @@ async function clearLegacyPaidChannelState() {
       ...[...booleanResetSql].filter(([name]) => existing.has(name)).map(([,sql]) => sql),
     ];
 
-    if (assignments.length) {
+    // Legacy data cleanup is an explicit maintenance operation, not a restart side effect.
+    if (process.env.RESPONDO_LEGACY_CLEANUP_APPROVED === '1' && assignments.length) {
       const dirtyPredicates = [
         ...[...nullableResetSql].filter(([name]) => existing.has(name)).map(([name]) => name + ' IS NOT NULL'),
         ...[...booleanResetSql].filter(([name]) => existing.has(name)).map(([name]) => name + '=TRUE'),
@@ -78,7 +79,7 @@ async function clearLegacyPaidChannelState() {
     const legacySmsTable = await pool.query(
       "SELECT to_regclass('public.missed_call_sms_events') AS relation_name",
     );
-    if (legacySmsTable.rows[0]?.relation_name) {
+    if (process.env.RESPONDO_LEGACY_CLEANUP_APPROVED === '1' && legacySmsTable.rows[0]?.relation_name) {
       await pool.query('DELETE FROM missed_call_sms_events');
     }
     // This table tracks which accounts have already received their welcome
