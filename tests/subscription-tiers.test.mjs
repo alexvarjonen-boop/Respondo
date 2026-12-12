@@ -84,10 +84,11 @@ test('homepage signup workspace and Try Bot expose all six choices',()=>{
   assert.match(app,/asiakaspalvelijapaikkaa/);
 });
 
-test('structured data publishes all six live plan prices',()=>{
-  for(const price of ['29.90','358.80','39.90','478.80','49.90','598.80']){
-    assert.match(html,new RegExp('"price":"'+price.replace('.','\\.')+'"'));
-  }
+test('public structured data publishes current monthly and annual prices',()=>{
+  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.deepEqual(schema.offers.map(offer=>Number(offer.price)).sort((a,b)=>a-b),[250,2400]);
+  assert.match(server,/price:'250\.00'/);
+  assert.match(server,/price:'2400\.00'/);
 });
 
 test('workspace list labels tier and yearly billing correctly',()=>{
