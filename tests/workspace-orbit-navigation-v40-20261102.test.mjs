@@ -56,7 +56,7 @@ test('clicking any icon keeps its correct chapter highlighted during panel smoot
 });
 test('real tenant analytics, leads, conversations and staff editor are reachable',()=>{
   assert.match(account,/respondoWorkspaceOverviewStats/);
-  assert.match(account,/const overviewMetrics=\['stats','respondo-intelligence','dashboard-insights'\]/);
+  assert.match(account,/const overviewMetrics=\['stats','customer-value-report','respondo-intelligence','dashboard-insights'\]/);
   assert.match(account,/metricsHost\.hidden=selected!=='metrics'/);
   assert.match(account,/if\(selected==='overview'\)\{renderDirectory\(\);if\(activeGroup==='all'\)showOverviewMetrics\(\);\}/);
   assert.match(account,/restoreOverviewMetrics\(\)/);
