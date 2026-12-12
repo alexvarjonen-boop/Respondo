@@ -66,6 +66,17 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice}){
    info.append(el('h3','',lead.company));
    const details=el('p','sales-find-muted',[lead.address,lead.website||'no website found'].filter(Boolean).join(' · '));
    info.append(details);
+   if(Number.isInteger(lead.lead_score)&&lead.lead_score>=0&&lead.lead_score<=100){
+    info.append(el('strong','','Fit estimate: '+lead.lead_score+'/100'));
+    const evidence=el('details','sales-find-muted');
+    evidence.append(el('summary','','Scoring evidence'));
+    for(const reason of Array.isArray(lead.score_reasons)?lead.score_reasons:[]){
+     evidence.append(el('p','', '+'+reason.points+' — '+reason.note));
+    }
+    evidence.append(el('p','','Chat: '+(lead.chat_status==='detected'?'technical reference detected; capability unverified':'no known reference detected; absence unverified')));
+    evidence.append(el('p','','Actual enquiry volume and affordability: unverified.'));
+    info.append(evidence);
+   }
    const contact=el('p','sales-find-muted',lead.phone?[lead.contact_name,lead.contact_role,lead.phone].filter(Boolean).join(' · '):'No verified decision-maker number found');
    if(lead.phone_source){const source=el('a','secondary-link','Source');source.href=lead.phone_source;source.target='_blank';source.rel='noopener noreferrer';contact.append(document.createTextNode(' · '),source);}
    info.append(contact);
