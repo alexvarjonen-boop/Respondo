@@ -3035,7 +3035,15 @@ function contextualizeConversationQuery(message, history = []) {
 
   // An explicit new topic wins over the preceding product/service answer.
   // Otherwise delivery questions inherit catalog keywords and retrieve products.
-  if (restTopic && restTopic !== 'services' && restTopic !== previousTopic) return rest;
+  if (restTopic && restTopic !== 'services' && restTopic !== previousTopic) {
+    // A changed intent is not a changed entity: price questions can refer to
+    // the service mentioned in the previous question. Do not copy its answer
+    // (which may contain unrelated prices or entities) into the price query.
+    if (restTopic === 'pricing' && (pronoun || terseTopic) && ['services','products'].includes(previousTopic)) {
+      return [rest, previous].join(' ');
+    }
+    return rest;
+  }
   const hints={
     pricing:'hinta maksaa price cost pris kostar',
     hours:'aukioloajat opening hours oppettider',
@@ -10578,7 +10586,7 @@ async function handleWidgetChat(req,res,preview=false) {
         metadata:{ pageContext:body.pageContext || {} },
       });
       if (thread.mode === 'human') {
-        const humanMessage = lang === 'en'
+        const humanMessage = detectedLang === 'en'
           ? 'Your message was sent to a person from the company.'
           : detectedLang === 'sv'
             ? 'Ditt meddelande skickades till företagets kundtjänst.'
@@ -10614,14 +10622,7 @@ async function handleWidgetChat(req,res,preview=false) {
       history = hr.rows.reverse();
     }
 
-    let firstPartyHomepageWidget=false;
-    try {
-      const pageUrl=new URL(String(body.pageContext?.url || req.get('referer') || ''),BASE);
-      firstPartyHomepageWidget=
-        normalizeHost(pageUrl.hostname)===normalizeHost(BASE) &&
-        pageUrl.pathname==='/';
-    } catch {}
-    const firstPartyRespondo = isFirstPartyRespondoTenant(t) || firstPartyHomepageWidget;
+    const firstPartyRespondo = isFirstPartyRespondoTenant(t);
     const safeKnowledgeRows = firstPartyRespondo
       ? kr.rows.filter((row)=>String(row?.source_type||'')==='respondo_seed')
       : kr.rows;
@@ -10667,7 +10668,7 @@ async function handleWidgetChat(req,res,preview=false) {
         : 'En osaa sanoa tuohon varmasti. Jätä yhteystietosi, niin asiakaspalvelumme voi auttaa.';
     const translationUnavailable = responseLang === 'en'
       ? 'I found the relevant company information, but could not translate the answer reliably right now. Leave your contact details below or try again in a moment.'
-      : lang === 'sv'
+      : responseLang === 'sv'
         ? 'Jag hittade relevant företagsinformation men kunde inte översätta svaret tillförlitligt just nu. Lämna dina kontaktuppgifter nedan eller försök igen om en stund.'
         : noAnswer;
 
