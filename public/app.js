@@ -4265,13 +4265,14 @@ async function dashboard(options = {}) {
   };
   const tomorrowValue = localDateInput(new Date(Date.now() + 86400000));
   const weekValue = localDateInput(new Date(Date.now() + 8 * 86400000));
-  const answersDone = nonProfileKnowledge.length > 0;
-  const testedDone = s.conversations > 0;
+  const answersDone = nonProfileKnowledge.length > 0 || profileDone;
+  const testedDone = s.conversations > 0; // Activity is a proxy, not proof of a successful installation.
   const onboarding = [
-    { label: appText('Kerro yrityksesi perustiedot','Ange företagets grunduppgifter','Add your company details'), done: profileDone, target: 'business-profile' },
-    { label: appText('Lisää ensimmäinen oma vastaus','Lägg till ditt första egna svar','Add your first custom answer'), done: answersDone, target: 'knowledge' },
-    { label: appText('Lisää Respondo verkkosivullesi','Lägg till Respondo på din webbplats','Add Respondo to your website'), done: installedDone, target: 'install' },
-    { label: appText('Kokeile bottia ensimmäisen kerran','Testa botten för första gången','Try the bot for the first time'), done: testedDone, target: 'live-preview' },
+    { label: appText('Lisää verkkosivusi osoite','Lägg till din webbadress','Add your website'), done: Boolean(String(businessProfile.Verkkosivu || t.website || '').trim()), target: 'business-profile' },
+    { label: appText('Valitse botin nimi ja kuva','Välj bottens namn och bild','Choose bot name and image'), done: Boolean(t.bot_name && t.bot_avatar), target: 'business-profile' },
+    { label: appText('Tarkista yritystiedot','Granska företagsuppgifter','Review business information'), done: answersDone, target: 'knowledge' },
+    { label: appText('Määritä yhteystiedot','Ange kontaktuppgifter','Set contact details'), done: Boolean(t.contact_email || t.contact_phone || businessProfile.Sähköposti || businessProfile.Puhelinnumero), target: 'business-profile' },
+    { label: appText('Testaa ja asenna botti','Testa och installera botten','Test and install the bot'), done: testedDone && installedDone, target: installedDone ? 'live-preview' : 'install' },
   ];
   const onboardingDone = onboarding.filter((x) => x.done).length;
   const onboardingPct = Math.round((onboardingDone / onboarding.length) * 100);
@@ -4303,9 +4304,9 @@ async function dashboard(options = {}) {
   const premiumNav = [
     ['overview',appText('Hallintapaneeli','Kontrollpanel','Dashboard'),'⌂'],
     ['setup',appText('Yritys & botti','Företag & bot','Business & bot'),'◇'],
-    ['answers',appText('Vastaukset','Svar','Answers'),'▤'],
-    ['customers',appText('Asiakkaat','Kunder','Customers'),'♧'],
-    ['automation',appText('Toiminnot','Funktioner','Actions'),'▥'],
+    ['answers',appText('Tietopankki','Kunskapsbas','Knowledge base'),'▤'],
+    ['customers',appText('Keskustelut ja liidit','Konversationer och leads','Conversations & leads'),'♧'],
+    ['automation',appText('Edistyneet toiminnot','Avancerade funktioner','Advanced actions'),'▥'],
     ['install',appText('Asennus','Installation','Installation'),'⌘'],
     ...(isDemo ? [['account',appText('Asetukset','Inställningar','Settings'),'⚙']] : []),
   ];
@@ -4658,7 +4659,7 @@ async function dashboard(options = {}) {
         <article class="panel gap-summary">
           <div class="panel-head"><div><small>${appText('TÄLLÄ VIIKOLLA','DEN HÄR VECKAN','THIS WEEK')}</small><h2>${appText('Mihin kysymyksiin vastaus vielä puuttuu?','Vilka frågor saknar fortfarande svar?','Which questions still need an answer?')}</h2></div><span>${gaps.length}</span></div>
           <div class="gap-summary-list">
-            ${gaps.length ? gaps.slice(0,5).map((x) => `<button type="button" class="gap-jump" data-gap-question="${esc(x.question)}"><span>${esc(x.question)}</span><b>${Number(x.asks || 0)}×</b></button>`).join('') : '<div class="empty-state compact"><b>' + appText('Kaikkiin tämän viikon kysymyksiin löytyi vastaus.','Alla frågor den här veckan fick ett svar.','All questions this week had an answer.') + '</b><p>' + appText('Hyvältä näyttää.','Det ser bra ut.','Looks good.') + '</p></div>'}
+            ${gaps.length ? gaps.slice(0,5).map((x) => `<button type="button" class="gap-jump" data-gap-question="${esc(x.question)}"><span>${esc(x.question)}</span><b>${Number(x.asks || 0)}×</b></button>`).join('') : '<div class="empty-state compact"><b>' + appText('Ei kirjattuja vastauspuutteita tällä viikolla.','Inga registrerade svarsluckor denna vecka.','No recorded knowledge gaps this week.') + '</b><p>' + appText('Hyvältä näyttää.','Det ser bra ut.','Looks good.') + '</p></div>'}
           </div>
         </article>
       </section>
@@ -5396,7 +5397,7 @@ async function dashboard(options = {}) {
           <small style="line-height:1.5;opacity:.76">${appText('Valinta päivittää alla olevan asennuskoodin. Smart Assist toimii myös jo asennetuissa boteissa automaattisesti.','Valet uppdaterar installationskoden nedan. Smart Assist fungerar också automatiskt i befintliga installationer.','Your choice updates the embed code below. Existing installations also receive Smart Assist automatically.')}</small>
         </div>
         <div class="code-row"><code id="installCode">&lt;script src="${location.origin}/embed.js" data-company="${esc(t.slug)}" data-lang="${currentLang()}" data-experience="${esc(installExperienceMode(t.id))}"${isPublishedGoogleSitesUrl(t.website) && t.google_sites_install_key ? ' data-sites-key="'+esc(t.google_sites_install_key)+'"' : ''}&gt;&lt;/script&gt;</code><button type="button" id="copyCode">${appText('Kopioi','Kopiera','Copy')}</button></div>
-        <button type="button" class="install-done ${installedDone ? 'done' : ''}" id="installDone" data-tenant-id="${esc(t.id)}">${installedDone ? appText('✓ Koodi lisätty','✓ Koden tillagd','✓ Code added') : appText('Olen lisännyt koodin','Jag har lagt till koden','I added the code')}</button>
+        <button type="button" class="install-done ${installedDone ? 'done' : ''}" id="installDone" data-tenant-id="${esc(t.id)}">${installedDone ? appText('✓ Merkitty asennetuksi','✓ Markerad som installerad','✓ Marked installed') : appText('Olen lisännyt koodin','Jag har lagt till koden','I added the code')}</button>
         <button type="button" class="btn" id="verifyInstallation" ${t.website?'':'disabled'}>${appText('Tarkista asennus oikealta sivulta','Kontrollera installationen på webbplatsen','Verify installation on the live website')}</button>
         <p id="installationProofResult" class="field-hint" role="status" aria-live="polite">${appText('Koodin lisääminen ei vielä todista, että se näkyy julkaistulla sivulla.','Att lägga till koden bevisar inte att den finns på den publicerade sidan.','Adding the code does not prove it appears on the published website.')}</p>
         <div class="license-lock google-sites-install-card" style="margin-top:20px">
