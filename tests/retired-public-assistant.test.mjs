@@ -9,7 +9,8 @@ test('homepage benefit cards never link to retired public assistant in any langu
   const html=demoFirstHero(t,lang);
   assert.doesNotMatch(html,/href=["']\/assistant(?:[?"'/]|$)/);
   assert.match(html,new RegExp('class="df-benefit" href="/ominaisuudet\\?lang='+lang+'"'));
-  assert.match(html,new RegExp('class="df-phone-link" href="/yhteystiedot\\?intent=demo&amp;lang='+lang+'"'));
+  assert.match(html,/class="rd-demo-trigger" data-rd-open/);
+  assert.match(html,/class="rd-phone"/);
  }
 });
 test('retired public assistant redirects while signed-in dashboard preview remains',()=>{
