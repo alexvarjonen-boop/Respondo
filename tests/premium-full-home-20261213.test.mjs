@@ -23,10 +23,22 @@ for(const [i,lang] of ['fi','sv','en'].entries())test('complete premium homepage
 test('new homepage uses normal scrolling and existing checkout controls',()=>{
  const read=p=>readFileSync(new URL('../public/'+p,import.meta.url),'utf8');
  const css=read('homepage-premium.css'),motion=read('spiral-hero-motion.js'),app=read('app.js'),index=read('index.html');
- assert.match(motion,/next\.dataset\.rsMode === 'grid'/);
+ assert.match(motion,/next\.dataset\?\.rsMode === 'grid'/);
  assert.match(css,/rd-feature-grid\{display:grid/);
  assert.match(css,/@media\(max-width:700px\)/);
  assert.match(css,/pricing-period-option\.is-active/);
  assert.match(app,/bindPricingPeriodSwitch\(/);
  assert.match(index,/homepage-premium\.css\?v=20261213-full-home-v1/);
+});
+
+test('homepage motion ignores grid mode and safely handles older elements without dataset',()=>{
+ const motion=readFileSync(new URL('../public/spiral-hero-motion.js',import.meta.url),'utf8');
+ const start=motion.indexOf('  function setup() {'),end=motion.indexOf('  function updateStep(',start);
+ assert.ok(start>=0&&end>start);
+ const run=new Function('next','let pendingMount=true,section=null,cards=[],icons=[];const app={querySelector:()=>next};let draws=0;const safeStaticMode=()=>false;const teardown=()=>{section=null;cards=[];icons=[]};const draw=()=>draws++;'+motion.slice(start,end)+';setup();return draws;');
+ const node=dataset=>({dataset,isConnected:true,classList:{contains:()=>false,add:()=>{}},querySelectorAll:()=>[{},{}]});
+ assert.equal(run(null),0);
+ assert.equal(run(node({rsMode:'grid'})),0);
+ assert.equal(run(node(undefined)),1);
+ assert.equal(run(node({rsMode:'fullscreen'})),1);
 });
