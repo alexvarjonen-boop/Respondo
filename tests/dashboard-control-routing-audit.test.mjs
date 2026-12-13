@@ -133,4 +133,4 @@ test('destructive account actions remain confirmation-gated',()=>{
   assert.match(app,/deleteModalBackdrop/);
 });
 
-test('Respondo Calendar uses real workspace routing and refreshes when mounted',()=>{assert.match(workspace,/calendar:'booking-calendar'/);assert.match(workspace,/respondo:calendar-open/);assert.match(app,/root.addEventListener\('respondo:calendar-open',refresh\)/);assert.match(sidebar,/names:\['Respondo Calendar','Respondo Calendar','Respondo Calendar'\]/);});
+test('Respondo Calendar uses real workspace routing and refreshes when mounted',()=>{assert.match(workspace,/calendar:'booking-calendar'/);assert.match(workspace,/respondo:calendar-open/);assert.match(app,/root\.addEventListener\('respondo:calendar-open',\(\)=>\{if\(!creating\)refresh\(\)\}\)/);assert.match(sidebar,/names:\['Respondo Calendar','Respondo Calendar','Respondo Calendar'\]/);});

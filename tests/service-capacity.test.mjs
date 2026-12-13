@@ -136,7 +136,9 @@ test('server routes and widget recheck exact duration and never promise unverifi
   assert.match(server,/payload\.requestedSlot=/);
   assert.match(server,/calendarSync\.status==='synced'/);
   assert.match(server,/status\(503\)\.json\(\{error:'Kalenterin vapaita aikoja ei voitu varmistaa\.'/);
-  assert.match(server,/if \(data\.nextPageToken\)/);
+  assert.match(server,/if\(!data\.nextPageToken\)return result/);
+  assert.match(server,/params\.set\('pageToken',data\.nextPageToken\)/);
+  assert.match(server,/throw new Error\('Google Calendar range incomplete'\)/);
   assert.match(widget,/&visitorRef=' \+ encodeURIComponent\(visitorRef\)/);
 });
 
