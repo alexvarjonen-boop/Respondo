@@ -67,7 +67,7 @@
     const next = app.querySelector('.apple-home-page .rs-spiral-section');
     if (next === section && section && section.isConnected && section.classList.contains('rs-enhanced') === !safeStaticMode()) return;
     teardown();
-    if (!next) return;
+    if (!next || next.dataset.rsMode === 'grid') return;
     section = next;
     cards = Array.from(next.querySelectorAll('[data-rs-card]'));
     icons = Array.from(next.querySelectorAll('[data-rs-icon]'));

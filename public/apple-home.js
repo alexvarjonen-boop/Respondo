@@ -1,4 +1,4 @@
-import { spiralHeroMarkup } from './spiral-hero.js?v=20261125-restore-orbit-v1-core-scope-20261211';
+import { spiralHeroMarkup } from './spiral-hero.js?v=20261125-restore-orbit-v1-core-scope-20261211-premium-grid-20261213';
 const paths={
  bolt:'<path d="m13 2-9 12h7l-1 8 10-12h-8z"/>',
  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
@@ -19,18 +19,27 @@ export function demoFirstHero(t,lang){
   const benefitCards=benefits.map(([glyph,title,copy,href])=>'<a class="df-benefit" href="'+href+'"><span class="df-benefit-icon">'+icon(glyph)+'</span><span class="df-benefit-copy"><strong>'+title+'</strong><span>'+copy+'</span></span><span class="df-chevron" aria-hidden="true">›</span></a>').join('');
   const heroMarkup=hero(t,L);
   const benefitsMarkup=`<section class="rd-benefit-section" aria-label="${t('Miksi valita Respondo AI?','Varför välja Respondo AI?','Why choose Respondo AI?')}"><div class="rd-benefit-grid">${benefitCards}</div></section>`;
-  // Retain the existing interactive feature orbit and its ten chapters below the new hero.
-  const orbit=spiralHeroMarkup(t,L)
-    .replace(/<h1 id="apple-home-title">[\s\S]*?<\/h1>/,'<h2 id="apple-home-title">'+t('Tutustu ominaisuuksiin','Utforska funktionerna','Explore the features')+'</h2>')
-    .replace(/<a class="rs-chat-navigation-note"[^>]*>[\s\S]*?<\/a>/,'')
-    .replace(/<a class="rs-first-order-link"[^>]*>[\s\S]*?<\/a>/,'')
-    .replace(/<a class="rs-product-jump"[^>]*>[\s\S]*?<\/a>/,'');
-  return heroMarkup+benefitsMarkup+orbit;
+  const how=homepageHow(t,L);
+  const featureGrid=spiralHeroMarkup(t,L,'grid');
+  return heroMarkup+benefitsMarkup+how+featureGrid;
 }
 export function appleHomeMarkup(t,lang,count,pricingMarkup=''){
   return `${demoFirstHero(t,lang)}${pricingMarkup}`;
 }
 
+function homepageHow(t,lang){
+ const steps=[
+ [t('Anna verkkosivustosi osoite.','Ange din webbadress.','Enter your website.'),t('Respondo hakee yrityksesi palvelut, tuotteet ja muut sivustolta löytyvät tiedot.','Respondo hämtar tjänster, produkter och annan information från webbplatsen.','Respondo imports services, products and other information available on your site.')],
+ [t('Tee siitä oman brändisi näköinen.','Anpassa till ditt varumärke.','Make it your own.'),t('Valitse botin nimi ja logo, tarkista tietopohja ja kokeile keskustelua.','Välj namn och logotyp, granska kunskapsbasen och testa chatten.','Choose a name and logo, review the knowledge base and test the chat.')],
+ [t('Asenna ja palvele.','Installera och betjäna.','Install and support.'),t('Lisää botti verkkosivuillesi ja hallitse keskusteluja, liidejä ja varauspyyntöjä yhdestä paikasta.','Lägg till botten på webbplatsen och hantera samtal, leads och bokningsförfrågningar på ett ställe.','Add the chatbot to your site and manage conversations, leads and booking requests in one place.')]];
+ return `<section class="rd-process" id="how" aria-labelledby="rd-process-title"><div class="rd-section-inner">
+ <div class="rd-section-heading"><p class="rd-section-kicker">01 / ${t('KÄYTTÖÖNOTTO','KOM IGÅNG','GET STARTED')}</p><h2 id="rd-process-title">${t('Sivustoltasi asiakkaillesi.','Från din webbplats till dina kunder.','From your website to your customers.')}</h2><p>${t('Kolme vaihetta. Yksi palvelu.','Tre steg. En tjänst.','Three steps. One platform.')}</p></div>
+ <div class="rd-process-grid">${steps.map(([title,copy],i)=>`<article class="rd-step"><span class="rd-step-index">0${i+1}</span><div class="rd-step-art" aria-hidden="true">${i===0?'<div class="rd-url-art"><span>https://</span> yourcompany.fi <b>↗</b></div><div class="rd-scan-lines"><i></i><i></i><i></i></div>':i===1?'<div class="rd-avatar-art"><span>✦</span><i></i><b></b></div>':'<div class="rd-code-art">&lt;/&gt;</div><div class="rd-install-line"></div>'}</div><h3>${title}</h3><p>${copy}</p></article>`).join('')}</div>
+ <div class="rd-process-action"><button type="button" class="rd-outline-button" data-rd-open>${t('Kokeile omalla sivustollasi','Prova med din egen webbplats','Try with your own website')} <span aria-hidden="true">↗</span></button></div>
+ </div></section>
+ <section class="rd-lead-section" aria-labelledby="rd-lead-title"><div class="rd-section-inner rd-lead-layout"><div><p class="rd-section-kicker">02 / ${t('ASIAKASKOKEMUS','KUNDUPPLEVELSE','CUSTOMER EXPERIENCE')}</p><h2 id="rd-lead-title">${t('Vähemmän työtä. Enemmän aikaa asiakkaillesi.','Mindre arbete. Mer tid för dina kunder.','Less work. More time for your customers.')}</h2><p>${t('Botti kerää asiakkaalta tarvittavat tiedot yhteenvedoksi, jonka ihminen voi nopeasti lukea ja laskea hinnan tai tarjouksen.','Botten samlar kundens uppgifter i en sammanfattning som personalen snabbt kan läsa för att beräkna pris eller offert.','The chatbot gathers customer details into a summary so your team can quickly prepare a price or quote.')}</p><a class="rd-inline-link" href="/asiakaspalvelubotti?lang=${lang}">${t('Tutustu ratkaisuun','Utforska lösningen','Explore the solution')} ↗</a></div>
+ <div class="rd-summary-card"><div class="rd-summary-head"><span class="rd-summary-dot"></span><span>${t('ESIMERKKI / TARJOUSPYYNTÖ','EXEMPEL / OFFERTFÖRFRÅGAN','EXAMPLE / QUOTE REQUEST')}</span></div><h3>${t('Uusi yhteydenotto','Ny förfrågan','New enquiry')}</h3><dl><div><dt>${t('Palvelu','Tjänst','Service')}</dt><dd>${t('Opastettu revontuliretki','Guidad norrskensutflykt','Guided northern lights tour')}</dd></div><div><dt>${t('Osallistujat','Deltagare','Participants')}</dt><dd>4</dd></div><div><dt>${t('Toive','Önskemål','Preference')}</dt><dd>${t('Ilta, joustava ajankohta','Kväll, flexibel tid','Evening, flexible date')}</dd></div><div><dt>${t('Seuraava vaihe','Nästa steg','Next step')}</dt><dd>${t('Laadi tarjous','Skapa offert','Prepare a quote')}</dd></div></dl><p>${t('Havainnollistava esimerkki','Illustrativt exempel','Illustrative example')}</p></div></div></section>`;
+}
 function hero(t,lang){
 return `<style>
 .apple-home-page .nav{background:#050505!important;border-bottom:0!important}
