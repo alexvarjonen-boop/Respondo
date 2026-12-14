@@ -1,4 +1,5 @@
 import {readTrialDraft,clearTrialDraft} from './cinematic-trial.js?v=20261214-v1';
+import {mountCheckoutCelebration} from './cinematic-scenes.js?v=20261214-v1';
 import { parseQuoteRuleDraft } from './quote-rule-draft.mjs?v=2';
 import { bindQuoteRuleHistory } from './quote-rule-history.mjs?v=2';
 import { bindProductStory } from './home-product-story.js?v=2-no-public-demo-20261203';
@@ -5865,6 +5866,7 @@ async function route() {
   applyLanguage();
   bindLanguageSwitch();
   bindSetupServiceOptions();
+  if(path==='/app'&&new URLSearchParams(location.search).get('welcome')==='1')mountCheckoutCelebration({lang:currentLang(),welcomeCard:document.getElementById('welcomeCard')});
   bindCustomerPasswordStrength();
   // Fullscreen public menu removed; footer provides complete navigation.
   if (path === '/' || path === '/hinnat') bindPricingPeriodSwitch();
