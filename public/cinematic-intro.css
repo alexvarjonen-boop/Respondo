@@ -49,3 +49,11 @@ html.ri-locked,html.ri-locked body{overflow:hidden!important;overscroll-behavior
 #ri-intro[data-phase="entry"] .ri-logo,#ri-intro[data-phase="entry"] .ri-light{opacity:0;animation:none}
 #ri-intro .ri-button{font-family:inherit;line-height:1.2}
 @media(prefers-reduced-motion:reduce){#ri-intro[data-phase="entry"] .ri-entry-scene{display:grid!important}#ri-intro .ri-entry-scene .rl-intro-solid,#ri-intro .ri-entry-scene .rl-intro-name,#ri-intro .ri-entry-scene .rl-intro-caption{opacity:1;filter:none;transform:none}#ri-intro .ri-entry-scene .rl-intro-trace{display:none}}
+
+#ri-intro .ri-language[hidden]{display:none!important}
+#ri-intro .ri-language{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:clamp(24px,6vh,52px);padding:24px;z-index:11;background:#000;text-align:center}
+#ri-intro .ri-language h1{font-size:clamp(32px,5vw,68px);font-weight:550;letter-spacing:-.055em;color:#fff;margin:0}
+#ri-intro .ri-language-options{display:flex;gap:clamp(9px,3vw,24px);justify-content:center;flex-wrap:wrap}
+#ri-intro .ri-language-option{display:grid;justify-items:center;gap:14px;min-width:clamp(92px,17vw,160px);padding:22px 14px;border:1px solid #444;border-radius:22px;background:#0b0b0b;color:#fff;font:inherit;cursor:pointer}
+#ri-intro .ri-language-option span:first-child{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:clamp(32px,6vw,58px);line-height:1.2}
+#ri-intro .ri-language-option:hover,#ri-intro .ri-language-option:focus-visible{border-color:white;outline:2px solid white;outline-offset:3px}

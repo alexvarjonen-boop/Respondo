@@ -51,7 +51,8 @@ for(const requested of [
     assert.ok(html.includes('<strong>Respondo AI</strong>'));
     assert.ok(html.includes('250 €/kk'));
     assert.ok(html.includes('Laskutus kuukausittain'));
-    assert.ok(html.includes('href="/hinnat?lang=fi"'));
+    assert.ok(html.includes('href="/tilaus?plan=respondo_yearly&amp;lang=fi"'));
+    assert.doesNotMatch(html,/<footer|<header class="nav"/);
     assert.match(html,/name="setupService" value="1"/);
     assert.ok(html.includes('200 €'));
     assert.ok(html.includes('/api/auth/oauth/google/start?flow=signup&plan=respondo_monthly'));
@@ -61,7 +62,7 @@ test('single plan is identical on Swedish and English checkout',()=>{
   for(const locale of ['sv','en']){
     const html=renderSignup('business_yearly',locale);
     assert.ok(html.includes('type="hidden" name="plan" value="respondo_monthly"'));
-    assert.ok(html.includes('href="/hinnat?lang='+locale+'"'));
+    assert.ok(html.includes('href="/tilaus?plan=respondo_yearly&amp;lang='+locale+'"'));
     assert.ok(html.includes('250 €'));
     assert.ok(!html.includes('<select name="plan"'));
     assert.ok(html.includes('200 €'));
@@ -78,3 +79,5 @@ test('signup-only dark stylesheet loads after old marketing theme and retains re
   assert.match(stylesheet,/input\[type="checkbox"\]/);
   assert.match(stylesheet,/@media\(max-width:640px\)/);
 });
+
+test('annual selection keeps annual billing and both plans have no legacy header or footer',()=>{for(const locale of ['fi','sv','en']){const html=renderSignup('respondo_yearly',locale);assert.match(html,/name="plan" value="respondo_yearly"/);assert.match(html,/200 €/);assert.match(html,/2400 €/);assert.doesNotMatch(html,/<footer|<header class="nav"/);assert.ok(html.includes('href="/tilaus?plan=respondo_monthly&amp;lang='+locale+'"'));}});
