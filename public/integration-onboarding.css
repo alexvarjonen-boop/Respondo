@@ -1,6 +1,6 @@
 /* One-step-at-a-time setup on the existing authenticated Respondo workspace. */
 #app .respondo-workspace[data-current-view="integrations"]:not(.rs-integration-advanced) .rs-module-tabs{display:none!important}
-#app .respondo-workspace[data-current-view="integrations"]:not(.rs-integration-configuring):not(.rs-integration-advanced) .respondo-workspace-module-card{display:none!important}
+#app .respondo-workspace[data-current-view="integrations"]:not([data-current-tab="commerce-integration"]):not(.rs-integration-configuring):not(.rs-integration-advanced) .respondo-workspace-module-card{display:none!important}
 #app .respondo-workspace .rs-integration-onboarding{width:100%;box-sizing:border-box;margin:12px 0 0;padding:clamp(16px,3vw,26px);background:#1c222b;border:1px solid #414d5f;border-radius:20px;display:grid;gap:16px}
 #app .respondo-workspace .rs-integration-onboarding[hidden]{display:none!important}
 #app .respondo-workspace .rs-integration-guide-heading h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.035em;margin:0 0 8px;color:#fff!important;-webkit-text-fill-color:#fff!important;line-height:1.2}
@@ -32,3 +32,5 @@
   #app .respondo-workspace .rs-integration-group-grid,#app .respondo-workspace .rs-integration-provider-grid{grid-template-columns:minmax(0,1fr)}
   #app .respondo-workspace .rs-integration-primary,#app .respondo-workspace .rs-integration-authorize{flex:1 1 100%}
 }
+
+#app .respondo-workspace[data-current-tab="commerce-integration"] #respondoIntegrationOnboarding{display:none!important}
