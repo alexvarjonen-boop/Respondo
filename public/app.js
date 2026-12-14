@@ -2778,6 +2778,13 @@ function billingCountryNotice() {
 
 function signup() {
   const params = new URLSearchParams(location.search);
+  if (!params.has('plan') && !params.has('owner-test') && !params.has('oauth')) {
+    const link = (plan) => '/tilaus?' + new URLSearchParams({...Object.fromEntries(params),plan,lang:currentLang()});
+    const monthly = Number(cfg.monthlyNet), yearly = Number(cfg.yearlyNet);
+    const money = n => new Intl.NumberFormat(appLocale(),{style:'currency',currency:'EUR'}).format(n);
+    const saving = monthly * 12 - yearly;
+    return `<main class="respondo-plan-choice" style="min-height:100dvh;background:#000;color:#fff;display:grid;place-items:center;padding:32px 20px"><section style="width:min(720px,100%);text-align:center"><a href="/" style="color:#aaa;text-decoration:none">RESPONDO AI</a><h1 style="font-size:clamp(36px,7vw,72px);letter-spacing:-.06em;margin:40px 0 12px">${appText('Valitse tilauksesi','Välj abonnemang','Choose your plan')}</h1><p style="color:#aaa">${appText('Valitse sinulle sopiva laskutusjakso.','Välj faktureringsperiod.','Choose your billing cycle.')}</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:32px 0"><a href="${esc(link('basic_monthly'))}" style="display:grid;gap:12px;border:1px solid #444;border-radius:22px;padding:32px;color:#fff;text-decoration:none"><span>${appText('Kuukausitilaus','Månadsabonnemang','Monthly')}</span><strong style="font-size:36px">${money(monthly)}</strong><small>${appText('Laskutus kuukausittain','Faktureras månadsvis','Billed monthly')}</small></a><a href="${esc(link('basic_yearly'))}" style="display:grid;gap:12px;border:1px solid #aaa;border-radius:22px;padding:32px;color:#fff;text-decoration:none"><span>${appText('Vuositilaus','Årsabonnemang','Annual')}</span><strong style="font-size:36px">${money(yearly/12)}</strong><small>${money(yearly)} / ${appText('vuosi','år','year')}</small></a></div>${saving>0?`<p style="background:#181818;border-radius:18px;padding:16px;text-align:left">◈ ${appText('Psst… vuositilauksella säästät','Psst… med årsabonnemang sparar du','Psst… annual billing saves you')} <b>${money(saving)}</b> / ${appText('vuosi','år','year')}.</p>`:''}<a href="/" style="color:#aaa">${appText('Takaisin','Tillbaka','Back')}</a></section></main>`;
+  }
   const ownerTestAccessToken = String(params.get('owner-test-token') || '').trim();
   const ownerTestAccess = params.get('owner-test') === '1' && cfg.ownerTestEnabled === true && Boolean(ownerTestAccessToken);
   const requestedPlan = params.get('plan') || 'basic_monthly';
@@ -2788,10 +2795,10 @@ function signup() {
   const referralCode = String(params.get('ref') || '').trim().toUpperCase();
   return `<div>
     ${nav()}
-    <main class="formpage signup-page">
+    <main class="formpage signup-page" style="background:#000!important;min-height:100dvh">
       <div class="container checkout-layout signup-layout">
         <form class="formcard premium-form" id="signup">
-          <div class="form-head"><span>${appText('LUO TILI','SKAPA KONTO','CREATE ACCOUNT')}</span><b>${plan === 'owner_test' ? appText('0,50 € · veloitus heti','0,50 € · debiteras direkt','€0.50 · charged now') : appText('3 päivää ilmaiseksi','3 dagar gratis','3 days free')}</b></div>
+          <div class="form-head"><span>${appText('LUO TILI','SKAPA KONTO','CREATE ACCOUNT')}</span><b>${plan === 'owner_test' ? appText('0,50 € · veloitus heti','0,50 € · debiteras direkt','€0.50 · charged now') : appText(`${cfg.trialDays} päivää ilmaiseksi`,`${cfg.trialDays} dagar gratis`,`${cfg.trialDays} days free`)}</b></div>
           ${socialAuthButtons('signup')}
           <div class="formgrid">
             <div class="field"><label>${appText('Nimi','Namn','Name')}</label><input name="fullName" autocomplete="name" required placeholder="${appText('Etunimi Sukunimi','Förnamn Efternamn','First name Last name')}"></div>
