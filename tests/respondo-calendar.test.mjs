@@ -53,7 +53,7 @@ test('Google busy event pagination, all-day events and unavailable token handlin
 
 test('native approval rechecks external availability inside the reservation transaction',()=>{
  const native=readFileSync(new URL('../native-calendar.mjs',import.meta.url),'utf8');
- assert.match(native,/if\(verifyExternalAvailability\)await verifyExternalAvailability\(client,capacity\)/);
+ assert.match(native,/if\(verifyExternalAvailability\s*&&\s*await verifyExternalAvailability\(client,capacity\)===false\)/);
  assert.ok(native.indexOf('await verifyExternalAvailability(client,capacity)')<native.indexOf("UPDATE booking_slots SET status='booked'"));
  assert.match(server,/decideNativeBooking\(pool,id,req\.params\.id,req\.user\.sub,req\.body\|\|\{\},async\(client,capacity\)/);
  assert.match(server,/googleCalendarHasConflict\(tenant,capacity\.startsAt,capacity\.endsAt,client\)/);
