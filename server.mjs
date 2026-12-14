@@ -14228,7 +14228,7 @@ async function getFoundingHistory(){
   if(foundingHistoryPending)return foundingHistoryPending;
   foundingHistoryPending=(async()=>{
     if(!stripe)throw new Error('Stripe unavailable');
-    const first=new Map();let cursor,complete=false;
+    const first=new Map(),paidSubscriptions=new Map();let cursor,complete=false;
     for(let page=0;page<50;page++){
       const batch=await stripe.invoices.list({status:'paid',limit:100,...(cursor?{starting_after:cursor}:{})});
       for(const inv of batch.data){
@@ -14255,12 +14255,13 @@ async function getFoundingHistory(){
         });
         if(!eligible)continue;
         const old=first.get(customer);if(!old||at<old)first.set(customer,at);
+        const subscriptionKey=customer+':'+stripeSubscriptionIdFromInvoice(inv);paidSubscriptions.set(subscriptionKey,Math.max(at,paidSubscriptions.get(subscriptionKey)||0));
       }
       if(!batch.has_more){complete=true;break}
       cursor=batch.data.at(-1)?.id;if(!cursor)break;
     }
     if(!complete)throw new Error('Incomplete paid invoice history');
-    const members=new Map([...first.entries()].sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).map(([customer,at],i)=>[customer,{rank:i+1,paidSince:new Date(at*1000).toISOString()}]));
+    const members=new Map([...first.entries()].sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).map(([customer,at],i)=>[customer,{rank:i+1,paidSince:new Date(at*1000).toISOString(),paidSubscriptions} ]));
     foundingHistoryCache={at:Date.now(),members};return members;
   })();
   try{return await foundingHistoryPending}finally{foundingHistoryPending=null}
@@ -14268,12 +14269,17 @@ async function getFoundingHistory(){
 app.get('/api/app/founding-member',auth,ownerOnly,subscribed,async(req,res)=>{
   res.set('Cache-Control','private, no-store');
   try{
-    const found=await q("SELECT t.id,t.created_at,t.stripe_subscription_id,t.subscription_plan,u.stripe_customer_id FROM tenants t JOIN users u ON u.id=t.owner_user_id WHERE t.owner_user_id=$1 AND t.id=active_tenant_for_user($1)",[req.user.sub]);
+    const found=await q("SELECT t.id,t.created_at,t.stripe_subscription_id,t.subscription_plan,t.subscription_status,u.stripe_customer_id FROM tenants t JOIN users u ON u.id=t.owner_user_id WHERE t.owner_user_id=$1 AND t.id=active_tenant_for_user($1)",[req.user.sub]);
     if(!found.rowCount)return res.status(404).json({error:'Workspace not found'});
     const t=found.rows[0];
-    if(!t.stripe_subscription_id||!t.stripe_customer_id||t.subscription_plan==='owner_test')return res.json({tenantId:t.id,workspaceSince:t.created_at,verified:false,founding:false});
+    if(!t.stripe_subscription_id||!t.stripe_customer_id||t.subscription_plan==='owner_test'||t.subscription_status!=='active')return res.json({tenantId:t.id,workspaceSince:t.created_at,verified:false,founding:false});
+    const subscription=await stripe.subscriptions.retrieve(t.stripe_subscription_id);
+    const customer=typeof subscription.customer==='string'?subscription.customer:subscription.customer?.id;
+    if(subscription.livemode!==true||subscription.status!=='active'||customer!==t.stripe_customer_id||Number(subscription.trial_end||0)>Date.now()/1000)return res.json({tenantId:t.id,verified:false,founding:false});
     const history=await getFoundingHistory();
     const entry=history.get(t.stripe_customer_id);
+    const latestPaid=entry?.paidSubscriptions.get(t.stripe_customer_id+':'+t.stripe_subscription_id)||0;
+    if(!latestPaid||latestPaid<Number(subscription.trial_end||0))return res.json({tenantId:t.id,verified:false,founding:false});
     return res.json({tenantId:t.id,workspaceSince:t.created_at,verified:!!entry,founding:!!entry&&entry.rank<=100,customerNumber:entry?.rank||null,paidSince:entry?.paidSince||null});
   }catch(e){console.error('Founding membership verification failed:',e?.message);return res.status(503).json({error:'Payment history unavailable'})}
 });
