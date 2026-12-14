@@ -10283,7 +10283,13 @@ app.get(['/media', '/media/', '/media/index.html'], (req,res) => {
 });
 
 // Brand pages are public, read-only and do not expose tenant data.
-app.get(['/brand','/status','/updates','/trust','/brand/intelligence','/brand/partner','/brand/kit'], (req,res) => {
+// Former internal brand routes must never expose sales materials to visitors.
+app.get(['/brand/partner','/brand/kit'], (req,res) => {
+  res.set('Cache-Control','no-store');
+  res.set('X-Robots-Tag','noindex, nofollow');
+  return res.status(410).type('text/plain').send('Gone');
+});
+app.get(['/brand','/status','/updates','/trust','/brand/intelligence'], (req,res) => {
   res.set('Cache-Control','no-cache, must-revalidate');
   res.set('X-Robots-Tag','noindex, follow');
   return res.sendFile(path.join(__dirname,'public','respondo-brand.html'));
