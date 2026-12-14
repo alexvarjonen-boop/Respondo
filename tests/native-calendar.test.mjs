@@ -204,3 +204,17 @@ test('external calendar conflict or outage rolls back before any native booking 
     assert.ok(!statements.some(sql=>/UPDATE booking_slots|INSERT INTO respondo_native_calendar_events/.test(sql)));
   }
 });
+
+ test('explicit negative external availability rolls back before booking',async()=>{
+ const statements=[];
+ const client={query:async(sql)=>{
+ statements.push(sql);
+ if(sql.startsWith('SELECT id FROM tenants'))return {rowCount:1,rows:[{id:tenant}]};
+ if(sql.includes('FROM action_requests')&&sql.includes('FOR UPDATE'))return {rows:[request]};
+ if(sql.includes('FROM booking_slots')&&sql.includes('FOR UPDATE'))return {rows:[slot]};
+ return {rowCount:0,rows:[]};
+ },release(){}};
+ await assert.rejects(decideNativeBooking({connect:async()=>client},tenant,req,user,{decision:'confirm'},async()=>false),/availability could not be verified/);
+ assert.equal(statements.at(-1),'ROLLBACK');
+ assert.ok(!statements.some(sql=>/UPDATE booking_slots|INSERT INTO respondo_native_calendar_events/.test(sql)));
+});

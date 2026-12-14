@@ -165,7 +165,8 @@ export async function decideNativeBooking(db,tenantId,requestId,userId,input={},
       AND starts_at < $3::timestamptz AND ends_at > $2::timestamptz LIMIT 1`,
       [tenantId,capacity.startsAt,capacity.endsAt]);
     if(nativeClash.rowCount)throw new TypeError('An existing Respondo reservation overlaps');
-    if(verifyExternalAvailability)await verifyExternalAvailability(client,capacity);
+    if(verifyExternalAvailability && await verifyExternalAvailability(client,capacity)===false)
+      throw new TypeError('External calendar availability could not be verified');
     const booked=await client.query(
       "UPDATE booking_slots SET status='booked' WHERE tenant_id=$1 AND id=$2 AND status='open' RETURNING id",
       [tenantId,slotId]);

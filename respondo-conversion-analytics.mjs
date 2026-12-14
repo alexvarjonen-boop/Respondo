@@ -20,9 +20,11 @@ export function summarizeConversionData(channels=[],requests=[],leads=[],crmStag
   for(const row of Array.isArray(requests)?requests:[]){
     const type=String(row.request_type||'');
     const total=asCount(row.submitted);
-    if(kinds.includes(type))byAction[type]+=total;
+    if(!kinds.includes(type))continue;
+    byAction[type]+=total;
+    const confirmed=type==='booking'?Math.min(total,asCount(row.confirmed_bookings)):0;
     submissions+=total;
-    confirmedBookings+=asCount(row.confirmed_bookings);
+    confirmedBookings+=confirmed;
     const channel=cleanChannel(row.channel);
     if(!channelTotals.has(channel)){
       const entry={channel,engagedVisitors:0,actionSubmittingVisitors:0,actionRatePercent:null,commercialSubmittingVisitors:0,commercialRatePercent:null,
@@ -34,10 +36,10 @@ export function summarizeConversionData(channels=[],requests=[],leads=[],crmStag
     if(type==='quote')entry.quoteRequests+=total;
     if(type==='booking'){
       entry.bookingRequests+=total;
-      entry.confirmedBookings+=asCount(row.confirmed_bookings);
+      entry.confirmedBookings+=confirmed;
     }
     // The action's result.paid flag is not a Stripe/payment-ledger receipt.
-    reportedPaidQuotes+=asCount(row.paid_quotes);
+    if(type==='quote')reportedPaidQuotes+=Math.min(total,asCount(row.paid_quotes));
   }
   const leadsReceived=(Array.isArray(leads)?leads:[]).reduce((n,row)=>n+asCount(row.total),0);
   // These are explicit CRM stage changes entered by the company, not payment
@@ -91,7 +93,8 @@ export async function conversionOverview(db,tenantId,days=30) {
     db.query(`SELECT COALESCE(NULLIF(a.source_channel,''),'website') AS channel,
        a.request_type,COUNT(*)::int AS submitted,
        COUNT(*) FILTER(
-         WHERE a.request_type='booking' AND (
+         WHERE a.request_type='booking'
+           AND COALESCE(a.result->'internalBooking'->>'decision','') NOT IN ('cancelled','rejected') AND (
            a.result->'internalBooking'->>'decision'='confirmed'
            OR EXISTS (
              SELECT 1 FROM respondo_native_calendar_events e

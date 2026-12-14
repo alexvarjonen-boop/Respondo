@@ -1,5 +1,6 @@
 // Deterministic, tenant-local knowledge readiness audit. Never uses other tenants'
 // content, sends data to external services or treats suggested questions as proof.
+import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 const CATEGORY_SAMPLES = Object.freeze([
   {id:'services', labels:['palvelut','services','tjanster'], prompts:['Mitä palveluja tarjoatte?','Vilka tjänster erbjuder ni?','What services do you offer?']},
   {id:'pricing', labels:['hinnat','hinnoittelu','pricing','prices','priser','prislista'], prompts:['Paljonko palvelunne maksavat?','Vad kostar era tjänster?','How much do your services cost?']},
@@ -32,7 +33,9 @@ export function auditImportedKnowledge(rows=[], {businessType='auto', now=Date.n
   const cleanRows=(Array.isArray(rows)?rows:[]).slice(0,MAX_ROWS)
     .filter(r=>r && r.approved!==false && typeof r.answer==='string' && r.answer.trim() && typeof r.title==='string' && r.title.trim());
   const junkRows=cleanRows.filter(r=>JUNK.test(fold(r.title+' '+r.answer)));
-  const trusted=cleanRows.filter(r=>!JUNK.test(fold(r.title+' '+r.answer)));
+  const unsafeRows=cleanRows.filter(r=>containsKnowledgeInstructionAttack(r.title+'\n'+r.answer));
+  const unsafeSet=new Set(unsafeRows);
+  const trusted=cleanRows.filter(r=>!unsafeSet.has(r)&&!JUNK.test(fold(r.title+' '+r.answer)));
   const bucket = new Map(CATEGORY_SAMPLES.map(c=>[c.id,[]]));
   for(const r of trusted) {
     const cat=fold(r.category);
@@ -61,6 +64,8 @@ export function auditImportedKnowledge(rows=[], {businessType='auto', now=Date.n
   })));
   const warnings=[];
   if(junkRows.length) warnings.push({type:'suspected_noise',count:junkRows.length});
+  if(unsafeRows.length) warnings.push({type:'unsafe_instruction_rows',count:unsafeRows.length});
+  if(Array.isArray(rows)&&rows.length>MAX_ROWS) warnings.push({type:'audit_truncated',count:rows.length-MAX_ROWS});
   if(duplicateWarnings.length) warnings.push({type:'conflicting_duplicate_titles',titles:duplicateWarnings.slice(0,20)});
   return {
     version:1, type:commerce?'ecommerce':'services', totalRows:cleanRows.length,
