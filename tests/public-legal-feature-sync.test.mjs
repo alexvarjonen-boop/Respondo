@@ -9,8 +9,8 @@ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
 const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 
 test('all five public policy pages have complete human-written FI SV EN headings and bodies',()=>{
-  assert.equal(LEGAL_UPDATE_DATE,'2026-12-11');
-  const expected={kayttoehdot:17,tietosuoja:22,evasteet:8,dpa:17,tietoturva:8};
+  assert.equal(LEGAL_UPDATE_DATE,'2026-12-14');
+  const expected={yritystiedot:3,kayttoehdot:18,tietosuoja:24,evasteet:9,dpa:18,tietoturva:9};
   for(const [page,count] of Object.entries(expected)){
     const document=LEGAL_20261008[page];
     assert.ok(document,'missing '+page);
@@ -24,7 +24,7 @@ test('all five public policy pages have complete human-written FI SV EN headings
       assert.equal(section.body.length,3,page+' section '+i);
       for(let lang=0;lang<3;lang++){
         assert.ok(section.heading[lang].trim().length>4,page+' heading '+i+' lang '+lang);
-        assert.ok(section.body[lang].trim().length>40,page+' body '+i+' lang '+lang);
+        assert.ok(section.body[lang].trim().length>(page==='yritystiedot'?20:40),page+' body '+i+' lang '+lang);
       }
     }
   }
@@ -101,9 +101,9 @@ test('current legal update retains paid setup and deferred recurring billing in 
     assert.match(security,/aloitussalasan|startlösenord|initial password/,'password delivery language '+index);
   }
   const fi=policy.kayttoehdot.sections.map(x=>x.heading[0]);
-  assert.deepEqual(fi.map(x=>Number(x.match(/^\d+/)?.[0])).filter(Boolean),Array.from({length:17},(_,i)=>i+1));
+  assert.deepEqual(fi.map(x=>Number(x.match(/^\d+/)?.[0])).filter(Boolean),Array.from({length:18},(_,i)=>i+1));
   const privacy=policy.tietosuoja.sections.map(x=>x.heading[0]);
-  assert.deepEqual(privacy.map(x=>Number(x.match(/^\d+/)?.[0])).filter(Boolean),Array.from({length:21},(_,i)=>i+1));
+  assert.deepEqual(privacy.map(x=>Number(x.match(/^\d+/)?.[0])).filter(Boolean),Array.from({length:23},(_,i)=>i+1));
 });
 
 test('public feature directory and pricing do not advertise unverified third-party connections',()=>{
@@ -117,7 +117,7 @@ test('public feature directory and pricing do not advertise unverified third-par
 });
 
 test('sales privacy disclosures exist in all locales and have their own revision date',()=>{
- assert.equal(LEGAL_20261008.tietosuoja.updated,'2026-12-11');
- const sections=LEGAL_20261008.tietosuoja.sections.slice(-3);
+ assert.equal(LEGAL_20261008.tietosuoja.updated,'2026-12-14');
+ const sections=LEGAL_20261008.tietosuoja.sections.filter(s=>/^1[9]|^2[01]/.test(s.heading[0]));
  for(let lang=0;lang<3;lang++){const text=sections.map(x=>x.body[lang]).join(' ');assert.match(text,/Bink Technologies Oy/);assert.match(text,/info@respondoai\.fi/);assert.match(text,/GDPR/);}
 });

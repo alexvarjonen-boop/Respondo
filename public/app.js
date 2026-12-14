@@ -14,7 +14,7 @@ import { ecommerceCustomerServiceMarkup, ecommerceCustomerServiceMeta } from './
 import { FEATURE_GROUPS, FEATURE_COUNT, FEATURE_HIGHLIGHTS, featureAvailableForPublicPlan, publicPlanFeatureCount } from './features-data.js?v=20261031-plan-scoped-v1-verified-only-v1-booking-request-v2-core-scope-20261211';
 import { appleHomeMarkup } from './apple-home.js?v=20261125-demo-first-v1-restored-20261201-week-trial-v1-20261202-dual-cta-orbit-cta-clean-v3-no-public-demo-20261203-core-scope-20261211-white-phone-round-launch-v1-fi-market-v1-personalized-aurora-demo-20261213-v2-premium-full-home-v1';
 // Public site navigation is handled by the Respondo assistant; keep legal footer links.
-import { LEGAL_20261008, LEGAL_UPDATE_DATE, DPA_VERSION } from './legal-content.js?v=20261130-dpa-v1-week-trial-v1-sales-privacy-20261203-v1-sales-growth-v1-core-scope-20261211-vat-copy-v2';
+import { LEGAL_20261008, LEGAL_UPDATE_DATE, DPA_VERSION } from './legal-content.js?v=20261214-cinematic-legal-v1';
 import { chooseImportedContactEmail } from './import-email.mjs?v=20261001-v1';
 import { marketingAttributionQuery, marketingLeadVisitorRef, normalizeDemoWebsite, buildDemoRequestMessage } from './marketing-lead.mjs?v=20261027-qualified-demo-v1';
 import { parseBookingDurationMinutes } from './booking-duration.mjs?v=20261009-v1';
@@ -3847,13 +3847,16 @@ function legal(type) {
     const sections=revised.sections.map(({heading,body})=>
       '<section><h2>'+select(heading)+'</h2><p>'+select(body)+'</p></section>'
     ).join('');
-    return `<div>${nav()}<main class="legalpage"><div class="container legal-layout">
+    const index=Object.entries(LEGAL_20261008).map(([key,page])=>'<a href="/'+key+'?lang='+language+'"'+(key===type?' aria-current="page"':'')+'>'+select(page.title)+'</a>').join('');
+    const languages=[['fi','Suomi'],['sv','Svenska'],['en','English']].map(([code,label])=>'<a href="/'+type+'?lang='+code+'" lang="'+code+'"'+(language===code?' aria-current="true"':'')+'>'+label+'</a>').join('');
+    return `<div class="cinematic-legal-shell"><header class="legal-top"><a href="/?lang=${language}"><img src="/respondo-symbol.svg" alt="" width="26" height="26"><span>Respondo AI</span></a><div class="legal-languages" aria-label="Language">${languages}</div></header><main class="legalpage"><div class="container legal-layout">
       <aside class="legal-aside"><div class="section-kicker">${select(revised.label)}</div>
         <h1>${select(revised.title)}</h1><p>${select(revised.intro)}</p>
         <div class="legal-seller"><span>${uiText('PALVELUNTARJOAJA','TJÄNSTELEVERANTÖR','SERVICE PROVIDER')}</span>
           <b>${esc(cfg.sellerName||'Movexa')}</b><small class="legal-brand-subline">Respondo AI · A Movexa Brand</small><small>${uiText('Y-tunnus','FO-nummer','Business ID')} ${esc(cfg.businessId||'3599437-5')}</small>
           ${cfg.sellerPostalAddress?'<small>'+esc(cfg.sellerPostalAddress)+'</small>':''}
         </div>
+        <div class="legal-index" role="navigation" aria-label="${uiText('Lakiasiat','Juridik','Legal')}">${index}<button type="button" class="cookie-settings-link" onclick="window.openRespondoCookieSettings?.()">${uiText('Evästeasetukset','Cookieinställningar','Cookie Settings')}</button></div>
       </aside>
       <article class="legalcopy">${sections}
         <section><h2>${uiText('Yhteydenotot','Kontakt','Contact')}</h2>
@@ -3862,7 +3865,7 @@ function legal(type) {
         <div class="legal-note">${uiText('Päivitetty','Uppdaterad','Updated')} ${updated}.
           ${uiText('Kuvaus perustuu palvelun nykyisiin toteutettuihin toimintoihin.','Beskrivningen baseras på tjänstens aktuella funktioner.','This text reflects the service’s currently implemented functionality.')}
         </div>
-      </article></div></main>${footer()}</div>`;
+      </article></div></main></div>`;
   }
   const basePage = LEGAL[type] || {
     label: 'RESPONDO AI',
@@ -5799,6 +5802,7 @@ async function route() {
   const workspacePage = path==='/app';
   document.body.classList.toggle('dashboard-page', workspacePage);
   document.body.classList.toggle('cinematic-checkout-page', path==='/tilaus');
+  document.body.classList.toggle('cinematic-legal-page', ['/kayttoehdot','/yritystiedot','/tietosuoja','/evasteet','/dpa','/tietoturva'].includes(path));
   document.documentElement.classList.toggle('static-workspace', workspacePage);
   await config();
   let html;
