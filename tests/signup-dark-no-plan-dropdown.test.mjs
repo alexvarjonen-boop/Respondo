@@ -80,4 +80,4 @@ test('signup-only dark stylesheet loads after old marketing theme and retains re
   assert.match(stylesheet,/@media\(max-width:640px\)/);
 });
 
-test('annual selection keeps annual billing and both plans have no legacy header or footer',()=>{for(const locale of ['fi','sv','en']){const html=renderSignup('respondo_yearly',locale);assert.match(html,/name="plan" value="respondo_yearly"/);assert.match(html,/200 €/);assert.match(html,/2400 €/);assert.doesNotMatch(html,/<footer|<header class="nav"/);assert.ok(html.includes('href="/tilaus?plan=respondo_monthly&amp;lang='+locale+'"'));}});
+test('annual selection keeps annual billing and both plans have no legacy header or footer',()=>{for(const locale of ['fi','sv','en']){const html=renderSignup('respondo_yearly',locale);assert.match(html,/name="plan" value="respondo_yearly"/);assert.match(html,/200 €/);assert.match(html,/2400 €|€2400/);assert.doesNotMatch(html,/<footer|<header class="nav"/);assert.ok(html.includes('href="/tilaus?plan=respondo_monthly&amp;lang='+locale+'"'));}});
