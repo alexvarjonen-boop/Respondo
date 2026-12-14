@@ -2083,48 +2083,7 @@ function contactSection() {
 }
 
 function footer() {
-  return `<footer class="footer">
-    <div class="container">
-      <div class="foot-top">
-        <div class="foot-brand">
-          ${logo()}
-          <p>${uiText('Asiakaspalvelubotti, joka vastaa asiakkaillesi yrityksesi omilla tiedoilla.','Kundservicebot som svarar dina kunder med information från ditt företag.','Customer service bot that answers your customers using your company information.')}</p>
-          <div class="seller-chip">RESPONDO AI</div>
-          <small>${esc(cfg.sellerName||'Alex Varjonen · Respondo AI')}${cfg.sellerPostalAddress?' · '+esc(cfg.sellerPostalAddress):''}</small>
-        </div>
-        <div class="foot-col">
-          <h4>${appText('Tuote','Produkt','Product')}</h4>
-          <a href="/ominaisuudet?lang=${currentLang()}">${appText('Ominaisuudet','Funktioner','Features')}</a>
-          <a href="/asiakaspalvelubotti?lang=${currentLang()}">${appText('Asiakaspalvelubotti','Kundservicebot','Customer service bot')}</a>
-          <a href="/verkkokauppa-chatbot?lang=${currentLang()}">${appText('Chatbot verkkokauppaan','Chatbot för webbutik','Ecommerce chatbot')}</a>
-          <a href="/ajanvaraus-chatbot?lang=${currentLang()}">${appText('Ajanvaraus-chatbot','Bokningschatbot','Booking chatbot')}</a>
-          ${currentLang()==='fi'?'<a href="/opas/asiakaspalvelun-automatisointi.html">Asiakaspalvelun automatisoinnin opas</a><a href="/opas/chatbot-verkkokauppaan.html">Verkkokaupan chatbot-opas</a>':''}
-          <a href="/#pricing">${appText('Hinta','Pris','Pricing')}</a>
-          <a href="/tilaus?lang=${currentLang()}">${appText('Kokeile ilmaiseksi','Prova gratis','Try for free')}</a>
-        </div>
-        <div class="foot-col">
-          <h4>Yritys</h4>
-          <a href="/tietoturva">Tietoturva</a>
-          <a href="mailto:${esc(cfg.supportEmail)}">${esc(cfg.supportEmail)}</a>
-          <span>${esc(cfg.sellerName||'Alex Varjonen · Respondo AI')}</span>
-          ${cfg.sellerPostalAddress?'<span>'+esc(cfg.sellerPostalAddress)+'</span>':''}
-          <span>Suomi</span>
-        </div>
-        <div class="foot-col">
-          <h4>Lakiasiat</h4>
-          <a href="/kayttoehdot">Käyttöehdot</a>
-          <a href="/tietosuoja">Tietosuojaseloste</a>
-          <a href="/evasteet">Evästeet</a>
-          <button type="button" class="cookie-settings-link" onclick="window.openRespondoCookieSettings?.()">Evästeasetukset</button>
-          <a href="/dpa">Tietojenkäsittely</a>
-        </div>
-      </div>
-      <div class="legalbar">
-        <span>© ${new Date().getFullYear()} RESPONDO AI</span>
-        <span>${uiText('Y-tunnus','FO-nummer','Business ID')} ${esc(cfg.businessId || '3599437-5')} · ${uiText('B2B-ohjelmistopalvelu','B2B-programvarutjänst','B2B software service')}</span>
-      </div>
-    </div>
-  </footer>`;
+  return `<footer class="footer" style="background:#000!important;color:#aaa!important;padding:24px!important;border:0!important"><div class="container" style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:12px"><span>© ${new Date().getFullYear()} Respondo AI · A Movexa Brand</span><span>${uiText('Y-tunnus','FO-nummer','Business ID')} ${esc(cfg.businessId || '3599437-5')}</span></div></footer>`;
 }
 
 function heroVisual() {
@@ -2882,7 +2841,6 @@ function signup() {
         </div>
       </div>
     </main>
-    ${footer()}
   </div>`;
 }
 
