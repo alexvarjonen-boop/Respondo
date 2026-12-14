@@ -242,6 +242,9 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     return authScreen(req,res);
   });
   // Internal material is outside public/ and requires the same Sales session as the CRM.
+  router.get('/brand-production',guard,(req,res)=>{
+    res.sendFile(fileURLToPath(new URL('./private-sales-brand-production.html',import.meta.url)));
+  });
   router.get('/brand-kit',guard,(req,res)=>{
     res.sendFile(fileURLToPath(new URL('./private-sales-brand-kit.html',import.meta.url)));
   });

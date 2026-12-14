@@ -14202,6 +14202,24 @@ app.get('/api/app/customer-portal-preview',auth,ownerOnly,subscribed,(req,res)=>
   return res.type('html').send(renderRequestStatusPage({lang,type:'quote',status:'in_progress',preview:true}));
 });
 
+// Brand preferences are scoped to the current authenticated workspace.
+app.post('/api/app/brand-preferences', auth, ownerOnly, subscribed, async (req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  const body=req.body||{},tenantId=String(body.tenantId||'');
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(tenantId))return res.status(400).json({error:'Invalid workspace'});
+  const hasLabs=Object.hasOwn(body,'labs'),hasVote=Object.hasOwn(body,'vote'),hasSuggestion=Object.hasOwn(body,'suggestion');
+  if(!hasLabs&&!hasVote&&!hasSuggestion)return res.status(400).json({error:'No preferences'});
+  if(hasLabs&&typeof body.labs!=='boolean'||hasVote&&!['','analytics','calendar','knowledge','commerce','accessibility'].includes(body.vote)||hasSuggestion&&(typeof body.suggestion!=='string'||body.suggestion.length>800))return res.status(400).json({error:'Invalid preferences'});
+  const r=await q("UPDATE tenants SET brand_labs_enabled=COALESCE($3,brand_labs_enabled),brand_roadmap_vote=COALESCE($4,brand_roadmap_vote),brand_roadmap_suggestion=COALESCE($5,brand_roadmap_suggestion) WHERE owner_user_id=$1 AND id=active_tenant_for_user($1) AND id=$2 RETURNING brand_labs_enabled,brand_roadmap_vote,brand_roadmap_suggestion",[req.user.sub,tenantId,hasLabs?body.labs:null,hasVote?body.vote:null,hasSuggestion?body.suggestion.trim():null]);
+  if(!r.rowCount)return res.status(404).json({error:'Workspace not found'});
+  return res.json({ok:true});
+});
+app.get('/api/owner/brand-roadmap',auth,ownerTrafficOnly,async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  const votes=await q("SELECT brand_roadmap_vote AS topic,count(*)::int AS votes FROM tenants WHERE brand_roadmap_vote<>'' AND active=true GROUP BY brand_roadmap_vote ORDER BY votes DESC");
+  const suggestions=await q("SELECT id,name,brand_roadmap_suggestion AS suggestion FROM tenants WHERE brand_roadmap_suggestion<>'' AND active=true ORDER BY created_at DESC LIMIT 200");
+  return res.json({votes:votes.rows,suggestions:suggestions.rows});
+});
 app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
   try {
     const t = await q('SELECT * FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)', [req.user.sub]);
@@ -14217,6 +14235,7 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
               count(*) FILTER(WHERE handoff=false)::int answered,
               count(*) FILTER(WHERE handoff=true)::int handoffs,
               count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '7 days')::int last7,
+              count(*) FILTER(WHERE handoff=false AND created_at >= NOW() - INTERVAL '7 days')::int answered7,
               count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '30 days')::int last30,
               count(*) FILTER(WHERE handoff=false AND created_at >= NOW() - INTERVAL '30 days')::int answered30,
               count(*) FILTER(WHERE handoff=true AND created_at >= NOW() - INTERVAL '30 days')::int handoffs30
@@ -14269,7 +14288,7 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
         LIMIT 30`,
       [tenant.id],
     );
-    const leads30 = await q("SELECT count(*)::int total FROM leads WHERE tenant_id=$1 AND created_at >= NOW() - INTERVAL '30 days'",[tenant.id]);
+    const leads30 = await q("SELECT count(*)::int total, count(*) FILTER(WHERE created_at >= NOW() - INTERVAL '7 days')::int last7 FROM leads WHERE tenant_id=$1 AND created_at >= NOW() - INTERVAL '30 days'",[tenant.id]);
     const monthlyUsage = await q(
       `WITH period AS (
         SELECT date_trunc('month', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS ends,
@@ -14480,6 +14499,8 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
         answeredRate: total ? Math.round((a.answered * 100) / total) : 0,
         handoffRate: total ? Math.round((a.handoffs * 100) / total) : 0,
         last7: a.last7 || 0,
+        answered7: Number(a.answered7||0),
+        leads7: Number(leads30.rows[0]?.last7||0),
         last30: a.last30 || 0,
         answered30: Number(a.answered30 || 0),
         handoffs30: Number(a.handoffs30 || 0),
@@ -19824,6 +19845,9 @@ async function ensureRuntimeSchema() {
   await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS notification_attempts INTEGER NOT NULL DEFAULT 0");
   await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS notification_next_at TIMESTAMPTZ NOT NULL DEFAULT NOW()");
   await q("CREATE INDEX IF NOT EXISTS idx_leads_notification_due ON leads(notification_next_at) WHERE notification_status IN ('pending','failed','not_configured','sending')");
+  await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_roadmap_vote TEXT NOT NULL DEFAULT ''");
+  await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_roadmap_suggestion TEXT NOT NULL DEFAULT ''");
+  await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_labs_enabled BOOLEAN NOT NULL DEFAULT FALSE");
   await q('ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sales_notification_email TEXT');
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS average_lead_value NUMERIC(12,2) NOT NULL DEFAULT 0");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS local_ai_consent_version TEXT");

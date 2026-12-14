@@ -1,3 +1,4 @@
+import {brandProgramMarkup,bindBrandProgram} from './respondo-brand-program.mjs?v=20261215-v1';
 import {readTrialDraft,clearTrialDraft} from './cinematic-trial.js?v=20261214-v1';
 import { parseQuoteRuleDraft } from './quote-rule-draft.mjs?v=2';
 import { bindQuoteRuleHistory } from './quote-rule-history.mjs?v=2';
@@ -4677,6 +4678,7 @@ async function dashboard(options = {}) {
           <p>${appText('Laskennalliset arviot: säästetty työaika, työajan arvo ja uusien asiakkaiden arvo. Ei todennettu liikevaihto eikä nettotuotto.','Beräknade uppskattningar: sparad arbetstid, arbetets värde och nya kunders värde. Inte verifierad omsättning eller nettovinst.','Estimates: time saved, labor value and new customer value. Not verified revenue or net profit.')}</p>
           <small>${appText('Kustannus- ja arvoasetukset tallennetaan vain tähän selaimeen. Vahvistettujen tulosten määrät syötetään raportointijaksolle erikseen.','Kostnads- och värdeinställningar sparas endast i denna webbläsare. Bekräftade resultat anges separat för varje rapportperiod.','Cost and value settings are stored only in this browser. Confirmed outcomes are entered separately for each reporting period.')}</small>
           <div class="guided-card-actions"><button type="button" class="btn ghost" data-value-export>${appText('Lataa raportti','Ladda ner rapport','Download report')}</button><button type="button" class="btn ghost" data-rb-welcome-package data-company="${esc(t.name||me.company_name||"Respondo")}">${appText("Tervetulopaketti","Välkomstpaket","Welcome kit")} ↓</button></div>
+          ${brandProgramMarkup({tenant:t,stats:s,lang:currentLang()})}
           <div class="website-import-review">
             <h3>${appText('Suositellut seuraavat toimet','Rekommenderade nästa steg','Recommended next steps')}</h3>
             ${!installedDone?`<p>${appText('Asennusta ei ole merkitty valmiiksi tässä selaimessa. Tarkista, että botti näkyy oikealla verkkosivulla.','Installationen är inte markerad som klar i denna webbläsare. Kontrollera att botten visas på rätt webbplats.','Installation is not marked complete in this browser. Check that the bot appears on your website.')} <button type="button" class="btn ghost" data-workspace-nav="install">${appText('Asennus','Installation','Installation')}</button></p>`:''}
@@ -7451,6 +7453,7 @@ async function route() {
       const markup='<!doctype html><html lang="'+esc(currentLang())+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(heading)+'</title><style>body{margin:0;padding:40px 20px;font:16px/1.6 system-ui;background:#000;color:#f5f5f7}main{max-width:660px;margin:auto;padding:32px;border:1px solid #303033;border-radius:22px;background:#101012}h1{font-size:38px;line-height:1.1;letter-spacing:-.05em}h2{font-size:22px}li{margin:14px 0}a{color:inherit}@media print{body,main{background:white;color:black;border:0;padding:0}} </style></head><body><main><small>RESPONDO AI / WELCOME KIT</small><h1>'+esc(heading)+'</h1><h2>'+esc(company)+'</h2><ol>'+tasks.map(task=>'<li>'+esc(task)+'</li>').join('')+'</ol><p><a href="'+url+'/app">'+esc(appText('Työtila','Arbetsyta','Workspace'))+'</a> · <a href="'+url+'/trust">Trust Center</a> · <a href="'+url+'/status">Status</a></p><p><a href="mailto:info@respondoai.fi">info@respondoai.fi</a></p><small>Respondo AI · A Movexa Brand</small></main></body></html>';
       const object=URL.createObjectURL(new Blob([markup],{type:'text/html;charset=utf-8'}));const download=document.createElement('a');download.href=object;download.download='respondo-welcome-kit.html';download.click();setTimeout(()=>URL.revokeObjectURL(object),1000);
     }));
+    bindBrandProgram({root:$('#rbCustomerProgram'),api,lang:currentLang()});
     const guidedForm = $('#guidedSetupForm');
     if (guidedForm) {
       guidedForm.noValidate = true;
