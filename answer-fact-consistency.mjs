@@ -31,8 +31,14 @@ const currencyUnits=new Set(['eur','usd','gbp','sek']);
 const canonicalClock=(hour,minutes='00')=>String(Number(hour))+':'+minutes;
 function billingCadence(after) {
   const text=after.replace(unitRe,'');
-  if(/^\s*(?:\/\s*(?:kk|man(?:ad)?|mo(?:nth)?)\b|per\s+(?:month|manad)\b|kuukaudessa\b)/.test(text)) return 'month';
-  if(/^\s*(?:\/\s*(?:v|vuosi|ar|year|yr)\b|per\s+(?:year|ar)\b|vuodessa\b)/.test(text)) return 'year';
+  // A correct amount with an incorrect billing interval is still a false
+  // quote. Normalize FI/SV/EN recurring and usage-based intervals.
+  if(/^\s*(?:(?:\/\s*|per\s+)(?:h|hour|tunti|timme)\b|tunnilta\b|tunnissa\b|i\s+timmen\b)/.test(text)) return 'hour';
+  if(/^\s*(?:(?:\/\s*|per\s+)(?:day|dag|paiva|vrk|vuorokausi)\b|paivassa\b|vuorokaudessa\b|i\s+dagen\b)/.test(text)) return 'day';
+  if(/^\s*(?:(?:\/\s*|per\s+)(?:week|vecka|viikko|vk)\b|viikossa\b|i\s+veckan\b)/.test(text)) return 'week';
+  if(/^\s*(?:(?:\/\s*|per\s+)(?:kk|man(?:ad)?|mo(?:nth)?|kuukausi)\b|kuukaudessa\b|i\s+manaden\b)/.test(text)) return 'month';
+  if(/^\s*(?:(?:\/\s*|per\s+)(?:v|vuosi|ar|year|yr)\b|vuodessa\b|om\s+aret\b)/.test(text)) return 'year';
+  if(/^\s*(?:(?:\/\s*|per\s+)(?:kpl|st|item|piece|styck)\b|kappaleelta\b|styck\b)/.test(text)) return 'item';
   return '';
 }
 function numericFacts(value,topic) {
