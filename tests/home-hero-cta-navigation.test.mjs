@@ -12,7 +12,9 @@ for (const [lang,index] of [['fi',0],['sv',1],['en',2]]) {
     const t=(...v)=>v[index];
     const home=appleHomeMarkup(t,lang,145);
     assert.match(home,new RegExp('data-respondo-hero-cta="signup" href="/tilaus\\?lang='+lang+'"'));
-    assert.match(home,new RegExp('data-respondo-hero-cta="demo" href="/assistant\\?lang='+lang+'"'));
+    assert.match(home,/<button type="button" class="rd-demo-trigger" data-rd-open>/);
+    assert.match(home,/<dialog[^>]*id="rd-dialog"/);
+    assert.match(home,/data-rd-setup/);
   });
 }
 test('CTA links sit above noninteractive decorations and retain pointer input',()=>{

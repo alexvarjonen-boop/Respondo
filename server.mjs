@@ -5,6 +5,7 @@ import { decodeWebsiteResponse } from './website-response.mjs';
 import { matchVerifiedSpecialistService } from './service-semantics.mjs';
 import { auditImportedKnowledge } from './knowledge-readiness.mjs';
 import { runImportedAnswerSmokeTests } from './answer-smoke-tests.mjs';
+import { checkCitedNumericalClaims } from './answer-fact-consistency.mjs';
 import { suggestBotRemediations } from './bot-remediations.mjs';
 import { compareBotValidationRuns } from './bot-retest-comparison.mjs';
 import { buildIntentUtteranceSeed, classifyIntentByGrammar, INTENT_UTTERANCE_SEED_VERSION, normalizeIntentPhrase } from './intent-utterances.mjs';
@@ -4900,7 +4901,9 @@ function conciseKnowledgeAnswer(row, query) {
 
 async function generateGroundedAnswer({ companyName, rows, message, history = [], lang = 'fi', pageContext = {} }) {
   const responseLang = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
-  rows = (rows || []).filter(usableWebsiteRow);
+  // Defense in depth: preview and smoke-test callers can supply unfiltered rows.
+  // An explicitly unpublished fact must never reach retrieval or a direct answer.
+  rows = (Array.isArray(rows) ? rows : []).filter(row => row && row.approved !== false && usableWebsiteRow(row));
   const originalMessage=String(message||'').trim();
   // Keep the original customer message for social replies; remove polite
   // wrappers only when a substantive question remains.
@@ -5246,6 +5249,13 @@ async function generateGroundedAnswer({ companyName, rows, message, history = []
   const localizedAnswer = sourceLanguage === responseLang ? finalAnswer : await forceAnswerLanguage(finalAnswer, responseLang);
   if (localizedAnswer) finalAnswer = cleanKnowledgeText(localizedAnswer);
   else if (responseLang !== 'fi') return {answer:'',handoff:true,confidence:0.2,intent,sourceIds:[],selected};
+  // Check comparable numerical claims after localization against the actual
+  // selected fact, not the entire tenant knowledge base. Never serve a
+  // translated or composed unsupported price, duration or percentage.
+  if (!broadCompanyQuestion && top.id) {
+    const numerical = checkCitedNumericalClaims({answer:finalAnswer,sourceRows:[top],topic:queryTopic(localQuery)});
+    if (numerical.status === 'review') return {answer:'',handoff:true,confidence:0.2,intent,sourceIds:[],selected:[]};
+  }
   return {
     answer: finalAnswer,
     handoff: false,

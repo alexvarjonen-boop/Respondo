@@ -13,8 +13,12 @@ for (const [index,lang,company] of [[0,'fi','Yrityksesi'],[1,'sv','Ditt företag
   test('homepage renders exactly three primary cards in '+lang,()=>{
     const html=appleHomeMarkup(t,lang,145);
     assert.equal((html.match(/class="apple-feature-card /g)||[]).length,3);
-    assert.equal((html.match(/class="apple-chat-preview"/g)||[]).length,1);
-    assert.ok(html.includes('<strong>'+company+'</strong>'));
+    assert.equal((html.match(/class="rd-preview"/g)||[]).length,1);
+    assert.ok(html.includes('<strong>Aurora Tours</strong>'));
+    assert.match(html,/data-rd-setup/);
+    assert.match(html,/name="website"[^>]*required/);
+    assert.match(html,/name="name"[^>]*required/);
+    assert.match(html,/name="logo" type="file"/);
     assert.ok(html.includes('/assistant?lang='+lang));
     assert.ok(html.includes('/ominaisuudet?lang='+lang));
     assert.ok(html.includes('href="/tilaus"'));
