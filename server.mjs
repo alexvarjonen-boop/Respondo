@@ -60,6 +60,7 @@ import {answerBranchException,exceptionQueryDate} from './branch-exceptions.mjs'
 import {faqParaphraseEvidence} from './faq-paraphrase-evidence.mjs';
 import {faqTopicEvidence,faqAnswersMateriallyConflict} from './faq-topic-evidence.mjs';
 import {tryGroundedAIResponse} from './grounded-ai-fallback.mjs';
+import {verifiedDemoModelRows,demoLocalAllowed,demoCompositionQuestion,reserveDemoLocalAi} from './public-demo-local-ai.mjs';
 import {tryConversationalAIResponse,interpretConversationalQuestion,conversationalAIEnabled,conversationalQuestionSafe} from './conversational-ai.mjs';
 import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenantLocalAiQuestionSafe,tenantLocalAiHistory,reserveTenantLocalAi,tenantPublicHybridEnabled,publicServiceCompositionQuestion,publicServiceBenefitQuestion,LOCAL_AI_DISABLED_VERSION} from './tenant-local-ai-policy.mjs';
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
@@ -8878,7 +8879,10 @@ async function generateGroundedAnswer(args={}) {
   // Environment allowlists cannot override a workspace owner's opt-out.
   const localTenantApproved=args.localTenantConsent===true && Boolean(args.tenantId) && tenantLocalAiQuestionSafe(originalQuestion);
   const publicCompositionOnly=args.allowLocalAi!==true && !localTenantApproved && args.localPublicComposition===true && Boolean(args.tenantId);
-  const localScope=args.allowLocalAi===true || localTenantApproved || publicCompositionOnly;
+  const demoLocalScope=args.demoLocalComposition===true && !args.tenantId && demoLocalAllowed({
+    publicDemo:true,importId:args.demoLocalImportId,website:args.demoLocalWebsite,rows:args.modelRows,message:originalQuestion
+  });
+  const localScope=args.allowLocalAi===true || localTenantApproved || publicCompositionOnly || demoLocalScope;
   const localEnv={...process.env,RESPONDO_LOCAL_AI_PROVIDER:'1',
     RESPONDO_LOCAL_AI_FIRST_PARTY:args.allowLocalAi===true?'1':'0',
     RESPONDO_CONVERSATIONAL_AI_INCLUDE_MANUAL:'0'};
@@ -8981,19 +8985,20 @@ async function generateGroundedAnswer(args={}) {
   // workspace allows the question. Restrict rewrites to the already cited facts.
   const publicServiceRewrite=publicCompositionOnly && result?.intent==='Palvelut' &&
     citedRows.length===1 && knowledgeRowTopic(citedRows[0])==='services';
-  const groundedLocalRewrite=(args.allowLocalAi===true || localTenantApproved || publicServiceRewrite) &&
+  const groundedLocalRewrite=(args.allowLocalAi===true || localTenantApproved || publicServiceRewrite || demoLocalScope) &&
     !result?.handoff && !result?.qualityFlag && citedIds.size>0 &&
     Boolean(String(result?.answer||'').trim()) &&
     !serviceOverviewRewrite && !catalogOverviewRewrite;
   const localNeedsReasoning=needsHybridReasoning(result) || serviceOverviewRewrite || catalogOverviewRewrite || groundedLocalRewrite ||
     (localContextual && Number(result?.confidence||0)<0.9);
   if(mayUseLocal && localNeedsReasoning && !result?.qualityFlag && !sensitiveIntent.test(String(result?.intent||'')) &&
-      (!publicCompositionOnly || serviceOverviewRewrite || catalogOverviewRewrite || publicServiceRewrite) && !conversationPhraseType(originalQuestion) &&
+      (!publicCompositionOnly || serviceOverviewRewrite || catalogOverviewRewrite || publicServiceRewrite) &&
+      (!demoLocalScope || groundedLocalRewrite || serviceOverviewRewrite || catalogOverviewRewrite) && !conversationPhraseType(originalQuestion) &&
       !/tarkennus|clarification|keskustelu|conversation|samtal/i.test(String(result?.intent||''))) {
     // Limit generation to safe public facts from this workspace; preserve every
     // existing rule, numeric, retail and handoff safeguard when the Mac is busy.
     const available=Array.isArray(args.modelRows)?args.modelRows:args.rows;
-    const publicRows=args.allowLocalAi===true
+    const publicRows=demoLocalScope?verifiedDemoModelRows(available,args.demoLocalWebsite):args.allowLocalAi===true
       ? (available||[]).filter(row=>row.approved!==false&&(row.source_type==='website'||row.source_type==='respondo_seed'))
       : publicTenantLocalAiRows(available,args.tenantId);
     // Recheck immediately before dispatch; no wait or queue for a busy Mac.
@@ -9006,14 +9011,14 @@ async function generateGroundedAnswer(args={}) {
     // prior turns; pass only approved public service evidence and a fixed prompt.
     const catalogRows=catalogOverviewRewrite?publicRows.filter(row=>citedIds.has(String(row.id))):[];
     const citedPublicRows=groundedLocalRewrite?publicRows.filter(row=>citedIds.has(String(row.id))):[];
-    const compositionRows=catalogOverviewRewrite?catalogRows:publicCompositionOnly&&!publicServiceRewrite?serviceRows:groundedLocalRewrite?citedPublicRows:(serviceRows.length?serviceRows:publicRows);
+    const compositionRows=demoLocalScope?publicRows.filter(row=>citedIds.has(String(row.id))):catalogOverviewRewrite?catalogRows:publicCompositionOnly&&!publicServiceRewrite?serviceRows:groundedLocalRewrite?citedPublicRows:(serviceRows.length?serviceRows:publicRows);
     if(!compositionRows.length){noteHybrid('no_public_evidence');return result;}
-    if(args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId)){noteHybrid('tenant_rate_limit');return result;}
+    if(demoLocalScope ? !reserveDemoLocalAi(args.demoLocalImportId) : (args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId))){noteHybrid('tenant_rate_limit');return result;}
     noteHybrid('model_requested');
     const semantic=await tryConversationalAIResponse({
-      question:publicCompositionOnly?(catalogOverviewRewrite?(args.lang==='en'?'What do you sell?':args.lang==='sv'?'Vad säljer ni?':'Mitä myytte?'):publicServiceCompositionQuestion(args.lang,benefitOverview,publicServiceRewrite)):message,rows:compositionRows,
+      question:demoLocalScope?demoCompositionQuestion(args.lang,serviceOverviewRewrite,catalogOverviewRewrite):publicCompositionOnly?(catalogOverviewRewrite?(args.lang==='en'?'What do you sell?':args.lang==='sv'?'Vad säljer ni?':'Mitä myytte?'):publicServiceCompositionQuestion(args.lang,benefitOverview,publicServiceRewrite)):message,rows:compositionRows,
       rankingQuestion:message,serviceOverview:serviceOverviewRewrite,
-      history:publicCompositionOnly?[]:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
+      history:(demoLocalScope||publicCompositionOnly)?[]:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
       plan:catalogOverviewRewrite?{kind:'business',searchQueries:['tuotteet valikoima products sortiment']}:serviceOverviewRewrite?{kind:'business',searchQueries:['palvelut palvelumme services tjänster']}:null,
       diagnostics:trace,
       env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex||serviceOverviewRewrite?'deep':'fast'}
@@ -16234,6 +16239,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     let rows = buildProfileKnowledge(profile).slice(0, 160);
     const demoImportId=String(body.demoImportId||'').trim().slice(0,80);
     let trustedImportedDemoWebsite='';
+    let demoLocalModelRows=[];
     if(demoImportId){
       cleanDemoWebsiteImports();
       let imported=demoWebsiteImports.get(demoImportId);
@@ -16259,6 +16265,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
           source_type:'website',
           source_url:normalizeWebUrl(item?.sourceUrl,false)||null,
         })).filter((row)=>row.title&&row.answer);
+        demoLocalModelRows=verifiedDemoModelRows(importedRows,trustedImportedDemoWebsite);
         rows=[...importedRows,...rows].slice(0,2160);
       }
     }
@@ -16358,6 +16365,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     let previewPublicHybrid=false;
     let previewModelRows=[];
     const previewHybridTrace={reason:'verified_direct_route'};
+    const demoLocalComposition=demoLocalAllowed({publicDemo:isPublicDemo,importId:demoImportId,website:trustedImportedDemoWebsite,rows:demoLocalModelRows,message});
     if (body.dashboardPreview === true && (isPublicDemo || demoImportId)) {
       return res.status(400).json({error:'Virheellinen esikatselupyyntö.'});
     }
@@ -16496,7 +16504,10 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
           localTenantConsent:previewLocalTenantConsent,
           localPublicComposition:previewPublicHybrid,
           previewHybridTrace:previewModelTenantId?previewHybridTrace:undefined,
-          modelRows:previewModelRows,
+          modelRows:demoLocalComposition?demoLocalModelRows:previewModelRows,
+          demoLocalComposition,
+          demoLocalImportId:demoLocalComposition?demoImportId:undefined,
+          demoLocalWebsite:demoLocalComposition?trustedImportedDemoWebsite:undefined,
           rows:mainioBenefitPreview?mainioPreviewRows:rows,
           verifiedServiceFallback:mainioBenefitPreview?mainioServiceBenefitAnswer(mainioPreviewRows,detectedLang):null,
           message,
