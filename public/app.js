@@ -3699,12 +3699,26 @@ function login() {
       <a class="respondo-auth-brand" href="/" aria-label="Respondo AI"><img src="/respondo-symbol.svg" width="32" height="32" alt=""><span>RESPONDO AI</span></a>
       ${languageSwitch()}
     </header>
-    <main class="formpage login-page">
-      <div class="container login-layout">
-        <section class="login-copy">
+    <main class="respondo-auth-main">
+      <div class="respondo-auth-stack">
+        <section class="respondo-auth-title">
           <h1>${resetMode ? (initialSetupPassword ? appText('Luo salasanasi.','Skapa ditt lösenord.','Create your password.') : appText('Uusi salasana.','Nytt lösenord.','Reset your password.')) : appText('Tervetuloa takaisin.','Välkommen tillbaka.','Welcome back.')}</h1>
           <p>${resetMode ? appText('Valitse uusi turvallinen salasana tilillesi.','Välj ett nytt säkert lösenord för ditt konto.','Choose a new secure password for your account.') : appText('Kirjaudu Respondo-työtilaasi.','Logga in på din Respondo-arbetsyta.','Sign in to your Respondo workspace.')}</p>
         </section>
+        <button type="button" class="auth-staff-toggle" id="showAgentLogin" aria-expanded="false" aria-controls="agentLoginPanel">${appText('Työntekijän kirjautuminen','Medarbetarinloggning','Staff login')} <span aria-hidden="true">↗</span></button>
+        <div id="agentLoginPanel" hidden>
+        <section class="formcard premium-form agent-login-card">
+          <div class="form-head"><span>${appText('ASIAKASPALVELIJA','KUNDSERVICE','SUPPORT AGENT')}</span><b>${appText('Työntekijän kirjautuminen','Medarbetarinloggning','Staff login')}</b></div>
+          <p class="agent-login-intro">${appText('Kirjaudu yrityksesi työntekijätunnuksella.','Logga in med företagets medarbetarkonto.','Log in with your company staff account.')}</p>
+          <div class="agent-login-fields">
+            <div class="field"><label for="agentUsername">${appText('Käyttäjänimi','Användarnamn','Username')}</label><input id="agentUsername" name="agentUsername" autocomplete="username" minlength="3"></div>
+            <div class="field"><label for="agentPassword">${appText('Salasana','Lösenord','Password')}</label><input id="agentPassword" name="agentPassword" type="password" autocomplete="current-password"></div>
+            <button class="btn checkout-button" type="button" id="submitAgentLogin">${appText('Kirjaudu työntekijänä','Logga in som medarbetare','Log in as staff')} <span>→</span></button>
+            <small>${appText('Unohtuiko työntekijän salasana? Yrityksen pääkäyttäjä voi vaihtaa sen hallintapaneelista.','Glömt medarbetarlösenordet? Företagets huvudanvändare kan byta det i kontrollpanelen.','Forgot the staff password? The company owner can reset it from the dashboard.')}</small>
+            <div id="agentLoginMsg" role="status" aria-live="polite"></div>
+          </div>
+        </section>
+        </div>
         <form class="formcard premium-form login-card" id="login">
           <div class="form-head"><span>${appText('KIRJAUDU','LOGGA IN','LOG IN')}</span></div>
           ${socialAuthButtons('login')}
@@ -3737,20 +3751,6 @@ function login() {
               ? `<div class="notice error">${esc(oauthErrorMessage())}</div>`
               : (checkoutError ? `<div class="notice error">${appText('Automaattinen kirjautuminen ei onnistunut. Kirjaudu samalla sähköpostilla ja salasanalla, jonka loit ennen maksua.','Automatisk inloggning misslyckades. Logga in med samma e-postadress och lösenord som du skapade före betalningen.','Automatic sign-in failed. Log in with the same email and password you created before payment.')}</div>` : '')}</div>
         </form>
-        <button type="button" class="auth-staff-toggle" id="showAgentLogin" aria-expanded="false" aria-controls="agentLoginPanel">${appText('Työntekijän kirjautuminen','Medarbetarinloggning','Staff login')} <span aria-hidden="true">↗</span></button>
-        <div id="agentLoginPanel" hidden>
-        <section class="formcard premium-form agent-login-card">
-          <div class="form-head"><span>${appText('ASIAKASPALVELIJA','KUNDSERVICE','SUPPORT AGENT')}</span><b>${appText('Työntekijän kirjautuminen','Medarbetarinloggning','Staff login')}</b></div>
-          <p class="agent-login-intro">${appText('Kirjaudu yrityksesi työntekijätunnuksella.','Logga in med företagets medarbetarkonto.','Log in with your company staff account.')}</p>
-          <div class="agent-login-fields">
-            <div class="field"><label for="agentUsername">${appText('Käyttäjänimi','Användarnamn','Username')}</label><input id="agentUsername" name="agentUsername" autocomplete="username" minlength="3"></div>
-            <div class="field"><label for="agentPassword">${appText('Salasana','Lösenord','Password')}</label><input id="agentPassword" name="agentPassword" type="password" autocomplete="current-password"></div>
-            <button class="btn checkout-button" type="button" id="submitAgentLogin">${appText('Kirjaudu työntekijänä','Logga in som medarbetare','Log in as staff')} <span>→</span></button>
-            <small>${appText('Unohtuiko työntekijän salasana? Yrityksen pääkäyttäjä voi vaihtaa sen hallintapaneelista.','Glömt medarbetarlösenordet? Företagets huvudanvändare kan byta det i kontrollpanelen.','Forgot the staff password? The company owner can reset it from the dashboard.')}</small>
-            <div id="agentLoginMsg" role="status" aria-live="polite"></div>
-          </div>
-        </section>
-        </div>
       </div>
     </main>
     <footer class="respondo-auth-footer">

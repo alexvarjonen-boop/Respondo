@@ -24,7 +24,7 @@ test('login card has no repeated welcome heading and keeps all sign-in methods',
   const login = app.slice(start, end);
   assert.ok(start >= 0 && end > start);
   const cardStart = login.indexOf('<form class="formcard premium-form login-card"');
-  const cardEnd = login.indexOf('<section class="formcard premium-form agent-login-card">', cardStart);
+  const cardEnd = login.indexOf('</form>', cardStart);
   const card = login.slice(cardStart,cardEnd);
   assert.match(card, /<div class="form-head"><span>\$\{appText\('KIRJAUDU','LOGGA IN','LOG IN'\)\}<\/span><\/div>/);
   assert.doesNotMatch(card, /Tervetuloa takaisin|Välkommen tillbaka|Welcome back/);
@@ -46,3 +46,5 @@ test('employee login card has its own column and bounded readable headings', () 
 });
 
  test('cinematic login preserves recovery and staff controls, and has isolated responsive styles',()=>{const login=app.slice(app.indexOf('function login()'),app.indexOf('function agentLoginDialog()'));assert.match(login,/respondo-auth-shell/);assert.match(login,/id="showAgentLogin" aria-expanded="false" aria-controls="agentLoginPanel"/);assert.match(login,/id="agentLoginPanel" hidden/);for(const id of ['showPasswordReset','passwordResetRequestPanel','passwordResetConfirmPanel','confirmPasswordReset','requestPasswordReset','agentUsername','agentPassword','submitAgentLogin','msg'])assert.ok(login.includes('id="'+id+'"'));assert.doesNotMatch(login,/\$\{nav\(\)\}|\$\{footer\(\)\}/);assert.match(login,/login-reset-mode/);const css=readFileSync(new URL('../public/cinematic-login.css',import.meta.url),'utf8');assert.match(css,/\.respondo-auth-shell \[hidden\]/);assert.match(css,/@media\(max-width:480px\)/);});
+
+test('login stack is isolated from legacy grids and staff login is above the customer form',()=>{const login=app.slice(app.indexOf('function login()'),app.indexOf('function agentLoginDialog()'));assert.match(login,/class="respondo-auth-stack"/);assert.doesNotMatch(login,/class="container login-layout"|class="login-copy"/);assert.ok(login.indexOf('id="showAgentLogin"')<login.indexOf('id="login"'));assert.ok(login.indexOf('id="agentLoginPanel"')<login.indexOf('id="login"'));const css=readFileSync(new URL('../public/cinematic-login.css',import.meta.url),'utf8');assert.match(css,/\.respondo-auth-stack\{[^}]*display:flex!important;flex-direction:column!important/);assert.match(css,/max-width:440px!important/);});
