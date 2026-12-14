@@ -599,6 +599,7 @@ async function api(url, options = {}) {
     }
     const error = new Error(message);
     error.status = response.status;
+    error.serverMessage = typeof data.error === 'string' ? data.error : '';
     throw error;
   }
   return data;
@@ -3516,7 +3517,7 @@ function bindSetupServiceOptions() {
       if(planPrice) planPrice.textContent=free?'0 €':basePlanPrice;
       if(hint) hint.textContent=free
         ? appText('Henkilökohtainen kampanjakoodi hyväksytty: paketti ja käyttöönotto 0 €.','Personlig kampanjkod godkänd: abonnemang och installation 0 €.','Personal promo accepted: subscription and setup €0.')
-        : baseHint;
+        : (xmasCheckoutNotice(parentForm?.elements?.plan?.value, promoInput?.value) || baseHint);
       const submit=parentForm?.querySelector('button[type="submit"]');
       if(submit && parentForm.id==='signup') {
         submit.innerHTML=free
@@ -3531,7 +3532,7 @@ function bindSetupServiceOptions() {
       lastCode=code;
       const request=++seq;
       showPromo(false);
-      if(!code) return;
+      if(!code || code.toUpperCase()==='XMAS26') return;
       try{
         const quote=await api('/api/public/owner-promo-preview',{
           method:'POST',body:JSON.stringify({code}),
@@ -3545,9 +3546,19 @@ function bindSetupServiceOptions() {
   });
 }
 
+function xmasCheckoutNotice(plan, code) {
+  if (String(code || '').trim().toUpperCase() !== 'XMAS26') return '';
+  return plan === 'respondo_monthly'
+    ? appText('XMAS26: 20 % alennus kolmesta ensimmäisestä maksullisesta kuukaudesta, voimassa 31.12.2026 asti.','XMAS26: 20 % rabatt på de tre första betalda månaderna, giltig till 31.12.2026.','XMAS26: 20% off the first three paid months, valid until 31 December 2026.')
+    : appText('XMAS26 käy vain kuukausitilaukseen. Vaihda kuukausitilaukseen tai poista koodi jatkaaksesi vuositilauksella.','XMAS26 gäller bara månadsabonnemang. Byt till månadsabonnemang eller ta bort koden för att fortsätta med årsabonnemang.','XMAS26 is for monthly billing only. Switch to monthly or remove the code to continue with annual billing.');
+}
+
 function checkoutSignupErrorMessage(err) {
-  const message = String(err?.message || '');
+  const message = String(err?.serverMessage || err?.message || '');
   const translations = {
+    'XMAS26 is valid for Respondo monthly subscriptions until 31 December 2026.': ['XMAS26 käy vain kuukausitilaukseen ja on voimassa 31.12.2026 asti. Vaihda tilausta tai poista koodi.','XMAS26 gäller endast månadsabonnemang till 31.12.2026. Byt abonnemang eller ta bort koden.','XMAS26 is valid only for monthly billing until 31 December 2026. Switch plans or remove the code.'],
+    'Tällä sähköpostilla on jo tili.': ['Tällä sähköpostiosoitteella on jo tili. Kirjaudu sisään tai palauta salasanasi.','Det finns redan ett konto med den här e-postadressen. Logga in eller återställ lösenordet.','An account already exists for this email. Sign in or reset your password.'],
+    'Täytä kaikki pakolliset tiedot.': ['Täytä kaikki pakolliset tiedot ja hyväksy ajantasaiset ehdot.','Fyll i alla obligatoriska uppgifter och godkänn de aktuella villkoren.','Complete all required fields and accept the current terms.'],
     'Valitse yrityksen laskutusmaa.': ['Valitse yrityksen laskutusmaa.','Välj företagets faktureringsland.','Choose your company billing country.'],
     'Tämän maan tilaaminen ei ole vielä saatavilla. Ota yhteyttä info@respondoai.fi.': ['Tämän maan tilaaminen ei ole vielä saatavilla. Ota yhteyttä info@respondoai.fi.','Betalda beställningar stöds ännu inte för detta land. Kontakta info@respondoai.fi.','Paid checkout is not available in this country. Contact info@respondoai.fi.'],
     'Valitse yhdysvaltalaisen yrityksen osavaltio.': ['Valitse yhdysvaltalaisen yrityksen osavaltio.','Välj delstat för det amerikanska företaget.','Choose the US state for your business.'],
@@ -6754,11 +6765,18 @@ async function route() {
       signupReferral.disabled = false;
       if (referralHint) {
         const entered = String(signupReferral.value || '').trim();
-        referralHint.textContent = entered
+        referralHint.textContent = xmasCheckoutNotice(signupPlan.value, entered) || (entered
           ? appText('Koodi tarkistetaan tilauksen yhteydessä. Tavalliset suosittelukoodit käyvät kuukausitilaukseen; kampanjakoodien ehdot voivat poiketa.','Koden kontrolleras vid beställning. Vanliga rekommendationskoder gäller månadsabonnemang; kampanjer kan ha andra villkor.','The code is verified during checkout. Standard referral codes apply to monthly billing; other promotions may have different terms.')
           : monthly
             ? appText('Tavallisella suosittelukoodilla saat 20 % pois ensimmäisestä maksullisesta kuukaudesta.','En vanlig rekommendationskod ger 20 % rabatt på den första betalda månaden.','A standard referral code gives 20% off your first paid month.')
-            : appText('Tavalliset suosittelukoodit käyvät vain kuukausitilaukseen.','Vanliga rekommendationskoder gäller bara månadsabonnemang.','Standard referral codes are valid for monthly subscriptions only.');
+            : appText('Tavalliset suosittelukoodit käyvät vain kuukausitilaukseen.','Vanliga rekommendationskoder gäller bara månadsabonnemang.','Standard referral codes are valid for monthly subscriptions only.'));
+      }
+      const switchLink=signupForm.querySelector('.signup-change-plan');
+      if(switchLink){
+        const target=new URL(switchLink.getAttribute('href'),location.origin);
+        if(String(signupReferral.value||'').trim().toUpperCase()==='XMAS26')target.searchParams.set('ref','XMAS26');
+        else target.searchParams.delete('ref');
+        switchLink.setAttribute('href',target.pathname+target.search);
       }
     };
     signupReferral?.addEventListener('input', syncReferralField);
@@ -6809,7 +6827,15 @@ async function route() {
     // The server persists this value as users.preferred_language.
     let signupLanguage = currentLang();
     const signupEmail = () => String(signupForm?.elements?.email?.value || '').trim().toLowerCase();
+    const validateSignupPromotion = () => {
+      const code=String(signupReferral?.value||'').trim().toUpperCase();
+      if(code!=='XMAS26' || signupPlan?.value==='respondo_monthly')return true;
+      $('#msg').innerHTML='<div class="notice error">'+esc(xmasCheckoutNotice(signupPlan?.value,code))+'</div>';
+      signupReferral?.focus();
+      return false;
+    };
     const startSignupCheckout = async () => {
+      if(!validateSignupPromotion()) return;
       const form = new FormData(signupForm);
       if (signupSubmitButton) {
         signupSubmitButton.disabled = true;
@@ -6874,6 +6900,7 @@ async function route() {
       e.preventDefault();
       signupLanguage = currentLang();
       $('#msg').innerHTML = '';
+      if(!validateSignupPromotion()) return;
       if (!['FI','US'].includes(String(signupForm.elements.billingCountry?.value || ''))) {
         $('#msg').innerHTML='<div class="notice error">'+esc(billingCountryNotice())+'</div>';
         return;
