@@ -12380,6 +12380,36 @@ app.post('/api/public/owner-promo-preview', checkoutLimiter, (req,res) => {
   return res.json({freeSetup,setupPriceCents:freeSetup?0:SETUP_SERVICE_PRICE_CENTS});
 });
 
+// Restore only server-stored public import facts at account creation, never browser-supplied candidates.
+async function resolveCinematicTrial(value){
+  if(!value||typeof value!=='object')return null;
+  const id=String(value.demoImportId||'').trim(),name=String(value.name||'').trim();
+  if(!/^[a-zA-Z0-9_-]{10,80}$/.test(id)||!name||name.length>60||/[<>]/.test(name))return null;
+  cleanDemoWebsiteImports();
+  const imported=demoWebsiteImports.get(id)||await loadDemoWebsiteImport(id);
+  const website=normalizeWebUrl(value.website,false);
+  if(!imported||!website||normalizeHost(imported.website)!==normalizeHost(website)||!Array.isArray(imported.candidates))return null;
+  return {website:normalizeWebUrl(imported.website,false),name,avatar:cleanBotAvatar(value.avatar),candidates:imported.candidates.slice(0,2000)};
+}
+async function carryCinematicTrial(client,tenantId,trial){
+  if(!trial)return;
+  await client.query('UPDATE tenants SET website=$1,bot_name=$2,bot_avatar=$3 WHERE id=$4',[trial.website,trial.name,trial.avatar,tenantId]);
+  const seen=new Set(),rows=[];
+  for(const item of trial.candidates){
+    const title=String(item?.title||'').trim().slice(0,180),answer=String(item?.answer||'').trim().slice(0,1600),category=String(item?.category||'Verkkosivulta tuotu').trim().slice(0,80)||'Verkkosivulta tuotu',sourceUrl=normalizeWebUrl(item?.sourceUrl,false);
+    if(!sourceUrl||normalizeHost(sourceUrl)!==normalizeHost(trial.website)||title.length<3||!answer||!usableWebsiteRow({title,answer,category,source_type:'website'})||containsKnowledgeInstructionAttack(title+' '+answer))continue;
+    const safetyText=normalizeSearchText(title+' '+category+' '+answer.slice(0,900)+' '+sourceUrl);
+    if(/terms of service|privacy policy|tietosuoja|kayttoeh|käyttöeh|cookie policy|evaste|eväste|legal notice|all rights reserved|localstorage|sessionstorage|const |let |var |function |\.includes\(|\.getitem\(|\.setitem\(|document\.|window\.|queryselector|addeventlistener|json\.stringify|json\.parse/.test(safetyText))continue;
+    const key=sourceUrl+'\n'+title.toLowerCase();if(seen.has(key))continue;seen.add(key);
+    rows.push([uid(),tenantId,category,title,answer,searchTokens(title+' '+answer).slice(0,14),sourceUrl]);
+  }
+  // Draft rows await the owner's usual knowledge review; never activate scraped claims automatically.
+  for(let offset=0;offset<rows.length;offset+=100){
+    const values=rows.slice(offset,offset+100),params=values.flat();
+    const placeholders=values.map((row,i)=>{const j=i*7;return '($'+(j+1)+',$'+(j+2)+',$'+(j+3)+',$'+(j+4)+',$'+(j+5)+',$'+(j+6)+",'website',"+'$'+(j+7)+',false)'}).join(',');
+    await client.query('INSERT INTO knowledge(id,tenant_id,category,title,answer,keywords,source_type,source_url,approved) VALUES '+placeholders,params);
+  }
+}
 app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
   if (!pool) return res.status(503).json({ error: 'Tietokantaa ei ole yhdistetty.' });
 
@@ -12437,6 +12467,8 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
   }
 
   try {
+    const trial=req.body?.cinematicTrial&&!setupService?await resolveCinematicTrial(req.body.cinematicTrial):null;
+    if(req.body?.cinematicTrial&&!setupService&&!trial)return res.status(422).json({error:'Your demo setup has expired. Remove the expired setup or import the website again.'});
     await ensureUSStripeTaxReady(checkoutCountry.country);
     if (normalizedPlan === 'owner_test') {
       if (!(await ownerTestPlanEnabled()) || !validOwnerTestAccessToken(req.body?.ownerTestAccessToken)) {
@@ -12553,6 +12585,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
       );
       await client.query("UPDATE tenants SET dpa_version=$1,dpa_accepted_at=NOW() WHERE id=$2",[req.body.dpaVersion,tenantId]);
       await client.query('UPDATE users SET active_tenant_id=$1 WHERE id=$2',[tenantId,id]);
+      if(trial)await carryCinematicTrial(client,tenantId,trial);
 
       if (referrer) {
         await client.query(
@@ -16156,6 +16189,8 @@ app.get('/api/public/:slug', publicReadLimiter, async (req, res) => {
 app.post('/api/public/demo-import-website', demoImportLimiter, async (req,res)=>{
   const lang=['fi','sv','en'].includes(String(req.body?.lang||'').toLowerCase()) ? String(req.body.lang).toLowerCase() : 'fi';
   const t=(fi,sv,en)=>lang==='sv'?sv:lang==='en'?en:fi;
+  let streaming=false;
+  const emit=event=>{if(streaming&&!res.destroyed&&!res.writableEnded)res.write(JSON.stringify(event)+'\n')};
   try {
     const website=normalizeWebUrl(req.body?.website,false);
     if(!website) return res.status(400).json({error:t(
@@ -16165,11 +16200,12 @@ app.post('/api/public/demo-import-website', demoImportLimiter, async (req,res)=>
     )});
     // Same SSRF-safe importer as paid accounts. Demo data is returned only to
     // this browser session and is never persisted to tenant knowledge.
+    if(req.body?.streamProgress===true){streaming=true;res.set({'Content-Type':'application/x-ndjson; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'});res.flushHeaders();emit({type:'progress',scanned:0})}
     const bundle=await fetchWebsiteBundle(
       website,
       90,
       24000,
-      null,
+      streaming?progress=>emit({type:'progress',scanned:progress.scanned}):null,
       { storefrontLimit:300, storefrontBudgetMs:6000, sitemapLimit:1600 },
     );
     const allCandidates=websiteKnowledgeCandidates(bundle);
@@ -16183,7 +16219,7 @@ app.post('/api/public/demo-import-website', demoImportLimiter, async (req,res)=>
       candidates,
     });
     await persistDemoWebsiteImport(demoImportId,website,candidates);
-    return res.json({
+    const result={
       ok:true,
       demoImportId,
       profile,
@@ -16193,7 +16229,9 @@ app.post('/api/public/demo-import-website', demoImportLimiter, async (req,res)=>
       coverage:websiteImportCoverage(bundle,allCandidates),
       truncated:allCandidates.length>candidates.length,
       extraction:'local-demo',
-    });
+    };
+    if(streaming){emit({type:'result',data:result});return res.end()}
+    return res.json(result);
   } catch(e) {
     console.error('Demo website import failed',e?.message||e);
     const reason=safeWebsiteImportError(e);
@@ -16207,6 +16245,7 @@ app.post('/api/public/demo-import-website', demoImportLimiter, async (req,res)=>
         : invalid
           ? t('Tarkista verkkosivun osoite ja yritä uudelleen.', 'Kontrollera webbadressen och försök igen.', 'Check the website address and try again.')
           : t('Verkkosivun tietoja ei voitu lukea. Tarkista osoite tai lisää tiedot käsin.', 'Webbplatsens uppgifter kunde inte läsas. Kontrollera adressen eller lägg in uppgifterna manuellt.', 'The website could not be read. Check the address or add the information manually.');
+    if(streaming){emit({type:'error',error:message});return res.end()}
     return res.status(invalid?400:blocked?422:timedOut?504:502).json({
       error:message,
       code:invalid?'INVALID_WEBSITE':blocked?'WEBSITE_BLOCKED':timedOut?'WEBSITE_TIMEOUT':'WEBSITE_IMPORT_FAILED',

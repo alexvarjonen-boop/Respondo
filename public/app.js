@@ -1,3 +1,4 @@
+import {readTrialDraft,clearTrialDraft} from './cinematic-trial.js?v=20261214-v1';
 import { parseQuoteRuleDraft } from './quote-rule-draft.mjs?v=2';
 import { bindQuoteRuleHistory } from './quote-rule-history.mjs?v=2';
 import { bindProductStory } from './home-product-story.js?v=2-no-public-demo-20261203';
@@ -6729,6 +6730,16 @@ async function route() {
     }
 
     const signupForm = $('#signup');
+    let trialDraft=null;
+    try{trialDraft=readTrialDraft(sessionStorage)}catch{}
+    if(trialDraft&&signupForm){
+      const summary=document.createElement('div');summary.className='notice';summary.style.cssText='display:flex;align-items:center;gap:12px;flex-wrap:wrap';
+      const image=document.createElement('img');if(trialDraft.avatar.startsWith('data:image/')){image.src=trialDraft.avatar;image.alt='';image.width=image.height=44;image.style.cssText='border-radius:50%;object-fit:contain';summary.append(image)}
+      const label=document.createElement('span');label.textContent=appText('Oma avustajasi siirtyy tilille: ','Din assistent följer med till kontot: ','Your assistant carries over: ')+trialDraft.name+' · '+new URL(trialDraft.website).hostname;summary.append(label);
+      const note=document.createElement('small');note.textContent=appText('Haetut tiedot odottavat hyväksyntääsi.','Importerade uppgifter väntar på ditt godkännande.','Imported facts await your approval.');summary.append(note);
+      const remove=document.createElement('button');remove.type='button';remove.className='btn secondary';remove.textContent=appText('Poista','Ta bort','Remove');remove.addEventListener('click',()=>{trialDraft=null;try{clearTrialDraft(sessionStorage)}catch{}summary.remove()});summary.append(remove);signupForm.querySelector('.formgrid')?.before(summary);
+      if(!signupForm.elements.companyName.value)signupForm.elements.companyName.value=trialDraft.companyName||new URL(trialDraft.website).hostname;
+    }
     const signupPlan = signupForm?.elements?.plan;
     const signupReferral = signupForm?.elements?.referralCode;
     const referralHint = $('#referralHint');
@@ -6823,8 +6834,10 @@ async function route() {
             businessPurchase:!!form.get('terms'),
             ownerTestAccessToken:String(form.get('ownerTestAccessToken') || ''),
             language:signupLanguage,
+            ...(trialDraft?{cinematicTrial:trialDraft}:{}),
           }),
         });
+        try{clearTrialDraft(sessionStorage)}catch{}
         location.href = result.url;
       } catch (err) {
         if (signupSubmitButton) {
