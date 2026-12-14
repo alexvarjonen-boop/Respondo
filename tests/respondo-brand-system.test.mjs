@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {brandTone,localBrandVoice,SIGNATURE_NOTES} from '../public/respondo-brand.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('brand voice is localized, local-only and audio signature is consistent',()=>{for(const lang of ['fi','sv','en'])for(const key of ['welcome','idle','tap','missing','milestone'])assert.ok(brandTone(lang,key));assert.equal(localBrandVoice([{lang:'fi-FI',localService:false}], 'fi'),null);const v={lang:'fi-FI',localService:true,name:'Local'};assert.equal(localBrandVoice([v],'fi'),v);assert.deepEqual(SIGNATURE_NOTES,[440,660,880]);});
+test('brand routes are read-only and status uses the actual health endpoint',()=>{const server=read('server.mjs'),page=read('public/respondo-brand-page.js');assert.match(server,/app\.get\(\['\/brand','\/status','\/updates','\/trust'/);assert.match(page,/fetch\('\/api\/health'/);assert.match(page,/data\.ok===true/);assert.match(page,/historical uptime/);assert.doesNotMatch(page,/99\.9%|100% uptime/);});
+test('Wrapped retains tenant-scoped measured data and labeled estimates',()=>{const app=read('public/app.js');assert.match(app,/RESPONDO WRAPPED/);assert.match(app,/id="customerValueReport"/);assert.match(app,/data-previous-month/);assert.match(app,/customer_confirmed_resolved_cases/);assert.match(app,/respondo-wrapped-/);assert.match(app,/estimated_hours_saved/);assert.match(app,/RESPONDO INTELLIGENCE/);});
+test('brand pages and assets are reachable from the picker without replacing authentication',()=>{const src=read('public/cinematic-intro.js'),app=read('public/app.js');assert.match(src,/href="\/brand"/);assert.match(src,/href="\/kirjaudu"/);assert.match(app,/\/trust\?lang=/);assert.match(app,/rb-404/);assert.match(read('public/respondo-brand.css'),/prefers-reduced-motion:reduce/);});

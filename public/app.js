@@ -3756,7 +3756,7 @@ function login() {
     <footer class="respondo-auth-footer">
       <a href="/tietosuoja?lang=${currentLang()}">${appText('Tietosuoja','Integritet','Privacy')}</a>
       <a href="/kayttoehdot?lang=${currentLang()}">${appText('Käyttöehdot','Villkor','Terms')}</a>
-      <a href="mailto:${esc(cfg.supportEmail || 'info@respondoai.fi')}">${appText('Tuki','Support','Support')}</a>
+      <a href="/trust?lang=${currentLang()}">Trust Center</a><a href="/status?lang=${currentLang()}">Status</a><a href="mailto:${esc(cfg.supportEmail || 'info@respondoai.fi')}">${appText('Tuki','Support','Support')}</a>
     </footer>
   </div>`;
 }
@@ -3879,7 +3879,7 @@ function legal(type) {
           <b>${esc(cfg.sellerName||'Movexa')}</b><small class="legal-brand-subline">Respondo AI · A Movexa Brand</small><small>${uiText('Y-tunnus','FO-nummer','Business ID')} ${esc(cfg.businessId||'3599437-5')}</small>
           ${cfg.sellerPostalAddress?'<small>'+esc(cfg.sellerPostalAddress)+'</small>':''}
         </div>
-        <div class="legal-index" role="navigation" aria-label="${uiText('Lakiasiat','Juridik','Legal')}">${index}<button type="button" class="cookie-settings-link" onclick="window.openRespondoCookieSettings?.()">${uiText('Evästeasetukset','Cookieinställningar','Cookie Settings')}</button></div>
+        <div class="legal-index" role="navigation" aria-label="${uiText('Lakiasiat','Juridik','Legal')}"><a href="/trust?lang=${language}">Trust Center</a>${index}<button type="button" class="cookie-settings-link" onclick="window.openRespondoCookieSettings?.()">${uiText('Evästeasetukset','Cookieinställningar','Cookie Settings')}</button></div>
       </aside>
       <article class="legalcopy">${sections}
         <section><h2>${uiText('Yhteydenotot','Kontakt','Contact')}</h2>
@@ -4621,10 +4621,10 @@ async function dashboard(options = {}) {
 
       ${isWelcome && !isDemo && activeWorkspaces.length ? `
       <section class="welcome-card dashboard-view-section" data-dashboard-view="overview" id="welcomeCard">
-        <div class="welcome-mark" aria-hidden="true"><img src="/respondo-symbol.svg" alt="" width="44" height="44" loading="lazy"></div><div class="welcome-virtual-key" aria-hidden="true"><svg width="64" height="64" viewBox="0 0 64 64" fill="none" style="animation:respondo-key-reveal .8s ease-out both"><circle cx="22" cy="24" r="13" stroke="currentColor" stroke-width="5"/><path d="M32 34l22 22m-9-9 7-7m-13 1 7-7" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></div><style>@keyframes respondo-key-reveal{from{opacity:0;transform:translateY(16px) rotate(-20deg)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.welcome-virtual-key svg{animation:none!important}}</style>
+        <div class="welcome-mark" aria-hidden="true"><img class="rb-welcome-mascot" src="/respondo-mascot.svg" alt="" width="86" height="86" loading="lazy"></div><div class="welcome-virtual-key" aria-hidden="true"><svg width="64" height="64" viewBox="0 0 64 64" fill="none" style="animation:respondo-key-reveal .8s ease-out both"><circle cx="22" cy="24" r="13" stroke="currentColor" stroke-width="5"/><path d="M32 34l22 22m-9-9 7-7m-13 1 7-7" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></div><style>@keyframes respondo-key-reveal{from{opacity:0;transform:translateY(16px) rotate(-20deg)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.welcome-virtual-key svg{animation:none!important}}</style>
         <div class="welcome-copy">
           <small>${appText('TILAUS AKTIIVINEN','ABONNEMANGET ÄR AKTIVT','SUBSCRIPTION ACTIVE')}</small>
-          <h2>Your business. Your AI. Your rules.</h2>
+          <h2>${esc(t.name||me.company_name||"Respondo")}. ${appText("Tervetuloa.","Välkommen.","Welcome.")}</h2>
           <p>${appText('Tilisi on valmis. Lisää ensin yrityksesi tiedot, kokeile bottia itse ja lisää se sitten verkkosivullesi.','Ditt konto är klart. Lägg först till företagsuppgifterna, testa botten och lägg sedan till den på webbplatsen.','Your account is ready. Add your business information, test the bot, then add it to your website.')}</p>
         </div>
         <button type="button" class="btn welcome-start" id="welcomeStart">${appText('Aloita tästä','Börja här','Start here')} <span>→</span></button>
@@ -4658,9 +4658,9 @@ async function dashboard(options = {}) {
       </section>
 
       ${!isDemo ? `
-      <section class="customer-value-report dashboard-view-section" data-dashboard-view="overview" id="customerValueReport" data-tenant-id="${esc(t.id)}" data-questions="${Number(s.last30||0)}" data-answers="${Number(s.answered30||0)}" data-leads="${Number(s.leads30||0)}" data-actions="${Number(s.actions30||0)}" data-previous-month="${esc(JSON.stringify(s.previousMonth||null))}" data-snapshot="${new Date().toISOString()}">
+      <section class="customer-value-report dashboard-view-section rb-wrapped" data-dashboard-view="overview" id="customerValueReport" data-tenant-id="${esc(t.id)}" data-questions="${Number(s.last30||0)}" data-answers="${Number(s.answered30||0)}" data-leads="${Number(s.leads30||0)}" data-actions="${Number(s.actions30||0)}" data-previous-month="${esc(JSON.stringify(s.previousMonth||null))}" data-snapshot="${new Date().toISOString()}">
         <article class="panel">
-          <div class="panel-head"><div><small>${appText('HYÖTYRAPORTTI','NYTTORAPPORT','VALUE REPORT')}</small><h2>${appText('Palvelun hyöty','Tjänstens nytta','Service value')}</h2></div></div>
+          ${Number(s.leads||0)>0?`<div class="rb-milestone"><img src="/respondo-mascot.svg" alt=""><p><b>${appText("Ensimmäinen yhteydenotto saavutettu.","Första kontaktförfrågan nådd.","First contact request achieved.")}</b><br>${appText("Tästä se alkaa.","Nu börjar det.","This is where it starts.")}</p></div>`:""}<div class="rb-wrapped-heading"><img src="/respondo-mascot.svg" alt="" loading="lazy"><div><small>RESPONDO WRAPPED</small><h2>${appText('Kuukautesi lukuina.','Din månad i siffror.','Your month in numbers.')}</h2><p>${appText('Mitattu toiminta ja erikseen lasketut hyötyarviot.','Uppmätt aktivitet och separat beräknade nyttoestimat.','Measured activity and separately calculated value estimates.')}</p></div></div>
           <label class="field"><span>${appText('Raportointijakso','Rapportperiod','Reporting period')}</span><select data-value-period><option value="rolling">${appText('Viimeiset 30 päivää','Senaste 30 dagarna','Last 30 days')}</option>${s.previousMonth?'<option value="month">'+esc(appText('Edellinen kalenterikuukausi (UTC)','Föregående kalendermånad (UTC)','Previous calendar month (UTC)'))+'</option>':''}</select></label>
           <div class="stats">
             <article class="stat"><small>${appText('MITATTU · KYSYMYKSET','UPPMÄTT · FRÅGOR','MEASURED · QUESTIONS')}</small><b data-value-metric="questions">${Number(s.last30 || 0)}</b><span>${appText('kirjattua keskustelutapahtumaa','registrerade konversationshändelser','recorded conversation events')}</span></article>
@@ -4672,7 +4672,7 @@ async function dashboard(options = {}) {
           <div class="profile-grid">
             ${[['resolved',appText('Vahvistetut itsenäisesti ratkaistut asiat','Bekräftade självständigt lösta ärenden','Confirmed independently resolved cases'),0],['minutes',appText('Arvioitu säästö / asia (min)','Uppskattad besparing / ärende (min)','Estimated minutes saved per case'),5],['hourly',appText('Työajan kustannus (€/h)','Arbetskostnad (€/h)','Labor cost (€/h)'),0],['converted',appText('Vahvistetut uudet asiakkaat','Bekräftade nya kunder','Confirmed new customers'),0],['value',appText('Arvioitu asiakaskohtainen arvo (€)','Uppskattat kundvärde (€)','Estimated value per customer'),Number(t.average_lead_value||0)]].map(([key,label,val])=>`<label class="field"><span>${label}</span><input type="number" min="0" max="10000000" step="any" inputmode="decimal" data-value-field="${key}" value="${val}"></label>`).join('')}
           </div>
-          <p><strong data-value-hours>0 h</strong> · <strong data-value-labor>0 €</strong> · <strong data-value-sales>0 €</strong></p>
+          <p class="rb-wrapped-estimates"><strong data-value-hours>0 h</strong> · <strong data-value-labor>0 €</strong> · <strong data-value-sales>0 €</strong></p>
           <p>${appText('Laskennalliset arviot: säästetty työaika, työajan arvo ja uusien asiakkaiden arvo. Ei todennettu liikevaihto eikä nettotuotto.','Beräknade uppskattningar: sparad arbetstid, arbetets värde och nya kunders värde. Inte verifierad omsättning eller nettovinst.','Estimates: time saved, labor value and new customer value. Not verified revenue or net profit.')}</p>
           <small>${appText('Kustannus- ja arvoasetukset tallennetaan vain tähän selaimeen. Vahvistettujen tulosten määrät syötetään raportointijaksolle erikseen.','Kostnads- och värdeinställningar sparas endast i denna webbläsare. Bekräftade resultat anges separat för varje rapportperiod.','Cost and value settings are stored only in this browser. Confirmed outcomes are entered separately for each reporting period.')}</small>
           <div class="guided-card-actions"><button type="button" class="btn ghost" data-value-export>${appText('Lataa raportti','Ladda ner rapport','Download report')}</button></div>
@@ -4690,7 +4690,7 @@ async function dashboard(options = {}) {
         <article class="panel truth-score-card">
           <div class="intelligence-icon">✓</div>
           <div>
-            <small>${appText('VASTAUSTEN VARMENNUS','SVARSVERIFIERING','ANSWER VERIFICATION')}</small>
+            <small>RESPONDO INTELLIGENCE · ${appText('VASTAUSTEN VARMENNUS','SVARSVERIFIERING','ANSWER VERIFICATION')}</small>
             <h2>${truth.score}% ${appText('varmennettu','verifierat','verified')}</h2>
             <p>${truth.approved}/${truth.total} ${appText('tietoa hyväksytty','uppgifter godkända','items approved')} · ${truth.fresh} ${appText('tarkistettu viimeisen 90 päivän aikana.','kontrollerade under de senaste 90 dagarna.','checked within the last 90 days.')}</p>
           </div>
@@ -5849,7 +5849,7 @@ async function route() {
   else if (path === '/maksu-valmis') html = await paymentSuccess();
   else if (path === '/app') html = await dashboard();
   else if (['/kayttoehdot', '/yritystiedot', '/tietosuoja', '/evasteet', '/dpa', '/tietoturva'].includes(path)) html = legal(path.slice(1));
-  else html = `<div>${nav()}<main class="notfound"><div class="container"><div class="section-kicker">404</div><h1>${appText('Tätä sivua ei löytynyt.','Sidan hittades inte.','Page not found.')}</h1><a class="btn ink" href="/">${appText('Palaa etusivulle','Till startsidan','Back to home')}</a></div></main>${footer()}</div>`;
+  else html = `<main class="rb-404"><section><img class="rb-mascot" src="/respondo-mascot.svg" alt=""><span class="rb-kicker">404 · RESPONDO AI</span><h1>${appText('Tämä sivu karkasi.','Den här sidan kom bort.','That page got away.')}</h1><p>${appText('Löydetään oikea.','Vi hittar rätt.','Let’s find the right one.')}</p><a class="rb-btn" href="/?lang=${currentLang()}">${appText('Etusivulle','Till startsidan','Back home')} →</a><a class="rb-btn secondary" href="/kirjaudu?lang=${currentLang()}">${appText('Kirjaudu','Logga in','Log in')}</a></section></main>`;
 
   unbindProductStory?.();
   unbindProductStory = undefined;
@@ -7427,7 +7427,7 @@ async function route() {
           ['estimated_hours_saved',hours],['estimated_labor_value_eur',hours*num('hourly')],['estimated_customer_value_eur',num('converted')*num('value')]
         ];
         const url=URL.createObjectURL(new Blob([rows.map(row=>row.join(',')).join('\n')],{type:'text/csv;charset=utf-8'}));
-        const link=document.createElement('a');link.href=url;link.download='respondo-value-'+new Date(period.ends).toISOString().slice(0,10)+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+        const link=document.createElement('a');link.href=url;link.download='respondo-wrapped-'+new Date(period.ends).toISOString().slice(0,10)+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       });
       calc();
     }

@@ -792,7 +792,7 @@ async function checkoutItemsWithDomesticVat(country, items) {
 // Applies only to newly created, verified Finnish B2B subscriptions.
 // Do not silently rewrite finalized invoices or historical subscriptions.
 const RESPONDO_DOMESTIC_INVOICE_FOOTER =
-  'Myyjä / Seller: Movexa. Y-tunnus / Business ID: 3599437-5. ' +
+  'Myyjä / Seller: Movexa (Respondo AI). Y-tunnus / Business ID: 3599437-5. ' +
   'Suomen verollisten palvelujen hinnoissa on ALV 25,5 % mukana; vero eritellään laskulla. ' +
   'Finnish VAT is included in the total and itemized on the invoice.';
 async function ensureNewDomesticSubscriptionSellerFooter(subscriptionId, session) {
@@ -10280,6 +10280,13 @@ app.get('/demo', (req,res) => {
 app.get(['/media', '/media/', '/media/index.html'], (req,res) => {
   res.setHeader('Cache-Control','no-store');
   return res.status(410).type('text/plain').send('Gone');
+});
+
+// Brand pages are public, read-only and do not expose tenant data.
+app.get(['/brand','/status','/updates','/trust','/brand/intelligence','/brand/partner','/brand/kit'], (req,res) => {
+  res.set('Cache-Control','no-cache, must-revalidate');
+  res.set('X-Robots-Tag','noindex, follow');
+  return res.sendFile(path.join(__dirname,'public','respondo-brand.html'));
 });
 
 app.get('/trafic', (req,res) => { res.set('X-Robots-Tag','noindex, nofollow'); return res.redirect(302,'/traffic.html'); });

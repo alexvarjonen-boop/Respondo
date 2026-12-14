@@ -11,7 +11,8 @@ export function brandedEmailHtml({language='fi',eyebrow='',title='',content=''})
     ['/',lang==='sv'?'Webbplats':lang==='en'?'Website':'Verkkosivut'],
     ['/tietosuoja',lang==='sv'?'Integritet':lang==='en'?'Privacy':'Tietosuoja'],
     ['/kayttoehdot',lang==='sv'?'Villkor':lang==='en'?'Terms':'Käyttöehdot'],
-    ['/yhteystiedot',lang==='sv'?'Kontakt':lang==='en'?'Contact':'Yhteystiedot']
+    ['/yhteystiedot',lang==='sv'?'Kontakt':lang==='en'?'Contact':'Yhteystiedot'],
+    ['/trust','Trust Center'],['/status','Status']
   ];
   const footerLinks=footerItems.map(([route,label])=>`<a href="${esc(origin+route)}" style="display:inline-block;color:#bcbcbc;text-decoration:underline;font-size:12px;line-height:26px;margin:0 8px 0 0">${esc(label)}</a>`).join(' ');
   const disclaimer=lang==='sv'?'Detta är ett automatiskt servicemeddelande från Respondo AI.':lang==='en'?'This is an automated service message from Respondo AI.':'Tämä on Respondo AI:n automaattinen palveluviesti.';
