@@ -1,0 +1,59 @@
+/* Black, product-first guided demo, scoped to cinematic dialog. */
+#ri-intro[data-phase="demo"]{overflow:hidden;background:#000}
+#ri-intro .ri-demo{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;background:#000;color:#f5f5f7;scrollbar-color:#333 #000;scrollbar-width:thin}
+#ri-intro .ri-demo-stage{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:clamp(28px,6vw,82px) 20px;gap:22px;max-width:1180px;margin:auto;animation:ri-demo-enter .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ri-demo-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#ri-intro .ri-demo-title{font-size:clamp(35px,6vw,84px);font-weight:550;letter-spacing:-.065em;line-height:1.04;margin:0;color:#f5f5f7;text-wrap:balance;max-width:980px}
+#ri-intro .ri-demo-subtitle{font-size:clamp(17px,2.4vw,25px);color:#aaaeb5;line-height:1.5;margin:0;max-width:680px;text-wrap:balance}
+#ri-intro .ri-demo-url-form,#ri-intro .ri-demo-identity-form{width:min(100%,620px);display:flex;align-items:center;gap:10px;margin-top:22px}
+#ri-intro .ri-demo-input{flex:1;min-width:0;width:100%;min-height:58px;background:#111214!important;color:#fff!important;border:1px solid #3c3e42!important;border-radius:14px;padding:14px 20px;font:inherit;font-size:17px;outline:none}
+#ri-intro .ri-demo-input:focus{border-color:#ddd!important;box-shadow:0 0 0 2px #ffffff18}
+#ri-intro .ri-demo-primary{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:14px 24px;border:1px solid #fff;background:#fff!important;color:#080808!important;border-radius:999px;font:inherit;font-size:15px;font-weight:650;text-decoration:none;cursor:pointer;white-space:nowrap;transition:transform .2s,opacity .2s}
+#ri-intro .ri-demo-primary:hover{transform:translateY(-2px);opacity:.9}
+#ri-intro .ri-demo-link{border:0;background:transparent!important;color:#a6a6aa!important;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:4px;padding:8px;cursor:pointer}
+#ri-intro .ri-demo-error{font-size:14px;color:#ffb6b2;max-width:600px;margin:0;line-height:1.5}
+#ri-intro .ri-demo-error:empty{display:none}
+#ri-intro .ri-demo-scanner{height:92px;width:92px;margin-top:12px;border:2px solid #303236;border-top-color:#fff;border-radius:50%;animation:ri-scan 1.1s linear infinite}
+@keyframes ri-scan{to{transform:rotate(360deg)}}
+#ri-intro .ri-demo-domain,#ri-intro .ri-demo-kicker{font-size:14px;color:#999;letter-spacing:.08em;margin:0}
+#ri-intro .ri-demo-count{font-size:clamp(100px,20vw,260px);font-weight:500;line-height:.9;letter-spacing:-.09em;color:#fff;font-variant-numeric:tabular-nums}
+#ri-intro .ri-demo-count-label{font-size:clamp(24px,4vw,48px);font-weight:500;margin:0;color:#fff;letter-spacing:-.045em}
+#ri-intro .ri-demo-identity-form{max-width:480px;flex-direction:column}
+#ri-intro .ri-demo-avatars{display:flex;gap:clamp(12px,3vw,30px);margin:16px 0}
+#ri-intro .ri-demo-avatar-choice{width:clamp(76px,15vw,128px);aspect-ratio:1;border:2px solid #313338;border-radius:50%;padding:5px;background:#0d0e10!important;cursor:pointer}
+#ri-intro .ri-demo-avatar-choice[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 5px #ffffff17}
+#ri-intro .ri-demo-avatar-choice svg,#ri-intro .ri-demo-avatar svg,#ri-intro .ri-demo-avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}
+#ri-intro .ri-demo-upload{display:inline-flex;align-items:center;justify-content:center;position:relative;min-height:46px;padding:10px 24px;border:1px solid #555;border-radius:999px;color:#ddd;cursor:pointer;overflow:hidden;font-size:14px}
+#ri-intro .ri-demo-upload input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+#ri-intro .ri-demo-upload:focus-within{outline:2px solid #fff;outline-offset:3px}
+#ri-intro .ri-demo-upload-preview:empty{display:none}
+#ri-intro .ri-demo-avatar{display:block;width:52px;height:52px;flex-shrink:0;border-radius:50%;overflow:hidden}
+#ri-intro [data-step="chat"] .ri-demo-stage{justify-content:flex-start;padding-top:clamp(20px,5vh,60px);padding-bottom:80px;gap:15px}
+#ri-intro .ri-demo-phone{width:min(100%,400px);height:min(690px,76dvh);min-height:380px;border:1px solid #666;background:#fff!important;color:#101010!important;border-radius:32px;overflow:hidden;display:flex;flex-direction:column;text-align:left;box-shadow:0 0 0 5px #171719,0 22px 80px #ffffff09;color-scheme:light}
+#ri-intro .ri-demo-chat-head{flex:0 0 auto;background:#f7f7f7;color:#111;display:flex;align-items:center;justify-content:center;padding:13px 10px 11px;border-bottom:1px solid #dedee2}
+#ri-intro .ri-demo-identity{display:flex;align-items:center;flex-direction:column;gap:3px;max-width:100%;font-size:12px}
+#ri-intro .ri-demo-identity strong{font-weight:600;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#111}
+#ri-intro .ri-demo-identity small{font-size:10px;color:#777}
+#ri-intro .ri-demo-chat-log{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:15px 13px;background:#fff;color:#111;overscroll-behavior:contain}
+#ri-intro .ri-demo-imessage-label{color:#919198;text-align:center;font-size:11px;margin:4px 0 10px}
+#ri-intro .ri-demo-bubble{position:relative;align-self:flex-start;max-width:84%;padding:10px 13px;background:#e9e9eb;color:#131313;border-radius:19px 19px 19px 5px;font-size:15px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;letter-spacing:-.015em}
+#ri-intro .ri-demo-user{align-self:flex-end;background:#007aff;color:#fff;border-radius:19px 19px 5px 19px}
+#ri-intro .ri-demo-typing{color:#7b7b82}
+#ri-intro .ri-demo-chat-link{font-size:13px;align-self:flex-start;color:#0067d6;text-decoration:underline;padding:4px 10px;overflow-wrap:anywhere}
+#ri-intro .ri-demo-composer{display:flex;align-items:center;gap:8px;padding:9px 13px 17px;background:#fff;border-top:1px solid #ededf0}
+#ri-intro .ri-demo-chat-input{flex:1;min-width:0;background:#fff!important;color:#111!important;border:1px solid #c9c9ce!important;border-radius:24px;padding:10px 14px;font:inherit;font-size:16px}
+#ri-intro .ri-demo-send{display:grid;place-items:center;flex:0 0 34px;height:34px;background:#007aff!important;color:#fff!important;border:0;border-radius:50%;font-size:24px;line-height:1;cursor:pointer}
+#ri-intro .ri-demo-send:disabled{opacity:.45}
+#ri-intro .ri-demo-disclaimer{font-size:11px;color:#aaa;margin:5px 0 0;max-width:400px}
+#ri-intro .ri-demo-offer{display:flex;flex-direction:column;align-items:center;gap:22px;margin-top:clamp(40px,7vw,100px);width:min(100%,850px)}
+#ri-intro .ri-demo-offer .ri-demo-title{font-size:clamp(30px,5vw,62px)}
+#ri-intro .ri-demo-promo{display:flex;align-items:center;justify-content:center;gap:18px;margin:14px 0;max-width:640px;text-align:left}
+#ri-intro .ri-demo-mascot{position:relative;flex:0 0 clamp(80px,16vw,180px);aspect-ratio:1}
+#ri-intro .ri-demo-mascot .ri-robot{position:absolute;inset:0;width:100%;height:100%;transform:none;opacity:1;filter:none}
+#ri-intro .ri-demo-mascot svg{width:100%;height:100%}
+#ri-intro .ri-demo-promo-speech{background:#18191c;border:1px solid #36373b;border-radius:20px 20px 20px 5px;padding:18px 22px}
+#ri-intro .ri-demo-promo-speech p{margin:0;color:#fff;font-size:clamp(15px,2.2vw,20px);line-height:1.4}
+#ri-intro .ri-demo-promo-speech small{display:block;color:#a6a6ad;font-size:11px;margin-top:9px}
+#ri-intro .ri-demo :focus-visible{outline:2px solid #78b9ff;outline-offset:3px}
+@media(max-width:600px){#ri-intro .ri-demo-url-form{flex-direction:column}#ri-intro .ri-demo-url-form .ri-demo-primary{width:100%}#ri-intro .ri-demo-phone{height:min(620px,78dvh);border-radius:26px}#ri-intro .ri-demo-promo{gap:10px}#ri-intro .ri-demo-promo-speech{padding:14px}}
+@media(prefers-reduced-motion:reduce){#ri-intro .ri-demo-stage,#ri-intro .ri-demo-scanner{animation:none}}
