@@ -260,11 +260,8 @@
       const target=$('#'+item.tab);
       const protectedByPlan=Boolean(target?.dataset.respondoPlanLocked==='yes');
       const googlePlanLocked=item.id==='google_calendar' &&
-        !$('#booking-calendar .calendar-sync-card.connected:not([hidden])') &&
-        !$('#connectGoogleCalendar');
-      existingLocks.set(item.id,!target || protectedByPlan || googlePlanLocked ||
-        (target.hidden && item.tab!=='native-operations' && item.tab!=='booking-calendar' &&
-         !(target.dataset.respondoProviderGated==='yes' && target.dataset.respondoPlanAllowed==='yes')));
+        $('#respondoCalendar')?.dataset.googleEnabled!=='true';
+      existingLocks.set(item.id,!target || protectedByPlan || googlePlanLocked);
     }
     // Server output is the source of truth for the connected state. Unknown is
     // distinct from disconnected, especially when an endpoint is unavailable.
@@ -592,14 +589,15 @@
       advanced.setAttribute('aria-expanded',String(visible));
       advanced.textContent=visible?t.hideTechnical:t.technical;
     });
+    const guideVisible=()=>ws.dataset.currentView==='integrations'&&ws.dataset.currentTab!=='commerce-integration';
     const observation=new MutationObserver(()=>{
-      if(ws.dataset.currentView==='integrations'){
+      if(guideVisible()){
         root.hidden=false;
         if(!ws.dataset.integrationStatusLoaded){ws.dataset.integrationStatusLoaded='1';reloadStatuses();}
       }else root.hidden=true;
     });
-    observation.observe(ws,{attributes:true,attributeFilter:['data-current-view']});
-    root.hidden=ws.dataset.currentView!=='integrations';
+    observation.observe(ws,{attributes:true,attributeFilter:['data-current-view','data-current-tab']});
+    root.hidden=!guideVisible();
     // After OAuth returns, keep the user's selected service in the guide,
     // without claiming the account connected until the status GET succeeds.
     const pending=(()=>{try{return sessionStorage.getItem('respondo_pending_integration')}catch{return null}})();

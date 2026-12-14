@@ -1965,9 +1965,23 @@ function planFromStripePriceId(priceId) {
   return pairs.find(([,candidate])=>candidate && candidate===id)?.[0] || '';
 }
 
+// Only the explicitly configured platform founder, verified against the active
+// database account, may use all features in their own tenant. Customer owners
+// and support agents do not inherit platform privileges.
+async function effectiveTenantPlan(tenant, client = null) {
+  const access=planEntitlements(tenant?.subscription_plan);
+  const founderEmail=cleanEmail(process.env.OWNER_EMAIL || '');
+  if(access.allCurrentFeatures || !founderEmail || !tenant?.owner_user_id)return access;
+  const result=await (client ? client.query.bind(client) : q)(
+    'SELECT email,status FROM users WHERE id=$1 LIMIT 1',[tenant.owner_user_id]);
+  const account=result.rows[0];
+  if(account?.status!=='active'||cleanEmail(account.email)!==founderEmail)return access;
+  return {...access,tier:'business',agentSeats:20,websiteImport:true,googleCalendar:true,allCurrentFeatures:true};
+}
+
 async function activeTenantPlan(userId) {
   const rr=await q(
-    'SELECT id,subscription_plan FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1) LIMIT 1',
+    'SELECT id,subscription_plan,owner_user_id FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1) LIMIT 1',
     [userId],
   );
   return rr.rowCount ? rr.rows[0] : null;
@@ -1979,7 +1993,7 @@ async function requirePlanCapability(req,res,capability) {
     res.status(404).json({error:'Työtilaa ei löytynyt.'});
     return null;
   }
-  const access=planEntitlements(tenant.subscription_plan);
+  const access=(await effectiveTenantPlan(tenant));
   if(!access[capability]) {
     const need=capability==='allCurrentFeatures' ? 'Enterprise-tilaus' : 'Premium- tai Enterprise-tilaus';
     res.status(403).json({error:'Tämä ominaisuus vaatii '+need+'.',upgradeRequired:true,currentPlan:access.code});
@@ -11324,7 +11338,7 @@ app.post('/api/app/native/calendar/requests/:id/decision',
       if(!tenant)throw new TypeError('Workspace not found');
       const manual=await client.query('SELECT id FROM calendar_events WHERE tenant_id=$1 AND starts_at<$3 AND ends_at>$2 LIMIT 1',[id,capacity.startsAt,capacity.endsAt]);
       if(manual.rowCount)throw new TypeError('Another calendar event overlaps this interval');
-      if(planEntitlements(tenant.subscription_plan).googleCalendar&&(tenant.google_calendar_refresh_token||tenant.google_calendar_access_token)){
+      if((await effectiveTenantPlan(tenant,client)).googleCalendar&&(tenant.google_calendar_refresh_token||tenant.google_calendar_access_token)){
         let busy;
         try{busy=await googleCalendarHasConflict(tenant,capacity.startsAt,capacity.endsAt,client)}catch(e){throw new TypeError('Google Calendar availability could not be verified');}
         if(busy)throw new TypeError('Google Calendar is busy during this interval');
@@ -14312,7 +14326,7 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       ? gaps.rows.filter((row) => !respondoProductFaqMatch(row.question, 'fi'))
       : gaps.rows;
     const tenantSafe = { ...tenant };
-    const planAccess = planEntitlements(tenant.subscription_plan);
+    const planAccess = (await effectiveTenantPlan(tenant));
     [
       'google_calendar_access_token','google_calendar_refresh_token',
       'shopify_access_token','woo_consumer_key','woo_consumer_secret',
@@ -15991,7 +16005,7 @@ app.get('/api/public/:slug/widget-token', publicReadLimiter, async (req, res) =>
       greeting,
       accent: tenant.accent,
       quickReplies,
-      quoteDistanceRequired:Number(tenant.quote_distance_price)>0 && planEntitlements(tenant.subscription_plan).allCurrentFeatures,
+      quoteDistanceRequired:Number(tenant.quote_distance_price)>0 && (await effectiveTenantPlan(tenant)).allCurrentFeatures,
       ...(chatImageText.enabled ? {imageTextMaxBytes:CHAT_IMAGE_MAX_BYTES} : {}),
       ...(chatImageText.objectsEnabled ? {imageObjectMaxBytes:CHAT_IMAGE_MAX_BYTES} : {}),
       ...(chatImageText.windowsEnabled ? {imageWindowMaxBytes:CHAT_IMAGE_MAX_BYTES} : {}),
@@ -16057,7 +16071,7 @@ app.get('/api/app/widget-preview/:slug/widget-token',auth,ownerOnly,subscribed,p
       greeting,
       accent: tenant.accent,
       quickReplies,
-      quoteDistanceRequired:Number(tenant.quote_distance_price)>0 && planEntitlements(tenant.subscription_plan).allCurrentFeatures,
+      quoteDistanceRequired:Number(tenant.quote_distance_price)>0 && (await effectiveTenantPlan(tenant)).allCurrentFeatures,
       ...(chatImageText.enabled ? {imageTextMaxBytes:CHAT_IMAGE_MAX_BYTES} : {}),
       ...(chatImageText.objectsEnabled ? {imageObjectMaxBytes:CHAT_IMAGE_MAX_BYTES} : {}),
       ...(chatImageText.windowsEnabled ? {imageWindowMaxBytes:CHAT_IMAGE_MAX_BYTES} : {}),
@@ -16104,7 +16118,7 @@ app.get('/api/app/widget-preview/:slug/booking-slots', auth,ownerOnly,subscribed
       const estimate=matchedRule?estimateServiceDuration(matchedRule,facts):null;
       slots=estimate?.status==='estimated'?fitServiceSlots(slots,estimate.minutes):[];
     }
-    const bookingAccess = planEntitlements(tenant.subscription_plan);
+    const bookingAccess = (await effectiveTenantPlan(tenant));
     if (bookingAccess.googleCalendar && slots.length && (tenant.google_calendar_refresh_token || tenant.google_calendar_access_token)) {
       try {
         const events = await googleCalendarEvents(
@@ -17730,7 +17744,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
           pageContext: body.pageContext && typeof body.pageContext === 'object' ? body.pageContext : {},
         });
 
-    if(!mainioTenant&&!firstPartyRespondo&&!sales?.append&&planEntitlements(t.subscription_plan).allCurrentFeatures){
+    if(!mainioTenant&&!firstPartyRespondo&&!sales?.append&&(await effectiveTenantPlan(t)).allCurrentFeatures){
       const target=liveInventoryTarget({provider:t.ecommerce_provider,rows:safeKnowledgeRows,selected:result.selected,message,pageContext:body.pageContext,parseProduct:parseProductKnowledgeRow});
       if(target){const live=await readLiveInventory({target,tenant:t,shopify:shopifyGraphql,woo:wooApi,lang:detectedLang});if(live)result=live;}
     }
@@ -17774,7 +17788,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     const actionRows = firstPartyRespondo ? safeKnowledgeRows : kr.rows;
     let actions = widgetSubscribe
       ? [widgetSubscribe] : chatActions(actionRows, message, handoff, responseLang, result.selected);
-    const publicPlanAccess = planEntitlements(t.subscription_plan);
+    const publicPlanAccess = (await effectiveTenantPlan(t));
     if (!publicPlanAccess.allCurrentFeatures) {
       actions = actions.filter((action) => action?.type !== 'order_status');
     }
@@ -17912,7 +17926,7 @@ async function configuredServiceSlots(tenant,requiredMinutes){
   const slots=result.rows;
   if(!slots.length)return [];
   let busy=[];
-  if(planEntitlements(tenant.subscription_plan).googleCalendar &&
+  if((await effectiveTenantPlan(tenant)).googleCalendar &&
     (tenant.google_calendar_refresh_token||tenant.google_calendar_access_token)){
     // Failure to read external calendar is NOT interpreted as availability.
     busy=await googleCalendarEvents(tenant,slots[0].starts_at,new Date(Math.max(...slots.map(slot=>new Date(slot.ends_at).getTime()))));
@@ -17962,7 +17976,7 @@ app.get('/api/public/:slug/booking-slots', publicChatLimiter, async (req,res) =>
       const estimate=matchedRule?estimateServiceDuration(matchedRule,facts):null;
       slots=estimate?.status==='estimated'?fitServiceSlots(slots,estimate.minutes):[];
     }
-    const bookingAccess = planEntitlements(tenant.subscription_plan);
+    const bookingAccess = (await effectiveTenantPlan(tenant));
     if (bookingAccess.googleCalendar && slots.length && (tenant.google_calendar_refresh_token || tenant.google_calendar_access_token)) {
       try {
         const events = await googleCalendarEvents(
@@ -18081,7 +18095,7 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
     const tr = await publicTenant(req.params.slug);
     if (!tr.rowCount) return res.status(404).json({ error:'Yritystä ei löytynyt.' });
     const tenant = await ensureTenantActionKeys(tr.rows[0]);
-    const actionAccess = planEntitlements(tenant.subscription_plan);
+    const actionAccess = (await effectiveTenantPlan(tenant));
 
     let body = req.body;
     if (typeof body === 'string') {
@@ -18292,7 +18306,7 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
         // Recheck Google Calendar only after this booking slot is row-locked.
         // This closes the gap where an external calendar event could appear
         // between the initial availability view and the actual reservation.
-        if (planEntitlements(lockedTenant.subscription_plan).googleCalendar && (lockedTenant.google_calendar_refresh_token || lockedTenant.google_calendar_access_token)) {
+        if ((await effectiveTenantPlan(lockedTenant,client)).googleCalendar && (lockedTenant.google_calendar_refresh_token || lockedTenant.google_calendar_access_token)) {
           try {
             const conflict = await googleCalendarHasConflict(
               lockedTenant,
@@ -18693,7 +18707,7 @@ app.get('/api/app/calendar-slots', auth, ownerOnly, subscribed, async (req,res) 
     const result = await q(`SELECT id,starts_at,ends_at,status,NULL::text AS title FROM booking_slots WHERE tenant_id=$1 AND ends_at > $2 AND starts_at < $3 UNION ALL SELECT id,starts_at,ends_at,'manual' AS status,title FROM calendar_events WHERE tenant_id=$1 AND ends_at > $2 AND starts_at < $3 ORDER BY starts_at LIMIT 10001`,[tr.rows[0].id,start.toISOString(),end.toISOString()]);
     if(result.rows.length>10000) return res.status(400).json({error:'Select a shorter calendar range'});
     const tenant=tr.rows[0];
-    const connected=planEntitlements(tenant.subscription_plan).googleCalendar && Boolean(tenant.google_calendar_refresh_token||tenant.google_calendar_access_token);
+    const connected=(await effectiveTenantPlan(tenant)).googleCalendar && Boolean(tenant.google_calendar_refresh_token||tenant.google_calendar_access_token);
     let events=[], googleStatus=connected?'connected':'not_connected';
     if(connected){try{events=await googleCalendarEvents(tenant,start,end)}catch(e){googleStatus='unavailable';console.error('Google Calendar dashboard sync failed',e)}}
     const overlaps=(slot,event)=>event.start<new Date(slot.ends_at)&&event.end>new Date(slot.starts_at);
@@ -18734,7 +18748,7 @@ app.post('/api/app/calendar-events', auth, ownerOnly, subscribed, async (req,res
     const overlap=await client.query(`SELECT id FROM booking_slots WHERE tenant_id=$1 AND status='booked' AND starts_at<$3 AND ends_at>$2 UNION ALL SELECT id FROM calendar_events WHERE tenant_id=$1 AND starts_at<$3 AND ends_at>$2 LIMIT 1`,params);
     if(overlap.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'This time is already booked'});}
     const current=(await client.query('SELECT * FROM tenants WHERE id=$1',[tenantId])).rows[0];
-    if(planEntitlements(current.subscription_plan).googleCalendar && (current.google_calendar_refresh_token||current.google_calendar_access_token)){
+    if((await effectiveTenantPlan(current,client)).googleCalendar && (current.google_calendar_refresh_token||current.google_calendar_access_token)){
       if(await googleCalendarHasConflict(current,start,end,client)){await client.query('ROLLBACK');return res.status(409).json({error:'Google Calendar is busy during this time'});}
     }
     const r=await client.query('INSERT INTO calendar_events(id,tenant_id,title,starts_at,ends_at) VALUES($1,$2,$3,$4,$5) RETURNING id',[uid(),tenantId,title,start.toISOString(),end.toISOString()]);
@@ -19016,9 +19030,9 @@ app.post('/api/app/commerce/test', auth, ownerOnly, subscribed, async (req,res) 
 
 app.post('/api/app/support-agents', auth, ownerOnly, subscribed, async (req,res) => {
   try {
-    const tr = await q('SELECT id,subscription_plan FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',[req.user.sub]);
+    const tr = await q('SELECT id,subscription_plan,owner_user_id FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',[req.user.sub]);
     if (!tr.rowCount) return res.status(404).json({ error:'Työtilaa ei löytynyt.' });
-    const access=planEntitlements(tr.rows[0].subscription_plan);
+    const access=(await effectiveTenantPlan(tr.rows[0]));
     const agentCount=await q('SELECT COUNT(*)::int AS count FROM support_agents WHERE tenant_id=$1',[tr.rows[0].id]);
     if(Number(agentCount.rows[0]?.count||0)>=access.agentSeats) {
       return res.status(403).json({
@@ -19151,7 +19165,7 @@ app.post('/api/channel/:slug/message', channelApiLimiter, async (req,res) => {
     const tr = await publicTenant(req.params.slug);
     if (!tr.rowCount) return res.status(404).json({ error:'Yritystä ei löytynyt.' });
     const tenant = await ensureTenantActionKeys(tr.rows[0]);
-    if (!planEntitlements(tenant.subscription_plan).allCurrentFeatures) {
+    if (!(await effectiveTenantPlan(tenant)).allCurrentFeatures) {
       return res.status(403).json({ error:'Channels API vaatii Enterprise-tilauksen.', upgradeRequired:true });
     }
     const authHeader = String(req.headers.authorization || '');
