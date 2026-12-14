@@ -104,3 +104,25 @@
 #ri-intro .ri-demo-decisions button:disabled{opacity:.55;cursor:wait}
 #ri-intro [data-step="decline"] .ri-demo-title{max-width:780px}
 @media(max-width:380px){#ri-intro .ri-demo-decisions{gap:8px}#ri-intro .ri-demo-decisions button{font-size:13px;padding:12px 9px}}
+
+/* Match the installed chat's attachment affordance and product cards. */
+#ri-intro .ri-demo-phone [hidden]{display:none!important}
+#ri-intro .ri-demo-attach{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:50%;background:#e8e8ed!important;color:#48484d!important;font-size:25px;line-height:1;font-weight:400;padding:0;cursor:pointer}
+#ri-intro .ri-demo-attach:disabled{opacity:.5;cursor:default}
+#ri-intro .ri-demo-attach-menu{padding:9px 13px;background:#f6f6f8;border-top:1px solid #e6e6e9;display:grid;gap:6px;max-height:150px;overflow:auto}
+#ri-intro .ri-demo-attach-option{padding:9px 10px;background:#fff!important;color:#171719!important;border:1px solid #dedee2;border-radius:10px;font-size:13px;text-align:left;cursor:pointer}
+#ri-intro .ri-demo-image-status{font-size:12px;line-height:1.35;color:#555!important;padding:5px 13px;background:#f6f6f8}
+#ri-intro .ri-demo-image-preview{display:flex;gap:8px;align-items:start;padding:8px 13px;background:#f6f6f8}
+#ri-intro .ri-demo-image-preview img{width:72px;height:58px;object-fit:cover;border-radius:9px}
+#ri-intro .ri-demo-image-remove{padding:0;border:0;border-radius:50%;height:28px;width:28px;background:#dedee2!important;color:#333!important;cursor:pointer}
+#ri-intro .ri-demo-sent-image{display:block;width:100%;max-width:210px;max-height:150px;object-fit:contain;border-radius:10px;margin-bottom:6px}
+#ri-intro .ri-demo-product-cards{display:grid;gap:8px;width:100%;max-width:100%;align-self:flex-start;flex-shrink:0}
+#ri-intro .ri-demo-product-card{display:flex;gap:12px;align-items:center;width:100%;min-width:0;padding:10px;background:#fff!important;color:#151518!important;text-decoration:none!important;border:1px solid #e1e1e5;border-radius:14px;box-shadow:0 2px 6px #00000008}
+#ri-intro .ri-demo-product-card:hover{border-color:#9c9ca2}
+#ri-intro :is(.ri-demo-product-thumb,.ri-demo-product-no-image){width:86px;height:86px;flex:0 0 86px;object-fit:contain;border-radius:10px;background:#f6f6f8}
+#ri-intro .ri-demo-product-no-image{display:grid;place-items:center;font-size:11px;text-align:center;color:#646469}
+#ri-intro .ri-demo-product-copy{display:grid;gap:5px;flex:1;min-width:0}
+#ri-intro .ri-demo-product-copy strong{font-size:14px;line-height:1.3;color:#151518!important;overflow-wrap:anywhere}
+#ri-intro .ri-demo-product-price{font-size:14px;font-weight:650;color:#151518!important}
+#ri-intro .ri-demo-product-copy small{color:#0067d6!important;font-size:12px}
+#ri-intro .ri-demo-product-card:focus-visible,#ri-intro .ri-demo-attach:focus-visible,#ri-intro .ri-demo-attach-option:focus-visible{outline:2px solid #007aff;outline-offset:2px}

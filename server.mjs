@@ -10011,6 +10011,29 @@ app.post(['/api/public/:slug/chat-image-text', '/api/public/:slug/chat-image-obj
     return res.status(status).json({status: status === 503 ? 'unavailable' : 'invalid'});
   }
 );
+// The demo uses the same bounded local image reader, not another tenant's token.
+app.post('/api/public/demo-image-analysis', chatImageTextLimiter,
+  express.text({type:'text/plain',limit:CHAT_IMAGE_BODY_LIMIT,inflate:false}),
+  async (req,res)=>{
+    res.set('Cache-Control','no-store');
+    const origin=String(req.get('origin')||'');
+    if(req.get('sec-fetch-site')==='cross-site'||(origin&&!['https://respondoai.fi','https://www.respondoai.fi',new URL(BASE).origin].includes(origin)))return res.status(403).json({status:'unavailable'});
+    let body;try{body=typeof req.body==='string'?JSON.parse(req.body):null}catch{}
+    if(!body||typeof body.demoImportId!=='string'||!body.demoImportId||body.demoImportId.length>80||!['text','objects','windows'].includes(body.mode))return res.status(400).json({status:'invalid'});
+    const available={text:chatImageText.enabled,objects:chatImageText.objectsEnabled,windows:chatImageText.windowsEnabled};
+    if(!available[body.mode])return res.status(404).json({status:'unavailable'});
+    cleanDemoWebsiteImports();
+    const imported=demoWebsiteImports.get(body.demoImportId)||await loadDemoWebsiteImport(body.demoImportId);
+    if(!imported?.website||!normalizeWebUrl(body.website,false)||normalizeHost(imported.website)!==normalizeHost(body.website))return res.status(403).json({status:'unavailable'});
+    const result=await chatImageText.read(body.image,body.type,['fi','sv','en'].includes(body.lang)?body.lang:'en',body.mode);
+    return res.status({read:200,unreadable:422,invalid:400,busy:429,unavailable:503}[result.status]||503).json(result);
+  },
+  (error,req,res,next)=>{
+    if(res.headersSent)return next(error);
+    const status=[400,413,415].includes(error?.status)?error.status:503;
+    return res.status(status).json({status:status===503?'unavailable':'invalid'});
+  }
+);
 app.use('/api/public/setup-image-upload', express.raw({
   type:['image/png','image/jpeg','image/webp'],limit:'8mb',
 }));
