@@ -12883,7 +12883,7 @@ app.get('/api/auth/checkout-success', async (req, res) => {
       return res.redirect('/kayttoonotto-vahvistettu?email='+(setupAcknowledged?'sent':'pending'));
     }
     setSession(res, updated.rows[0]);
-    return res.redirect('/app?welcome=1'+(session.metadata?.plan==='owner_test'?'':'&unbox=1'));
+    return res.redirect('/app?welcome=1');
   } catch (e) {
     console.error('Checkout success auto-login failed', e);
     return res.redirect('/kirjaudu?checkout_error=1');
