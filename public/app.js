@@ -3550,13 +3550,15 @@ function xmasCheckoutNotice(plan, code) {
   if (String(code || '').trim().toUpperCase() !== 'XMAS26') return '';
   return plan === 'respondo_monthly'
     ? appText('XMAS26: 20 % alennus kolmesta ensimmäisestä maksullisesta kuukaudesta, voimassa 31.12.2026 asti.','XMAS26: 20 % rabatt på de tre första betalda månaderna, giltig till 31.12.2026.','XMAS26: 20% off the first three paid months, valid until 31 December 2026.')
-    : appText('XMAS26 käy vain kuukausitilaukseen. Vaihda kuukausitilaukseen tai poista koodi jatkaaksesi vuositilauksella.','XMAS26 gäller bara månadsabonnemang. Byt till månadsabonnemang eller ta bort koden för att fortsätta med årsabonnemang.','XMAS26 is for monthly billing only. Switch to monthly or remove the code to continue with annual billing.');
+    : plan === 'respondo_yearly'
+      ? appText('XMAS26: ensimmäinen vuosi 1 920 € (−20 %), seuraavat vuodet 2 400 €. Voimassa 31.12.2026 asti.','XMAS26: första året 1 920 € (−20 %), följande år 2 400 €. Giltig till 31.12.2026.','XMAS26: €1,920 for the first year (20% off), then €2,400 per year. Valid until 31 December 2026.')
+      : appText('XMAS26 käy normaaliin kuukausi- tai vuositilaukseen.','XMAS26 gäller vanliga månads- och årsabonnemang.','XMAS26 is valid for standard monthly and annual subscriptions.');
 }
 
 function checkoutSignupErrorMessage(err) {
   const message = String(err?.serverMessage || err?.message || '');
   const translations = {
-    'XMAS26 is valid for Respondo monthly subscriptions until 31 December 2026.': ['XMAS26 käy vain kuukausitilaukseen ja on voimassa 31.12.2026 asti. Vaihda tilausta tai poista koodi.','XMAS26 gäller endast månadsabonnemang till 31.12.2026. Byt abonnemang eller ta bort koden.','XMAS26 is valid only for monthly billing until 31 December 2026. Switch plans or remove the code.'],
+    'XMAS26 is valid for Respondo monthly and annual subscriptions until 31 December 2026.': ['XMAS26 käy kuukausi- ja vuositilauksiin 31.12.2026 asti.','XMAS26 gäller månads- och årsabonnemang till 31.12.2026.','XMAS26 is valid for monthly and annual subscriptions until 31 December 2026.'],
     'Tällä sähköpostilla on jo tili.': ['Tällä sähköpostiosoitteella on jo tili. Kirjaudu sisään tai palauta salasanasi.','Det finns redan ett konto med den här e-postadressen. Logga in eller återställ lösenordet.','An account already exists for this email. Sign in or reset your password.'],
     'Täytä kaikki pakolliset tiedot.': ['Täytä kaikki pakolliset tiedot ja hyväksy ajantasaiset ehdot.','Fyll i alla obligatoriska uppgifter och godkänn de aktuella villkoren.','Complete all required fields and accept the current terms.'],
     'Valitse yrityksen laskutusmaa.': ['Valitse yrityksen laskutusmaa.','Välj företagets faktureringsland.','Choose your company billing country.'],
@@ -6829,7 +6831,7 @@ async function route() {
     const signupEmail = () => String(signupForm?.elements?.email?.value || '').trim().toLowerCase();
     const validateSignupPromotion = () => {
       const code=String(signupReferral?.value||'').trim().toUpperCase();
-      if(code!=='XMAS26' || signupPlan?.value==='respondo_monthly')return true;
+      if(code!=='XMAS26' || ['respondo_monthly','respondo_yearly'].includes(signupPlan?.value))return true;
       $('#msg').innerHTML='<div class="notice error">'+esc(xmasCheckoutNotice(signupPlan?.value,code))+'</div>';
       signupReferral?.focus();
       return false;

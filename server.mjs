@@ -1675,14 +1675,15 @@ const XMAS_MONTHLY_PRICE_ID = 'price_1UhVvHV05brJ7mTPfJOWc624';
 const XMAS_CAMPAIGN_EXPIRES_AT = Date.parse('2027-01-01T00:00:00+02:00');
 const isXmasCampaign = code => normalizeReferralCode(code) === XMAS_CAMPAIGN_CODE;
 function validXmasCampaign(plan) {
-  return plan === 'respondo_monthly' && Date.now() < XMAS_CAMPAIGN_EXPIRES_AT;
+  return ['respondo_monthly','respondo_yearly'].includes(plan) && Date.now() < XMAS_CAMPAIGN_EXPIRES_AT;
 }
-async function xmasCheckoutLineItem() {
-  await assertCurrentCheckoutPrice('respondo_monthly', XMAS_MONTHLY_PRICE_ID);
-  const price = await stripe.prices.retrieve(XMAS_MONTHLY_PRICE_ID);
+async function xmasCheckoutLineItem(plan) {
+  const priceId = plan === 'respondo_yearly' ? stripePriceForPlan(plan) : XMAS_MONTHLY_PRICE_ID;
+  await assertCurrentCheckoutPrice(plan, priceId);
+  const price = await stripe.prices.retrieve(priceId);
   if (!price.active || (typeof price.product === 'string' ? price.product : price.product?.id) !== 'prod_Vixqv8qI258b8k')
     throw Object.assign(new Error('XMAS26 subscription price is unavailable.'), {publicStatus:503});
-  return {price:XMAS_MONTHLY_PRICE_ID,quantity:1};
+  return {price:priceId,quantity:1};
 }
 function xmasCheckoutDiscounts(enabled) {
   return enabled ? {discounts:[{promotion_code:XMAS_PROMOTION_ID}]} : {};
@@ -12430,7 +12431,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
   const freeReferral = isFreeReferralCode(referralCode);
   const usFirstYearCampaign = isUSFirstYearCampaign(referralCode);
   const xmasCampaign = isXmasCampaign(referralCode);
-  if (xmasCampaign && !validXmasCampaign(normalizedPlan)) return res.status(400).json({error:'XMAS26 is valid for Respondo monthly subscriptions until 31 December 2026.'});
+  if (xmasCampaign && !validXmasCampaign(normalizedPlan)) return res.status(400).json({error:'XMAS26 is valid for Respondo monthly and annual subscriptions until 31 December 2026.'});
   if (setupService && normalizedPlan === 'owner_test') return res.status(400).json({error:'Käyttöönottopalvelu on saatavilla vain normaalin maksullisen tilauksen yhteydessä.'});
   const checkoutCountry = checkoutCountryPolicy(req.body?.billingCountry,{state:req.body?.billingState,businessId});
   if (!checkoutCountry.ok) return res.status(422).json({ error:checkoutCountry.error });
@@ -12478,7 +12479,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
 
     const checkoutLineItem = freeReferral
       ? (setupService ? ownerFreeSetupCheckoutLineItem(normalizedPlan) : null)
-      : (xmasCampaign ? await xmasCheckoutLineItem() : await stripeCheckoutLineItem(normalizedPlan));
+      : (xmasCampaign ? await xmasCheckoutLineItem(normalizedPlan) : await stripeCheckoutLineItem(normalizedPlan));
     if(usFirstYearCampaign) await assertUSFirstYearCheckoutPrice(checkoutLineItem);
     const salesPartner = process.env.SALES_PARTNER_PROGRAM_ENABLED === '1' && !freeReferral ? await salesPartnerForCheckout(pool,req,JWT,normalizedPlan) : null;
 
@@ -13429,7 +13430,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
   const freeReferral=isFreeReferralCode(referralCode);
   const usFirstYearCampaign=isUSFirstYearCampaign(referralCode);
   const xmasCampaign=isXmasCampaign(referralCode);
-  if(xmasCampaign && !validXmasCampaign(plan)) return res.status(400).json({error:'XMAS26 is valid for Respondo monthly subscriptions until 31 December 2026.'});
+  if(xmasCampaign && !validXmasCampaign(plan)) return res.status(400).json({error:'XMAS26 is valid for Respondo monthly and annual subscriptions until 31 December 2026.'});
   if(setupService && plan==='owner_test') return res.status(400).json({error:'Käyttöönottopalvelu on saatavilla vain normaalin maksullisen tilauksen yhteydessä.'});
   const checkoutCountry=checkoutCountryPolicy(req.body?.billingCountry,{state:req.body?.billingState,businessId});
   if(!checkoutCountry.ok) return res.status(422).json({error:checkoutCountry.error});
@@ -13448,7 +13449,7 @@ app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
   let checkoutLineItem=null;
   if (!freeReferral || setupService) {
     try {
-      checkoutLineItem=freeReferral ? ownerFreeSetupCheckoutLineItem(plan) : (xmasCampaign ? await xmasCheckoutLineItem() : await stripeCheckoutLineItem(plan));
+      checkoutLineItem=freeReferral ? ownerFreeSetupCheckoutLineItem(plan) : (xmasCampaign ? await xmasCheckoutLineItem(plan) : await stripeCheckoutLineItem(plan));
       if(usFirstYearCampaign) await assertUSFirstYearCheckoutPrice(checkoutLineItem);
     }
     catch(e) { console.error('Stripe checkout price validation failed:',e?.message); return res.status(503).json({error:'Tilauksen hintaa ei voitu vahvistaa. Yritä myöhemmin uudelleen.'}); }
