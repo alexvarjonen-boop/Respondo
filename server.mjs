@@ -12883,7 +12883,7 @@ app.get('/api/auth/checkout-success', async (req, res) => {
       return res.redirect('/kayttoonotto-vahvistettu?email='+(setupAcknowledged?'sent':'pending'));
     }
     setSession(res, updated.rows[0]);
-    return res.redirect('/app?welcome=1');
+    return res.redirect('/app?welcome=1'+(session.metadata?.plan==='owner_test'?'':'&unbox=1'));
   } catch (e) {
     console.error('Checkout success auto-login failed', e);
     return res.redirect('/kirjaudu?checkout_error=1');
@@ -14091,7 +14091,7 @@ app.get('/api/app/workspaces/checkout-success', auth, ownerOnly, async (req,res)
     }
     return res.redirect(session.metadata?.setup_service==='1'
       ? '/app?workspace_added=1&setup_service='+(setupAcknowledged?'email_sent':'received')
-      : '/app?workspace_added=1');
+      : '/app?workspace_added=1'+(session.metadata?.plan==='owner_test'?'':'&unbox=1'));
   } catch(e) {
     console.error('Additional workspace checkout success failed',e);
     return res.redirect('/app?section=account&workspace_checkout=error');
@@ -14219,6 +14219,63 @@ app.get('/api/owner/brand-roadmap',auth,ownerTrafficOnly,async(req,res)=>{
   const votes=await q("SELECT brand_roadmap_vote AS topic,count(*)::int AS votes FROM tenants WHERE brand_roadmap_vote<>'' AND active=true GROUP BY brand_roadmap_vote ORDER BY votes DESC");
   const suggestions=await q("SELECT id,name,brand_roadmap_suggestion AS suggestion FROM tenants WHERE brand_roadmap_suggestion<>'' AND active=true ORDER BY created_at DESC LIMIT 200");
   return res.json({votes:votes.rows,suggestions:suggestions.rows});
+});
+// Founding membership is derived from real, positive paid subscription invoices,
+// not workspace creation, trial activation, or a zero-price owner promotion.
+let foundingHistoryCache=null,foundingHistoryPending=null;
+async function getFoundingHistory(){
+  if(foundingHistoryCache && Date.now()-foundingHistoryCache.at<300000)return foundingHistoryCache.members;
+  if(foundingHistoryPending)return foundingHistoryPending;
+  foundingHistoryPending=(async()=>{
+    if(!stripe)throw new Error('Stripe unavailable');
+    const first=new Map();let cursor,complete=false;
+    for(let page=0;page<50;page++){
+      const batch=await stripe.invoices.list({status:'paid',limit:100,...(cursor?{starting_after:cursor}:{})});
+      for(const inv of batch.data){
+        if(inv.livemode!==true||inv.status!=='paid'||Number(inv.amount_paid)<=0||inv.paid_out_of_band===true||!stripeSubscriptionIdFromInvoice(inv))continue;
+        const customer=typeof inv.customer==='string'?inv.customer:inv.customer?.id;
+        const at=Number(inv.status_transitions?.paid_at);
+        if(!customer||!Number.isFinite(at)||at<=0)continue;
+        let lines=inv.lines?.data||[];
+        if(inv.lines?.has_more){
+          lines=[];let lineCursor,lineComplete=false;
+          for(let n=0;n<10;n++){
+            const result=await stripe.invoices.listLineItems(inv.id,{limit:100,...(lineCursor?{starting_after:lineCursor}:{})});
+            lines.push(...result.data);if(!result.has_more){lineComplete=true;break}
+            lineCursor=result.data.at(-1)?.id;if(!lineCursor)break;
+          }
+          if(!lineComplete)throw new Error('Incomplete invoice line history');
+        }
+        const eligible=lines.some(line=>{
+          const price=line.pricing?.price_details?.price||line.price?.id;
+          const plan=planFromStripePriceId(typeof price==='string'?price:price?.id);
+          const recurring=line.parent?.type==='subscription_item_details'||line.type==='subscription';
+          const discounts=(line.discount_amounts||[]).reduce((sum,d)=>sum+(Number(d.amount)||0),0);
+          return recurring&&plan&&plan!=='owner_test'&&Number(line.amount)>discounts;
+        });
+        if(!eligible)continue;
+        const old=first.get(customer);if(!old||at<old)first.set(customer,at);
+      }
+      if(!batch.has_more){complete=true;break}
+      cursor=batch.data.at(-1)?.id;if(!cursor)break;
+    }
+    if(!complete)throw new Error('Incomplete paid invoice history');
+    const members=new Map([...first.entries()].sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).map(([customer,at],i)=>[customer,{rank:i+1,paidSince:new Date(at*1000).toISOString()}]));
+    foundingHistoryCache={at:Date.now(),members};return members;
+  })();
+  try{return await foundingHistoryPending}finally{foundingHistoryPending=null}
+}
+app.get('/api/app/founding-member',auth,ownerOnly,subscribed,async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  try{
+    const found=await q("SELECT t.id,t.created_at,t.stripe_subscription_id,t.subscription_plan,u.stripe_customer_id FROM tenants t JOIN users u ON u.id=t.owner_user_id WHERE t.owner_user_id=$1 AND t.id=active_tenant_for_user($1)",[req.user.sub]);
+    if(!found.rowCount)return res.status(404).json({error:'Workspace not found'});
+    const t=found.rows[0];
+    if(!t.stripe_subscription_id||!t.stripe_customer_id||t.subscription_plan==='owner_test')return res.json({tenantId:t.id,workspaceSince:t.created_at,verified:false,founding:false});
+    const history=await getFoundingHistory();
+    const entry=history.get(t.stripe_customer_id);
+    return res.json({tenantId:t.id,workspaceSince:t.created_at,verified:!!entry,founding:!!entry&&entry.rank<=100,customerNumber:entry?.rank||null,paidSince:entry?.paidSince||null});
+  }catch(e){console.error('Founding membership verification failed:',e?.message);return res.status(503).json({error:'Payment history unavailable'})}
 });
 app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
   try {
