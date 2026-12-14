@@ -1,0 +1,51 @@
+/* Isolated, full-viewport cinematic introduction. No application styles are changed. */
+#ri-intro{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000;color:#f5f5f7;overflow:hidden;isolation:isolate;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-sizing:border-box;color-scheme:dark;overscroll-behavior:contain}
+#ri-intro:not([open]){display:none}
+#ri-intro::backdrop{background:#000}
+html.ri-locked,html.ri-locked body{overflow:hidden!important;overscroll-behavior:none}
+#ri-intro *,#ri-intro *::before,#ri-intro *::after{box-sizing:border-box}
+#ri-intro .ri-start{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:clamp(24px,4vh,44px);z-index:10;transition:opacity .55s,transform .55s;transform:translateY(-2vh)}
+#ri-intro .ri-title{color:#f5f5f7;font-size:clamp(40px,7vw,100px);font-weight:550;letter-spacing:-.075em;line-height:1;margin:0;text-align:center}
+#ri-intro .ri-button{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-width:132px;min-height:48px;padding:13px 35px;background:#fff;color:#080808;border:1px solid #fff;border-radius:100px;font:600 16px/1.2 inherit;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;transition:transform .2s,background .2s}
+#ri-intro .ri-button:hover{transform:scale(1.045);background:#ddd}
+#ri-intro .ri-button:focus-visible{outline:2px solid #fff;outline-offset:6px}
+#ri-intro:not([data-phase="start"]) .ri-start{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-12px) scale(.97)}
+#ri-intro .ri-light{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 49%,#17181b 0,transparent 58%);opacity:0;transition:opacity 1s;pointer-events:none}
+#ri-intro[data-phase="entry"] .ri-light{opacity:1}
+#ri-intro .ri-logo{position:absolute;left:50%;top:48%;width:clamp(115px,21vw,250px);aspect-ratio:1;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:4;pointer-events:none;transition:transform .85s cubic-bezier(.2,.8,.2,1),opacity .5s,left .85s,top .85s;display:grid;place-items:center}
+#ri-intro .ri-logo img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:screen;filter:drop-shadow(0 0 15px #ffffff18)}
+#ri-intro .ri-logo::before{content:"";position:absolute;inset:-18%;border-radius:50%;border:1px solid #ffffff20;opacity:0;transform:scale(.5)}
+#ri-intro[data-phase="entry"] .ri-logo{opacity:1;transform:translate(-50%,-50%) scale(1);animation:ri-entry 2.4s both}
+#ri-intro[data-phase="entry"] .ri-logo::before{animation:ri-ring 2.4s both}
+@keyframes ri-entry{0%{opacity:0;transform:translate(-50%,-50%) scale(.68) rotateY(-80deg);clip-path:inset(48% 0)}45%{opacity:1;clip-path:inset(0);transform:translate(-50%,-50%) scale(1.06) rotateY(0)}80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.92)}}
+@keyframes ri-ring{0%{opacity:0;transform:scale(.4)}45%{opacity:.6}100%{opacity:0;transform:scale(1.6)}}
+#ri-intro .ri-robot{position:absolute;left:50%;top:46%;width:clamp(215px,33vw,415px);height:clamp(215px,33vw,415px);transform:translate(-50%,-50%) scale(.88);opacity:0;z-index:5;pointer-events:none;transition:transform .9s cubic-bezier(.2,.75,.2,1),left .9s,top .9s,opacity .7s;filter:drop-shadow(0 16px 30px #000b)}
+#ri-intro .ri-robot canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+#ri-intro .ri-robot.ri-webgl .ri-fallback{display:none}
+#ri-intro .ri-fallback{position:absolute;inset:0;display:grid;place-items:center}
+#ri-intro .ri-fallback svg{width:80%;height:80%}
+#ri-intro[data-phase="ask"] .ri-robot,#ri-intro[data-phase="flood"] .ri-robot,#ri-intro[data-phase="hold"] .ri-robot,#ri-intro[data-phase="end"] .ri-robot{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#ri-intro[data-phase="flood"] .ri-robot,#ri-intro[data-phase="hold"] .ri-robot{opacity:.82;transform:translate(-50%,-50%) scale(.74);z-index:1}
+#ri-intro[data-phase="gather"] .ri-robot,#ri-intro[data-phase="push"] .ri-robot{left:25%;opacity:1;transform:translate(-50%,-50%) scale(.85)}
+#ri-intro[data-phase="push"] .ri-robot{left:41%;transform:translate(-50%,-50%) scale(.85) rotate(-5deg)}
+#ri-intro .ri-speech{position:absolute;top:calc(46% + clamp(112px,17vw,208px));left:50%;width:90%;transform:translate(-50%,10px);text-align:center;font-size:clamp(23px,3.8vw,48px);font-weight:500;letter-spacing:-.045em;line-height:1.13;color:#f5f5f7;opacity:0;transition:opacity .6s,transform .6s;z-index:6;margin:0;pointer-events:none}
+#ri-intro[data-phase="ask"] .ri-speech,#ri-intro[data-phase="end"] .ri-speech{opacity:1;transform:translate(-50%,0)}
+#ri-intro .ri-field{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#ri-intro .ri-question{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;padding:clamp(7px,1vw,13px);border:1px solid #ffffff25;border-radius:clamp(10px,1.3vw,17px);background:#ededf0;color:#141418;font-size:clamp(11px,1.25vw,19px);font-weight:500;letter-spacing:-.025em;line-height:1.22;box-shadow:0 6px 24px #0005;opacity:0;transform:translateY(17px) scale(.86);transition:opacity .32s,transform .45s cubic-bezier(.17,.8,.2,1),background .45s;will-change:transform,opacity}
+#ri-intro .ri-question.ri-visible{opacity:1;transform:none}
+#ri-intro[data-phase="gather"] .ri-question{transform:translate(var(--ri-dx),var(--ri-dy)) scale(.19) rotate(var(--ri-turn));opacity:.85;transition:transform .95s cubic-bezier(.25,.8,.3,1),opacity .75s;transition-delay:var(--ri-delay)}
+#ri-intro[data-phase="push"] .ri-question{transform:translate(var(--ri-px),var(--ri-py)) scale(.025);opacity:0;transition:transform 1s cubic-bezier(.4,.1,.7,1),opacity .8s;transition-delay:var(--ri-delay)}
+#ri-intro[data-phase="gather"] .ri-logo,#ri-intro[data-phase="push"] .ri-logo{left:79%;top:46%;opacity:1;transform:translate(-50%,-50%) scale(.85)}
+#ri-intro[data-phase="push"] .ri-logo{animation:ri-absorb 1.65s both}
+@keyframes ri-absorb{0%,45%{filter:brightness(1)}70%{filter:brightness(2.3);transform:translate(-50%,-50%) scale(.96)}100%{filter:brightness(1);transform:translate(-50%,-50%) scale(.85)}}
+#ri-intro[data-phase="end"] .ri-logo{opacity:0}
+#ri-intro.ri-exit{opacity:0;transition:opacity .65s;pointer-events:none}
+@media(max-width:600px){#ri-intro .ri-robot{width:min(72vw,330px);height:min(72vw,330px)}#ri-intro .ri-speech{top:calc(46% + min(35vw,166px));font-size:clamp(23px,6vw,34px)}#ri-intro[data-phase="gather"] .ri-robot,#ri-intro[data-phase="push"] .ri-robot{top:43%;left:23%;transform:translate(-50%,-50%) scale(.62)}#ri-intro[data-phase="push"] .ri-robot{left:38%}#ri-intro .ri-question{font-size:clamp(10px,3vw,14px)}#ri-intro[data-phase="gather"] .ri-logo,#ri-intro[data-phase="push"] .ri-logo{width:26vw;top:46%;left:80%}}
+@media(prefers-reduced-motion:reduce){#ri-intro *,#ri-intro *::before,#ri-intro *::after{animation:none!important;transition:none!important}#ri-intro[data-phase="entry"] .ri-logo{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+
+/* Reuse the production logo-reveal animation, not an approximation. */
+#ri-intro .ri-entry-scene{display:none;position:absolute;inset:0;z-index:9;background:#020306}
+#ri-intro[data-phase="entry"] .ri-entry-scene{display:grid}
+#ri-intro[data-phase="entry"] .ri-logo,#ri-intro[data-phase="entry"] .ri-light{opacity:0;animation:none}
+#ri-intro .ri-button{font-family:inherit;line-height:1.2}
+@media(prefers-reduced-motion:reduce){#ri-intro[data-phase="entry"] .ri-entry-scene{display:grid!important}#ri-intro .ri-entry-scene .rl-intro-solid,#ri-intro .ri-entry-scene .rl-intro-name,#ri-intro .ri-entry-scene .rl-intro-caption{opacity:1;filter:none;transform:none}#ri-intro .ri-entry-scene .rl-intro-trace{display:none}}
