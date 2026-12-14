@@ -4598,7 +4598,7 @@ async function dashboard(options = {}) {
 
       ${isWelcome && !isDemo && activeWorkspaces.length ? `
       <section class="welcome-card dashboard-view-section" data-dashboard-view="overview" id="welcomeCard">
-        <div class="welcome-mark" aria-hidden="true"><svg width="64" height="64" viewBox="0 0 64 64" fill="none" style="animation:respondo-key-reveal .8s ease-out both"><circle cx="22" cy="24" r="13" stroke="currentColor" stroke-width="5"/><path d="M32 34l22 22m-9-9 7-7m-13 1 7-7" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></div><style>@keyframes respondo-key-reveal{from{opacity:0;transform:translateY(16px) rotate(-20deg)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.welcome-mark svg{animation:none!important}}</style>
+        <div class="welcome-mark" aria-hidden="true"><img src="/respondo-symbol.svg" alt="" width="44" height="44" loading="lazy"></div><div class="welcome-virtual-key" aria-hidden="true"><svg width="64" height="64" viewBox="0 0 64 64" fill="none" style="animation:respondo-key-reveal .8s ease-out both"><circle cx="22" cy="24" r="13" stroke="currentColor" stroke-width="5"/><path d="M32 34l22 22m-9-9 7-7m-13 1 7-7" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></div><style>@keyframes respondo-key-reveal{from{opacity:0;transform:translateY(16px) rotate(-20deg)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.welcome-virtual-key svg{animation:none!important}}</style>
         <div class="welcome-copy">
           <small>${appText('TILAUS AKTIIVINEN','ABONNEMANGET ÄR AKTIVT','SUBSCRIPTION ACTIVE')}</small>
           <h2>Your business. Your AI. Your rules.</h2>
