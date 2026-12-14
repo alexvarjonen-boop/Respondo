@@ -3663,7 +3663,7 @@ function setupOrderConfirmation() {
     ${nav()}
     <main class="setup-confirmation-main">
       <section class="setup-confirmation-card" aria-labelledby="setupConfirmationTitle">
-        <div class="setup-confirmation-mark" aria-hidden="true">✓</div>
+        <img class="rb-welcome-mascot" src="/respondo-mascot.svg" alt="" width="86" height="86"><div class="setup-confirmation-mark" aria-hidden="true">✓</div>
         <small class="setup-confirmation-eyebrow">${appText('KÄYTTÖÖNOTTOPALVELU','INSTALLATIONSTJÄNST','SETUP SERVICE')} · RESPONDO AI</small>
         <h1 id="setupConfirmationTitle">${emailed
           ? appText('Olemme lähettäneet sinulle sähköpostia.','Vi har skickat ett mejl till dig.','We have sent you an email.')
@@ -3681,7 +3681,7 @@ function setupOrderConfirmation() {
         <p class="setup-confirmation-footnote">${emailed
           ? appText('Tarkista myös roskapostikansiosi.','Kontrollera även din skräppost.','Remember to check your spam folder.')
           : appText('Vahvistussähköposti on käsittelyssä. Tarvittaessa voit ottaa yhteyttä osoitteeseen info@respondoai.fi.','Bekräftelsemejlet behandlas. Vid behov kan du kontakta info@respondoai.fi.','Your confirmation email is being processed. Contact info@respondoai.fi if you need assistance.')}</p>
-        <a href="/" class="setup-confirmation-back">${appText('Takaisin etusivulle','Tillbaka till startsidan','Back to homepage')} <span aria-hidden="true">→</span></a>
+        <details class="rb-confirmation-help"><summary>${appText("Mitä tapahtuu seuraavaksi?","Vad händer härnäst?","What happens next?")}</summary><p>${appText("Tarkista sähköpostisi ja odota henkilökohtaista luovutusviestiä. Jos tarvitset apua, ota yhteyttä tukeen.","Kontrollera din e-post och invänta det personliga överlämningsmeddelandet. Kontakta supporten om du behöver hjälp.","Check your email and wait for the personal handover message. Contact support if you need assistance.")}</p><a href="mailto:info@respondoai.fi">info@respondoai.fi</a></details><a href="/" class="setup-confirmation-back">${appText('Takaisin etusivulle','Tillbaka till startsidan','Back to homepage')} <span aria-hidden="true">→</span></a>
       </section>
     </main>
     ${footer()}
@@ -4660,7 +4660,7 @@ async function dashboard(options = {}) {
       ${!isDemo ? `
       <section class="customer-value-report dashboard-view-section rb-wrapped" data-dashboard-view="overview" id="customerValueReport" data-tenant-id="${esc(t.id)}" data-questions="${Number(s.last30||0)}" data-answers="${Number(s.answered30||0)}" data-leads="${Number(s.leads30||0)}" data-actions="${Number(s.actions30||0)}" data-previous-month="${esc(JSON.stringify(s.previousMonth||null))}" data-snapshot="${new Date().toISOString()}">
         <article class="panel">
-          ${Number(s.leads||0)>0?`<div class="rb-milestone"><img src="/respondo-mascot.svg" alt=""><p><b>${appText("Ensimmäinen yhteydenotto saavutettu.","Första kontaktförfrågan nådd.","First contact request achieved.")}</b><br>${appText("Tästä se alkaa.","Nu börjar det.","This is where it starts.")}</p></div>`:""}<div class="rb-wrapped-heading"><img src="/respondo-mascot.svg" alt="" loading="lazy"><div><small>RESPONDO WRAPPED</small><h2>${appText('Kuukautesi lukuina.','Din månad i siffror.','Your month in numbers.')}</h2><p>${appText('Mitattu toiminta ja erikseen lasketut hyötyarviot.','Uppmätt aktivitet och separat beräknade nyttoestimat.','Measured activity and separately calculated value estimates.')}</p></div></div>
+          ${Number(s.leads||0)>0?`<div class="rb-milestone" data-rb-milestone><img src="/respondo-mascot.svg" alt=""><p><b>${appText("Ensimmäinen yhteydenotto saavutettu.","Första kontaktförfrågan nådd.","First contact request achieved.")}</b><br>${appText("Tästä se alkaa.","Nu börjar det.","This is where it starts.")}</p></div>`:""}<div class="rb-wrapped-heading"><img src="/respondo-mascot.svg" alt="" loading="lazy"><div><small>RESPONDO WRAPPED</small><h2>${appText('Kuukautesi lukuina.','Din månad i siffror.','Your month in numbers.')}</h2><p>${appText('Mitattu toiminta ja erikseen lasketut hyötyarviot.','Uppmätt aktivitet och separat beräknade nyttoestimat.','Measured activity and separately calculated value estimates.')}</p></div></div>
           <label class="field"><span>${appText('Raportointijakso','Rapportperiod','Reporting period')}</span><select data-value-period><option value="rolling">${appText('Viimeiset 30 päivää','Senaste 30 dagarna','Last 30 days')}</option>${s.previousMonth?'<option value="month">'+esc(appText('Edellinen kalenterikuukausi (UTC)','Föregående kalendermånad (UTC)','Previous calendar month (UTC)'))+'</option>':''}</select></label>
           <div class="stats">
             <article class="stat"><small>${appText('MITATTU · KYSYMYKSET','UPPMÄTT · FRÅGOR','MEASURED · QUESTIONS')}</small><b data-value-metric="questions">${Number(s.last30 || 0)}</b><span>${appText('kirjattua keskustelutapahtumaa','registrerade konversationshändelser','recorded conversation events')}</span></article>
@@ -4675,7 +4675,7 @@ async function dashboard(options = {}) {
           <p class="rb-wrapped-estimates"><strong data-value-hours>0 h</strong> · <strong data-value-labor>0 €</strong> · <strong data-value-sales>0 €</strong></p>
           <p>${appText('Laskennalliset arviot: säästetty työaika, työajan arvo ja uusien asiakkaiden arvo. Ei todennettu liikevaihto eikä nettotuotto.','Beräknade uppskattningar: sparad arbetstid, arbetets värde och nya kunders värde. Inte verifierad omsättning eller nettovinst.','Estimates: time saved, labor value and new customer value. Not verified revenue or net profit.')}</p>
           <small>${appText('Kustannus- ja arvoasetukset tallennetaan vain tähän selaimeen. Vahvistettujen tulosten määrät syötetään raportointijaksolle erikseen.','Kostnads- och värdeinställningar sparas endast i denna webbläsare. Bekräftade resultat anges separat för varje rapportperiod.','Cost and value settings are stored only in this browser. Confirmed outcomes are entered separately for each reporting period.')}</small>
-          <div class="guided-card-actions"><button type="button" class="btn ghost" data-value-export>${appText('Lataa raportti','Ladda ner rapport','Download report')}</button></div>
+          <div class="guided-card-actions"><button type="button" class="btn ghost" data-value-export>${appText('Lataa raportti','Ladda ner rapport','Download report')}</button><button type="button" class="btn ghost" data-rb-welcome-package data-company="${esc(t.name||me.company_name||"Respondo")}">${appText("Tervetulopaketti","Välkomstpaket","Welcome kit")} ↓</button></div>
           <div class="website-import-review">
             <h3>${appText('Suositellut seuraavat toimet','Rekommenderade nästa steg','Recommended next steps')}</h3>
             ${!installedDone?`<p>${appText('Asennusta ei ole merkitty valmiiksi tässä selaimessa. Tarkista, että botti näkyy oikealla verkkosivulla.','Installationen är inte markerad som klar i denna webbläsare. Kontrollera att botten visas på rätt webbplats.','Installation is not marked complete in this browser. Check that the bot appears on your website.')} <button type="button" class="btn ghost" data-workspace-nav="install">${appText('Asennus','Installation','Installation')}</button></p>`:''}
@@ -7431,6 +7431,25 @@ async function route() {
       });
       calc();
     }
+    // A brand milestone is shown only when actual tenant lead data exists.
+    const brandMilestone=valueReport?.querySelector('[data-rb-milestone]');
+    if(brandMilestone){
+      const key='respondo-first-lead-seen-'+valueReport.dataset.tenantId;
+      try{if(!localStorage.getItem(key)){localStorage.setItem(key,'1');brandMilestone.classList.add('rb-milestone-new')}}catch{}
+    }
+    document.querySelectorAll('[data-rb-welcome-package]').forEach(button=>button.addEventListener('click',()=>{
+      const company=String(button.dataset.company||'Respondo');
+      const heading=appText('Tervetuloa Respondoon.','Välkommen till Respondo.','Welcome to Respondo.');
+      const tasks=[
+        appText('Täydennä yrityksesi tiedot ja verkkosivun osoite.','Fyll i företagets uppgifter och webbplats.','Complete your business profile and website.'),
+        appText('Tarkista tuodut tiedot ja testaa bottia itse.','Granska importerade uppgifter och testa botten.','Review imported facts and test your bot.'),
+        appText('Asenna botti verkkosivustolle ja varmista sen näkyvyys.','Installera botten på webbplatsen och kontrollera synligheten.','Install the bot on your website and verify it is visible.'),
+        appText('Seuraa liidejä ja hyötyarvioita Respondo Wrappedissa.','Följ leads och nyttoestimat i Respondo Wrapped.','Track leads and value estimates in Respondo Wrapped.')
+      ];
+      const url='https://respondoai.fi';
+      const markup='<!doctype html><html lang="'+esc(currentLang())+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(heading)+'</title><style>body{margin:0;padding:40px 20px;font:16px/1.6 system-ui;background:#000;color:#f5f5f7}main{max-width:660px;margin:auto;padding:32px;border:1px solid #303033;border-radius:22px;background:#101012}h1{font-size:38px;line-height:1.1;letter-spacing:-.05em}h2{font-size:22px}li{margin:14px 0}a{color:inherit}@media print{body,main{background:white;color:black;border:0;padding:0}} </style></head><body><main><small>RESPONDO AI / WELCOME KIT</small><h1>'+esc(heading)+'</h1><h2>'+esc(company)+'</h2><ol>'+tasks.map(task=>'<li>'+esc(task)+'</li>').join('')+'</ol><p><a href="'+url+'/app">'+esc(appText('Työtila','Arbetsyta','Workspace'))+'</a> · <a href="'+url+'/trust">Trust Center</a> · <a href="'+url+'/status">Status</a></p><p><a href="mailto:info@respondoai.fi">info@respondoai.fi</a></p><small>Respondo AI · A Movexa Brand</small></main></body></html>';
+      const object=URL.createObjectURL(new Blob([markup],{type:'text/html;charset=utf-8'}));const download=document.createElement('a');download.href=object;download.download='respondo-welcome-kit.html';download.click();setTimeout(()=>URL.revokeObjectURL(object),1000);
+    }));
     const guidedForm = $('#guidedSetupForm');
     if (guidedForm) {
       guidedForm.noValidate = true;

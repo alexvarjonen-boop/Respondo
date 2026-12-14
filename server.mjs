@@ -1325,7 +1325,7 @@ async function notifySetupServiceAfterCheckout(session) {
         (requestedGreeting?'<p style="color:#c5d8eb;font-size:14px;line-height:1.7;margin:0 0 16px">'+escapeEmailHtml(pick('Toivottu tervehdys: ','Önskad hälsning: ','Requested greeting: ')+requestedGreeting)+'</p>':'')+
         (ownerFreeSetup?'<p style="color:#b9eacb;font-size:14px;line-height:1.75;margin:0 0 18px">'+escapeEmailHtml(promotionNotice)+'</p>':'')+
         '<p style="color:#d0d8e5;font-size:14px;line-height:1.75;margin:0 0 24px">'+escapeEmailHtml(loginInstructions)+'</p>'+
-        (session.metadata?.additional_workspace==='1'?'<p style="margin:0 0 24px"><a href="'+escapeEmailHtml(BASE+'/kirjaudu')+'" style="display:inline-block;border-radius:12px;background:#3b64ed;color:#fff;text-decoration:none;padding:14px 22px;font-size:14px;font-weight:750">'+escapeEmailHtml(pick('Avaa kirjautuminen','Öppna inloggning','Open sign in'))+' →</a></p>':'')+
+        (session.metadata?.additional_workspace==='1'?'<p style="margin:0 0 24px"><a href="'+escapeEmailHtml(BASE+'/kirjaudu')+'" style="display:inline-block;border-radius:12px;background:#ffffff;color:#080809;text-decoration:none;padding:14px 22px;font-size:14px;font-weight:750">'+escapeEmailHtml(pick('Avaa kirjautuminen','Öppna inloggning','Open sign in'))+' →</a></p>':'')+
         '<p style="color:#aebbd0;font-size:13px;line-height:1.7;margin:0">'+escapeEmailHtml(pick('Tämä on automaattinen vahvistusviesti. Kysymykset: info@respondoai.fi','Detta är en automatisk bekräftelse. Frågor: info@respondoai.fi','This is an automated confirmation. Questions: info@respondoai.fi'))+'</p>',
     });
     const send=async({to,subject,content,replyTo})=>{
@@ -1356,7 +1356,7 @@ async function notifySetupServiceAfterCheckout(session) {
           '<p style="color:#fff;font-size:14px;line-height:1.8">Yritys: '+escapeEmailHtml(account.company_name)+'<br>Verkkosivu: '+escapeEmailHtml(website)+'<br>Asiakas: '+escapeEmailHtml(account.email)+'<br>Tilaus: '+escapeEmailHtml(sessionId)+'</p>'+
           (requestedGreeting?'<p style="color:#d6d8de;font-size:14px;line-height:1.7">Toivottu tervehdys: '+escapeEmailHtml(requestedGreeting)+'</p>':'<p style="color:#aebbd0;font-size:14px">Asiakas ei antanut tervehdystoivetta.</p>')+
           (setupToken?'<p style="margin:0 0 20px"><a style="color:#aaccff" href="'+escapeEmailHtml(BASE+'/api/app/internal/setup-service-requests/'+encodeURIComponent(sessionId)+'/image')+'">Avaa asiakkaan toimittama kuva (kirjautuminen vaaditaan) →</a></p>':'')+
-          '<p style="margin:22px 0"><a href="'+escapeEmailHtml(BASE+'/trafic#setup-orders')+'" style="display:inline-block;background:#3b64ed;color:#fff;text-decoration:none;padding:14px 20px;border-radius:11px;font-weight:700">Avaa käyttöönottotyöt →</a></p>',
+          '<p style="margin:22px 0"><a href="'+escapeEmailHtml(BASE+'/trafic#setup-orders')+'" style="display:inline-block;background:#ffffff;color:#080809;text-decoration:none;padding:14px 20px;border-radius:11px;font-weight:700">Avaa käyttöönottotyöt →</a></p>',
       });
       try{
         await send({to,subject:'Uusi käyttöönottopalvelu · '+account.company_name,content:ownerHtml,replyTo:account.email});
