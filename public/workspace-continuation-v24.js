@@ -565,6 +565,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     restoreImportedReview();
     if(!demo&&!ownerCoreTabs.has(id))return;
     currentTab=id;
+    workspace.dataset.currentTab=id;
     const container=$('#respondoWorkspaceCardBody');
     if(!container)return;
     container.replaceChildren();
@@ -869,6 +870,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     if(!demo&&next==='integrations'&&!tab)tab='booking-calendar';
     if(!demo&&tab&&!ownerCoreTabs.has(tab)){next='overview';tab=null;}
     selected=Object.hasOwn(pages,next)?next:demo?'bot':'overview';
+    delete workspace.dataset.currentTab;
     workspace.dataset.currentView=selected;
     orbit?.show?.(!demo&&selected==='overview'&&activeGroup==='all');
     delete workspace.dataset.nativePage;
