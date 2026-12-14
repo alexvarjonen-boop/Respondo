@@ -15,8 +15,8 @@ test('unpublished contact facts never reach direct contact answers', async () =>
 });
 
 test('unpublished prices cannot override approved facts', async () => {
-  const hidden = row('hidden','Ikkunanpesu','Ikkunanpesu maksaa 999 €.',false);
-  const approved = row('public','Ikkunanpesu','Ikkunanpesu maksaa 49 €.',true);
+  const hidden = {...row('hidden','Hinnat','Ikkunanpesu maksaa 999 €.',false),source_type:'website',source_url:'https://example.fi/prices'};
+  const approved = {...row('public','Hinnat','Ikkunanpesu maksaa 49 €.',true),source_type:'website',source_url:'https://example.fi/prices'};
   const result = await generateGroundedAnswer({rows:[hidden,approved],message:'Paljonko ikkunanpesu maksaa?',lang:'fi'});
   assert.equal(result.handoff,false,JSON.stringify(result));
   assert.match(result.answer,/49/);
