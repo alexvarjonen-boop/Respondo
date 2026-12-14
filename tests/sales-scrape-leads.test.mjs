@@ -78,3 +78,19 @@ test('source-specific evidence and unknown chatbot capability remain distinct',(
  assert.deepEqual(fit.reasons.find(r=>r.id==='quote').sources,['https://example.test/quote']);
  assert.equal(fit.chat_capabilities,'unknown');
 });
+
+test('already reserved candidates are never sent to ranking',async()=>{
+ let ranked=false;
+ const r=await scrapeLeads(opts({pool:{query:async()=>({rows:[{kind:'business',key:candidate.id}]})},rank:async()=>{ranked=true;return []}}));
+ assert.equal(ranked,false);
+ assert.deepEqual(r.leads,[]);
+ assert.equal(r.ai_used,false);
+});
+
+test('reservation made while ranking is running is excluded from returned results',async()=>{
+ let queries=0,ranked=false;
+ const r=await scrapeLeads(opts({pool:{query:async()=>({rows:++queries===1?[]:[{kind:'business',key:candidate.id}]})},rank:async({candidates})=>{ranked=true;assert.equal(candidates[0].id,candidate.id);return []}}));
+ assert.equal(ranked,true);
+ assert.equal(queries,2);
+ assert.deepEqual(r.leads,[]);
+});
