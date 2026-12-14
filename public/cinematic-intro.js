@@ -1,3 +1,4 @@
+import {mountCinematicDemo} from "./cinematic-demo.js?v=20261214-v1";
 // Respondo's homepage-only intro. No external runtime, tracking, or network dependencies except its existing logo.
 export const QUESTIONS={
 fi:["Milloin ootte auki?","Onnistuuko huomenna?","Mitä maksaa?","Onko vapaita aikoja?","Voiko varata ajan?","Miten teihin saa yhteyden?","Saako tästä tarjouksen?","Toimitatteko Turkuun?","Onko tuotetta varastossa?","Miten palautus toimii?","Kauanko siinä kestää?","Voiko maksaa laskulla?","Oletteko lauantaina auki?","Mitä palveluita tarjoatte?","Voisitteko soittaa?","Mistä löydän hinnaston?","Onko tänään vapaita aikoja?","Kuuluuko toimitus hintaan?","Missä te sijaitsette?","Onko teillä alennuksia?","Pystyykö varausta siirtämään?","Miten tilaan?","Voiko tulla ilman ajanvarausta?","Onnistuuko ensi viikolla?"],
@@ -58,10 +59,10 @@ function startIntro(){
   const lang=Object.hasOwn(QUESTIONS,requested)?requested:"fi",reduced=matchMedia("(prefers-reduced-motion: reduce)").matches,timing=introTiming(reduced);
   dialog.querySelector(".rl-intro-caption").textContent={fi:"Älykkäämpää asiakaspalvelua",sv:"Smartare kundservice",en:"Smarter customer service"}[lang];
   document.documentElement.classList.remove("ri-boot");
-  let stop=()=>{},cards=[],closed=false,started=false,timers=new Set(),watchdog=0;
+  let stop=()=>{},disposeDemo=()=>{},cards=[],closed=false,started=false,timers=new Set(),watchdog=0;
   const wait=ms=>new Promise(resolve=>{const id=setTimeout(()=>{timers.delete(id);resolve()},ms);timers.add(id)});
   function phase(p){dialog.dataset.phase=p}
-  function cleanup(){if(closed)return;closed=true;clearTimeout(watchdog);timers.forEach(clearTimeout);timers.clear();stop();window.removeEventListener("resize",layout);document.documentElement.classList.remove("ri-locked");dialog.close();dialog.remove();const target=document.querySelector("#app h1");if(target){if(!target.hasAttribute("tabindex"))target.setAttribute("tabindex","-1");target.focus({preventScroll:true})}}
+  function cleanup(){if(closed)return;closed=true;clearTimeout(watchdog);timers.forEach(clearTimeout);timers.clear();disposeDemo();stop();window.removeEventListener("resize",layout);document.documentElement.classList.remove("ri-locked");dialog.close();dialog.remove();const target=document.querySelector("#app h1");if(target){if(!target.hasAttribute("tabindex"))target.setAttribute("tabindex","-1");target.focus({preventScroll:true})}}
   function layout(){if(!cards.length)return;const w=dialog.clientWidth,h=dialog.clientHeight,{cols,gap}=questionLayout(w,h),rows=Math.ceil(cards.length/cols);const cellW=(w-gap*(cols+1))/cols,cellH=(h-gap*(rows+1))/rows;for(let i=0;i<cards.length;i++){const el=cards[i],c=i%cols,r=Math.floor(i/cols)%rows;const x=gap+c*(cellW+gap),y=gap+r*(cellH+gap);const cx=x+cellW/2,cy=y+cellH/2;el.style.left=x+"px";el.style.top=y+"px";el.style.width=cellW+"px";el.style.height=cellH+"px";el.style.setProperty("--ri-dx",(w*.54-cx+(i%5-2)*6)+"px");el.style.setProperty("--ri-dy",(h*.46-cy+(i%7-3)*5)+"px");el.style.setProperty("--ri-px",(w*.79-cx)+"px");el.style.setProperty("--ri-py",(h*.46-cy)+"px");el.style.setProperty("--ri-turn",(i%7-3)*4+"deg");el.style.setProperty("--ri-delay",(reduced?0:(i%6)*35)+"ms")}}
   async function run(){if(started)return;started=true;watchdog=setTimeout(cleanup,25000);button.disabled=true;dialog.setAttribute("tabindex","-1");dialog.focus();stop=robot3D(host.querySelector("canvas"),host,()=>dialog.dataset.phase,reduced);phase("entry");await wait(timing.entry);
     speech.textContent=COPY[lang][0];phase("ask");await wait(timing.ask);
@@ -71,7 +72,7 @@ function startIntro(){
     for(let i=0;i<order.length;i++){const at=timing.flood*(1-Math.pow(1-i/order.length,1.65));await wait(Math.max(0,at-previous));previous=at;cards[order[i]].classList.add("ri-visible")}
     await wait(Math.max(0,timing.flood-previous));phase("hold");await wait(timing.hold);
     phase("gather");await wait(timing.gather);phase("push");await wait(timing.push);field.replaceChildren();cards=[];
-    speech.textContent=COPY[lang][1];phase("end");await wait(timing.end);dialog.classList.add("ri-exit");await wait(timing.exit);cleanup();
+    speech.textContent=COPY[lang][1];phase("end");await wait(timing.end);clearTimeout(watchdog);stop();window.removeEventListener("resize",layout);const mascot=host.cloneNode(true);mascot.classList.remove("ri-webgl");mascot.querySelector("canvas")?.remove();disposeDemo=mountCinematicDemo(dialog,{lang,onExit:cleanup,mascot});
   }
   button.addEventListener("click",()=>run().catch(cleanup),{once:true});
 }
