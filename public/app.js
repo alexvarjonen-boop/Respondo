@@ -3587,9 +3587,9 @@ function signup() {
       ? appText(planDetails.yearlyTotal + ' € veloitetaan vuosittain 7 päivän kokeilun jälkeen.',planDetails.yearlyTotal + ' € debiteras årligen efter 7 dagars provperiod.','€' + planDetails.yearlyTotal + ' is billed annually after the 7-day trial.')
       : appText('Laskutus kuukausittain 7 päivän kokeilun jälkeen.','Debiteras månadsvis efter 7 dagars provperiod.','Billed monthly after the 7-day trial.');
   return `<div class="signup-dark-shell">
-    ${nav()}
     <main class="formpage signup-page">
       <div class="container checkout-layout signup-layout">
+        <section class="cinematic-checkout-heading"><img src="/respondo-symbol.svg" width="48" height="48" alt="Respondo AI"><h1>${appText('Viimeistele tilisi.','Slutför ditt konto.','Make it yours.')}</h1><p>${testBilling ? appText('Omistajan testitilaus.','Ägarens testbeställning.','Owner test checkout.') : appText('7 päivää maksutonta kokeilua. Ei sitoutumista.','7 dagars gratis provperiod. Ingen bindningstid.','7 days free. No commitment.')}</p></section>
         <form class="formcard premium-form" id="signup">
           <div class="form-head"><span>${appText('LUO TILI','SKAPA KONTO','CREATE ACCOUNT')}</span><b>${plan === 'owner_test' ? appText('0,50 € · veloitus heti','0,50 € · debiteras direkt','€0.50 · charged now') : appText('7 päivää ilmaiseksi','7 dagar gratis','7 days free')}</b></div>
           ${socialAuthButtons('signup',plan)}
@@ -3604,7 +3604,7 @@ function signup() {
             <div class="signup-plan-summary field full" role="note" aria-label="${appText('Valittu paketti','Valt abonnemang','Selected plan')}">
               <div class="signup-plan-summary-top">
                 <span>${appText('VALITSEMASI PAKETTI','DITT VALDA ABONNEMANG','YOUR SELECTED PLAN')}</span>
-                <a href="/hinnat?lang=${currentLang()}" class="signup-change-plan">${appText('Näytä hinnasto','Visa priser','View pricing')}</a>
+                ${testBilling ? '' : `<a href="/tilaus?plan=${annualBilling ? 'respondo_monthly' : 'respondo_yearly'}&amp;lang=${currentLang()}${params.get('demo')==='1' ? '&amp;demo=1' : ''}" class="signup-change-plan">${annualBilling ? appText('Vaihda kuukausitilaukseen','Byt till månadsabonnemang','Switch to monthly') : appText('Vaihda vuositilaukseen','Byt till årsabonnemang','Switch to annual')}</a>`}
               </div>
               <div class="signup-plan-summary-main">
                 <strong>${testBilling ? appText('Omistajan testi','Ägarens test','Owner test') : planDetails.name}</strong>
@@ -3641,7 +3641,6 @@ function signup() {
         </div>
       </div>
     </main>
-    ${footer()}
   </div>`;
 }
 
@@ -5799,6 +5798,7 @@ async function route() {
   if(path==='/assistant'){location.replace('/yhteystiedot?intent=demo&lang='+encodeURIComponent(currentLang()));return;}
   const workspacePage = path==='/app';
   document.body.classList.toggle('dashboard-page', workspacePage);
+  document.body.classList.toggle('cinematic-checkout-page', path==='/tilaus');
   document.documentElement.classList.toggle('static-workspace', workspacePage);
   await config();
   let html;

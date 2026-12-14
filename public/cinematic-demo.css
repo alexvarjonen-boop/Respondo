@@ -83,3 +83,14 @@
 #ri-intro .ri-demo-promo-speech button{margin-top:10px}
 @media(max-width:500px){#ri-intro .ri-demo-guide-speech{font-size:13px}#ri-intro .ri-demo-primary{white-space:normal}}
 @media(prefers-reduced-motion:reduce){#ri-intro .ri-demo-guide .ri-demo-mascot,#ri-intro .ri-demo-data-page{animation:none}#ri-intro .ri-demo-data-page{display:none}}
+
+#ri-intro .ri-demo-plans{width:min(100%,800px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px auto}
+#ri-intro .ri-demo-plan{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:20px;padding:clamp(24px,4vw,36px);border:1px solid #383838;background:#0b0b0b;border-radius:26px;min-width:0}
+#ri-intro .ri-demo-plan:last-child{border-color:#bcbcbc}
+#ri-intro .ri-demo-plan h3{margin:0;color:#fff;font-size:clamp(22px,3vw,30px);letter-spacing:-.04em}
+#ri-intro .ri-demo-plan-saving{color:#ddd;font-size:13px;border:1px solid #666;padding:6px 11px;border-radius:999px}
+#ri-intro .ri-demo-plan-price{font-size:clamp(42px,7vw,72px);font-weight:550;letter-spacing:-.075em;line-height:1}
+#ri-intro .ri-demo-plan-price small{font-size:15px;letter-spacing:0;font-weight:400;color:#bbb}
+#ri-intro .ri-demo-plan p{color:#bbb;line-height:1.5;margin:0;flex:1}
+#ri-intro .ri-demo-plan .ri-demo-primary{width:100%;margin-top:auto;white-space:normal}
+@media(max-width:600px){#ri-intro .ri-demo-plans{grid-template-columns:1fr}}
