@@ -94,3 +94,13 @@
 #ri-intro .ri-demo-plan p{color:#bbb;line-height:1.5;margin:0;flex:1}
 #ri-intro .ri-demo-plan .ri-demo-primary{width:100%;margin-top:auto;white-space:normal}
 @media(max-width:600px){#ri-intro .ri-demo-plans{grid-template-columns:1fr}}
+
+#ri-intro [data-step="chat"] .ri-demo-stage{justify-content:center;min-height:100%;padding:clamp(16px,3vh,36px) 20px;gap:18px}
+#ri-intro [data-step="chat"] .ri-demo-phone{height:min(690px,calc(100dvh - 130px));min-height:300px;flex-shrink:0}
+#ri-intro .ri-demo-decisions{width:min(100%,400px);display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 auto}
+#ri-intro .ri-demo-decisions button{min-width:0;white-space:normal;min-height:52px;font:inherit;font-weight:600;font-size:15px}
+#ri-intro .ri-demo-decline{border:1px solid #444;border-radius:999px;background:#0b0b0b;color:#eee;padding:13px 15px;cursor:pointer}
+#ri-intro .ri-demo-decline:hover{border-color:#ccc}
+#ri-intro .ri-demo-decisions button:disabled{opacity:.55;cursor:wait}
+#ri-intro [data-step="decline"] .ri-demo-title{max-width:780px}
+@media(max-width:380px){#ri-intro .ri-demo-decisions{gap:8px}#ri-intro .ri-demo-decisions button{font-size:13px;padding:12px 9px}}
