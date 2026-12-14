@@ -1,3 +1,4 @@
+import { parseRequestCookies } from './request-cookies.mjs';
 import { conversationSourceIds } from './conversation-source-ids.mjs';
 import { summarizeBusinessSignals } from './business-intelligence.mjs';
 import { groundedSupportedServiceLanguages } from './supported-service-languages.mjs';
@@ -9089,12 +9090,7 @@ async function generateGroundedAnswer(args={}) {
 }
 
 function cookies(req) {
-  return Object.fromEntries(
-    String(req.headers.cookie || '')
-      .split(';')
-      .map((x) => x.trim().split('=').map(decodeURIComponent))
-      .filter((x) => x.length === 2),
-  );
+  return parseRequestCookies(req.headers.cookie);
 }
 
 function setSession(res, user) {
