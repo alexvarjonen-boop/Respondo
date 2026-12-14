@@ -3087,18 +3087,18 @@ function legal(type) {
   const hasOwnContactSection = basePage.sections.some(([h]) => h === 'Yhteydenotot');
   return `<div>
     ${nav()}
-    <main class="legalpage">
-      <div class="container legal-layout">
+    <main class="legalpage" style="background:#000!important;color:#f5f5f7;min-height:100dvh">
+      <style>.legalpage .legal-aside :is(h1,p,b,small),.legalpage .legalcopy :is(h2,p,a),.legalpage .legal-note{color:#e5e5e7!important}.legalpage .legal-seller{background:#151515!important;border-color:#333!important}.legalpage .legalcopy section{border-color:#333!important}</style><div class="container legal-layout">
         <aside class="legal-aside">
           <div class="section-kicker">${page.label}</div>
           <h1>${page.title}</h1>
           <p>${page.intro}</p>
-          <div class="legal-seller"><span>${uiText('PALVELUNTARJOAJA','TJÄNSTELEVERANTÖR','SERVICE PROVIDER')}</span><b>Alex Varjonen · Respondo AI</b><small>${uiText('Y-tunnus','FO-nummer','Business ID')} ${esc(cfg.businessId || '3599437-5')}</small>${cfg.sellerPostalAddress?'<small>'+esc(cfg.sellerPostalAddress)+'</small>':''}</div>
+          <div class="legal-seller"><span>${uiText('PALVELUNTARJOAJA','TJÄNSTELEVERANTÖR','SERVICE PROVIDER')}</span><b>${esc(cfg.sellerName || "Tmi Movexa")}</b><small>${uiText('Y-tunnus','FO-nummer','Business ID')} ${esc(cfg.businessId || '3599437-5')}</small>${cfg.sellerPostalAddress?'<small>'+esc(cfg.sellerPostalAddress)+'</small>':''}</div>
         </aside>
-        <article class="legalcopy">
+        <article class="legalcopy" style="background:#111!important;color:#eee!important;border:1px solid #333;border-radius:24px;padding:clamp(20px,4vw,48px)">
           ${page.sections.map(([h, p]) => `<section><h2>${h}</h2><p>${p}</p></section>`).join('')}
           ${hasOwnContactSection ? '' : `<section><h2>${uiText('Yhteydenotot','Kontakt','Contact')}</h2><p><a href="mailto:${esc(cfg.supportEmail)}">${esc(cfg.supportEmail)}</a></p>${cfg.sellerPostalAddress?'<p>'+esc(cfg.sellerPostalAddress)+'</p>':''}</section>`}
-          <div class="legal-note">${uiText('Päivitetty','Uppdaterad','Updated')} ${new Date().toLocaleDateString(currentLang()==='sv'?'sv-SE':currentLang()==='en'?'en-GB':'fi-FI')}. ${uiText('Teksti kuvaa Respondon nykyistä palvelua ja sitä voidaan päivittää palvelun kehittyessä.','Texten beskriver Respondos nuvarande tjänst och kan uppdateras när tjänsten utvecklas.','This text describes Respondos current service and may be updated as the service develops.')}</div>
+          <div class="legal-note">${uiText('Päivitetty','Uppdaterad','Updated')} ${new Date('2026-12-14T12:00:00Z').toLocaleDateString(currentLang()==='sv'?'sv-SE':currentLang()==='en'?'en-GB':'fi-FI')}. ${uiText('Teksti kuvaa Respondon nykyistä palvelua ja sitä voidaan päivittää palvelun kehittyessä.','Texten beskriver Respondos nuvarande tjänst och kan uppdateras när tjänsten utvecklas.','This text describes Respondos current service and may be updated as the service develops.')}</div>
         </article>
       </div>
     </main>
