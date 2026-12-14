@@ -3693,21 +3693,23 @@ function login() {
   const initialSetupPassword = loginParams.get('setup') === '1' && Boolean(loginParams.get('reset'));
   const checkoutError = loginParams.get('checkout_error') === '1';
   const passwordResetDone = loginParams.get('password_reset') === '1';
-  return `<div>
-    ${nav()}
+  const resetMode = Boolean(loginParams.get('reset'));
+  return `<div class="respondo-auth-shell${resetMode ? ' login-reset-mode' : ''}">
+    <header class="respondo-auth-header">
+      <a class="respondo-auth-brand" href="/" aria-label="Respondo AI"><img src="/respondo-symbol.svg" width="32" height="32" alt=""><span>RESPONDO AI</span></a>
+      ${languageSwitch()}
+    </header>
     <main class="formpage login-page">
       <div class="container login-layout">
         <section class="login-copy">
-          <div class="section-kicker">${appText('Hallintapaneeli','Kontrollpanel','Dashboard')}</div>
-          <h1>${appText('Kirjaudu sisään','Logga in','Sign in')}</h1>
-          <p>${appText('Täältä löydät yrityksesi tiedot, keskustelut, asennuksen ja tilauksen.','Här hittar du företagsuppgifter, konversationer, installation och abonnemang.','Here you can find your business information, conversations, installation, and subscription.')}</p>
-
+          <h1>${resetMode ? (initialSetupPassword ? appText('Luo salasanasi.','Skapa ditt lösenord.','Create your password.') : appText('Uusi salasana.','Nytt lösenord.','Reset your password.')) : appText('Tervetuloa takaisin.','Välkommen tillbaka.','Welcome back.')}</h1>
+          <p>${resetMode ? appText('Valitse uusi turvallinen salasana tilillesi.','Välj ett nytt säkert lösenord för ditt konto.','Choose a new secure password for your account.') : appText('Kirjaudu Respondo-työtilaasi.','Logga in på din Respondo-arbetsyta.','Sign in to your Respondo workspace.')}</p>
         </section>
         <form class="formcard premium-form login-card" id="login">
           <div class="form-head"><span>${appText('KIRJAUDU','LOGGA IN','LOG IN')}</span></div>
           ${socialAuthButtons('login')}
-          <div class="field"><label>${appText('Sähköposti tai kirjautumistunnus','E-postadress eller inloggnings-ID','Email or login ID')}</label><input name="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="${appText('sinä@yritys.fi tai RSP-XXXXXXXXXXXX','du@foretag.se eller RSP-XXXXXXXXXXXX','you@company.com or RSP-XXXXXXXXXXXX')}"></div>
-          <div class="field"><label>${appText('Salasana','Lösenord','Password')}</label><input name="password" type="password" autocomplete="current-password" required placeholder="••••••••••"></div>
+          <div class="field"><label for="customerLoginEmail">${appText('Sähköposti tai kirjautumistunnus','E-postadress eller inloggnings-ID','Email or login ID')}</label><input id="customerLoginEmail" name="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="${appText('sinä@yritys.fi tai RSP-XXXXXXXXXXXX','du@foretag.se eller RSP-XXXXXXXXXXXX','you@company.com or RSP-XXXXXXXXXXXX')}"></div>
+          <div class="field"><label for="customerLoginPassword">${appText('Salasana','Lösenord','Password')}</label><input id="customerLoginPassword" name="password" type="password" autocomplete="current-password" required placeholder="••••••••••"></div>
           <button class="btn checkout-button" type="submit">${appText('Kirjaudu sisään','Logga in','Log in')} <span>→</span></button>
           ${cfg.passwordResetAvailable
             ? `<button class="password-reset-link" type="button" id="showPasswordReset" aria-expanded="false" aria-controls="passwordResetRequestPanel">${appText('Unohtuiko salasana?','Glömt lösenordet?','Forgot password?')}</button>
@@ -3728,12 +3730,15 @@ function login() {
             </div>
           </div>
           <div class="respondo-signup-prompt">${appText('Eikö sinulla ole vielä tiliä?','Har du inget konto ännu?',"Don't have an account yet?")} <a href="/tilaus" class="respondo-signup-link">${appText('Rekisteröidy tästä','Registrera dig här','Sign up here')}</a></div>
-          <div id="msg">${passwordResetDone
+          ${resetMode ? `<a class="auth-back-login" href="/kirjaudu?lang=${currentLang()}">${appText('Takaisin kirjautumiseen','Tillbaka till inloggning','Back to login')}</a>` : ''}
+          <div id="msg" role="status" aria-live="polite">${passwordResetDone
             ? `<div class="notice success">${appText('Salasana vaihdettu. Voit nyt kirjautua uudella salasanalla.','Lösenordet har ändrats. Du kan nu logga in med det nya lösenordet.','Password changed. You can now log in with your new password.')}</div>`
             : oauthErrorMessage()
               ? `<div class="notice error">${esc(oauthErrorMessage())}</div>`
               : (checkoutError ? `<div class="notice error">${appText('Automaattinen kirjautuminen ei onnistunut. Kirjaudu samalla sähköpostilla ja salasanalla, jonka loit ennen maksua.','Automatisk inloggning misslyckades. Logga in med samma e-postadress och lösenord som du skapade före betalningen.','Automatic sign-in failed. Log in with the same email and password you created before payment.')}</div>` : '')}</div>
         </form>
+        <button type="button" class="auth-staff-toggle" id="showAgentLogin" aria-expanded="false" aria-controls="agentLoginPanel">${appText('Työntekijän kirjautuminen','Medarbetarinloggning','Staff login')} <span aria-hidden="true">↗</span></button>
+        <div id="agentLoginPanel" hidden>
         <section class="formcard premium-form agent-login-card">
           <div class="form-head"><span>${appText('ASIAKASPALVELIJA','KUNDSERVICE','SUPPORT AGENT')}</span><b>${appText('Työntekijän kirjautuminen','Medarbetarinloggning','Staff login')}</b></div>
           <p class="agent-login-intro">${appText('Kirjaudu yrityksesi työntekijätunnuksella.','Logga in med företagets medarbetarkonto.','Log in with your company staff account.')}</p>
@@ -3745,9 +3750,14 @@ function login() {
             <div id="agentLoginMsg" role="status" aria-live="polite"></div>
           </div>
         </section>
+        </div>
       </div>
     </main>
-    ${footer()}
+    <footer class="respondo-auth-footer">
+      <a href="/tietosuoja?lang=${currentLang()}">${appText('Tietosuoja','Integritet','Privacy')}</a>
+      <a href="/kayttoehdot?lang=${currentLang()}">${appText('Käyttöehdot','Villkor','Terms')}</a>
+      <a href="mailto:${esc(cfg.supportEmail || 'info@respondoai.fi')}">${appText('Tuki','Support','Support')}</a>
+    </footer>
   </div>`;
 }
 
@@ -5815,6 +5825,7 @@ async function route() {
   const workspacePage = path==='/app';
   document.body.classList.toggle('dashboard-page', workspacePage);
   document.body.classList.toggle('cinematic-checkout-page', path==='/tilaus');
+  document.body.classList.toggle('cinematic-auth-page', path==='/kirjaudu');
   document.body.classList.toggle('cinematic-legal-page', ['/kayttoehdot','/yritystiedot','/tietosuoja','/evasteet','/dpa','/tietoturva'].includes(path));
   document.documentElement.classList.toggle('static-workspace', workspacePage);
   await config();
