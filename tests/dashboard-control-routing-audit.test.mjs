@@ -134,3 +134,35 @@ test('destructive account actions remain confirmation-gated',()=>{
 });
 
 test('Respondo Calendar uses real workspace routing and refreshes when mounted',()=>{assert.match(workspace,/calendar:'booking-calendar'/);assert.match(workspace,/respondo:calendar-open/);assert.match(app,/root\.addEventListener\('respondo:calendar-open',\(\)=>\{if\(!creating\)refresh\(\)\}\)/);assert.match(sidebar,/names:\['Respondo Calendar','Respondo Calendar','Respondo Calendar'\]/);});
+
+test('online store route reveals the actual Shopify/WooCommerce form without the generic guide',()=>{
+  const css=read('public/integration-onboarding.css');
+  assert.match(workspace,/workspace\.dataset\.currentTab=id/);
+  assert.match(guide,/ws\.dataset\.currentTab!=='commerce-integration'/);
+  assert.match(guide,/attributeFilter:\['data-current-view','data-current-tab'\]/);
+  assert.match(css,/:not\(\[data-current-tab="commerce-integration"\]\):not\(\.rs-integration-configuring\)/);
+  assert.match(css,/\[data-current-tab="commerce-integration"\] #respondoIntegrationOnboarding\{display:none!important\}/);
+  const panel=part(app,'id="commerce-integration"','</article>');
+  assert.match(panel,/id="commerceForm"/);
+  assert.match(panel,/value="shopify"/);
+  assert.match(panel,/value="woocommerce"/);
+  assert.doesNotMatch(panel,/respondoNativeOperationsMount/);
+});
+test('founder feature override requires the explicitly configured active database owner and preserves billing',async()=>{
+  const code=part(server,'async function effectiveTenantPlan(','async function activeTenantPlan(');
+  const base={code:'basic_monthly',tier:'basic',billing:'monthly',agentSeats:2,websiteImport:true,googleCalendar:false,allCurrentFeatures:false};
+  const calls=[];
+  const owners={founder:{email:'founder@example.test',status:'active'},other:{email:'customer@example.test',status:'active'},inactive:{email:'founder@example.test',status:'disabled'}};
+  const readOwner=async(sql,args)=>{calls.push(args[0]);return {rows:owners[args[0]]?[owners[args[0]]]:[]};};
+  const make=(env)=>new Function('planEntitlements','cleanEmail','process','q',code+';return effectiveTenantPlan;')(()=>({...base}),x=>String(x||'').trim().toLowerCase(),{env},readOwner);
+  const effective=make({OWNER_EMAIL:'founder@example.test'});
+  const founder=await effective({owner_user_id:'founder',subscription_plan:'basic_monthly'});
+  assert.equal(founder.allCurrentFeatures,true);
+  assert.equal(founder.googleCalendar,true);
+  assert.equal(founder.agentSeats,20);
+  assert.equal(founder.code,base.code);assert.equal(founder.billing,base.billing);
+  for(const id of ['other','inactive','unknown'])assert.deepEqual(await effective({owner_user_id:id,subscription_plan:'basic_monthly'}),base);
+  assert.deepEqual(await make({SUPPORT_EMAIL:'founder@example.test'})({owner_user_id:'founder'}),base);
+  assert.deepEqual(await effective({}),base);
+  assert.deepEqual(calls,['founder','other','inactive','unknown']);
+});
