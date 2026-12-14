@@ -92,6 +92,14 @@ export function formatScrapedLeads(candidates,ranking,{niche,count}){
  }
  return out;
 }
+async function filterUnclaimedCandidates(pool,collected){
+ if(!collected.length)return [];
+  const keys=collected.map(c=>looseName(c.company)).filter(Boolean),ids=collected.map(c=>c.id);
+  const known=await pool.query("SELECT kind,key FROM respondo_crm.contact_exclusions WHERE (kind='name' AND key=ANY($1::text[])) OR (kind='business' AND key=ANY($2::text[])) UNION ALL SELECT 'business',business_id FROM respondo_crm.companies WHERE business_id=ANY($2::text[]) UNION ALL SELECT 'name',regexp_replace(regexp_replace(lower(translate(company_name_key,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g') FROM respondo_crm.companies WHERE regexp_replace(regexp_replace(lower(translate(company_name_key,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g')=ANY($1::text[]) UNION ALL SELECT kind,key FROM respondo_crm.pipeline_search_exclusions WHERE (kind='name' AND key=ANY($1::text[])) OR (kind='business' AND key=ANY($2::text[]))",[keys,ids]);
+  const excluded=new Set(known.rows.map(r=>r.kind+':'+r.key));
+  const names=new Set();
+  return collected.filter(c=>{const key=looseName(c.company);if(!key||names.has(key)||excluded.has('name:'+key)||excluded.has('business:'+c.id))return false;names.add(key);return true;});
+}
 export async function scrapeLeads({sales,input,pool,parse,fetchPublicHtml,discover=discoverAgency,rank=rankWithLocalAI,endpoint=process.env.SALES_OLLAMA_URL,model=process.env.SALES_OLLAMA_MODEL}){
  if(!sales||typeof sales.id!=='string'||!sales.id.trim()||typeof sales.admin!=='boolean'||(sales.id==='admin')!==sales.admin)throw new ScrapeLeadsError('Kirjaudu sisään ennen yrityshakua.',401);
  const opts=normalizeScrapeInput(input),candidates=new Map();
@@ -111,16 +119,15 @@ export async function scrapeLeads({sales,input,pool,parse,fetchPublicHtml,discov
   }
   const collected=[...candidates.values()];
   if(!collected.length)return {leads:[],partial,message:'Hakuehdoilla ei löytynyt varmennettuja uusia yrityksiä.'};
+  // Avoid sending already reserved or contacted businesses to ranking.
+  // Recheck after ranking to catch concurrent claims by other sellers.
+  const unclaimed=await filterUnclaimedCandidates(pool,collected);
   let ranking=null,aiUsed=false;
-  try{ranking=await rank({candidates:collected,...opts,endpoint,model});aiUsed=Array.isArray(ranking);}
-  catch{partial=true;}
-  // Recheck the global exclusion register after slow site/AI work, never expose
-  // a result claimed in any pipeline or contacted since the initial search.
-  const keys=collected.map(c=>looseName(c.company)).filter(Boolean),ids=collected.map(c=>c.id);
-  const known=await pool.query("SELECT kind,key FROM respondo_crm.contact_exclusions WHERE (kind='name' AND key=ANY($1::text[])) OR (kind='business' AND key=ANY($2::text[])) UNION ALL SELECT 'business',business_id FROM respondo_crm.companies WHERE business_id=ANY($2::text[]) UNION ALL SELECT 'name',regexp_replace(regexp_replace(lower(translate(company_name_key,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g') FROM respondo_crm.companies WHERE regexp_replace(regexp_replace(lower(translate(company_name_key,'äöå','aoa')),'\\m(oyj|oy|abp|ab|ky|ay|ltd|osuuskunta)\\M',' ','g'),'[^a-z0-9]+','','g')=ANY($1::text[]) UNION ALL SELECT kind,key FROM respondo_crm.pipeline_search_exclusions WHERE (kind='name' AND key=ANY($1::text[])) OR (kind='business' AND key=ANY($2::text[]))",[keys,ids]);
-  const excluded=new Set(known.rows.map(r=>r.kind+':'+r.key));
-  const names=new Set();
-  const fresh=collected.filter(c=>{const key=looseName(c.company);if(!key||names.has(key)||excluded.has('name:'+key)||excluded.has('business:'+c.id))return false;names.add(key);return true;});
+  if(unclaimed.length){
+   try{ranking=await rank({candidates:unclaimed,...opts,endpoint,model});aiUsed=Array.isArray(ranking);}
+   catch{partial=true;}
+  }
+  const fresh=await filterUnclaimedCandidates(pool,unclaimed);
   const leads=formatScrapedLeads(fresh,ranking,opts);
   return {leads,ai_used:aiUsed,partial:partial||leads.length<opts.count,source:'PRH / YTJ, CC BY 4.0; yritysten julkiset verkkosivut',message:leads.length<opts.count?'Varmennettuja uusia yrityksiä löytyi pyydettyä vähemmän. Kokeile laajempaa aluetta tai uutta hakua.':undefined};
  }catch(e){
