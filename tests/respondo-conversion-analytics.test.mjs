@@ -54,6 +54,7 @@ test('confirmation counts require explicit approval or an actually booked slot',
   assert.match(visitorQuery,/request_type IN \('quote','booking','callback'\)/);
   assert.ok(seen.every(x=>x.params[0]===TENANT&&x.params[1]===7));
   const bookingQuery=seen.find(x=>x.sql.includes('FROM action_requests a')).sql;
+  assert.match(bookingQuery,/NOT IN \('cancelled','rejected'\)/);
   assert.match(bookingQuery,/respondo_native_calendar_events/);
   assert.match(bookingQuery,/a\.source_channel/);
   assert.match(bookingQuery,/GROUP BY 1,a\.request_type/);
@@ -79,4 +80,16 @@ test('commercial conversions cannot exceed submitted visitor count',()=>{
  const report=summarizeConversionData([{channel:'website',engaged:4,converted:2,commercial_converted:5}]);
  assert.equal(report.commercialSubmittingVisitors,2);
  assert.equal(report.commercialRatePercent,50);
+});
+
+ test('invalid request types and excess counts do not inflate conversions',()=>{
+ const s=summarizeConversionData([], [
+ {request_type:'booking',submitted:2,confirmed_bookings:9,paid_quotes:5},
+ {request_type:'quote',submitted:3,confirmed_bookings:10,paid_quotes:7},
+ {request_type:'unknown',submitted:50,confirmed_bookings:50,paid_quotes:50}
+ ]);
+ assert.equal(s.submittedRequests,5);
+ assert.equal(s.confirmedBookings,2);
+ assert.equal(s.reportedPaidQuotes,3);
+ assert.equal(s.byChannel[0].confirmedBookings,2);
 });
