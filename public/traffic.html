@@ -921,6 +921,15 @@ function bindTrafficNavigation(){
   });
   window.addEventListener('hashchange',()=>setActiveTrafficView(viewFromHash()));
 }
+function brandRoadmapShell(){return '<section class="company-section" id="brandRoadmap"><h2>Respondo Roadmap</h2><p id="brandRoadmapStatus" role="status">'+e(t('loading'))+'</p><div id="brandRoadmapResults"></div></section>'}
+async function loadBrandRoadmap(){
+ const host=document.getElementById('brandRoadmapResults'),status=document.getElementById('brandRoadmapStatus');if(!host||!status)return;
+ try{const r=await fetch('/api/owner/brand-roadmap',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();if(!host.isConnected)return;const tr=(fi,sv,en)=>lang==='fi'?fi:lang==='sv'?sv:en;const labels={analytics:tr('Analytiikka','Analys','Analytics'),calendar:tr('Kalenteri','Kalender','Calendar'),knowledge:tr('Tietopohja','Kunskap','Knowledge'),commerce:tr('Verkkokauppa','E-handel','Commerce'),accessibility:tr('Saavutettavuus','Tillgänglighet','Accessibility')};
+ const votes=(data.votes||[]).map(row=>'<p>'+e(labels[row.topic]||row.topic)+' · '+e(Number(row.votes)||0)+'</p>').join('');
+ const suggestions=(data.suggestions||[]).map(row=>'<article style="border-top:1px solid #444;padding:12px 0"><strong>'+e(row.name)+'</strong><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+e(row.suggestion)+'</p></article>').join('');
+ host.innerHTML='<h3>'+e(tr('Äänet','Röster','Votes'))+'</h3>'+(votes||'<p>'+e(tr('Ei ääniä','Inga röster','No votes'))+'</p>')+'<h3>'+e(tr('Asiakkaiden ehdotukset','Kundförslag','Customer suggestions'))+'</h3>'+(suggestions||'<p>'+e(tr('Ei ehdotuksia','Inga förslag','No suggestions'))+'</p>');status.textContent=tr('Vain ylläpidolle.','Endast för administratör.','Administrator only.');
+ }catch{if(status.isConnected)status.textContent=t('error')}
+}
 async function load(){
   root.innerHTML='<div class="state">'+t('loading')+'</div>';
   try{
@@ -931,7 +940,7 @@ async function load(){
     root.innerHTML='<section class="traffic-view" id="trafficStatsView" aria-label="'+e(t('navVisitors'))+'">'+
       cards(d.summary||{})+'<div class="grid">'+chart(d.daily||[])+languageList(d.languages||[])+
       list(t('pages'),d.pages||[],'path')+list(t('sources'),d.sources||[],'source')+'</div>'+
-      vaultEntry()+
+      vaultEntry()+brandRoadmapShell()+
       '<div class="note">'+e(d.note||'')+'</div></section>'+
       '<div class="traffic-view" id="companyView" hidden>'+companiesShell()+'</div>'+
       '<div class="traffic-view" id="setupView" hidden>'+setupShell()+'</div>';
@@ -941,6 +950,7 @@ async function load(){
     setActiveTrafficView(viewFromHash());
     loadSetupOrders();
     loadCompanies();
+    loadBrandRoadmap();
   }catch(err){root.innerHTML='<div class="state error">'+e((lang==='fi'&&err.message)||t('error'))+'</div>';}
 }
 document.getElementById('refresh').addEventListener('click',load);
