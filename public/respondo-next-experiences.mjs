@@ -1,4 +1,5 @@
-import {withRenoHat} from './reno-season.mjs?v=20261215-v1';
+import {mountUniverse,mountCustomerUniverse,showPortal} from './respondo-universe.mjs?v=20261215-v1';
+import {withRenoHat} from './reno-season.mjs?v=20261215-v2';
 const tr=(fi,sv,en)=>({fi,sv,en}[document.documentElement.lang?.slice(0,2)]||en);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const num=v=>Math.max(0,Number(v)||0);
@@ -45,5 +46,5 @@ async function verifyMembership(root,report){
  else{date.textContent=tr('Maksullista jäsenyyttä ei vahvistettu.','Betalande medlemskap ej verifierat.','Paid membership not verified.')}
  }catch{if(root.isConnected)date.textContent=tr('Maksuhistoria ei saatavilla.','Betalningshistorik ej tillgänglig.','Payment history unavailable.')}
 }
-function start(){document.documentElement.dataset.rxNight=String(nightMode());if(location.pathname.replace(/\/$/,'')==='/brand'){const main=document.getElementById('brandMain');if(main&&main.querySelector('.rb-hero'))publicExperience(main)}const report=document.getElementById('customerValueReport');if(report)customerExperience(report)}
+function start(){document.documentElement.dataset.rxNight=String(nightMode());if(location.pathname.replace(/\/$/,'')==='/brand'){const main=document.getElementById('brandMain');if(main&&main.querySelector('.rb-hero')){publicExperience(main);mountUniverse(main)}}const report=document.getElementById('customerValueReport');if(report){customerExperience(report);mountCustomerUniverse(report);try{if(sessionStorage.getItem('respondo-portal')==='1'){sessionStorage.removeItem('respondo-portal');showPortal()}}catch{}}}
 if(typeof document!=='undefined'){const nightStyle=document.createElement('style');nightStyle.textContent='html[data-rx-night=true] :is(body.rb-page,#ri-intro,.ri-demo,.ri-demo-stage,.rb-404){background-color:#080811!important}html[data-rx-night=true] :is(.rb-panel,.ri-demo-plan){background-color:#11111a!important}';document.head.append(nightStyle);let queued=false;const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;start()})};new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true});schedule()}
