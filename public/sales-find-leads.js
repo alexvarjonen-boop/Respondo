@@ -96,6 +96,18 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice,on
    const body=el('div','sales-find-result-body');body.append(main);
    if(lead.current_site_weaknesses)body.append(el('p','sales-find-weakness',lead.current_site_weaknesses));
    if(lead.suggested_first_action)body.append(el('p','sales-find-first','First move: '+lead.suggested_first_action));
+   const prep=el('details','sales-find-muted');prep.append(el('summary','','Call preparation'));
+   const script=[
+    'Opener: '+(lead.contact_name?'Hello, is '+String(lead.contact_name).slice(0,120)+' the right person for website customer service?':'Hello, who handles website customer service and related purchases?'),
+    'Ask: How do you currently handle recurring customer questions and quotation requests?',
+    'Qualify: How often do they arrive, and how much time does answering take?',
+    'Demonstrate: Respondo uses approved company information to answer questions and collect enquiry details for staff.',
+    'Next step: Offer a website-specific demo. Do not promise savings, bookings or integrations that have not been verified.'
+   ];
+   for(const line of script)prep.append(el('p','',line));
+   const demo=el('a','secondary-link','Open website-specific demo');
+   try{const u=new URL(String(lead.website||''));if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password){const link=new URL('/?demo=1&takeover=1&lang=en',location.origin);link.searchParams.set('website',u.origin);demo.href=link.href;demo.target='_blank';demo.rel='noopener noreferrer';prep.append(demo);}}catch{}
+   body.append(prep);
    area.append(Card({className:'sales-find-result',children:body}));
   }
   selectionChanged();
