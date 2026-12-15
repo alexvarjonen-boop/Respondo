@@ -1,3 +1,4 @@
+import {withRenoHat} from './public/reno-season.mjs';
 import { parseRequestCookies } from './request-cookies.mjs';
 import { conversationSourceIds } from './conversation-source-ids.mjs';
 import { summarizeBusinessSignals } from './business-intelligence.mjs';
@@ -10349,6 +10350,14 @@ app.get('/site-css/:hash.css', async (req,res,next)=>{
     }
     return res.send(asset.css);
   }catch(error){next(error);}
+});
+// Only the built-in Respondo mascot files receive the seasonal accessory.
+app.get(/^\/(?:respondo-mascot\.svg|brand-expressions\/(?:neutral|happy|curious|thinking|focused|surprised|wink|sleepy|confused|proud|excited|sympathetic|determined|relieved|celebrating)\.svg)$/,async(req,res,next)=>{
+  try{
+    const svg=await fs.readFile(path.join(__dirname,'public',req.path.slice(1)),'utf8');
+    res.set('Cache-Control','no-cache, must-revalidate');
+    return res.type('image/svg+xml').send(withRenoHat(svg));
+  }catch(error){next(error)}
 });
 app.use(createPublicAssetCompression(path.join(__dirname,'public')));
 app.use(express.static(path.join(__dirname, 'public'), {
