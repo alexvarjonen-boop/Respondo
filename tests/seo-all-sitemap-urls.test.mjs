@@ -15,7 +15,10 @@ test('every sitemap page returns 200, canonical self, indexable HTML and recipro
   const alt=Object.fromEntries([...row.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(m=>[m[1],pathOf(m[2])]));
   return {loc,alt};
  });
- assert.ok(pages.length>60);
+ const allowed=new Set(['/','/tietoturva','/kayttoehdot','/yritystiedot','/tietosuoja','/evasteet','/dpa','/tools/asiakaspalvelubotti-testi.html','/tools/ai-chatbot-evaluation.html']);
+ assert.equal(pages.length,23,'seven localized public pages and two static assessment tools');
+ for(const page of pages)assert.ok(allowed.has(new URL(page.loc,base).pathname),page.loc+' must not expose retired marketing pages');
+ for(const path of allowed)assert.ok(pages.some(p=>new URL(p.loc,base).pathname===path),'missing '+path);
  const known=new Map(pages.map(p=>[p.loc,p]));
  assert.equal(known.size,pages.length);
  for(const p of pages){
