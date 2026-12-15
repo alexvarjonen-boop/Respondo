@@ -1,5 +1,5 @@
 import {mountBrandPlayers,downloadWallpaper} from './respondo-brand-player.mjs?v=20261215-v1';
-const allowed=['fi','sv','en'];let saved='';try{saved=localStorage.getItem('respondo_lang')||''}catch{}const requested=new URLSearchParams(location.search).get('lang')||saved||'en';const lang=allowed.includes(requested)?requested:'en';const tr=(fi,sv,en)=>({fi,sv,en})[lang];document.documentElement.lang=lang;
+const lang='en';const tr=(fi,sv,en)=>en;document.documentElement.lang=lang;
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]);
 const path=location.pathname.replace(/\/$/,'')||'/brand';const link=p=>p+'?lang='+lang;
 const nav=[['/brand',tr('Brändi','Varumärke','Brand')],['/status','Status'],['/updates',tr('Uudistukset','Nyheter','Updates')],['/trust','Trust Center'],['/brand/intelligence','Intelligence']];
@@ -34,7 +34,7 @@ default:
 }
 document.title=title+' · Respondo AI';document.getElementById('brandMain').innerHTML='<section class="rb-hero"><div><span class="rb-kicker">RESPONDO AI / '+esc(path==='/brand'?'BRAND':title.replace('Respondo ',''))+'</span><h1>'+esc(title)+'</h1><p>'+esc(subtitle)+'</p></div><img class="rb-mascot" src="/respondo-mascot.svg" alt=""></section>'+content;
 document.getElementById('brandFooter').innerHTML=nav.map(([p,t])=>'<a href="'+esc(link(p))+'">'+esc(t)+'</a>').join('')+'<a href="'+link('/kirjaudu')+'">'+esc(tr('Kirjaudu','Logga in','Log in'))+'</a><span>Respondo AI · A Movexa Brand</span>';
-document.querySelectorAll('.rb-lang a').forEach(a=>{if(a.lang===lang)a.setAttribute('aria-current','true')});
+
 async function check(){const status=document.getElementById('rbStatus'),time=document.getElementById('rbStatusTime'),refresh=document.getElementById('rbRefresh');if(!status)return;refresh.disabled=true;status.textContent=tr('Tarkistetaan…','Kontrollerar…','Checking…');status.dataset.state='';const ctl=new AbortController();const timeout=setTimeout(()=>ctl.abort(),8000);try{const r=await fetch('/api/health',{cache:'no-store',signal:ctl.signal});const data=await r.json();const ok=r.ok&&data.ok===true;status.dataset.state=ok?'ok':'problem';status.textContent=ok?tr('Terveystarkistus läpäisty','Hälsokontroll godkänd','Health check passed'):tr('Terveystarkistus ilmoittaa ongelmasta','Hälsokontrollen visar ett problem','Health check reports a problem')}catch{status.dataset.state='problem';status.textContent=tr('Tilaa ei voitu vahvistaa','Status kunde inte bekräftas','Status could not be verified')}finally{clearTimeout(timeout);time.textContent=tr('Tarkistettu: ','Kontrollerat: ','Checked: ')+new Date().toLocaleString(lang);refresh.disabled=false}}
 document.getElementById('rbRefresh')?.addEventListener('click',check);if(path==='/status')void check();
 
