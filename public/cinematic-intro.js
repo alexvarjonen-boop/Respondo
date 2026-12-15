@@ -1,11 +1,11 @@
-import {mountCinematicDemo} from "./cinematic-demo.js?v=20261215-v16-no-voice";
+import {mountCinematicDemo} from "./cinematic-demo.js?v=20261215-v17-universe";
 // Respondo's homepage-only intro. No external runtime, tracking, or network dependencies except its existing logo.
 export const QUESTIONS={
 fi:["Milloin ootte auki?","Onnistuuko huomenna?","Mitä maksaa?","Onko vapaita aikoja?","Voiko varata ajan?","Miten teihin saa yhteyden?","Saako tästä tarjouksen?","Toimitatteko Turkuun?","Onko tuotetta varastossa?","Miten palautus toimii?","Kauanko siinä kestää?","Voiko maksaa laskulla?","Oletteko lauantaina auki?","Mitä palveluita tarjoatte?","Voisitteko soittaa?","Mistä löydän hinnaston?","Onko tänään vapaita aikoja?","Kuuluuko toimitus hintaan?","Missä te sijaitsette?","Onko teillä alennuksia?","Pystyykö varausta siirtämään?","Miten tilaan?","Voiko tulla ilman ajanvarausta?","Onnistuuko ensi viikolla?"],
 sv:["När har ni öppet?","Går det i morgon?","Vad kostar det?","Har ni lediga tider?","Kan jag boka tid?","Hur kontaktar jag er?","Kan jag få en offert?","Levererar ni till Åbo?","Finns den i lager?","Hur fungerar returer?","Hur lång tid tar det?","Kan jag betala med faktura?","Har ni öppet på lördag?","Vilka tjänster erbjuder ni?","Kan ni ringa mig?","Var finns prislistan?","Har ni tid i dag?","Ingår leveransen?","Var finns ni?","Har ni rabatter?","Kan jag flytta bokningen?","Hur beställer jag?","Kan jag komma utan bokning?","Går det nästa vecka?"],
 en:["When are you open?","Can you do tomorrow?","How much does it cost?","Any available times?","Can I book an appointment?","How can I contact you?","Can I get a quote?","Do you deliver to Turku?","Is it in stock?","How do returns work?","How long does it take?","Can I pay by invoice?","Are you open on Saturday?","What services do you offer?","Can you call me?","Where is your price list?","Any appointments today?","Is delivery included?","Where are you located?","Any discounts?","Can I reschedule?","How do I order?","Can I walk in?","Can you do next week?"]
 };
-import {christmasHat,withRenoHat} from './reno-season.mjs?v=20261215-v1';
+import {christmasHat,withRenoHat,renoSeason} from './reno-season.mjs?v=20261215-v2';
 export {christmasHat};
 export function introRoute(path,hash=""){return path==="/"}
 export function questionLayout(w,h){const cols=w<600?3:w<1050?4:5,rows=w<600?8:5;return {cols,rows,count:cols*rows,gap:w<600?7:14}}
@@ -28,7 +28,7 @@ function robot3D(canvas,host,phase,reduced){
     const attrs=["aP","aN"].map(x=>gl.getAttribLocation(program,x));
     const u=Object.fromEntries(["uC","uS","uA","uY","uRatio","uColor","uGloss","uEmit"].map(x=>[x,gl.getUniformLocation(program,x)]));
     function mesh(e){const verts=[],idx=[],N=28,M=20,pow=(v,p)=>Math.sign(v)*Math.pow(Math.abs(v),p);for(let i=0;i<=M;i++){const t=Math.PI*i/M;for(let j=0;j<=N;j++){const f=2*Math.PI*j/N,base=[Math.sin(t)*Math.cos(f),Math.cos(t),Math.sin(t)*Math.sin(f)],p=base.map(x=>pow(x,e)),n=p.map(x=>pow(x,2/e-1));verts.push(...p,...n)}}for(let i=0;i<M;i++)for(let j=0;j<N;j++){let a=i*(N+1)+j,b=a+N+1;idx.push(a,b,a+1,b,b+1,a+1)}const v=gl.createBuffer(),ind=gl.createBuffer();buffers.push(v,ind);gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ind);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);return {v,ind,count:idx.length}}
-    const round=mesh(.68),sphere=mesh(1),festive=christmasHat();
+    const round=mesh(.68),sphere=mesh(1),season=renoSeason(),festive=season==='winter';
     // A continuous, bent, tapered fabric mesh. All parts use the same bob and yaw as the head.
     function hatMesh(){
       const rings=[[0,1.25,0,.70,.46],[0,1.35,0,.65,.43],[.06,1.52,0,.49,.35],[.17,1.69,0,.34,.27],[.33,1.79,0,.22,.19],[.48,1.79,0,.15,.13],[.61,1.69,.015,.10,.09],[.70,1.55,.025,.055,.05],[.73,1.47,.03,.012,.012]];
@@ -39,7 +39,7 @@ function robot3D(canvas,host,phase,reduced){
       for(let i=0;i<rings.length-1;i++)for(let j=0;j<N;j++){const a=i*(N+1)+j,b=a+N+1;idx.push(a,b,a+1,b,b+1,a+1)}
       const v=gl.createBuffer(),ind=gl.createBuffer();buffers.push(v,ind);gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ind);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);return {v,ind,count:idx.length}
     }
-    const hat=festive?hatMesh():null;
+    const hat=festive||season==='halloween'?hatMesh():null;
     const silver=[.87,.89,.92],dark=[.038,.047,.061],joint=[.23,.26,.30],white=[.96,.98,1];
     let lastMesh;
     function draw(m,c,s,color,angle=0,gloss=.65,emit=0){if(lastMesh!==m){gl.bindBuffer(gl.ARRAY_BUFFER,m.v);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ind);attrs.forEach((a,i)=>{gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,i*12)});lastMesh=m}gl.uniform3fv(u.uC,c);gl.uniform3fv(u.uS,s);gl.uniform3fv(u.uColor,color);gl.uniform1f(u.uA,angle);gl.uniform1f(u.uGloss,gloss);gl.uniform1f(u.uEmit,emit);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0)}
@@ -47,7 +47,7 @@ function robot3D(canvas,host,phase,reduced){
     const start=performance.now();let push=0;
     function render(now){if(stopped)return;const p=phase();if(p==="start"||p==="entry"){frame=requestAnimationFrame(render);return}const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(u.uRatio,w/h);lastMesh=null;
       const t=(now-start)/1000;push+=(Number(p==="gather"||p==="push"||p==="handshake")-push)*(reduced?1:.085);const bob=reduced?0:Math.sin(t*2)*.025, yaw=push*.29+(reduced?0:Math.sin(t*.8)*.055);gl.uniform1f(u.uY,yaw);
-      const put=(m,x,y,z,s,color,a=0,g=.68,e=0)=>{const scale=festive?.88:1;draw(m,[x*scale,(y+bob)*scale,z*scale],s.map(v=>v*scale),color,a,g,e)};
+      const put=(m,x,y,z,s,color,a=0,g=.68,e=0)=>{const scale=season!=='default'?.88:1;draw(m,[x*scale,(y+bob)*scale,z*scale],s.map(v=>v*scale),color,a,g,e)};
       put(round,0,-.52,0,[.48,.57,.34],silver);put(round,0,-.53,.28,[.27,.28,.09],dark,0,.8);put(sphere,0,-.53,.37,[.07,.07,.025],white,0,.4,1);
       put(sphere,0,.05,0,[.23,.16,.22],joint);put(round,0,.66,0,[.85,.64,.59],silver);put(round,0,.65,.49,[.72,.43,.20],dark,0,.95);
       put(sphere,-.84,.64,0,[.095,.26,.22],joint);put(sphere,.84,.64,0,[.095,.26,.22],joint);
@@ -56,6 +56,12 @@ function robot3D(canvas,host,phase,reduced){
       const shake=p==='handshake'&&!reduced?Math.sin(t*7)*.07:0;const angle=.30+push*1.14+shake;put(sphere,.52,-.30,0,[.16,.17,.16],joint);put(round,.62+push*.22,-.58+push*.20,.10,[.14,.36,.15],silver,angle);put(sphere,.74+push*.46,-.91+push*.52+shake,.10,[.16,.16,.16],silver);
       put(round,-.22,-1.08,.04,[.19,.24,.21],joint);put(round,.22,-1.08,.04,[.19,.24,.21],joint);put(round,-.23,-1.25,.13,[.22,.13,.29],silver);put(round,.23,-1.25,.13,[.22,.13,.29],silver);
       if(festive){put(hat,0,0,0,[1,1,1],[.78,.026,.065],0,.16);put(round,0,1.28,.025,[.76,.115,.50],white,0,.18);put(sphere,.74,1.45,.03,[.135,.135,.135],white,0,.15);}
+      else if(season==='halloween'){put(hat,0,0,0,[1,1,1],[.12,.075,.19],0,.24);put(round,0,1.27,.025,[.94,.075,.64],[.10,.06,.15]);put(round,0,1.34,.025,[.66,.07,.45],[.83,.38,.09]);}
+      else if(season==='newYear'){const gold=[.86,.64,.26];put(round,0,1.27,.02,[.72,.085,.45],gold);for(let i=-2;i<=2;i++){put(round,i*.28,1.47-.055*Math.abs(i),.21,[.065,.21,.07],gold,i*.12);put(sphere,i*.28,1.66-.055*Math.abs(i),.21,[.075,.075,.075],gold)}}
+      else if(season==='may'){put(round,0,1.34,0,[.72,.17,.48],white);put(round,0,1.23,.14,[.73,.075,.48],dark);put(sphere,0,1.24,.60,[.055,.055,.025],[.85,.65,.25]);}
+      else if(season==='valentine'){const pink=[.95,.11,.32];put(round,0,1.39,.31,[.15,.20,.10],pink,.78);put(round,0,1.39,.31,[.15,.20,.10],pink,-.78);put(sphere,-.12,1.54,.31,[.14,.14,.12],pink);put(sphere,.12,1.54,.31,[.14,.14,.12],pink);}
+      else if(season==='summer'){put(round,0,1.25,0,[.74,.07,.50],[.29,.49,.25]);for(let i=-3;i<=3;i++){const x=i*.22,z=.48-Math.abs(i)*.07;put(sphere,x,1.34,z,[.11,.095,.075],[[.97,.94,.87],[.90,.69,.22],[.88,.43,.58]][(i+3)%3]);put(sphere,x,1.34,z+.065,[.035,.035,.025],[.96,.79,.38]);}}
+
       host.classList.add("ri-webgl");frame=requestAnimationFrame(render);
     }
     canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();host.classList.remove("ri-webgl");stop()},{once:true});frame=requestAnimationFrame(render);return stop;
