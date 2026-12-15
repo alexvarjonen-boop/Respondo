@@ -69,9 +69,10 @@ test('robots and the XML sitemap serve valid readable responses on the productio
   assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'),xml.slice(0,120));
   assert.match(xml,/<urlset[^>]+xmlns:xhtml=/);
   assert.match(xml,/<\/urlset>/);
-  assert.match(xml,/<loc>[^<]*\/asiakaspalvelubotti/);
-  assert.match(xml,/<loc>[^<]*\/verkkokauppa-chatbot/);
-  assert.match(xml,/<loc>[^<]*\/ajanvaraus-chatbot/);
+  assert.doesNotMatch(xml,/<loc>[^<]*\/asiakaspalvelubotti(?:[?<])/);
+  assert.match(xml,/<loc>[^<]*\/tietosuoja/);
+  assert.doesNotMatch(xml,/<loc>[^<]*\/verkkokauppa-chatbot/);
+  assert.doesNotMatch(xml,/<loc>[^<]*\/ajanvaraus-chatbot/);
   assert.match(xml,/<xhtml:link rel="alternate" hreflang="sv"/);
   assert.match(xml,/<xhtml:link rel="alternate" hreflang="en"/);
   assert.doesNotMatch(xml,/\\n/,'sitemap must not return literal backslash-n');
