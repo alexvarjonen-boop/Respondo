@@ -1,7 +1,8 @@
 import { createOwnerVisitorChart } from './owner-visitor-chart.js?v=20261211-v1';
 import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47-owner-five-orbit-v1-owner-touch-v2';
+import {createMinimalOverview} from './dashboard-minimal-overview.js?v=20261215-v1';
 import {mountReno} from './dashboard-reno.js?v=20261215-v1';
-import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2-core-only-v4-help-respondo-calendar-visible-v2-reno-20261215';
+import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2-core-only-v4-help-respondo-calendar-visible-v2-reno-20261215-minimal-v1';
 import {createDashboardAssistant} from './dashboard-help-assistant.js?v=20261211-v1-assistant-polish-v2-imessage-v3-white-imessage-v4-white-input-v5-natural-replies-v6-reno-20261215';
 // A single dark workspace after the five-card setup.
 // Keep existing chat, scan and billing DOM nodes intact so their event handlers,
@@ -220,6 +221,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   }
   const overviewMetrics=['stats','customer-value-report','respondo-intelligence','dashboard-insights'];
   const metricsHost=$('#respondoWorkspaceOverviewStats');
+  let minimalOverview=null;
   let ownerTrafficPromise=null;
   function showOwnerTrafficWhenAuthorized(){
     if(demo||!metricsHost)return;
@@ -270,6 +272,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   };
   const showOverviewMetrics=()=>{
     if(!metricsHost)return;
+    if(selected==='overview'&&activeGroup==='all'){if(!minimalOverview){minimalOverview=createMinimalOverview({workspace,translate,navigate:navigateOwner});metricsHost.before(minimalOverview.root);}minimalOverview.root.hidden=false;minimalOverview.refresh();metricsHost.hidden=true;return;}
     showOwnerTrafficWhenAuthorized();
     // Display the REAL tenant metrics, not demo numbers or a fabricated visitor count.
     for(const cls of overviewMetrics){
@@ -773,7 +776,6 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     const list=workspace.querySelector('.rs-workspace-directory');
     list.replaceChildren();
     if(activeGroup==='all'){
-      for(const key of ['bot','knowledge','leads','live-inbox','install']){const entry=byKey.get(key);if(entry&&isAvailable(entry))list.appendChild(makeItem(entry));}
       return;
     }
     if(activeGroup==='overview'){
@@ -876,6 +878,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     delete workspace.dataset.nativeGroup;
     orbit?.sync(selected);
     restoreOverviewMetrics();
+    if(minimalOverview)minimalOverview.root.hidden=true;
     park();
     card.replaceChildren();
     // The public demo keeps its chat and orbit together. Owner views show one destination at a time.
@@ -898,8 +901,10 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
         const title=workspace.querySelector('[data-workspace-page="overview"] h1');
         const directory=workspace.querySelector('.rs-workspace-directory');
         title.textContent=selected==='metrics'?pages.metrics:activeGroup==='all'?translate('Yleiskatsaus','Översikt','Dashboard'):names?translate(...names):pages.overview;
-        directory.hidden=selected==='metrics';
-        metricsHost.hidden=selected!=='metrics'&&!(selected==='overview'&&activeGroup==='all');
+        const compact=selected==='overview'&&activeGroup==='all';
+        title.hidden=compact;
+        directory.hidden=selected==='metrics'||compact;
+        metricsHost.hidden=selected!=='metrics';
         const outcomes=workspace.querySelector('.rs-metrics-link');
         outcomes.hidden=selected!=='metrics';
         if(selected==='overview'){renderDirectory();if(activeGroup==='all')showOverviewMetrics();}
