@@ -2,8 +2,8 @@ import { createOwnerVisitorChart } from './owner-visitor-chart.js?v=20261211-v1'
 import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47-owner-five-orbit-v1-owner-touch-v2';
 import {createMinimalOverview} from './dashboard-minimal-overview.js?v=20261215-v1';
 import {mountReno} from './dashboard-reno.js?v=20261215-v1';
-import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2-core-only-v4-help-respondo-calendar-visible-v2-reno-20261215-minimal-v1';
-import {createDashboardAssistant} from './dashboard-help-assistant.js?v=20261211-v1-assistant-polish-v2-imessage-v3-white-imessage-v4-white-input-v5-natural-replies-v6-reno-20261215';
+import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2-core-only-v4-help-respondo-calendar-visible-v2-reno-20261215-minimal-v1-clean-v1';
+import {createDashboardAssistant} from './dashboard-help-assistant.js?v=20261211-v1-assistant-polish-v2-imessage-v3-white-imessage-v4-white-input-v5-natural-replies-v6-reno-20261215-clean-v1';
 // A single dark workspace after the five-card setup.
 // Keep existing chat, scan and billing DOM nodes intact so their event handlers,
 // authenticated API calls and tenant isolation are not replaced by demo stubs.
@@ -567,7 +567,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   let currentTab=null;
   function showModuleTab(id){
     restoreImportedReview();
-    if(!demo&&!ownerCoreTabs.has(id))return;
+    if(!demo&&(!ownerCoreTabs.has(id)||!moduleTabAvailable(id)))return;
     currentTab=id;
     const container=$('#respondoWorkspaceCardBody');
     if(!container)return;
@@ -658,8 +658,8 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   const keyFor=([,view,tab,,tool])=>tool?(tool==='review'?'imported-information':'tools/'+tool):tab||view;
   // The customer workspace only exposes the core service workflows.
   // Legacy backend records and demo modules remain intact.
-  const ownerCoreKeys=new Set(['dashboard-assistant','bot','setup','knowledge','unanswered','imported-information','install','conversations','live-inbox','leads','actions2','booking-calendar','commerce-integration','support-team','settings','billing','workspaces','account-security','metrics']);
-  const ownerCoreTabs=new Set(['knowledge','unanswered','install','conversations','live-inbox','leads','actions2','booking-calendar','commerce-integration','support-team','billing','workspaces','account-security']);
+  const ownerCoreKeys=new Set(['dashboard-assistant','bot','setup','knowledge','unanswered','imported-information','install','conversations','live-inbox','leads','actions2','booking-calendar','support-team','settings','billing','workspaces','account-security','metrics']);
+  const ownerCoreTabs=new Set(['knowledge','unanswered','install','conversations','live-inbox','leads','actions2','booking-calendar','support-team','billing','workspaces','account-security']);
   if(!demo){
     catalog.push([['Reno','Reno','Reno'],'dashboard-assistant',null,'help apua ohje navigointi navigation support guide hjalp']);
     for(let i=catalog.length-1;i>=0;i--)if(!ownerCoreKeys.has(keyFor(catalog[i])))catalog.splice(i,1);
@@ -672,7 +672,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   const byKey=new Map(catalog.map(entry=>[keyFor(entry),entry]));
   const hashPrefix='#dashboard/';
   const hashKey=()=>location.hash.startsWith(hashPrefix)?location.hash.slice(hashPrefix.length):'';
-  const entryForHash=()=>byKey.get(hashKey());
+  const entryForHash=()=>{const entry=byKey.get(hashKey());return entry&&(demo||isAvailable(entry))?entry:undefined;};
   const isAvailable=entry=>!entry[2]||moduleTabAvailable(entry[2]);
   const openGroup=key=>key==='section/overview'?['overview',['Yleisnäkymä','Översikt','Overview']]:workspaceGroups.find(([id])=>key==='section/'+id);
 
@@ -735,7 +735,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     parent.dataset.workspaceParent=section[0];
     const currentKey=entry?keyFor(entry):'';
     const selectedKey=currentKey||keyFor(catalog.find(item=>item[1]===selected&&(!currentTab||item[2]===currentTab))||['',selected,currentTab]);
-    const options=catalog.filter(item=>(item[5]||groupFor(item[1],item[2]))===group && (isAvailable(item)||keyFor(item)===selectedKey));
+    const options=catalog.filter(item=>(item[5]||groupFor(item[1],item[2]))===group && isAvailable(item));
     select.replaceChildren();
     for(const item of options){
       const option=document.createElement('option');
@@ -749,8 +749,11 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
 
   function navigateOwner(key){
     const hash=key?hashPrefix+key:'';
+    const entry=byKey.get(key);
+    if(!demo&&entry&&!isAvailable(entry))return;
+    if(!demo&&!entry&&key!=='overview'&&!openGroup(key))return;
     if(location.hash!==hash)history.pushState(null,'',location.pathname+location.search+hash);
-    showOwnerRoute(byKey.get(key));
+    showOwnerRoute(entry);
   }
 
   function makeItem(entry){
@@ -792,7 +795,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
       bot:['bot','knowledge','setup','install','unanswered','imported-information'],
       customers:['conversations','live-inbox','leads','support-team'],
       sales:['actions2','booking-calendar'],
-      settings:['settings','billing','workspaces','account-security','commerce-integration']
+      settings:['settings','billing','workspaces','account-security']
     }[activeGroup]||[];
     const entries=catalog.filter(entry=>(entry[5]||groupFor(entry[1],entry[2]))===activeGroup && isAvailable(entry));
     for(const key of everyday){
@@ -830,7 +833,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
       searchResults.replaceChildren();
       searchResults.hidden=!words.length;
       if(!words.length)return;
-      const matches=catalog.filter(([names,,,aliases])=>
+      const matches=catalog.filter(entry=>demo||isAvailable(entry)).filter(([names,,,aliases])=>
         words.every(word=>normalize(names.join(' ')+' '+aliases).includes(word)));
       if(matches.length){
         const ranked=[...matches.filter(isAvailable),...matches.filter(entry=>!isAvailable(entry))];
@@ -869,8 +872,8 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     restoreImportedReview();
     currentAvatarObserver?.disconnect();
     currentAvatarObserver=null;
-    if(!demo&&next==='integrations'&&!tab)tab='booking-calendar';
-    if(!demo&&tab&&!ownerCoreTabs.has(tab)){next='overview';tab=null;}
+    if(!demo&&next==='integrations'&&!tab){next='overview';tab=null;}
+    if(!demo&&tab&&(!ownerCoreTabs.has(tab)||!moduleTabAvailable(tab))){next='overview';tab=null;}
     selected=Object.hasOwn(pages,next)?next:demo?'bot':'overview';
     workspace.dataset.currentView=selected;
     orbit?.show?.(!demo&&selected==='overview'&&activeGroup==='all');
