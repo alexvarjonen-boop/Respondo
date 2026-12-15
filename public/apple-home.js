@@ -1,4 +1,4 @@
-import {robot3D,FALLBACK} from "./cinematic-intro.js?v=20261214-v1";
+import {robot3D,FALLBACK} from "./cinematic-intro.js?v=20261216-silent";
 // Three focused homepage feature cards; other sections are accessible from the fullscreen menu.
 export function appleHomeMarkup(t,lang,count){
   const demo=`/assistant?lang=${lang}`;
