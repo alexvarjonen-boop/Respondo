@@ -1,4 +1,4 @@
-import {signature as studioSignature,workshop as studioWorkshop} from './respondo-studio.mjs?v=20261215-v1';
+import {signature as studioSignature,workshop as studioWorkshop} from './respondo-studio.mjs?v=20261215-v2';
 import {brandProgramMarkup,bindBrandProgram} from './respondo-brand-program.mjs?v=20261215-v1';
 import {readTrialDraft,clearTrialDraft} from './cinematic-trial.js?v=20261214-v1';
 import { parseQuoteRuleDraft } from './quote-rule-draft.mjs?v=2';
