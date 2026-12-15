@@ -20,38 +20,30 @@ test('commercial guides are discoverable and contain unique, substantial localiz
     }
   }
 });
-test('new commercial guides have correct HTTP status, server-rendered content, JSON-LD and sitemap entries',async(t)=>{
+test("retired commercial guides redirect and no longer appear in feeds, sitemap or llms.txt",async(t)=>{
   const {app}=await import('../server.mjs');
   const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
   t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
-  const root='http://127.0.0.1:'+listener.address().port;
-  const sitemap=await(await fetch(root+'/sitemap.xml')).text();
-  const llms=await(await fetch(root+'/llms.txt')).text();
-  for(const lang of ['fi','sv','en']){
-    const feed=await fetch(root+'/guides/feed.xml?lang='+lang);
-    assert.equal(feed.status,200);
-    assert.match(feed.headers.get('content-type'),/application\/rss\+xml/);
-    const xml=await feed.text();
-    assert.ok(xml.includes('<language>'+lang+'</language>'));
-    for(const path of paths){
-      const url=path+(lang==='en'?'':'?lang='+lang);
-      assert.ok(xml.includes(url+'</link>'),url);
-      if(lang!=='sv') assert.ok(llms.includes(url+')'),url);
+  const base='http://127.0.0.1:'+listener.address().port;
+  const paths=paths;
+  const sitemap=await(await fetch(base+'/sitemap.xml')).text();
+  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1].replace(/&amp;/g,'&')).pathname);
+  for(const path of paths){
+    assert.ok(!locs.includes(path),path+' must not be indexed');
+    for(const lang of ['fi','sv','en']){
+      for(const method of ['GET','HEAD']){
+        const response=await fetch(base+path+'?lang='+lang,{method,redirect:'manual'});
+        assert.equal(response.status,301,path+' '+method+' '+lang);
+        assert.equal(response.headers.get('location'),'/?lang='+lang);
+        assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
+        if(method==='HEAD')assert.equal(await response.text(),'');
+      }
     }
   }
-  for(const path of paths) for(const lang of ['fi','sv','en']){
-    const url=path+(lang==='en'?'':'?lang='+lang);
-    const response=await fetch(root+url);
-    assert.equal(response.status,200,url);
-    const html=await response.text();
-    assert.ok(html.includes('<html lang="'+lang+'">'));
-    assert.ok(html.includes('<meta name="robots" content="index,follow'));
-    assert.ok(html.includes(globalResourcesMarkup(path,lang).slice(0,100)));
-    assert.ok(html.includes('hreflang="fi"')&&html.includes('hreflang="sv"')&&html.includes('hreflang="en"'));
-    const schema=html.match(/<script type="application\/ld\+json" id="respondo-seo-schema">([\s\S]*?)<\/script>/);
-    assert.ok(schema,url);
-    const graph=JSON.parse(schema[1])['@graph'];
-    assert.ok(graph.some(x=>x['@type']==='Article'&&x.inLanguage===lang));
-    assert.ok(sitemap.includes(url+'</loc>'),url);
+  const llms=await(await fetch(base+'/llms.txt')).text();
+  for(const path of paths)assert.ok(!llms.includes(path),path+' must not be advertised to AI crawlers');
+  for(const lang of ['fi','sv','en']){
+    const feed=await fetch(base+'/guides/feed.xml?lang='+lang,{redirect:'manual'});
+    assert.equal(feed.status,410);
   }
 });
