@@ -14335,6 +14335,8 @@ app.get('/api/app/brand-annual',auth,ownerOnly,subscribed,async(req,res)=>{
     return res.json({tenantId:t.id,workspaceSince:t.created_at,months:report.rows});
   }catch(e){return res.status(503).json({error:'Annual report unavailable'})}
 });
+// A dedicated signing key prevents a public badge token being usable for authentication.
+function brandCertificateKey(){return crypto.createHmac('sha256',JWT).update('respondo/brand-verified/v1').digest();}
 async function brandVerificationEvidence(t){
   if(!t?.active||t.subscription_status!=='active'||t.subscription_plan==='owner_test'||!t.stripe_subscription_id||!t.stripe_customer_id||!stripe)return null;
   const host=normalizeHost(t.website);
@@ -14360,7 +14362,7 @@ app.post('/api/app/brand-verified',auth,ownerOnly,subscribed,paymentVerifyLimite
     const t=found.rows[0];if(!t||String(req.body.tenantId)!==String(t.id))return res.status(404).json({error:'Workspace not found'});
     const evidence=await brandVerificationEvidence(t);
     if(!evidence)return res.json({eligible:false});
-    const token=jwt.sign({kind:'brand-verified-v1',tenantId:t.id,host:evidence.host,testId:evidence.testId},JWT,{expiresIn:'7d'});
+    const token=jwt.sign({kind:'brand-verified-v1',tenantId:t.id,host:evidence.host,testId:evidence.testId},brandCertificateKey(),{expiresIn:'7d',algorithm:'HS256',audience:'respondo-brand-verified'});
     return res.json({eligible:true,tenantId:t.id,host:evidence.host,path:'/api/public/brand-verified?certificate='+encodeURIComponent(token),expiresAt:new Date(Date.now()+7*86400000).toISOString()});
   }catch(e){return res.status(503).json({error:'Verification unavailable'})}
 });
@@ -14369,8 +14371,8 @@ app.get('/api/public/brand-verified',publicReadLimiter,async(req,res)=>{
   const fail=()=>res.status(404).type('text/plain').send('Respondo Verified: certificate invalid, expired or no longer eligible.');
   try{
     const raw=String(req.query.certificate||'');if(raw.length>2000)return fail();
-    const cert=jwt.verify(raw,JWT);if(cert.kind!=='brand-verified-v1')return fail();
-    const t=(await q("SELECT id,active,website,subscription_status,subscription_plan FROM tenants WHERE id=$1",[cert.tenantId])).rows[0];
+    const cert=jwt.verify(raw,brandCertificateKey(),{algorithms:['HS256'],audience:'respondo-brand-verified'});if(cert.kind!=='brand-verified-v1')return fail();
+    const t=(await q("SELECT t.id,t.active,t.website,t.subscription_status,t.subscription_plan FROM tenants t JOIN users u ON u.id=t.owner_user_id WHERE t.id=$1 AND u.status='active' AND (COALESCE(t.subscription_cancel_at_period_end,false)=false OR t.current_period_end>NOW())",[cert.tenantId])).rows[0];
     if(!t?.active||t.subscription_status!=='active'||t.subscription_plan==='owner_test'||normalizeHost(t.website)!==cert.host)return fail();
     const test=(await q("SELECT id,created_at FROM self_test_runs WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT 1",[t.id])).rows[0];
     const testAt=Date.parse(test?.created_at||'');
