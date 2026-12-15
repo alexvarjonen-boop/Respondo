@@ -1,3 +1,4 @@
+import {commandRoute} from './dashboard-os-intelligence.js?v=1';
 // Dashboard help is separate from the company's customer-facing bot.
 const topics=[
  ['overview',['Yleiskatsaus','Översikt','Overview'],'yleiskats dashboard overview etusiv home start hem aloitus',['Avaa Yleiskatsaus. Näet keskeiset toiminnot ja tilastot yhdestä paikasta.','Öppna Översikt för genvägar och viktig statistik.','Open Overview for shortcuts and key dashboard metrics.']],
@@ -147,6 +148,8 @@ export function createDashboardAssistant({translate,lang,navigate,available}){
   const input=document.createElement('input');input.type='text';input.className='rs-help-input';input.maxLength=500;input.required=true;input.autocomplete='off';input.placeholder=t('Kysy dashboardista…','Fråga om kontrollpanelen…','Ask anything about your workspace…');input.setAttribute('aria-label',input.placeholder);
   for(const [property,value] of Object.entries({'background':'#fff','color':'#18181b','-webkit-text-fill-color':'#18181b','caret-color':'#18181b','color-scheme':'light','border':'0','border-radius':'0','outline':'none','box-shadow':'none','padding':'9px 0'}))input.style.setProperty(property,value,'important');
   const send=make('button');send.type='submit';send.setAttribute('aria-label',t('Lähetä','Skicka','Send'));send.title=t('Lähetä','Skicka','Send');send.append(glyph('send'));send.disabled=true;form.append(input,send);
+  const Recognition=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
+  if(Recognition){const mic=make('button');mic.type='button';mic.textContent='🎙';mic.setAttribute('aria-label',t('Sanele komento','Diktera kommando','Dictate command'));mic.title=t('Sanelu selaimen puheentunnistuksella','Diktering via webbläsaren','Dictation via browser speech recognition');mic.onclick=()=>{try{const speech=new Recognition();speech.lang=lang==='fi'?'fi-FI':lang==='sv'?'sv-SE':'en-US';speech.onresult=e=>{input.value=String(e.results[0][0].transcript).slice(0,500);syncSend();};speech.start();}catch{}};form.insertBefore(mic,send);}
   const note=make('p','rs-help-note');note.append(glyph('lock'),make('span','',t('Avustaja antaa ohjeita eikä muuta asetuksia. Älä jaa henkilötietoja tai salasanoja.','Assistenten ger råd utan att ändra inställningar. Dela inte personuppgifter eller lösenord.','Guidance only. Never share personal information or passwords.')));
   composer.append(form,note);main.append(welcome,chat,composer);shell.append(top,main);root.append(shell);
   let previous='',busy=false,replyLang=lang==='fi'||lang==='sv'?lang:'en';
@@ -176,6 +179,8 @@ export function createDashboardAssistant({translate,lang,navigate,available}){
     const answerIndex=replyLang==='fi'?0:replyLang==='sv'?1:2;
     const social=dashboardSocialReply(question,replyLang);
     if(social){pending.remove();message(social);busy=false;syncSend();if(root.isConnected)input.focus({preventScroll:true});return;}
+    const command=commandRoute(question,available());
+    if(command){pending.remove();previous=command;message(['Avataan näkymä.','Öppnar vyn.','Opening the view.'][answerIndex],'assistant',[command]);navigate(command);busy=false;syncSend();return;}
     const ranked=rankDashboardTopics(question,available(),previous);
     if(!ranked.length){
       pending.remove();
