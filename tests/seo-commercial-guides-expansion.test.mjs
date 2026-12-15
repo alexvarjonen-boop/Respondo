@@ -25,7 +25,6 @@ test("retired commercial guides redirect and no longer appear in feeds, sitemap 
   const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
   t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
   const base='http://127.0.0.1:'+listener.address().port;
-  const paths=paths;
   const sitemap=await(await fetch(base+'/sitemap.xml')).text();
   const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1].replace(/&amp;/g,'&')).pathname);
   for(const path of paths){
