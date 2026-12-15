@@ -1,7 +1,8 @@
 import { createOwnerVisitorChart } from './owner-visitor-chart.js?v=20261211-v1';
 import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47-owner-five-orbit-v1-owner-touch-v2';
-import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2-core-only-v4-help-respondo-calendar-visible-v2';
-import {createDashboardAssistant} from './dashboard-help-assistant.js?v=20261211-v1-assistant-polish-v2-imessage-v3-white-imessage-v4-white-input-v5-natural-replies-v6';
+import {mountReno} from './dashboard-reno.js?v=20261215-v1';
+import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261215-reno';
+import {createDashboardAssistant} from './dashboard-help-assistant.js?v=20261215-reno';
 // A single dark workspace after the five-card setup.
 // Keep existing chat, scan and billing DOM nodes intact so their event handlers,
 // authenticated API calls and tenant isolation are not replaced by demo stubs.
@@ -484,7 +485,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   };
   let dashboardAssistant=null;
   const pages={
-    'dashboard-assistant':translate('Tekoälyavustaja','AI-assistent','AI assistant'),
+    'dashboard-assistant':'Reno',
     bot:translate('Kokeile bottia','Testa botten','Try the bot'),
     overview:translate('Yleisnäkymä','Översikt','Overview'),
     metrics:translate('Tilastot','Statistik','Statistics'),
@@ -657,7 +658,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   const ownerCoreKeys=new Set(['dashboard-assistant','bot','setup','knowledge','unanswered','imported-information','install','conversations','live-inbox','leads','actions2','booking-calendar','commerce-integration','support-team','settings','billing','workspaces','account-security','metrics']);
   const ownerCoreTabs=new Set(['knowledge','unanswered','install','conversations','live-inbox','leads','actions2','booking-calendar','commerce-integration','support-team','billing','workspaces','account-security']);
   if(!demo){
-    catalog.push([['Tekoälyavustaja','AI-assistent','AI assistant'],'dashboard-assistant',null,'help apua ohje navigointi navigation support guide hjalp']);
+    catalog.push([['Reno','Reno','Reno'],'dashboard-assistant',null,'help apua ohje navigointi navigation support guide hjalp']);
     for(let i=catalog.length-1;i>=0;i--)if(!ownerCoreKeys.has(keyFor(catalog[i])))catalog.splice(i,1);
     // Keep nested settings parked; opening customer requests must not reveal
     // the legacy quote calculator, integrations or unrelated tools.
@@ -1090,6 +1091,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   else customerSidebar=createCustomerSidebar({workspace,catalog,keyFor,isAvailable,translate,navigate:navigateOwner,activeKey:()=>hashKey()|| (selected==='overview'?'overview':keyFor(catalog.find(item=>item[1]===selected&&(!currentTab||item[2]===currentTab))||['',selected,currentTab]))});
   if(!demo && hashKey())showOwnerRoute(entryForHash(),false);
   else {selectView(view);if(!demo)updateOwnerLocation();}
+  if(!demo)void mountReno({workspace,translate,navigate:navigateOwner,available:()=>['overview',...catalog.filter(isAvailable).map(keyFor)],createChat:()=>createDashboardAssistant({translate,lang:workspace.dataset.lang,navigate:navigateOwner,available:()=>['overview',...catalog.filter(isAvailable).map(keyFor).filter(key=>key!=='dashboard-assistant')]})});
   // OAuth redirects and deep links must land on the requested module rather
   // than leaving the permanently bot-first workspace at the top of the page.
   const initialSection=new URLSearchParams(location.search).get('section');

@@ -50,7 +50,7 @@ export function dashboardSocialReply(question,lang){
   const replies={
     greeting:['Moi! Miten voin auttaa?','Hej! Hur kan jag hjälpa dig?','Hi! How can I help?'],
     thanks:['Ole hyvä! Kysy ihmeessä, jos tarvitset vielä apua.','Varsågod! Fråga gärna om du behöver mer hjälp.','You’re welcome! Let me know if you need anything else.'],
-    identity:['Olen Respondon dashboard-avustaja. Autan löytämään toimintoja ja neuvon niiden käytössä.','Jag är Respondos kontrollpanelsassistent. Jag hjälper dig att hitta och använda funktioner.','I’m Respondo’s workspace assistant. I help you find and use dashboard features.'],
+    identity:['Olen Reno, Respondon dashboard-avustaja. Autan löytämään toimintoja ja neuvon niiden käytössä.','Jag är Reno, Respondos kontrollpanelsassistent. Jag hjälper dig att hitta och använda funktioner.','I’m Reno, Respondo’s workspace assistant. I help you find and use dashboard features.'],
     capabilities:['Voin auttaa esimerkiksi botin asennuksessa, vastausten muokkaamisessa, liidien löytämisessä, tilastoissa ja tilin asetuksissa. Mitä haluaisit tehdä?','Jag kan hjälpa med installation, botsvar, leads, statistik och kontoinställningar. Vad vill du göra?','I can help with bot installation, editing answers, finding leads, statistics and account settings. What would you like to do?'],
     confirm:['Selvä. Tarvitsetko vielä apua jossain?','Okej. Behöver du hjälp med något mer?','Got it. Need help with anything else?'],
     goodbye:['Moikka!','Hej då!','See you!'],
@@ -138,7 +138,7 @@ export function createDashboardAssistant({translate,lang,navigate,available}){
   }
   const shell=make('div','rs-help-shell');
   const top=make('header','rs-help-top'),brand=make('div','rs-help-brand'),brandIcon=make('span','rs-help-brand-icon'),brandText=make('div');
-  brandIcon.append(glyph('spark'));brandText.append(make('strong','',t('Tekoälyavustaja','AI-assistent','AI Assistant')),make('small','',t('Dashboard-avustaja','Kontrollpanelens assistent','Workspace assistant')));brand.append(brandIcon,brandText);
+  const renoAvatar=make('img');renoAvatar.src='/respondo-mascot.svg';renoAvatar.alt='Reno';renoAvatar.style.cssText='width:100%;height:100%;object-fit:contain';brandIcon.append(renoAvatar);brandText.append(make('strong','','Reno'),make('small','',t('Dashboard-avustaja','Kontrollpanelens assistent','Workspace assistant')));brand.append(brandIcon,brandText);
   const reset=make('button','rs-help-new');reset.type='button';reset.append(glyph('plus'),make('span','',t('Uusi keskustelu','Ny konversation','New chat')));top.append(brand,reset);
   const main=make('div','rs-help-main'),welcome=make('div','rs-help-welcome');
   const suggestions=make('div','rs-help-suggestions');

@@ -6,7 +6,6 @@ export const customerNavGroups=Object.freeze([
  {id:'sales',names:['Liidit ja tarjouspyynnöt','Leads och offertförfrågningar','Leads & quotes'],keys:['leads','actions2']},
  {id:'booking',names:['Respondo Calendar','Respondo Calendar','Respondo Calendar'],keys:['booking-calendar','tools/calendar']},
  {id:'bot',names:['Botti','Bot','Bot'],keys:['bot','setup','imported-information','knowledge','unanswered','install']},
- {id:'assistant',names:['Tekoälyavustaja','AI-assistent','AI assistant'],keys:['dashboard-assistant']},
  {id:'settings',names:['Asetukset','Inställningar','Settings'],keys:['settings','support-team','billing','workspaces','account-security','commerce-integration']}
 ]);
 const paths={booking:'M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18',assistant:'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',bot:'M4 5h16v12H9l-5 4z M8 10h8 M8 13h5',customers:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-2a8 8 0 0 1 16 0v2',sales:'M3 18l6-6 4 4 8-10 M15 6h6v6',settings:'M12 3v3 M12 18v3 M3 12h3 M18 12h3 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'};
