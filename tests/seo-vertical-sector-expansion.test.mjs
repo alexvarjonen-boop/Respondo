@@ -51,40 +51,21 @@ test('new industries are linked from the audience hub and both SEO routers',()=>
   assert.match(shell,/app\.js\?v=[^"]+-vertical-20261013-v1/);
 });
 
-test('all localized industry pages are indexable, prerendered and included in sitemap',async(t)=>{
+test('all retired industry routes redirect in all languages and are excluded from sitemap',async(t)=>{
   const {app}=await import('../server.mjs');
-  const listener=await new Promise(resolve=>{
-    const server=app.listen(0,'127.0.0.1',()=>resolve(server));
-  });
-  t.after(()=>new Promise((resolve,reject)=>listener.close(error=>error?reject(error):resolve())));
+  const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+  t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
   const root='http://127.0.0.1:'+listener.address().port;
-  for(const path of VERTICAL_LANDING_PATHS){
+  const xml=await(await fetch(root+'/sitemap.xml')).text();
+  const locs=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1].replace(/&amp;/g,'&')).pathname);
+  for(const path of [...VERTICAL_LANDING_PATHS,'/kenelle-sopii']){
+    assert.ok(!locs.includes(path),path+' must be excluded from sitemap');
     for(const lang of ['fi','sv','en']){
-      const url=path+(lang==='en'?'':'?lang='+lang);
-      const response=await fetch(root+url);
-      assert.equal(response.status,200,url);
-      const html=await response.text();
-      assert.ok(html.includes('<html lang="'+lang+'">'),'wrong document language '+url);
-      const title=verticalMetaForPath(path)[lang][0].replace(/&/g,'&amp;');
-      assert.ok(html.includes('<title>'+title+'</title>'),'wrong page title '+url);
-      assert.ok(html.includes('<meta name="robots" content="index,follow'),'unexpected noindex '+url);
-      const initial=html.split('<div id="app">')[1]?.split('</main>')[0] || '';
-      assert.ok(initial.includes(verticalLandingMarkup(path,lang).slice(0,100)),'localized page not in initial HTML '+url);
-      assert.ok(initial.includes('<h1>'),'missing crawlable main heading '+url);
-      assert.ok(initial.includes('vertical-faq-item'),'missing crawlable FAQs '+url);
-      assert.ok(html.includes('hreflang="en"'),'missing en alternate '+url);
-      assert.ok(html.includes('hreflang="sv"'),'missing sv alternate '+url);
+      const response=await fetch(root+path+'?lang='+lang,{redirect:'manual'});
+      assert.equal(response.status,301,path+' '+lang);
+      assert.equal(response.headers.get('location'),'/?lang='+lang);
+      assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
     }
-  }
-  for(const lang of ['fi','sv','en']){
-    const hub=await (await fetch(root+'/kenelle-sopii?lang='+lang)).text();
-    for(const path of VERTICAL_LANDING_PATHS) assert.ok(hub.includes('href="'+path),'missing initial hub link '+path+' '+lang);
-  }
-  const xml=await (await fetch(root+'/sitemap.xml')).text();
-  for(const path of VERTICAL_LANDING_PATHS){
-    assert.ok(xml.includes(path+'?lang=fi</loc>'),'missing Finnish sitemap url '+path);
-    assert.ok(xml.includes(path+'</loc>'),'missing English sitemap url '+path);
-    assert.ok(xml.includes(path+'?lang=sv</loc>'),'missing Swedish sitemap url '+path);
   }
 });
 
