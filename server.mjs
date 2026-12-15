@@ -10122,7 +10122,7 @@ app.use((req,res,next)=>{
   res.set('Cache-Control','no-store');
   res.set('X-Robots-Tag','noindex, nofollow');
   if(req.path==='/guides/feed.xml')return res.status(410).type('text/plain').send('Gone');
-  const lang=['fi','sv','en'].includes(req.query.lang)?req.query.lang:'fi';
+  const lang=['fi','sv','en'].includes(req.query.lang)?req.query.lang:seoLanguageForRequest(req);
   return res.redirect(301,req.query.intent==='demo'?publicDemoDestination(lang):'/?lang='+lang);
 });
 
