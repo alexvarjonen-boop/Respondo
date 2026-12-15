@@ -1,3 +1,4 @@
+import { summarizeBusinessSignals } from './business-intelligence.mjs';
 import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, usableWebsiteRow, parseProductKnowledgeRow, decodeHtml, isConcreteServiceLabel, sitemapPageLocations, isCrawlContentUrl } from './website-knowledge.mjs';
 import { buildRespondoFaqRows } from './respondo-faq.mjs';
 import { salesTurn, planLocalSalesFields } from './sales-conversation.mjs';
@@ -8406,6 +8407,7 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       knowledge: k.rows,
       unanswered: dashboardUnanswered,
       recentConversations: recent.rows,
+      businessIntelligence: summarizeBusinessSignals({conversations:recent.rows,stats:a,knowledgeStats:truthStats.rows[0]}),
       daily: daily.rows,
       gaps: dashboardGaps,
       leads: leads.rows,
