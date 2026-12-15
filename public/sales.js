@@ -1,10 +1,10 @@
-import {dailySalesIntro,createFocusDashboard,createFocusCompanies,playSalesLoginPortal} from './sales-focus-ui.js?v=20261215-v3';
+import {dailySalesIntro,createFocusDashboard,createFocusCompanies,playSalesLoginPortal} from './sales-focus-ui.js?v=20261215-v4';
 import {createGrowthUI} from './sales-growth.js?v=20261207-industry';
 import {SALES_ROUTES,salesHref,salesRoute,canAccessSalesRoute} from './sales-routes.js';
 import {mountSalesNavigation,renderRouteHeader} from './sales-shell.js?v=20261215-focus-v1';
 import {fmtMoney,fmtDate} from './sales-logic.js';
 import {createMyAgencyPage} from './sales-my-agency.js';
-import {createFindLeadsPage} from './sales-find-leads.js?v=20261215-minimal-v1';
+import {createFindLeadsPage} from './sales-find-leads.js?v=20261215-minimal-v2';
 import {createPipelinePage} from './sales-pipeline.js';
 import {createLeadEditor} from './sales-lead-editor.js';
 import {createCallQueuePage} from './sales-call-queue.js';
@@ -218,7 +218,7 @@ $('sellerForm').onsubmit=e=>{e.preventDefault();void sellerWizardAction(async()=
 $('copyInvite').onclick=()=>run(()=>copy($('inviteLink').value));
 const growthUI=createGrowthUI({api,getMe:()=>me,notice,run,formData,action,fillSelect,loadCompanies,loadSummary});
 const myAgency=createMyAgencyPage({container:$('salesMyAgency'),header:$('salesRouteHeader'),api,getMe:()=>me,notice});
-const findLeads=createFindLeadsPage({container:$('salesFindLeads'),header:$('salesRouteHeader'),legacy:$('discovery'),api,getMe:()=>me,notice});
+const findLeads=createFindLeadsPage({container:$('salesFindLeads'),header:$('salesRouteHeader'),legacy:$('discovery'),api,getMe:()=>me,notice,onImported:async()=>{history.pushState(null,'',salesHref('/pipeline'));await showSalesRoute();}});
 const leadEditor=createLeadEditor({api,getMe:()=>me,notice,onChanged:change=>{pipeline.applyLeadChange(change);document.dispatchEvent(new CustomEvent('sales:lead-changed',{detail:change}));},onState:()=>pipeline.refreshControls()});
 const pipeline=createPipelinePage({container:$('salesImportedLeads'),header:$('salesRouteHeader'),legacy:$('companies'),api,getMe:()=>me,notice,editor:leadEditor,openLegacy:()=>showLegacySalesView('companies')});
 const callQueue=createCallQueuePage({container:$('salesCallQueue'),header:$('salesRouteHeader'),api,getMe:()=>me,notice,onChanged:change=>{pipeline.applyLeadChange(change);document.dispatchEvent(new CustomEvent('sales:call-logged',{detail:change}));}});

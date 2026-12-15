@@ -27,7 +27,7 @@ const daySQL="(now() AT TIME ZONE 'Europe/Helsinki')::date";
 const validId=s=>typeof s==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 const outcomes=new Set(['monthly','yearly','lost','no_answer']);
 const blocked="EXISTS(SELECT 1 FROM respondo_crm.contact_exclusions x WHERE (x.kind='name' AND x.key=respondo_crm.contact_name_key(l.company)) OR (x.kind='business' AND x.key=l.source_business_id))";
-const fresh="l.created_by=$1 AND l.pipeline_stage='new' AND l.last_contacted IS NULL AND nullif(btrim(l.phone),'') IS NOT NULL AND NOT "+blocked;
+const fresh="l.created_by=$1 AND l.pipeline_stage='new' AND l.last_contacted IS NULL AND NOT "+blocked;
 class FocusError extends Error{constructor(message,status=400){super(message);this.status=status;}}
 export function validateFocusImport(rows){
  if(!Array.isArray(rows)||rows.length<1||rows.length>50)throw new FocusError('Import 1–50 companies at a time.');
@@ -72,7 +72,7 @@ export function mountFocusRoutes(api,pool){
    FROM bounds b`,[who.id,who.admin]);return {periods:result.rows};
  }));
  api.get('/focus/companies',route(async(c,who)=>{
-  const r=await c.query('SELECT l.id,l.company,l.phone FROM respondo_crm.leads l WHERE '+fresh+' ORDER BY l.created_at,l.id LIMIT 200',[who.id]);
+  const r=await c.query('SELECT l.id,l.company,l.phone,l.website FROM respondo_crm.leads l WHERE '+fresh+' ORDER BY l.created_at DESC,l.id LIMIT 200',[who.id]);
   const recent=await c.query("SELECT f.company,f.outcome,c.ref_token FROM respondo_crm.sales_focus_calls f JOIN respondo_crm.companies c ON c.id=f.registry_id AND c.seller_id=$1 WHERE f.created_by=$1 AND f.outcome IN ('monthly','yearly') AND c.status NOT IN ('sale','do_not_call') ORDER BY f.called_at DESC LIMIT 20",[who.id]);
   return {companies:r.rows,subscriptionLinks:recent.rows};
  }));
@@ -87,6 +87,13 @@ export function mountFocusRoutes(api,pool){
    if(exists.rowCount)continue;
    const inserted=await c.query("INSERT INTO respondo_crm.leads(id,created_by,company,phone,source_business_id,source,pipeline_stage) VALUES($1,$2,$3,$4,$5,'Sales import','new') ON CONFLICT DO NOTHING",[randomUUID(),who.id,row.company,row.phone,row.businessId]);added+=inserted.rowCount;
   }return {added,skipped:rows.length-added};
+ }));
+ api.patch('/focus/companies/:id/phone',route(async(c,who,req)=>{
+  const id=req.params.id,phone=typeof req.body?.phone==='string'?req.body.phone.trim():'';
+  if(!validId(id)||!/^[+0-9 ().-]+$/.test(phone)||phone.replace(/\D/g,'').length<5||phone.replace(/\D/g,'').length>15)throw new FocusError('Enter a valid phone number.');
+  const result=await c.query('UPDATE respondo_crm.leads l SET phone=$3 WHERE l.id=$2 AND '+fresh+' RETURNING l.id,l.phone',[who.id,id,phone]);
+  if(!result.rowCount)throw new FocusError('Company not found or already contacted.',409);
+  return {ok:true,phone:result.rows[0].phone};
  }));
  api.post('/focus/companies/:id/outcome',route(async(c,who,req)=>{
   const id=req.params.id,outcome=req.body?.outcome,request=req.body?.request_id;

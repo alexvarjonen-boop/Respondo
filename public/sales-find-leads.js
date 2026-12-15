@@ -25,7 +25,7 @@ function searchIcon(){
  path.setAttribute('d','M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z');svg.append(path);return svg;
 }
 export function searchCount(value){const n=value===''||value==null?10:Number(value);return Number.isFinite(n)?Math.min(15,Math.max(1,Math.trunc(n))):10;}
-export function createFindLeadsPage({container,header,legacy,api,getMe,notice}){
+export function createFindLeadsPage({container,header,legacy,api,getMe,notice,onImported}){
  let owner=null,epoch=0,searchId=null,results=[],selected=new Set(),busy=false,adding=false,searched=false,toastTimer=null;
  let ui=null;
  const current=t=>epoch===t&&owner!==null&&getMe()?.id===owner;
@@ -110,7 +110,7 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice}){
    if(!current(token))return;
    results=[];selected.clear();searchId=null;searched=false;ui.message.textContent='';
    const message=response.added+' lead'+(response.added===1?'':'s')+' added to Companies.'+(response.skipped?' '+response.skipped+' already known or excluded.':'');
-   toast(message);notice(message);
+   toast(message);notice(message);if(response.added>0&&typeof onImported==='function')await onImported();
   }catch(e){if(current(token))ui.error.replaceChildren(searchNotice(e));}
   finally{if(current(token)){adding=false;status();drawResults();}}
  }
