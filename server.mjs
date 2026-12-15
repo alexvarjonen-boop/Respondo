@@ -10701,6 +10701,7 @@ function nativeEndpoint(handler,{quote=false}={}){
         ? (await requirePlanCapability(req,res,'allCurrentFeatures'))?.tenant
         : await nativeTenant(req,res);
       if(!tenant)return;
+      if(req.get('X-Respondo-Workspace')&&String(tenant.id)!==req.get('X-Respondo-Workspace'))return res.status(409).json({error:'Workspace changed.'});
       const value=await handler(tenant.id,req);
       if(value===null||value===false)return res.status(404).json({error:'Item not found.'});
       return res.json({ok:true,data:value});
@@ -11413,6 +11414,14 @@ app.get('/api/app/native/tasks/campaign',auth,ownerOnly,subscribed,nativeEndpoin
 app.put('/api/app/native/tasks/campaign',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveWidgetCampaign(pool,id,req.body||{})));
 app.get('/api/app/native/tasks/followup',auth,ownerOnly,subscribed,nativeEndpoint(id=>followupSettings(pool,id)));
 app.put('/api/app/native/tasks/followup',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveFollowupSettings(pool,id,req.body||{})));
+// Owner-only aggregate; individual subservices remain independently available.
+app.get('/api/app/native/mission-control',auth,ownerOnly,subscribed,nativeEndpoint(async id=>{
+  const [tasks,workflows,repair,health]=await Promise.allSettled([
+    nativeTaskOverview(pool,id),freeWorkflowOverview(pool,id),qualityRepairOverview(pool,id),capabilityHealthOverview(pool,id)
+  ]);
+  const value=r=>r.status==='fulfilled'?r.value:null;
+  return {tenantId:String(id),tasks:value(tasks),workflows:value(workflows),repair:value(repair),health:value(health)};
+}));
 app.get('/api/app/native/tasks',auth,ownerOnly,subscribed,nativeEndpoint(
   id=>nativeTaskOverview(pool,id)));
 app.post('/api/app/native/tasks',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint(
