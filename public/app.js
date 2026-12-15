@@ -7466,7 +7466,7 @@ async function route() {
       let guidedScan={website:'',state:'idle',result:null,promise:null};
       const scanHost=guidedForm.querySelector('#guidedScanReview');
       const scanText=(message)=>{
-        if(scanHost){scanHost.replaceChildren();const p=document.createElement('p');p.textContent=message;scanHost.append(p);}
+        if(scanHost){scanHost.replaceChildren();const p=document.createElement('p');p.textContent=message;scanHost.append(p);if(guidedScan.state==='running')studioWorkshop(scanHost,'RENO’S WORKSHOP');}
       };
       const startGuidedScan=()=>{
         if(!scanHost)return;
