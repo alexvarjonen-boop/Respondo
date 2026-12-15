@@ -77,8 +77,8 @@ test('retired industry hub and related routes are absent from compact footer', (
     assert.ok(!footer.includes('href="'+path+'?lang='), 'retired footer destination '+path);
   }
   assert.match(server, /rawPath === '\/kenelle-sopii'/);
-  assert.match(client, /Who is Respondo AI for\?/);
-  assert.match(client, /Vem passar Respondo AI för/);
+  assert.match(client, /Who is <em>Respondo AI<\/em> for\?/);
+  assert.match(client, /Vem passar <em>Respondo AI<\/em> för\?/);
   assert.match(markup, /industry-directory\.css/);
   assert.match(markup, /app\.js\?v=[^\"]+-audience-hub-route-v3/, 'stale mobile JS bundle can show 404 on newly added paths');
   assert.match(styles, /@media\(max-width:760px\)/);
