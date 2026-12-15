@@ -51,33 +51,25 @@ test('new pages have internal discovery, browser SEO metadata, sitemap and respo
   assert.ok(serverSrc.includes("['/tekoaly-asiakaspalvelu'"),'server audience hub link not crawlable');
 });
 
-test('public HTTP SEO responses for two topics each in three languages, sitemap and canonical', async(t)=>{
+test("retired AI topic URLs redirect in all three languages and stay out of sitemap",async(t)=>{
   const {app}=await import('../server.mjs');
-  const listener=await new Promise(resolve=>{
-    const server=app.listen(0,'127.0.0.1',()=>resolve(server));
-  });
-  t.after(()=>new Promise((resolve,reject)=>listener.close(error=>error?reject(error):resolve())));
+  const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+  t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
   const base='http://127.0.0.1:'+listener.address().port;
-  for(const p of AI_TOPIC_PATHS)for(const lang of ['fi','sv','en']){
-    const url=p+(lang==='en'?'':'?lang='+lang);
-    const res=await fetch(base+url);
-    assert.equal(res.status,200,url);
-    const html=await res.text();
-    assert.ok(html.includes('<html lang="'+lang+'">'),'incorrect locale '+url);
-    assert.ok(html.includes('<title>'+aiTopicMeta(p,lang)[0].replace(/&/g,'&amp;')+'</title>'),'bad meta title '+url);
-    assert.ok(html.includes('<meta name="robots" content="index,follow'),'accidental noindex '+url);
-    assert.ok(html.includes(aiTopicMarkup(p,lang)),'initial server HTML has no meaningful page content '+url);
-    assert.ok(html.includes('hreflang="fi"')&&html.includes('hreflang="sv"')&&html.includes('hreflang="en"'),'missing multilingual alternates');
-    const canon=html.match(/<link rel="canonical" href="([^"]+)">/)?.[1];
-    assert.ok(canon, 'missing canonical '+url);
-    assert.equal(new URL(canon.replace(/&amp;/g,'&')).pathname+new URL(canon.replace(/&amp;/g,'&')).search,url,'incorrect canonical '+url);
-  }
-  const site=await (await fetch(base+'/sitemap.xml')).text();
-  for(const path of AI_TOPIC_PATHS){
+  const paths=AI_TOPIC_PATHS;
+  const sitemap=await(await fetch(base+'/sitemap.xml')).text();
+  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1].replace(/&amp;/g,'&')).pathname);
+  for(const path of paths){
+    assert.ok(!locs.includes(path),path+' must not be indexed');
     for(const lang of ['fi','sv','en']){
-      const url=path+(lang==='en'?'':'?lang='+lang);
-      const escapedUrl=url.replace('&','&amp;');
-      assert.ok(site.includes(escapedUrl+'</loc>'),'missing sitemap url '+url);
+      for(const method of ['GET','HEAD']){
+        const response=await fetch(base+path+'?lang='+lang,{method,redirect:'manual'});
+        assert.equal(response.status,301,path+' '+method+' '+lang);
+        assert.equal(response.headers.get('location'),'/?lang='+lang);
+        assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
+        if(method==='HEAD')assert.equal(await response.text(),'');
+      }
     }
   }
+
 });
