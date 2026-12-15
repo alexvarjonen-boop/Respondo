@@ -1,0 +1,304 @@
+/* Respondo cinematic dashboard: authenticated workspace and setup only.
+   No layout or event-handler replacement; keep chat contents, semantic states and responsive navigation intact. */
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active{
+  background:#080808!important;
+  color:#fff!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active >.dashboard-simple-main{
+  background:#080808!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"]{
+  --rs-settings-bg:#080808;
+  --rs-settings-surface:#101012;
+  --rs-settings-surface-raised:#171719;
+  --rs-settings-line:#303030;
+  --rs-settings-label:#f5f5f5;
+  --rs-settings-muted:#a8a8aa;
+  --rs-control-bg:#101012;
+  --rs-control-fg:#f5f5f5;
+  --rs-control-muted:#aaa;
+  --rs-control-border:#444;
+  --rs-control-focus:#fff;
+  --rs-client-bg:#080808;
+  --rs-client-card:#101012;
+  --rs-client-line:#292929;
+  --rs-client-muted:#a8a8aa;
+  background:#080808!important;
+  color:#f5f5f5!important;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .respondo-workspace-header{
+  background:transparent!important;
+  border-bottom:1px solid #252525!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .respondo-workspace-content{
+  width:100%!important;
+  max-width:1180px!important;
+  margin-inline:auto!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .respondo-workspace-content h1{
+  font-size:clamp(30px,4vw,48px)!important;
+  font-weight:500!important;
+  letter-spacing:-.05em!important;
+  line-height:1.13!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  margin-bottom:clamp(18px,3vw,30px)!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.respondo-workspace-kicker,.rs-customer-group-title,.rs-mo-brand){
+  color:#a8a8aa!important;
+  letter-spacing:.1em!important;
+  font-weight:500!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.respondo-workspace-subtitle,.rs-mo-caption,.rs-mo-chart-note){
+  color:#aaa!important;
+  -webkit-text-fill-color:#aaa!important;
+  line-height:1.55;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-customer-sidebar{
+  background:#080808!important;
+  border-color:#252525!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.rs-customer-link,.rs-customer-footer-action,.rs-customer-menu,.rs-customer-close){
+  border-radius:999px!important;
+  font-weight:500!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-customer-link[aria-current="page"]{
+  background:#fff!important;
+  color:#080808!important;
+  -webkit-text-fill-color:#080808!important;
+  box-shadow:none!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-customer-link[aria-current="page"] svg{
+  color:inherit!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-customer-link:not([aria-current]):hover{
+  background:#171719!important;
+  color:#fff!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-customer-footer{
+  border-color:#252525!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.rs-customer-switcher select,.rs-workspace-parent,.rs-workspace-location select,.rs-workspace-search input){
+  background:#101012!important;
+  border:1px solid #444!important;
+  border-radius:999px!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  min-height:44px;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-workspace-search-results{
+  background:#101012!important;
+  border:1px solid #333!important;
+  border-radius:20px!important;
+  box-shadow:0 12px 40px #0005!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.rs-workspace-directory .rs-feature-finder-item,.rs-workspace-search-results .rs-feature-finder-item){
+  background:#101012!important;
+  border-color:#333!important;
+  border-radius:18px!important;
+  color:#f5f5f5!important;
+  -webkit-text-fill-color:#f5f5f5!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.respondo-workspace-module-card,.respondo-workspace-overview-card,.respondo-workspace-chat-card){
+  background:#080808!important;
+  border:1px solid #252525!important;
+  border-radius:28px!important;
+  box-shadow:none!important;
+  padding:clamp(16px,3vw,32px)!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.rs-mo-card,.rs-mo-chart,.rs-overview-stats .stat,.rs-overview-stats .panel){
+  background:#101012!important;
+  border:1px solid #303030!important;
+  border-radius:24px!important;
+  box-shadow:none!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-heading{
+  font-size:clamp(30px,4vw,48px)!important;
+  font-weight:500!important;
+  letter-spacing:-.05em!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-periods{
+  background:#101012;
+  border:1px solid #303030;
+  border-radius:999px;
+  padding:4px;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-periods button{
+  border-radius:999px!important;
+  min-height:34px;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-periods button[aria-pressed="true"]{
+  background:#fff!important;
+  color:#080808!important;
+  -webkit-text-fill-color:#080808!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.panel,.business-profile-panel,.rs-minimal-card,.rs-settings-directory,.rs-integration-onboarding,.rs-integration-selected,.rs-hybrid-preview){
+  background:#101012!important;
+  border:1px solid #303030!important;
+  border-radius:24px!important;
+  box-shadow:none!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-demo-identity-editor{
+  background:#080808!important;
+  border-color:#252525!important;
+  border-radius:28px!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.panel-head,.rs-settings-directory-link,.rs-integration-group,.rs-integration-provider){
+  border-color:#303030!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.panel-head h2,.rs-minimal-card h2,.rs-integration-guide-heading h2){
+  font-weight:500!important;
+  letter-spacing:-.035em!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.panel-head p,.rs-simple-field>span,.field-hint,.rs-settings-directory-link small,.rs-integration-provider span){
+  color:#b4b4b7!important;
+  -webkit-text-fill-color:#b4b4b7!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image]),select,textarea):not(:disabled):not([readonly]){
+  background:#101012!important;
+  color:#f5f5f5!important;
+  -webkit-text-fill-color:#f5f5f5!important;
+  border:1px solid #444!important;
+  box-shadow:none!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(input[type=text],input[type=email],input[type=password],input[type=url],input[type=tel],input[type=search],input[type=number],input[type=date],input[type=time],input:not([type]),select):not(:disabled):not([readonly]){
+  border-radius:999px!important;
+  min-height:46px;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody textarea{
+  border-radius:18px!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody select option{
+  background:#101012!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-simple-field input,.rs-simple-field select){
+  min-height:54px!important;
+  padding-inline:20px!important;
+  border-radius:999px!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-minimal-button,.rs-integration-primary,.rs-service-save,.service-save,.btn.dashboard-action):not(:disabled){
+  background:#fff!important;
+  color:#080808!important;
+  -webkit-text-fill-color:#080808!important;
+  border:1px solid #fff!important;
+  border-radius:999px!important;
+  box-shadow:none!important;
+  min-height:46px;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-minimal-button,.rs-integration-primary,.rs-service-save,.service-save,.btn.dashboard-action):not(:disabled) :is(span,b,strong){
+  color:inherit!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-secondary-button,.rs-integration-quiet,.rs-module-tabs button){
+  background:#101012!important;
+  color:#ddd!important;
+  -webkit-text-fill-color:#ddd!important;
+  border:1px solid #555!important;
+  border-radius:999px!important;
+  box-shadow:none!important;
+  min-height:44px;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-module-tabs button.active{
+  background:#fff!important;
+  border-color:#fff!important;
+  color:#080808!important;
+  -webkit-text-fill-color:#080808!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-minimal-button,.rs-secondary-button,.rs-integration-primary,.rs-integration-quiet):not(:disabled):hover{
+  opacity:.88;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(a,button,summary,input,select,textarea):focus-visible{
+  outline:2px solid #fff!important;
+  outline-offset:3px!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .respondo-workspace-chat-card .preview-device{
+  border-radius:28px!important;
+  overflow:hidden;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .respondo-workspace-chat-card .preview-form button{
+  border-radius:50%!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.respondo-workspace-review-link,.rs-workspace-back-orbit){
+  border-radius:999px!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-hybrid-preview{
+  border-radius:24px!important;
+  border-color:#303030!important;
+  background:#101012!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.guided-setup-active .guided-setup-form >.guided-card{
+  background:#101012!important;
+  border:1px solid #303030!important;
+  border-radius:28px!important;
+  box-shadow:none!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.guided-setup-active .guided-setup-form .guided-card :is(h1,h2){
+  font-weight:500!important;
+  letter-spacing:-.04em!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.guided-setup-active .guided-setup-form .guided-card :is(input[type=text],input[type=url],input[type=email],input[type=tel]){
+  border-radius:999px!important;
+  background:#101012!important;
+  border-color:#444!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.guided-setup-active .guided-setup-form .guided-card-actions :is(button,a){
+  border-radius:999px!important;
+}
+
+@media(max-width:600px){
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.respondo-workspace-module-card,.respondo-workspace-chat-card){padding:12px!important;border-radius:22px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.panel,.rs-minimal-card,.rs-settings-directory){border-radius:20px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-grid{gap:10px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-card{padding:14px!important}
+}
