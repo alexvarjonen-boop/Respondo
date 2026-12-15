@@ -21,7 +21,7 @@ if(invite&&mode!=='onboarding'){
   });
   return;
 }
-bind('login',async v=>{await api('/login',v);location.replace('/sales');});
+bind('login',async v=>{await api('/login',v);try{sessionStorage.setItem('respondo-sales-portal',String(Date.now()));}catch{}location.replace('/sales');});
 bind('activate',async(v,f)=>{if(v.password!==v.confirm)throw Error('Salasanat eivät täsmää.');await api('/activate',v);f.reset();location.replace('/sales/sign-in');});
 bind('forgot',async(v,f)=>{const result=await api('/password-reset/request',v);notice(result.message||'If an eligible account exists, we will send a reset link.');});
 bind('reset',async(v,f)=>{if(!/^[a-f0-9]{64}$/.test(token))throw Error('This reset link is invalid. Request another one.');if(v.newPassword!==v.confirm)throw Error('The passwords do not match.');await api('/password-reset/confirm',{token,newPassword:v.newPassword});f.reset();location.replace('/sales/sign-in');});

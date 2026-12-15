@@ -1,9 +1,17 @@
+import {showPortal} from './respondo-universe.mjs?v=20261215-v2-signature';
 
 import {withRenoHat} from './reno-season.mjs';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const button=(text,fn,cls='sf-button')=>{const b=el('button',cls,text);b.type='button';b.onclick=fn;return b};
 const encouragement=['One call at a time. Make the first one count.','Good things happen when you keep showing up.','Focus on the next conversation, not the last one.','Make every conversation useful. The results will follow.','You have a plan. Now give it a chance.','Stay curious, listen well, and keep moving.','A great day starts with a single good call.','Progress is built call by call. You’ve got this.'];
+export async function playSalesLoginPortal(me){
+ // Same portal animation as the authenticated customer dashboard. Replay on a new sign-in or first Sales entry in this tab, not on ordinary reloads.
+ let play=true;try{const at=Number(sessionStorage.getItem('respondo-sales-portal'));const key='respondo-sales-portal-seen:'+me.id;const recent=at>0&&Date.now()-at>=0&&Date.now()-at<600000;play=recent||!sessionStorage.getItem(key);sessionStorage.removeItem('respondo-sales-portal');sessionStorage.setItem(key,'1');}catch{}
+ if(!play||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ try{showPortal('Welcome to your workspace.');if(document.getElementById('ruPortal'))await new Promise(resolve=>setTimeout(resolve,1250));}catch{}
+}
 export async function dailySalesIntro(api,me){
+ if(me?.admin)return;
  const dialog=el('dialog','sf-intro');document.body.append(dialog);dialog.addEventListener('cancel',e=>e.preventDefault());dialog.showModal();
  const mascot=el('img','sf-reno');mascot.src='/respondo-mascot.svg';mascot.alt='Reno';
  fetch('/respondo-mascot.svg',{credentials:'same-origin'}).then(r=>r.ok?r.text():null).then(s=>{if(s)mascot.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(withRenoHat(s));}).catch(()=>{});
