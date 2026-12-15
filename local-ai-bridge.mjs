@@ -3,7 +3,7 @@ import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 export const localConversationBudgetMs = tier => tier === 'deep' ? 16000 : 12000;
 
 // Single-process, bounded, opt-in bridge. No incoming network access to the Mac.
-export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKEN || '', timeoutMs = 5500, now = Date.now } = {}) {
+export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKEN || '', timeoutMs = 5500, embeddingTimeoutMs = 9000, now = Date.now } = {}) {
   const enabled = typeof token === 'string' && token.length >= 32;
   const digest = value => createHash('sha256').update(value).digest();
   let lastPoll = -Infinity;
@@ -49,18 +49,25 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
         if (job.kind === 'generate') {
           const value = body.output;
           complete(job, typeof value === 'string' && value.length > 0 && value.length <= 3000 ? value : null);
+        } else if (job.kind === 'embed') {
+          const vectors=body.embeddings;
+          const dim=vectors?.[0]?.length;
+          const valid=Array.isArray(vectors)&&vectors.length===job.input.length&&dim===1024&&vectors.every(v=>Array.isArray(v)&&v.length===dim&&v.every(Number.isFinite));
+          complete(job,valid?{embeddings:vectors}:null);
         } else {
           const index = body.index;
           complete(job, Number.isInteger(index) && index >= 0 && index < job.candidates.length ? index : null);
         }
       }
       lastPoll = now();
-      protocol = body.protocol === 3 ? 3 : body.protocol === 2 ? 2 : 1;
+      protocol = body.protocol === 4 ? 4 : body.protocol === 3 ? 3 : body.protocol === 2 ? 2 : 1;
       if (!pending || pending.claimed) return res.json({ job: null });
       if (pending.kind === 'generate' && protocol < 2) return res.json({ job: null });
+      if (pending.kind === 'embed' && protocol < 4) return res.json({job:null});
       pending.claimed = true;
       return res.json({ job: pending.kind === 'generate'
         ? {id:pending.id,kind:'generate',messages:pending.messages,schema:pending.schema,tier:pending.tier,budgetMs:pending.budgetMs}
+        : pending.kind==='embed' ? {id:pending.id,kind:'embed',input:pending.input,budgetMs:embeddingTimeoutMs}
         : {id:pending.id,question:pending.question,candidates:pending.candidates} });
     });
   }
@@ -105,6 +112,18 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
       }
     });
   }
-  return { register, choose, generate, modelReady };
+  function embeddingReady() {return enabled && protocol===4 && now()-lastPoll<=4500;}
+  async function embed(input) {
+    // One bounded job slot: concurrent requests fall back instead of growing
+    // a queue on a single CPU. Old workers never receive unsupported jobs.
+    if(!embeddingReady() || pending || !Array.isArray(input) || input.length<1 || input.length>9 ||
+      input.some(x=>typeof x!=='string'||!x.trim()||x.length>950))return null;
+    return new Promise(resolve=>{
+      const job={id:randomUUID(),kind:'embed',input:[...input],claimed:false,resolve};
+      pending=job;
+      job.timer=setTimeout(()=>complete(job,null),embeddingTimeoutMs);
+    });
+  }
+  return { register, choose, generate, modelReady, embeddingReady, embed };
 }
 export const localAiBridge = createLocalAiBridge();

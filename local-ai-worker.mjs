@@ -5,6 +5,7 @@ if (token.length < 32) throw new Error('Set RESPONDO_LOCAL_AI_TOKEN (at least 32
 const base = new URL(process.env.RESPONDO_URL || 'https://www.respondoai.fi');
 if (base.protocol !== 'https:' || base.username || base.password) throw new Error('RESPONDO_URL must use HTTPS.');
 const endpoint = new URL('/api/internal/local-ai/poll', base);
+const embeddingEnabled=process.env.RESPONDO_WORKER_EMBEDDINGS==='1';
 const fastModel = process.env.OLLAMA_FAST_MODEL || 'qwen3:1.7b';
 const deepModel = process.env.OLLAMA_DEEP_MODEL || fastModel;
 const configuredThreads = Number(process.env.OLLAMA_NUM_THREAD || 4);
@@ -25,11 +26,27 @@ let reply = {};
 let online = false;
 for (;;) {
   try {
-    const response = await fetch(endpoint, { method: 'POST', redirect: 'error', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({...reply,protocol:3}), signal: AbortSignal.timeout(3500) });
+    const response = await fetch(endpoint, { method: 'POST', redirect: 'error', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify({...reply,protocol:embeddingEnabled?4:3}), signal: AbortSignal.timeout(5000) });
     if (!response.ok) throw new Error('Bridge HTTP ' + response.status);
+    const { job } = await response.json();
+    // Keep an unacknowledged reply across network and invalid-body failures.
     reply = {};
     if (!online) { console.log('Respondo bridge connected. Hybrid worker v4 ready.'); online = true; }
-    const { job } = await response.json();
+    if(job && typeof job.id==='string' && job.kind==='embed' && embeddingEnabled) {
+      let embeddings=null;
+      try {
+        if(!Array.isArray(job.input)||job.input.length<1||job.input.length>9||job.input.some(v=>typeof v!=='string'||!v.trim()||v.length>950))throw Error('Invalid embedding batch');
+        const result=await fetch('http://127.0.0.1:11434/api/embed',{method:'POST',redirect:'error',
+          headers:{'content-type':'application/json'},body:JSON.stringify({model:'bge-m3',input:job.input,truncate:true,keep_alive:'5m',options:{num_ctx:1024,num_thread:numThread}}),
+          signal:AbortSignal.timeout(Math.max(1000,Math.min(7500,Number(job.budgetMs||9000)-1500)))});
+        if(result.ok){
+          const vectors=(await result.json()).embeddings;
+          if(Array.isArray(vectors)&&vectors.length===job.input.length&&vectors.every(v=>Array.isArray(v)&&v.length===1024&&v.every(Number.isFinite)))embeddings=vectors;
+        }
+      }catch(error){console.log('Embedding fallback: '+(error.name||'Error'));}
+      reply={id:job.id,embeddings};
+      continue;
+    }
     if(job && typeof job.id === 'string' && job.kind === 'generate') {
       let output = null;
       const started=Date.now();
@@ -72,7 +89,7 @@ for (;;) {
       continue;
     }
   } catch (error) {
-    console.log('Bridge unavailable: '+(error.message||error.name));
+    console.log('Bridge unavailable: '+(error.name||'Error')+(error.cause?.code?' ('+String(error.cause.code).slice(0,40)+')':''));
     online = false;
     await pause(5000);
     continue;
