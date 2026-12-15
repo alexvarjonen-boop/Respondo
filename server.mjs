@@ -14275,6 +14275,22 @@ async function getFoundingHistory(){
   })();
   try{return await foundingHistoryPending}finally{foundingHistoryPending=null}
 }
+// Only coarse aggregate usage, never workspace identifiers, domains or geolocation.
+let brandActivityCache=null;
+app.get('/api/public/brand-activity',rateLimit({windowMs:60000,limit:20,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>publicRateKey(req,'brand-activity')}),async(req,res)=>{
+  res.set('Cache-Control','public, max-age=3600');
+  try{
+    if(brandActivityCache&&brandActivityCache.until>Date.now())return res.json(brandActivityCache.value);
+    const result=await q(`SELECT count(*)::int AS workspaces, COALESCE(sum(events),0)::bigint AS events FROM (
+      SELECT c.tenant_id,count(*) AS events FROM conversations c JOIN tenants t ON t.id=c.tenant_id
+      WHERE t.active=true AND t.subscription_status='active' AND t.subscription_plan IN ('respondo_monthly','respondo_yearly') AND c.created_at>=NOW()-INTERVAL '30 days'
+      GROUP BY c.tenant_id
+    ) usage`);
+    const workspaces=Number(result.rows[0]?.workspaces||0),events=Number(result.rows[0]?.events||0);
+    const value=workspaces>=5?{available:true,workspaces:Math.floor(workspaces/5)*5,events:Math.floor(events/10)*10,rounded:true}:{available:false};
+    brandActivityCache={until:Date.now()+3600000,value};return res.json(value);
+  }catch(e){return res.status(503).json({available:false})}
+});
 app.get('/api/app/founding-member',auth,ownerOnly,subscribed,async(req,res)=>{
   res.set('Cache-Control','private, no-store');
   try{
