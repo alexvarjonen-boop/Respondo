@@ -1,6 +1,6 @@
+import {localGreeting,SECRET_KEYS,secretKeyIndex,setRenoMood,attachRenoPlay,addNeuralArt} from './reno-playground.mjs?v=1';
 import {workshop,demoDNA} from './respondo-studio.mjs?v=20261215-v2';
-import {MASCOT_NAME,EXPRESSIONS,seasonFor,expressionFor,mascotSrc} from './respondo-brand-experience.mjs?v=20261215-v1';
-import {brandTone,playBrandSound} from './respondo-brand.mjs?v=20261214-v1';
+import {MASCOT_NAME,seasonFor,expressionFor} from './respondo-brand-experience.mjs?v=20261215-v1';
 import {saveTrialDraft,clearTrialDraft} from './cinematic-trial.js?v=20261214-v1';
 // Public website-first experience; all answers and scan totals come from existing public endpoints.
 export function normalizeWebsite(input){
@@ -52,21 +52,25 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
   const tr=(fi,sv,en)=>lang==='fi'?fi:lang==='sv'?sv:en;const challenge=new URLSearchParams(location.search).get('challenge')==='1';const takeover=new URLSearchParams(location.search).get('takeover')==='1';if(takeover){try{website=normalizeWebsite(new URLSearchParams(location.search).get('website')||'')}catch{}}
   const root=el('section','ri-demo');root.dataset.step='website';dialog.replaceChildren(root);dialog.dataset.phase='demo';dialog.setAttribute('aria-label','Respondo AI — demo');
   function cancel(){revision++;uploadRevision++;controller?.abort();controller=null}
-  let stopScene=()=>{};function dispose(){stopScene();alive=false;clearTimeout(idleTimer);audio?.close().catch(()=>{});cancel();if(logo)URL.revokeObjectURL(logo)}
-  let idleTimer=0,taps=0,audio,sound=false;function beep(){if(!sound)return;try{audio||=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')void audio.resume().catch(()=>{});playBrandSound(audio)}catch{}}function idle(){clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(!alive||!root.isConnected)return;const guide=root.querySelector('.ri-demo-guide');if(!guide)return;guide.querySelector('.ri-demo-guide-speech').textContent=brandTone(lang,'idle');const art=guide.querySelector('.ri-demo-mascot');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)art.animate([{transform:'scale(1)'},{transform:'scale(1.09)'},{transform:'scale(1)'}],{duration:280,iterations:3});beep()},20000)}root.addEventListener('pointerdown',idle);root.addEventListener('keydown',idle);function step(id){stopScene();stopScene=()=>{};root.dataset.step=id;root.replaceChildren();beep();idle();const toggle=button(sound?'Sound on':'Sound off','ri-demo-link');toggle.setAttribute('aria-pressed',String(sound));toggle.style.cssText='position:absolute;top:12px;right:16px;z-index:5';toggle.addEventListener('click',()=>{sound=!sound;toggle.textContent=sound?'Sound on':'Sound off';toggle.setAttribute('aria-pressed',String(sound));beep()});root.append(toggle);root.scrollTop=0;const section=el('section','ri-demo-stage');root.append(section);return section}
+  let stopScene=()=>{};function dispose(){stopScene();alive=false;clearTimeout(idleTimer);cancel();if(logo)URL.revokeObjectURL(logo)}
+  let idleTimer=0,secretIndex=0;
+  function secret(){const stage=root.querySelector('.ri-demo-stage');if(!stage||stage.querySelector('.ri-reno-secret'))return;const note=el('p','ri-reno-secret',tr('RENO LAB · Salainen tila avattu.','RENO LAB · Hemligt läge upplåst.','RENO LAB · Secret mode unlocked.'));note.setAttribute('role','status');stage.append(note);stage.classList.add('ri-reno-secret-stage');}
+  function idle(){clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(!alive||!root.isConnected||document.hidden||['scan','chat'].includes(root.dataset.step))return;const guide=root.querySelector('.ri-demo-guide');if(!guide||root.contains(document.activeElement)&&document.activeElement?.matches('input,textarea,select'))return;const speech=guide.querySelector('.ri-demo-guide-speech'),art=guide.querySelector('.ri-demo-mascot'),visual=art.querySelector('img');speech.textContent=tr('Kop kop… oletko vielä siellä?','Knack knack… är du kvar?','Knock knock… still there?');setRenoMood(visual,'sleepy');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)visual.animate([{transform:'rotate(0)'},{transform:'rotate(-5deg)'},{transform:'rotate(5deg)'},{transform:'rotate(0)'}],{duration:450});},20000)}
+  root.addEventListener('pointerdown',idle);root.addEventListener('keydown',e=>{idle();if(e.target.closest?.('input,textarea,select,[contenteditable=true]')){secretIndex=0;return;}secretIndex=secretKeyIndex(secretIndex,e.key.length===1?e.key.toLowerCase():e.key);if(secretIndex===SECRET_KEYS.length){secretIndex=0;secret();}});
+  function step(id){stopScene();stopScene=()=>{};root.dataset.step=id;root.replaceChildren();idle();root.scrollTop=0;const section=el('section','ri-demo-stage');root.append(section);return section}
   function focus(n){requestAnimationFrame(()=>{if(alive&&n.isConnected)n.focus({preventScroll:true})})}
   function title(section,heading,sub){const h=el('h2','ri-demo-title',heading);section.append(h);if(sub)section.append(el('p','ri-demo-subtitle',sub));return h}
   function guide(section,message,large=false){
     const wrap=el('div','ri-demo-guide'+(large?' ri-demo-guide-large':''));
     const art=button('','ri-demo-mascot');art.setAttribute('aria-label',MASCOT_NAME+' · Respondo mascot');art.dataset.season=seasonFor();
     art.style.cssText='position:relative;display:block;width:clamp(90px,18vw,180px);height:clamp(90px,18vw,180px);min-width:90px;flex-shrink:0;padding:0;border:0;background:transparent;cursor:pointer;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;isolation:isolate;z-index:8';
-    const visual=el('img','ri-demo-expression');visual.src=mascotSrc(expressionFor(root.dataset.step));visual.alt='';visual.setAttribute('aria-hidden','true');art.append(visual);
+    const visual=el('img','ri-demo-expression');setRenoMood(visual,expressionFor(root.dataset.step));visual.alt='';visual.setAttribute('aria-hidden','true');art.append(visual);
     const speech=el('p','ri-demo-guide-speech',message);speech.setAttribute('role','status');speech.setAttribute('aria-live','polite');speech.style.userSelect='none';speech.style.webkitUserSelect='none';
-    art.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault()});
-    art.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();idle();visual.src=mascotSrc(EXPRESSIONS[(taps+1)%EXPRESSIONS.length]);if(++taps%5===0){speech.textContent=brandTone(lang,'tap');beep();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)art.animate([{transform:'scale(1)'},{transform:'scale(1.13)'},{transform:'scale(1)'}],{duration:420})}});
+    attachRenoPlay({art,visual,speech,lang,idle,onSecret:secret});
+    if(root.dataset.step==='website'&&localGreeting(lang))speech.textContent=localGreeting(lang);
     wrap.append(art,speech);section.append(wrap);return wrap;
   }
-  function scanArt(section){const art=el('div','ri-demo-ingest');art.setAttribute('aria-hidden','true');for(let i=0;i<5;i++){const page=el('span','ri-demo-data-page');page.style.setProperty('--i',String(i));page.append(el('i'),el('i'),el('i'));art.append(page)}const core=el('div','ri-demo-core'),logo=el('img');logo.src='/respondo-symbol.svg';logo.alt='';core.append(logo);art.append(core);section.append(art)}
+  function scanArt(section){const art=el('div','ri-demo-ingest');art.setAttribute('aria-hidden','true');for(let i=0;i<5;i++){const page=el('span','ri-demo-data-page');page.style.setProperty('--i',String(i));page.append(el('i'),el('i'),el('i'));art.append(page)}const core=el('div','ri-demo-core'),logo=el('img');logo.src='/respondo-symbol.svg';logo.alt='';core.append(logo);art.append(core);section.append(art);addNeuralArt(section)}
   async function importWebsite(onProgress){
     const c=new AbortController();controller=c;const timer=setTimeout(()=>c.abort(),65000);
     try{const response=await fetch('/api/public/demo-import-website',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({website,lang,streamProgress:true}),signal:c.signal});

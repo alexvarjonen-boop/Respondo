@@ -1,4 +1,4 @@
-import {mountCinematicDemo} from "./cinematic-demo.js?v=20261215-v18-studio-no-comparison-v1";
+import {mountCinematicDemo} from "./cinematic-demo.js?v=20261215-v18-studio-no-comparison-v1-playground-v1";
 // Respondo's homepage-only intro. No external runtime, tracking, or network dependencies except its existing logo.
 export const QUESTIONS={
 fi:["Milloin ootte auki?","Onnistuuko huomenna?","Mitä maksaa?","Onko vapaita aikoja?","Voiko varata ajan?","Miten teihin saa yhteyden?","Saako tästä tarjouksen?","Toimitatteko Turkuun?","Onko tuotetta varastossa?","Miten palautus toimii?","Kauanko siinä kestää?","Voiko maksaa laskulla?","Oletteko lauantaina auki?","Mitä palveluita tarjoatte?","Voisitteko soittaa?","Mistä löydän hinnaston?","Onko tänään vapaita aikoja?","Kuuluuko toimitus hintaan?","Missä te sijaitsette?","Onko teillä alennuksia?","Pystyykö varausta siirtämään?","Miten tilaan?","Voiko tulla ilman ajanvarausta?","Onnistuuko ensi viikolla?"],

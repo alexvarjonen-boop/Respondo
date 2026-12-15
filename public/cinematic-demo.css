@@ -128,3 +128,16 @@
 #ri-intro .ri-demo-product-card:focus-visible,#ri-intro .ri-demo-attach:focus-visible,#ri-intro .ri-demo-attach-option:focus-visible{outline:2px solid #007aff;outline-offset:2px}
 
 #ri-intro .ri-demo-expression{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}#ri-intro .ri-demo-mascot[data-season=winter]::after{content:none}#ri-intro .ri-demo-challenge-note{font-size:12px;color:#555!important;padding:8px;border:1px solid #ddd;border-radius:9px}
+
+/* Silent, optional Reno playground. No extra conversion steps. */
+#ri-intro .ri-demo-guide .ri-demo-mascot{touch-action:pan-y!important;translate:var(--reno-x,0) var(--reno-y,0);transition:translate .24s cubic-bezier(.2,.8,.2,1)}
+#ri-intro .ri-demo-guide .ri-reno-dragging{animation:none;transition:none;cursor:grabbing}
+#ri-intro .ri-demo-expression{translate:var(--reno-look-x,0) var(--reno-look-y,0);transition:translate .15s ease}
+#ri-intro .ri-reno-secret{font-size:12px;letter-spacing:.14em;color:#d4d4d8;border:1px solid #444;border-radius:999px;padding:10px 16px}
+#ri-intro .ri-reno-secret-stage{background:radial-gradient(ellipse at 50% 35%,#20202966,transparent 58%)}
+#ri-intro .ri-reno-neural{position:relative;display:grid;grid-template-columns:repeat(10,8px);gap:10px;justify-content:center;align-items:center;width:100%;height:34px;pointer-events:none}
+#ri-intro .ri-reno-neural i{display:block;width:6px;height:6px;border-radius:50%;background:#fafafa;opacity:.35;animation:ri-reno-neural 1.8s calc(var(--n)*-70ms) infinite ease-in-out}
+#ri-intro .ri-demo-stage{animation:ri-reno-portal .4s ease-out both}
+@keyframes ri-reno-neural{0%,100%{opacity:.18;scale:.7}50%{opacity:.85;scale:1.15}}
+@keyframes ri-reno-portal{from{opacity:0;transform:translateY(8px) scale(.993)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#ri-intro .ri-demo-stage,#ri-intro .ri-reno-neural i,#ri-intro .ri-demo-guide .ri-demo-mascot,#ri-intro .ri-demo-expression{animation:none!important;transition:none!important;translate:none!important}}
