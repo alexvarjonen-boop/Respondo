@@ -4,7 +4,7 @@ import {SALES_ROUTES,salesHref,salesRoute,canAccessSalesRoute} from './sales-rou
 import {mountSalesNavigation,renderRouteHeader} from './sales-shell.js?v=20261215-focus-v1';
 import {fmtMoney,fmtDate} from './sales-logic.js';
 import {createMyAgencyPage} from './sales-my-agency.js';
-import {createFindLeadsPage} from './sales-find-leads.js?v=20261215-minimal-v2-ranked-selection-v1';
+import {createFindLeadsPage} from './sales-find-leads.js?v=20261215-minimal-v2-ranked-selection-v1-call-prep-v1';
 import {createPipelinePage} from './sales-pipeline.js';
 import {createLeadEditor} from './sales-lead-editor.js';
 import {createCallQueuePage} from './sales-call-queue.js';
