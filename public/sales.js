@@ -281,6 +281,7 @@ async function showLegacySalesView(view){
   for(const id of salesViewIds)$(id).hidden=id!==view;
   if(view==='companies')await loadCompanies();
   if(view==='commissions')await loadCommissions();
+  if(view==='materials'||view==='training'){$('salesRouteHeader').replaceChildren(el('h1',view==='materials'?'Myyntimateriaalit':'Perehdytys','sf-page-title'));for(const d of $(view).querySelectorAll('details'))d.open=false;}
   if(view==='sellers'){$('salesRouteHeader').replaceChildren(el('h1','Myyjät','sf-page-title'));await loadSellers();}
   if(view==='settings')await loadSettings();
   if(view==='growth')await growthUI.load();

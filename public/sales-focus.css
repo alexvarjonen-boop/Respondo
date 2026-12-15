@@ -127,3 +127,31 @@ body.sales-authenticated #commissions.sf-commissions[hidden]{display:none!import
 #commissions .sf-commission-content{display:grid;gap:18px;padding:0 24px 24px}
 #commissions .sf-commission-seller:not([open])>.sf-commission-content{display:none!important}
 @media(max-width:600px){#commissions .sf-commission-name{padding:18px!important}#commissions .sf-commission-content{padding:0 18px 18px}}
+
+/* Product-first sales guides: short overview, optional reference. */
+body.sales-authenticated .sf-guide{width:100%;max-width:760px;margin:0 auto;display:grid;gap:14px;color:#fff}
+body.sales-authenticated .sf-guide[hidden]{display:none!important}
+.sf-guide-hero,.sf-guide-card,.sf-guide-item{border:1px solid #303030!important;background:#101012!important;border-radius:26px!important;min-width:0;box-shadow:none!important}
+.sf-guide-hero{padding:clamp(24px,5vw,42px)!important;display:grid;gap:16px;justify-items:start}
+.sf-guide-kicker{font-size:12px;letter-spacing:.04em;color:#aaa}
+.sf-guide-hero h2{font-size:clamp(27px,4.5vw,40px)!important;line-height:1.13;letter-spacing:-.05em;font-weight:500!important;margin:0!important}
+.sf-guide p{margin:0!important;color:#c4c4c4;line-height:1.6;font-size:14px}
+.sf-guide-hero p{max-width:58ch}
+.sf-guide .sf-button{display:inline-flex!important;align-items:center;text-decoration:none!important}
+.sf-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sf-guide-card{padding:20px!important;display:grid;gap:6px}
+.sf-guide-card h3{margin:0!important;font-size:clamp(25px,4vw,36px)!important;font-weight:500!important;letter-spacing:-.04em}
+.sf-guide-card small{font-size:14px;color:#aaa;letter-spacing:normal}
+.sf-guide .sf-guide-note{font-size:12px;color:#a6a6a6;padding:5px 8px}
+.sf-guide a:not(.sf-button){color:#ddd;text-decoration:underline;text-underline-offset:3px}
+.sf-guide-group{display:grid;gap:10px}
+.sf-guide-item{padding:0!important;overflow:hidden;display:block!important}
+.sf-guide-item summary{display:flex!important;align-items:center;justify-content:space-between;gap:12px;list-style:none;padding:20px 24px!important;border:0!important;border-radius:24px!important;background:transparent!important;color:#fff!important;font-size:16px;font-weight:500;cursor:pointer}
+.sf-guide-item summary::-webkit-details-marker{display:none}
+.sf-guide-item summary::after{content:'';width:8px;height:8px;border-right:1.5px solid #aaa;border-bottom:1.5px solid #aaa;transform:rotate(45deg);margin-right:4px;flex-shrink:0}
+.sf-guide-item[open] summary::after{transform:rotate(225deg)}
+.sf-guide-item summary:focus-visible{outline:2px solid #aaa;outline-offset:-4px}
+.sf-guide-content{display:grid;gap:12px;padding:0 24px 24px}
+.sf-guide-item:not([open])>.sf-guide-content{display:none!important}
+.sf-guide .sf-guide-quote{border-left:2px solid #aaa;padding:4px 14px;color:#fff;font-size:16px}
+@media(max-width:600px){.sf-guide-item summary{padding:18px!important}.sf-guide-content{padding:0 18px 18px}.sf-guide-card{padding:16px!important}}
