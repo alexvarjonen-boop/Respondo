@@ -1,4 +1,4 @@
-import {dailySalesIntro,createFocusDashboard,createFocusCompanies,playSalesLoginPortal} from './sales-focus-ui.js?v=20261215-v4';
+import {dailySalesIntro,createFocusDashboard,createFocusCompanies,playSalesLoginPortal} from './sales-focus-ui.js?v=20261215-v5';
 import {createGrowthUI} from './sales-growth.js?v=20261207-industry';
 import {SALES_ROUTES,salesHref,salesRoute,canAccessSalesRoute} from './sales-routes.js';
 import {mountSalesNavigation,renderRouteHeader} from './sales-shell.js?v=20261215-focus-v1';

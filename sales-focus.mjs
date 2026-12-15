@@ -95,6 +95,13 @@ export function mountFocusRoutes(api,pool){
   if(!result.rowCount)throw new FocusError('Company not found or already contacted.',409);
   return {ok:true,phone:result.rows[0].phone};
  }));
+ api.delete('/focus/companies/:id',route(async(c,who,req)=>{
+  const id=req.params.id;if(!validId(id))throw new FocusError('Invalid company.');
+  // Delete only the current actor's untouched lead. Preserve call history and exclusions.
+  const result=await c.query("DELETE FROM respondo_crm.leads l WHERE l.id=$2 AND "+fresh+" AND l.registry_company_id IS NULL AND NOT EXISTS(SELECT 1 FROM respondo_crm.sales_focus_calls f WHERE f.lead_id=l.id) AND NOT EXISTS(SELECT 1 FROM respondo_crm.call_logs cl WHERE cl.lead_id=l.id) RETURNING l.id",[who.id,id]);
+  if(!result.rowCount)throw new FocusError('Company not found or already contacted.',409);
+  return {ok:true};
+ }));
  api.post('/focus/companies/:id/outcome',route(async(c,who,req)=>{
   const id=req.params.id,outcome=req.body?.outcome,request=req.body?.request_id;
   if(!validId(id)||!validId(request)||!outcomes.has(outcome))throw new FocusError('Choose a valid call outcome.');
