@@ -48,11 +48,10 @@ test('footer ends after standard product company legal information',()=>{
 });
 
 
-test('homepage hides the SEO product-link footer column while preserving legal links on other routes',()=>{
+test('all public pages hide old SEO footer columns and preserve legal links',()=>{
   const footer=app.slice(app.indexOf('function footer()'),app.indexOf('function heroVisual()'));
-  assert.match(footer,/location\.pathname === '\/' \? ''/);
-  assert.match(footer,/href="\/tekoaly-yrityksille\?lang=/);
-  assert.match(footer,/href="\/verkkokauppa-chatbot\?lang=/);
+  assert.match(footer,/compact-legal-footer/);
+  assert.doesNotMatch(footer,/foot-col|\/tekoaly-yrityksille|\/verkkokauppa-chatbot|\/guides|\/hinnat/);
   assert.match(footer,/href="\/tietosuoja\?lang=/);
   assert.match(index,/app\.js\?v=[^"]+-orbit10-v1-mobile-footer-pricing-v1/);
 });
