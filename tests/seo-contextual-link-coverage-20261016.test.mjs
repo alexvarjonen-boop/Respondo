@@ -24,30 +24,25 @@ test('key topical hubs link to the new pages in all three languages', () => {
   }
 });
 
-test('Google-readable HTML, sitemap and canonical metadata expose important internal links', async(t)=>{
-  const server=await new Promise(resolve=>{
-    const s=app.listen(0,'127.0.0.1',()=>resolve(s));
-  });
-  t.after(()=>new Promise((resolve,reject)=>server.close(err=>err?reject(err):resolve())));
-  const origin='http://127.0.0.1:'+server.address().port;
-  for(const lang of ['fi','sv','en']){
-    const suffix=lang==='en'?'':'?lang='+lang;
-    const res=await fetch(origin+'/kenelle-sopii?lang='+lang);
-    assert.equal(res.status,200);
-    const html=await res.text();
-    for(const path of groups){
-      assert.ok(html.includes('href="'+path+suffix+'"'),lang+' industry hub missing '+path);
+test("retired contextual topic links redirect without retaining indexable aliases",async(t)=>{
+  const {app}=await import('../server.mjs');
+  const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+  t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
+  const base='http://127.0.0.1:'+listener.address().port;
+  const paths=[...groups,'/kenelle-sopii','/verkkokauppa-chatbot'];
+  const sitemap=await(await fetch(base+'/sitemap.xml')).text();
+  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1].replace(/&amp;/g,'&')).pathname);
+  for(const path of paths){
+    assert.ok(!locs.includes(path),path+' must not be indexed');
+    for(const lang of ['fi','sv','en']){
+      for(const method of ['GET','HEAD']){
+        const response=await fetch(base+path+'?lang='+lang,{method,redirect:'manual'});
+        assert.equal(response.status,301,path+' '+method+' '+lang);
+        assert.equal(response.headers.get('location'),'/?lang='+lang);
+        assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
+        if(method==='HEAD')assert.equal(await response.text(),'');
+      }
     }
-    const commerce=await fetch(origin+'/verkkokauppa-chatbot?lang='+lang);
-    assert.equal(commerce.status,200);
-    const shopifyLink='/shopify-chatbot'+suffix;
-    assert.ok((await commerce.text()).includes('href="'+shopifyLink+'"'),lang+' commerce landing misses Shopify guide');
   }
-  const response=await fetch(origin+'/sitemap.xml');
-  assert.equal(response.status,200);
-  const xml=await response.text();
-  for(const path of groups){
-    assert.match(xml,new RegExp('<loc>https?:\\/\\/[^<]+'+path+'<\\/loc>'));
-    assert.ok(xml.includes(path+'?lang=sv') || xml.includes(path+'?lang=en'),'missing non-Finnish locale: '+path);
-  }
+
 });
