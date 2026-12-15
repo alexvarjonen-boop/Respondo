@@ -37,6 +37,14 @@ export function createFocusDashboard({container,header,api}){
  const hide=()=>{seq++;container.hidden=true};
  const show=async()=>{const token=++seq;container.hidden=false;header.replaceChildren(el('h1','sf-page-title','Dashboard'));
  const body=el('div','sf-dashboard'),tabs=el('div','sf-periods'),tiles=el('div','sf-tiles'),error=el('p','sf-error');body.append(tabs,tiles,error);container.replaceChildren(body);
+ const forecast=el('details','sf-stat');forecast.append(el('summary','','Commission estimator'));
+ const inputs=[];
+ for(const [label,rate] of [['Expected additional monthly subscriptions',50],['Expected additional annual subscriptions',100]]){
+   const wrap=el('label','sf-muted',label+' · €'+rate);const input=el('input');input.type='number';input.min='0';input.max='10000';input.step='1';input.value='0';wrap.append(input);forecast.append(wrap);inputs.push(input);
+ }
+ const estimate=el('output');estimate.setAttribute('aria-live','polite');
+ const calc=()=>{const count=input=>Math.max(0,Math.min(10000,Math.floor(Number(input.value)||0)));estimate.textContent=formatMoney((count(inputs[0])*50+count(inputs[1])*100)*100);};
+ inputs.forEach(i=>i.addEventListener('input',calc));calc();forecast.append(estimate,el('p','sf-muted','Illustrative additional base commission only. No earnings before eligible payment, no commission for cancelled trials. Bonuses and reversals excluded.'));body.append(forecast);
  const draw=()=>{const row=snapshot?.periods?.find(x=>x.period===period);for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.period===period));tiles.replaceChildren();for(const [label,value] of [['Calls made',row?.calls??'—'],['Deals closed',row?.deals??'—'],['Commission earned',row?formatMoney(row.commission_cents):'—']]){const card=el('article','sf-stat');card.append(el('span','sf-muted',label),el('strong','',String(value)));tiles.append(card);}};
  for(const [key,label] of periods){const b=button(label,()=>{period=key;draw()});b.dataset.period=key;tabs.append(b);}snapshot=null;draw();
  try{const data=await api('/focus/metrics');if(token!==seq)return;snapshot=data;draw();}catch(e){if(token===seq){error.textContent=e.message;error.append(button('Retry',()=>void show()));}}};
