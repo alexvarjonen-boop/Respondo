@@ -24,6 +24,12 @@ function searchIcon(){
  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','aria-hidden':'true'}))svg.setAttribute(k,v);
  path.setAttribute('d','M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z');svg.append(path);return svg;
 }
+export function rankSalesLeads(leads){
+ return [...leads].sort((a,b)=>{
+  const score=x=>Number.isInteger(x.lead_score)&&x.lead_score>=0&&x.lead_score<=100?x.lead_score:-1;
+  return score(b)-score(a);
+ });
+}
 export function searchCount(value){const n=value===''||value==null?10:Number(value);return Number.isFinite(n)?Math.min(15,Math.max(1,Math.trunc(n))):10;}
 export function createFindLeadsPage({container,header,legacy,api,getMe,notice,onImported}){
  let owner=null,epoch=0,searchId=null,results=[],selected=new Set(),busy=false,adding=false,searched=false,toastTimer=null;
@@ -57,8 +63,12 @@ export function createFindLeadsPage({container,header,legacy,api,getMe,notice,on
   const label=el('span','sales-find-muted');
   const add=btn('Add '+selected.size+' to Companies',()=>void addSelected(),'primary');
   function selectionChanged(){label.textContent=selected.size+' of '+results.length+' selected';add.textContent=adding?'Adding…':'Add '+selected.size+' to Companies';add.disabled=adding||busy||selected.size===0;}
-  toolbar.append(label,add);area.append(toolbar);
-  const visible=[...results].sort((a,b)=>(b.lead_score??-1)-(a.lead_score??-1));
+  const top=btn('Select top 5',()=>{selected=new Set(visible.slice(0,5).map(r=>r.business_id));drawResults();});
+  const all=btn('Select all',()=>{selected=new Set(results.map(r=>r.business_id));drawResults();});
+  const clear=btn('Clear selection',()=>{selected.clear();drawResults();});
+  for(const b of [top,all,clear])b.disabled=busy||adding;
+  toolbar.append(label,top,all,clear,add);area.append(toolbar);
+  const visible=rankSalesLeads(results);
   for(const lead of visible){
    const check=el('input');check.type='checkbox';check.checked=selected.has(lead.business_id);check.disabled=adding||busy;check.setAttribute('aria-label','Select '+lead.company);
    check.addEventListener('change',()=>{if(check.checked)selected.add(lead.business_id);else selected.delete(lead.business_id);selectionChanged();});
