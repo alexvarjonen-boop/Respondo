@@ -76,7 +76,7 @@ html.ri-locked,html.ri-locked body{overflow:hidden!important;overscroll-behavior
 /* Restore the original black welcome screen, replacing language tiles with one Enter action. */
 #ri-intro:not([data-phase="demo"]) .ri-public-links{display:none!important}
 #ri-intro .ri-entry-actions{display:grid;justify-items:center;gap:14px;width:min(100%,240px)}
-#ri-intro .ri-enter{width:100%;min-height:60px;padding:16px 36px;border:1px solid #fff;border-radius:22px;background:#fff;color:#080808;font:inherit;font-size:19px;font-weight:650;cursor:pointer;transition:background .2s,transform .2s}
+#ri-intro .ri-enter{width:100%;min-height:44px;padding:12px 30px;border:1px solid #fff;border-radius:100px;background:#fff;color:#080808;font:inherit;font-size:15px;font-weight:600;line-height:1.2;box-sizing:border-box;cursor:pointer;transition:background .2s,transform .2s}
 #ri-intro .ri-enter:hover{background:#e2e2e2;transform:translateY(-1px)}
 #ri-intro .ri-enter:focus-visible{outline:2px solid #fff;outline-offset:5px}
 #ri-intro .ri-entry-actions .ri-language-login{width:100%;box-sizing:border-box;background:#0b0b0b;color:#fff;border-color:#444}
