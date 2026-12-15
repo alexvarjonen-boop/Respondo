@@ -152,8 +152,10 @@
     ['robot-10','#27272a','#fafafa','#e4e4e7'],
   ].map(([id,bg,face,accent],i) => ({ id,bg,face,accent,i }));
 
+  function demoFaceSvg(index){const palettes=[['#e8e9ed','#15181d','#fff'],['#697682','#111820','#bdf0ff'],['#c5b9ab','#282421','#fff1d9']],p=palettes[index]||palettes[0];return '<svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="48" fill="#22252a"/><rect x="17" y="21" width="62" height="53" rx="24" fill="'+p[0]+'"/><rect x="23" y="29" width="50" height="34" rx="14" fill="'+p[1]+'"/><rect x="34" y="38" width="6" height="16" rx="3" fill="'+p[2]+'"/><rect x="56" y="38" width="6" height="16" rx="3" fill="'+p[2]+'"/><rect x="43" y="13" width="10" height="10" rx="5" fill="'+p[0]+'"/></svg>'}
   function widgetAvatarMarkup(value) {
     const raw = String(value || 'robot-1');
+    if (/^demo-face-[1-3]$/.test(raw)) return demoFaceSvg(Number(raw.slice(-1))-1);
     if (/^data:image\/(?:png|jpeg|webp);base64,/i.test(raw)) {
       return '<img src="' + raw.replace(/"/g,'&quot;') + '" alt="">';
     }

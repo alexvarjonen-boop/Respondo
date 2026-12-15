@@ -355,11 +355,11 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     // Reuse the native profile avatar selector and uploader. The original
     // handlers crop the uploaded photo, update the live preview and persist
     // the resulting avatar together with the company profile.
-    const originalPresets=[...original.querySelectorAll('.bot-avatar-option')];
+    const originalPresets=[...original.querySelectorAll('.bot-avatar-option')].filter(button=>/^demo-face-[1-3]$/.test(button.dataset.avatar||''));
     const activeAvatar=String(original.elements.botAvatar?.value||'robot-1');
     const avatarPanel=scope==='setup'
-      ? '<fieldset class="rs-avatar-editor"><legend>'+safe(translate('Botin kuvake','Bottens ikon','Bot icon'))+'</legend>'+
-        '<p>'+safe(translate('Voit vaihtaa kuvakkeen myös myöhemmin. Valitse valmis kuvake tai lataa oma kuva.','Du kan ändra ikonen även senare. Välj en färdig ikon eller ladda upp en egen bild.','You can change the icon at any time. Choose a preset or upload your own image.'))+'</p>'+
+      ? '<fieldset class="rs-avatar-editor"><legend>'+safe(translate('Anna avustajallesi kasvot.','Ge din assistent ett ansikte.','Give your assistant a face.'))+'</legend>'+
+        '<p>'+safe(translate('Valitse yrityksesi tyyliin sopivat kasvot.','Välj ett ansikte som passar ert varumärke.','Pick a face that fits your brand.'))+'</p>'+
         '<div class="rs-avatar-current"><span id="rsAvatarPreview" class="rs-avatar-preview">'+
           ($('#botAvatarCurrent')?.innerHTML||'')+'</span><span>'+safe(translate('Nykyinen kuvake','Nuvarande ikon','Current icon'))+'</span></div>'+
         '<div class="rs-avatar-choices" role="group" aria-label="'+safe(translate('Valmiit kuvakkeet','Färdiga ikoner','Preset icons'))+'">'+
@@ -368,7 +368,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
             const label=String(button.querySelector('small')?.textContent||button.title||id);
             const markup=button.querySelector('span')?.innerHTML||'';
             return '<button type="button" class="rs-avatar-choice" data-rs-avatar="'+safe(id)+'" aria-label="'+safe(label)+'" aria-pressed="'+(id===activeAvatar)+'">'+
-              '<span class="rs-avatar-thumbnail">'+markup+'</span><small>'+safe(label)+'</small></button>';
+              '<span class="rs-avatar-thumbnail">'+markup+'</span></button>';
           }).join('')+
         '</div><label class="rs-avatar-upload"><span>'+safe(translate('Lataa oma kuva','Ladda upp egen bild','Upload your own image'))+'</span>'+
           '<small>PNG, JPG, WebP · 10 MB</small><input id="rsAvatarUpload" type="file" accept="image/png,image/jpeg,image/webp"></label>'+
@@ -388,7 +388,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
             ].map(([id,label,description])=>'<button type="button" class="rs-settings-directory-link" data-workspace-nav="'+safe(id)+'"><span><b>'+safe(label)+'</b><small>'+safe(description)+'</small></span><span class="rs-settings-chevron" aria-hidden="true">›</span></button>').join('')+
           '</div></section>'
       : '';
-    card.innerHTML=shortcuts+'<form id="rsSimpleSettingsForm" class="rs-minimal-card rs-settings-card">'+
+    card.innerHTML=shortcuts+'<form id="rsSimpleSettingsForm" class="rs-minimal-card rs-settings-card'+(scope==='setup'?' rs-demo-identity-editor':'')+'">'+
       (demo?'<p class="rs-minimal-intro">'+safe(translate('Muuta vain tarvitsemasi tiedot. Muut botin asetukset säilyvät ennallaan.','Ändra bara de uppgifter du behöver. Övriga inställningar sparas.','Change only what you need. All other bot settings stay saved.'))+'</p>':'')+
       visibleFields.map(([key,label,type])=>'<label class="rs-simple-field"><span>'+safe(label)+'</span><input type="'+type+'" name="'+key+'" maxlength="'+(key==='botName'?'40':'255')+'" placeholder="'+safe(examples[key]||'')+'" value="'+safe(original.elements[key]?.value||'')+'"></label>').join('')+
       avatarPanel+

@@ -1529,7 +1529,7 @@ function cleanBotName(value) {
 
 function cleanBotAvatar(value) {
   const raw = String(value || '').trim();
-  if (/^robot-(?:[1-9]|10)$/.test(raw)) return raw;
+  if (/^(?:robot-(?:[1-9]|10)|demo-face-[1-3])$/.test(raw)) return raw;
   const match = raw.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
   if (!match) return 'robot-1';
   if (raw.length > 520000) return 'robot-1';

@@ -6,7 +6,7 @@ import { bindQuoteRuleHistory } from './quote-rule-history.mjs?v=2';
 import { bindProductStory } from './home-product-story.js?v=2-no-public-demo-20261203';
 import { avatarContainRect } from './avatar-contain.js?v=20261101-avatar-fit-v1';
 import { customerPasswordValid, customerPasswordChecks, customerPasswordStrength } from './customer-password-policy.mjs?v=20261029-strength-v1';
-import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1-readable-nav-20261201-v1-compact-directory-v2-owner-five-orbit-v1-orbit-only-nav-v1-hybrid-control-v1-public-hybrid-default-v1-hybrid-runtime-v1-guided-review-v3-owner-touch-v2-customer-sidebar-v1-mobile-drawer-v2-core-only-20261211-v3-visitor-chart-20261211-v1-dashboard-help-v1-assistant-polish-v2-imessage-v3-white-imessage-v4-white-input-v5-natural-replies-v6-product-value-v1-respondo-calendar-visible-v2-reno-20261215-minimal-overview-20261215-clean-dashboard-v1-pulse-v1-os-v2-mission-v1-autonomy-v1-polish-v1-business-v1-dashboard-boot-recovery-20261215-v2';
+import { activateRespondoWorkspace } from './workspace-continuation-v24.js?v=20261028-owner-subscribe-v38-orbit-home-parity-v39-owner-cta-demo-only-v40-avatar-after-setup-v41-logical-overview-team-integrations-v40-selected-state-v45-profile-wrap-v46-crm-connectors-v1-native-actions-v1-service-capacity-v1-import-review-v2-mobile-jump-v3-guided-integrations-v1-apple-settings-v55-native-first-v1-outlook-module-return-v1-outlook-unavailable-ux-v1-profile-scroll-no-jump-v47-provider-gate-v2-feature-finder-v49-native-mail-disabled-v50-quote-navigation-v1-dashboard-groups-v1-compact-pages-v1-readable-nav-20261201-v1-compact-directory-v2-owner-five-orbit-v1-orbit-only-nav-v1-hybrid-control-v1-public-hybrid-default-v1-hybrid-runtime-v1-guided-review-v3-owner-touch-v2-customer-sidebar-v1-mobile-drawer-v2-core-only-20261211-v3-visitor-chart-20261211-v1-dashboard-help-v1-assistant-polish-v2-imessage-v3-white-imessage-v4-white-input-v5-natural-replies-v6-product-value-v1-respondo-calendar-visible-v2-reno-20261215-minimal-overview-20261215-clean-dashboard-v1-pulse-v1-os-v2-mission-v1-autonomy-v1-polish-v1-business-v1-dashboard-boot-recovery-20261215-v2-demo-face-20261215-v1';
 import { globalResourcesMarkup, GLOBAL_GUIDE_PATHS, globalGuideData } from './global-resources.mjs?v=20261012-world-guides-multi-v2-scorecard-v1-interactive-v1-comparison-v1-pricing-v1-pricing-20261014-ape-v1-annual-120-v1-guides-three-20261014-v1-refresh-20261103-v51-navigation-v52-dashboard-groups-v1-verified-only-v1-20261130-price250-week-trial-v1-no-public-demo-20261203-commercial-guides-20261209-v1-core-scope-20261211';
 import { VERTICAL_LANDING_PATHS, verticalMetaForPath, verticalLandingMarkup } from './vertical-landing.mjs?v=20261013-salon-cleaning-v1-no-public-demo-20261203';
 import { customerServiceLandingMarkup } from './customer-service-landing.mjs?v=20261013-buyers-intent-v1-ai-links-v1-fi-test-v1-pricing-20261014-ape-v1-annual-120-v1-20261130-price250-no-public-demo-20261203';
@@ -429,6 +429,8 @@ const esc = (s) =>
     "'": '&#039;',
   })[m]);
 
+function demoFaceSvg(index){const palettes=[['#e8e9ed','#15181d','#fff'],['#697682','#111820','#bdf0ff'],['#c5b9ab','#282421','#fff1d9']],p=palettes[index]||palettes[0];return '<svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="48" fill="#22252a"/><rect x="17" y="21" width="62" height="53" rx="24" fill="'+p[0]+'"/><rect x="23" y="29" width="50" height="34" rx="14" fill="'+p[1]+'"/><rect x="34" y="38" width="6" height="16" rx="3" fill="'+p[2]+'"/><rect x="56" y="38" width="6" height="16" rx="3" fill="'+p[2]+'"/><rect x="43" y="13" width="10" height="10" rx="5" fill="'+p[0]+'"/></svg>'}
+const DEMO_FACE_PRESETS=[0,1,2].map(i=>({id:'demo-face-'+(i+1),label:'Face '+(i+1),i}));
 const BOT_AVATAR_PRESETS = [
   ['robot-1','Nova','#111114','#ffffff','#63e6a5'],
   ['robot-2','Bolt','#172554','#dbeafe','#60a5fa'],
@@ -440,7 +442,7 @@ const BOT_AVATAR_PRESETS = [
   ['robot-8','Astra','#182235','#f8fafc','#a5b4fc'],
   ['robot-9','Rex','#26331d','#f7fee7','#a3e635'],
   ['robot-10','Neo','#27272a','#fafafa','#e4e4e7'],
-].map(([id,label,bg,face,accent],i) => ({ id,label,bg,face,accent,i }));
+].map(([id,label,bg,face,accent],i) => ({ id,label,bg,face,accent,i })).concat(DEMO_FACE_PRESETS);
 
 
 const BOT_COLOR_PRESETS = [
@@ -495,6 +497,7 @@ function bindBotColorPicker(form) {
 
 function botAvatarMarkup(value, extraClass = '') {
   const raw = String(value || 'robot-1');
+  if (/^demo-face-[1-3]$/.test(raw)) return demoFaceSvg(Number(raw.slice(-1))-1);
   // The Respondo public demo starts with our official logo. Each company
   // still chooses its own uploaded image or one of the preset avatars.
   if (raw === 'respondo-official') return '<img class="' + esc(extraClass) + '" src="/respondo-approved-arrow-20261012.png" alt="">';
