@@ -61,38 +61,23 @@ test('RSS feed and AI-readable source file make the new guides discoverable',()=
   }
 });
 
-test('HTTP pages are full SSR content with correct title canonical hreflang, FAQ schema and sitemap',async(t)=>{
+test("retired specialist guides redirect and no longer appear in public sitemap or AI discovery",async(t)=>{
   const {app}=await import('../server.mjs');
-  const listener=await new Promise(resolve=>{
-    const server=app.listen(0,'127.0.0.1',()=>resolve(server));
-  });
-  t.after(()=>new Promise((resolve,reject)=>listener.close(err=>err?reject(err):resolve())));
+  const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+  t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
   const base='http://127.0.0.1:'+listener.address().port;
-  for(const path of NEW_PATHS){
+  const paths=NEW_PATHS;
+  const sitemap=await(await fetch(base+'/sitemap.xml')).text();
+  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1].replace(/&amp;/g,'&')).pathname);
+  for(const path of paths){
+    assert.ok(!locs.includes(path),path+' must not be indexed');
     for(const lang of ['fi','sv','en']){
-      const suffix=lang==='en'?'':'?lang='+lang;
-      const response=await fetch(base+path+suffix);
-      assert.equal(response.status,200,'Unexpected HTTP status for '+path+suffix);
-      const html=await response.text();
-      const d=globalGuideData(path,lang);
-      assert.ok(html.includes('<html lang="'+lang+'">'),'language code missing '+path+lang);
-      assert.ok(html.includes('<title>'+d.title.replace(/&/g,'&amp;')+' | Respondo AI</title>'),'bad title '+path+lang);
-      assert.ok(html.includes('<meta name="robots" content="index,follow'),'accidental noindex '+path+lang);
-      assert.ok(html.includes(globalResourcesMarkup(path,lang)),'SSR does not contain complete guide');
-      assert.ok(html.includes('hreflang="fi"')&&html.includes('hreflang="sv"')&&html.includes('hreflang="en"'),'alternate locale missing');
-      assert.ok(html.includes('"@type":"Article"')||html.includes('\\\"@type\\\":\\\"Article\\\"'),'Article metadata missing');
-      assert.ok(html.includes('"@type":"FAQPage"')||html.includes('\\\"@type\\\":\\\"FAQPage\\\"'),'visible FAQ schema missing');
-      const canonical=html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
-      assert.ok(canonical,'canonical missing '+path+lang);
-      const url=new URL(canonical.replace(/&amp;/g,'&'));
-      assert.equal(url.pathname+url.search,path+suffix,'canonical points elsewhere');
+      const response=await fetch(base+path+'?lang='+lang,{redirect:'manual'});
+      assert.equal(response.status,301,path+' '+lang);
+      assert.equal(response.headers.get('location'),'/?lang='+lang);
+      assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
     }
   }
-  const sitemap=await(await fetch(base+'/sitemap.xml')).text();
-  for(const path of NEW_PATHS)for(const lang of ['fi','sv','en']){
-    const suffix=lang==='en'?'':'?lang='+lang;
-    assert.ok(sitemap.includes(path+(lang==='en'?'':'?lang='+lang.replace('en','en'))),'not in XML sitemap '+path+suffix);
-  }
   const llms=await(await fetch(base+'/llms.txt')).text();
-  for(const path of NEW_PATHS)for(const lang of ['fi','sv','en'])assert.ok(llms.includes(path+(lang==='en'?'':'?lang='+lang)+')'),'not in public AI source list');
+  for(const path of NEW_PATHS)assert.ok(!llms.includes(path),path+' still advertised');
 });
