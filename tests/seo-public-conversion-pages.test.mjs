@@ -60,24 +60,21 @@ test('industry landing pages stay discoverable and indexable in both renderers',
   assert.match(server, /<h1>Chatbot LVI-yritykselle<\/h1>/);
 });
 
-test('industry hub is a single footer link and has five crawlable destinations', () => {
+test('retired industry hub and related routes are absent from compact footer', () => {
   const markup = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const styles = readFileSync(new URL('../public/industry-directory.css', import.meta.url), 'utf8');
-  const footer = client.slice(client.indexOf('function footer() {'), client.indexOf('function footer() {')+2500);
+  const footer = client.slice(client.indexOf('function footer() {'), client.indexOf('function heroVisual()'));
   const clientIndexable = client.match(/const indexable = new Set\(\[([^\]]+)\]\)/)?.[1] || '';
   const serverIndexable = server.match(/const SEO_INDEXABLE_PATHS = new Set\(\[([\s\S]+?)\]\)/)?.[1] || '';
   assert.ok(clientIndexable.includes("'/kenelle-sopii'"));
   assert.ok(serverIndexable.includes("'/kenelle-sopii'"));
   assert.match(server, /basePaths = \[\.\.\.new Set\(\[\.\.\.SEO_INDEXABLE_PATHS\]/);
-  assert.ok(footer.includes('href="/kenelle-sopii?lang='));
+  assert.ok(!footer.includes('href="/kenelle-sopii?lang='));
+  assert.match(footer,/compact-legal-footer/);
   assert.match(client, /path === '\/kenelle-sopii'\) html = audienceHubPage\(\)/);
   for (const path of ['/autokorjaamo-chatbot','/lvi-chatbot','/verkkokauppa-chatbot','/asiakaspalvelubotti','/ajanvaraus-chatbot']) {
     assert.ok(client.includes("'"+path+"'"), 'missing hub link '+path);
-    if (['/verkkokauppa-chatbot','/asiakaspalvelubotti'].includes(path)) {
-      assert.ok(footer.includes('href="'+path+'?lang='), 'footer missing useful searchable destination '+path);
-    } else {
-      assert.ok(!footer.includes('href="'+path+'?lang='), 'unplanned footer destination '+path);
-    }
+    assert.ok(!footer.includes('href="'+path+'?lang='), 'retired footer destination '+path);
   }
   assert.match(server, /rawPath === '\/kenelle-sopii'/);
   assert.match(client, /Who is Respondo AI for\?/);
@@ -87,7 +84,7 @@ test('industry hub is a single footer link and has five crawlable destinations',
   assert.match(styles, /@media\(max-width:760px\)/);
 });
 
-test('global discovery guides share FI SV EN copy with server crawler fallbacks and published routes', async () => {
+test('archived guide content retains FI SV EN copy without public footer discovery', async () => {
   const data = await import('../public/global-resources.mjs');
   const markup = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../public/global-resources.css', import.meta.url), 'utf8');
@@ -108,7 +105,7 @@ test('global discovery guides share FI SV EN copy with server crawler fallbacks 
   assert.match(server, /<meta property="og:image"/);
   assert.match(server, /respondo-approved-arrow-20261012.png/);
   assert.match(server, /'@type':'Article'/);
-  assert.match(client, /\/guides\?lang=/);
+  assert.doesNotMatch(client.slice(client.indexOf('function footer()'),client.indexOf('function heroVisual()')), /\/guides\?lang=/);
   assert.match(markup, /global-resources\.css/);
   assert.match(markup, /app\.js\?v=[^"]+-audience-hub-route-v3-world-guides-v1/);
   assert.match(css, /max-width:760px/);
