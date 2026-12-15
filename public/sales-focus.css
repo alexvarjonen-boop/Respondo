@@ -48,3 +48,30 @@ body.sales-authenticated #salesRouteHeader .sf-page-title{font-size:clamp(32px,5
 .sf-error:empty{display:none!important}
 .sf-subscriptions{padding:18px;border:1px solid #303030;border-radius:24px}.sf-subscriptions summary{cursor:pointer;color:#bbb}.sf-subscriptions button{margin:8px 4px 0}
 @media(max-width:600px){.sf-tiles{grid-template-columns:1fr}.sf-stat{gap:8px}.sf-periods{border-radius:24px}.sf-company-row{align-items:flex-start;flex-direction:column;gap:5px}.sf-dialog{padding:24px 18px!important}}
+
+/* Seller directory: only the new-seller action and active accounts in the main view. */
+body.sales-authenticated #sellers.sf-sellers{max-width:760px;margin:0 auto;background:transparent!important;border:0!important;padding:0!important;display:grid;gap:20px;justify-items:stretch}
+body.sales-authenticated #sellers.sf-sellers[hidden],.sf-seller-wizard [hidden]{display:none!important}
+#sellers #newSeller{justify-self:center;min-width:190px}
+#sellers>h2{text-align:center;font-size:20px;font-weight:500;letter-spacing:-.03em;margin:8px 0 0;color:#fff}
+.sf-seller-list{display:grid;gap:12px;min-width:0}
+.sf-seller-card{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;background:#101012!important;border:1px solid #303030!important;border-radius:24px!important;padding:20px!important;min-width:0}
+.sf-seller-info{display:grid;gap:5px;text-align:left;overflow-wrap:anywhere;min-width:0}
+.sf-seller-info strong{font-size:17px;font-weight:500;color:#fff}
+.sf-seller-management{border:0!important;background:transparent!important;padding:0!important;min-width:0}
+.sf-seller-management summary,.sf-seller-wizard summary{display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;padding:9px 16px;border:1px solid #444;border-radius:999px;color:#ddd;cursor:pointer;list-style:none;background:#101012;font-size:13px}
+.sf-seller-management summary::-webkit-details-marker,.sf-seller-wizard summary::-webkit-details-marker{display:none}
+.sf-seller-actions{display:grid;gap:6px;margin-top:8px}
+.sf-seller-actions .sf-button{font-size:12px!important;min-height:36px;padding:8px 13px!important}
+.sf-seller-wizard{max-width:520px!important}
+.sf-seller-step{display:grid;gap:15px;text-align:center;min-width:0}
+.sf-seller-step .stack{display:grid;gap:12px}
+.sf-seller-step label{display:grid;gap:7px;text-align:left;font-size:13px;color:#ddd}
+.sf-seller-step input:not([type=checkbox]){width:100%;border:1px solid #444!important;border-radius:999px!important;background:#101012!important;color:#fff!important;padding:12px 17px!important;box-sizing:border-box}
+.sf-seller-step input[type=checkbox]{accent-color:#fff;width:auto!important;min-height:0!important}
+.sf-seller-step .contract{padding:10px 0}
+.sf-step-label{color:#aaa;font-size:13px;letter-spacing:.03em;margin:0}
+.sf-seller-wizard details{background:transparent!important;border:0!important;border-radius:22px!important;padding:0!important}
+.sf-seller-wizard details>div{margin-top:12px}
+.sf-seller-wizard .invite{border-radius:24px!important;overflow-wrap:anywhere}
+@media(max-width:600px){.sf-seller-card{flex-direction:column;align-items:stretch}.sf-seller-management{align-self:flex-start}}

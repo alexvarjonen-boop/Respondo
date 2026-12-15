@@ -165,13 +165,25 @@ async function loadOnboarding(){
         const line=el('div');line.style.whiteSpace='pre-wrap';line.style.overflowWrap='anywhere';line.append(el('span',label+': ','sub'),document.createTextNode(value));card.append(line);
       }
       card.append(action('Kopioi sopimustiedot',()=>copy(['Nimi: '+x.name,'Sähköposti: '+x.email,'Osoite: '+x.address,'Y-tunnus: '+(x.business_id||'Ei ole'),'Laskutustapa: '+billing].join('\n'))));
-      card.append(action('Esitäytä tunnuksen luonti',async()=>{const f=$('sellerForm');f.elements.name.value=x.name;f.elements.email.value=x.email;f.elements.agreementConfirmed.checked=false;f.scrollIntoView({block:'center'});notice('Vahvista allekirjoitettu sopimus ennen tunnuksen luomista.');}));
+      card.append(action('Esitäytä tunnuksen luonti',async()=>{const f=$('sellerForm');f.elements.name.value=x.name;f.elements.email.value=x.email;f.elements.agreementConfirmed.checked=false;$('sellerNext').disabled=false;setSellerStep(2);}));
     }
-    card.append(action(x.submitted_at?'Poista lomaketiedot':'Mitätöi kutsu',async()=>{if(!confirm(x.submitted_at?'Poistetaanko lomaketiedot pysyvästi?':'Mitätöidäänkö täyttölinkki?'))return;await api('/onboarding/requests/'+encodeURIComponent(x.id),'DELETE',{});$('onboardingInvite').hidden=true;$('onboardingLink').value='';await loadOnboarding();}));
+    card.append(action(x.submitted_at?'Poista lomaketiedot':'Mitätöi kutsu',async()=>{if(!confirm(x.submitted_at?'Poistetaanko lomaketiedot pysyvästi?':'Mitätöidäänkö täyttölinkki?'))return;await api('/onboarding/requests/'+encodeURIComponent(x.id),'DELETE',{});$('onboardingInvite').hidden=true;$('onboardingLink').value='';$('sellerNext').disabled=true;await loadOnboarding();}));
     box.append(card);
   }
 }
-$('createOnboarding').onclick=()=>run(async()=>{if(!me?.admin)return;const b=$('createOnboarding');b.disabled=true;try{const x=await api('/onboarding/invites','POST',{});$('onboardingLink').value=location.origin+x.invite;$('onboardingInvite').hidden=false;await loadOnboarding();notice('Täyttölinkki luotu. Lähetä se vain kyseiselle myyjälle.');}finally{b.disabled=false;}});
+let sellerWizardBusy=false;
+function setSellerStep(step){
+ $('onboardingAdmin').hidden=step!==1;$('sellerCredentialStep').hidden=step!==2;$('inviteBox').hidden=step!==3;
+ $('sellerWizardTitle').textContent=step===3?'Myyjätunnus luotu':'Uusi myyjä';
+ $('sellerWizardError').textContent='';
+}
+async function sellerWizardAction(fn){if(sellerWizardBusy||!me?.admin)return;sellerWizardBusy=true;$('sellerWizardError').textContent='';try{await fn();}catch(e){$('sellerWizardError').textContent=e.message;}finally{sellerWizardBusy=false;}}
+$('newSeller').onclick=()=>{if(!me?.admin)return;setSellerStep(1);$('sellerWizard').showModal();void sellerWizardAction(()=>loadOnboarding());};
+$('closeSellerWizard').onclick=()=>{if(!sellerWizardBusy)$('sellerWizard').close();};
+$('sellerWizard').addEventListener('cancel',e=>{if(sellerWizardBusy)e.preventDefault();});
+$('sellerNext').onclick=()=>{if(!$('sellerNext').disabled)setSellerStep(2);};
+$('sellerBack').onclick=()=>setSellerStep(1);
+$('createOnboarding').onclick=()=>void sellerWizardAction(async()=>{const b=$('createOnboarding');b.disabled=true;try{const x=await api('/onboarding/invites','POST',{});$('onboardingLink').value=location.origin+x.invite;$('onboardingInvite').hidden=false;$('sellerNext').disabled=false;await loadOnboarding();}finally{b.disabled=false;}});
 $('copyOnboarding').onclick=()=>run(()=>copy($('onboardingLink').value));
 function initializeOnboarding(){
   $('onboarding').hidden=false;
@@ -182,8 +194,27 @@ function initializeOnboarding(){
   f.elements.billingMethod.onchange=()=>{f.elements.businessId.required=f.elements.billingMethod.value==='company';};
   f.onsubmit=e=>{e.preventDefault();run(async()=>{const b=f.querySelector('button[type="submit"]');b.disabled=true;try{await api('/onboarding/submit','POST',{...formData(f),token,privacyRead:f.elements.privacyRead.checked});f.reset();f.hidden=true;$('onboardingSuccess').hidden=false;notice();}finally{b.disabled=false;}});};
 }
-async function loadSellers(){await loadOnboarding();const sellers=await api('/sellers');$('sellerRows').replaceChildren(...sellers.map(s=>{const tr=el('tr');cell(tr,s.name);cell(tr,s.email);cell(tr,(!s.active?'Suljettu':s.activated?'Aktiivinen':'Kutsuttu')+(s.termination_requested_at?' · Irtisanomisilmoitus '+date(s.termination_requested_at):''));cell(tr,String(s.contacts));cell(tr,String(s.sales));const td=cell(tr,action(s.active?'Sulje tunnus':'Avaa tunnus',async()=>{if(s.active&&!confirm('Suljetaanko myyjän käyttöoikeus?'))return;await api('/sellers/'+s.id,'PATCH',{active:!s.active});await loadSellers();await loadSummary();}));td.append(action('Muokkaa',()=>{const f=$('sellerEditForm');f.elements.id.value=s.id;f.elements.name.value=s.name;f.elements.email.value=s.email;$('sellerEditDialog').showModal();}));const remove=action('Poista',async()=>{if(!confirm('Poistetaanko myyjä '+s.name+' pysyvästi? Poisto onnistuu vain, jos myyjällä ei ole myyntihistoriaa.'))return;await api('/sellers/'+encodeURIComponent(s.id),'DELETE',{confirmed:true});await loadSellers();await loadSummary();notice('Myyjä poistettu.');});remove.classList.add('owner-danger');td.append(remove);if(s.active)td.append(action('Uusi kutsu',async()=>{if(!confirm('Luodaanko uusi kutsu ja mitätöidään vanha salasana sekä istunnot?'))return;const x=await api('/sellers/'+s.id+'/invite','POST',{});$('inviteLink').value=location.origin+x.invite;$('inviteBox').hidden=false;await loadSellers();}));return tr;}));emptyRow($('sellerRows'),6,'Ei vielä myyjiä','Luo ensimmäinen myyjätunnus yllä.');}
-$('sellerForm').onsubmit=e=>{e.preventDefault();run(async()=>{const result=await api('/sellers','POST',{...formData(e.target),agreementConfirmed:e.target.elements.agreementConfirmed.checked});$('inviteLink').value=location.origin+result.invite;$('inviteBox').hidden=false;e.target.reset();await loadSellers();await loadSummary();notice('Myyjätunnus luotu.');});};
+async function loadSellers(){
+ if(!me?.admin)return;
+ const sellers=await api('/sellers');
+ function sellerCard(s){
+  const card=el('article',undefined,'sf-seller-card'),info=el('div',undefined,'sf-seller-info'),actions=el('div',undefined,'sf-seller-actions');
+  info.append(el('strong',s.name),el('span',s.email,'sf-muted'));
+  if(!s.active||!s.activated)info.append(el('span',!s.active?'Suljettu':'Odottaa aktivointia','sf-muted'));
+  if(s.termination_requested_at)info.append(el('span','Irtisanomisilmoitus '+date(s.termination_requested_at),'sf-muted'));
+  const btn=(label,fn)=>{const b=action(label,fn);b.classList.add('sf-button');return b;};
+  actions.append(btn('Muokkaa',()=>{const f=$('sellerEditForm');f.elements.id.value=s.id;f.elements.name.value=s.name;f.elements.email.value=s.email;$('sellerEditDialog').showModal();}));
+  actions.append(btn(s.active?'Sulje tunnus':'Avaa tunnus',async()=>{if(s.active&&!confirm('Suljetaanko myyjän käyttöoikeus?'))return;await api('/sellers/'+s.id,'PATCH',{active:!s.active});await loadSellers();await loadSummary();}));
+  if(s.active)actions.append(btn('Uusi kutsu',async()=>{if(!confirm('Luodaanko uusi kutsu ja mitätöidään vanha salasana sekä istunnot?'))return;const x=await api('/sellers/'+s.id+'/invite','POST',{});$('inviteLink').value=location.origin+x.invite;setSellerStep(3);if(!$('sellerWizard').open)$('sellerWizard').showModal();await loadSellers();}));
+  const remove=btn('Poista',async()=>{if(!confirm('Poistetaanko myyjä '+s.name+' pysyvästi? Poisto onnistuu vain, jos myyjällä ei ole myyntihistoriaa.'))return;await api('/sellers/'+encodeURIComponent(s.id),'DELETE',{confirmed:true});await loadSellers();await loadSummary();notice('Myyjä poistettu.');});remove.classList.add('owner-danger');actions.append(remove);
+  const management=el('details',undefined,'sf-seller-management');management.append(el('summary','Hallitse'),actions);card.append(info,management);return card;
+ }
+ const active=sellers.filter(s=>s.active&&s.activated),other=sellers.filter(s=>!s.active||!s.activated);
+ $('sellerRows').replaceChildren(...active.map(sellerCard));$('sellerOtherRows').replaceChildren(...other.map(sellerCard));
+ if(!active.length)$('sellerRows').append(el('p','Ei aktiivisia myyjiä.','sf-muted'));
+ if(!other.length)$('sellerOtherRows').append(el('p','Ei muita tunnuksia.','sf-muted'));
+}
+$('sellerForm').onsubmit=e=>{e.preventDefault();void sellerWizardAction(async()=>{if($('sellerNext').disabled||!e.target.reportValidity())return;const b=e.target.querySelector('button[type="submit"]');b.disabled=true;try{const result=await api('/sellers','POST',{...formData(e.target),agreementConfirmed:e.target.elements.agreementConfirmed.checked});$('inviteLink').value=location.origin+result.invite;e.target.reset();$('sellerNext').disabled=true;$('onboardingInvite').hidden=true;$('onboardingLink').value='';setSellerStep(3);await loadSellers();await loadSummary();}finally{b.disabled=false;}});};
 $('copyInvite').onclick=()=>run(()=>copy($('inviteLink').value));
 const growthUI=createGrowthUI({api,getMe:()=>me,notice,run,formData,action,fillSelect,loadCompanies,loadSummary});
 const myAgency=createMyAgencyPage({container:$('salesMyAgency'),header:$('salesRouteHeader'),api,getMe:()=>me,notice});
