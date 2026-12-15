@@ -22,7 +22,7 @@ test('guides route handles trailing slash and does not collide with the public/g
   ]){
     const response=await fetch(origin+pathname,{redirect:'manual'});
     assert.equal(response.status,301,'Retired route must redirect: '+pathname);
-    assert.equal(response.headers.get('location'),'/?lang='+lang);
+    assert.equal(response.headers.get('location'),'/');
     assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
   }
 

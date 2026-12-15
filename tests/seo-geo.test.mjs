@@ -73,7 +73,8 @@ test('robots and the XML sitemap serve valid readable responses on the productio
   assert.match(xml,/<loc>[^<]*\/tietosuoja/);
   assert.doesNotMatch(xml,/<loc>[^<]*\/verkkokauppa-chatbot/);
   assert.doesNotMatch(xml,/<loc>[^<]*\/ajanvaraus-chatbot/);
-  assert.match(xml,/<xhtml:link rel="alternate" hreflang="sv"/);
+  assert.doesNotMatch(xml,/<xhtml:link rel="alternate" hreflang="sv"/);
+  assert.doesNotMatch(xml,/<loc>[^<]*[?&]lang=(?:fi|sv)/);
   assert.match(xml,/<xhtml:link rel="alternate" hreflang="en"/);
   assert.doesNotMatch(xml,/\\n/,'sitemap must not return literal backslash-n');
 });

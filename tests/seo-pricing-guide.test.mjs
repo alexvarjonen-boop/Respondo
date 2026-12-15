@@ -40,7 +40,7 @@ test('pricing page is indexable with matching metadata and an RSS feed entry', (
   assert.ok(browserSource.includes('-comparison-v1-pricing-v1'), 'browser is still importing stale resource data');
 });
 
-test("retired pricing guide and price landing page redirect in all three languages",async(t)=>{
+test("retired pricing guide and price landing page redirect to English from all three legacy languages",async(t)=>{
   const {app}=await import('../server.mjs');
   const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
   t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
@@ -53,7 +53,7 @@ test("retired pricing guide and price landing page redirect in all three languag
     for(const lang of ['fi','sv','en']){
       const response=await fetch(base+path+'?lang='+lang,{redirect:'manual'});
       assert.equal(response.status,301,path+' '+lang);
-      assert.equal(response.headers.get('location'),'/?lang='+lang);
+      assert.equal(response.headers.get('location'),'/');
       assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
     }
   }
