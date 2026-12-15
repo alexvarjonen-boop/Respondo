@@ -281,7 +281,7 @@ async function showLegacySalesView(view){
   for(const id of salesViewIds)$(id).hidden=id!==view;
   if(view==='companies')await loadCompanies();
   if(view==='commissions')await loadCommissions();
-  if(view==='sellers')await loadSellers();
+  if(view==='sellers'){$('salesRouteHeader').replaceChildren(el('h1','Myyjät','sf-page-title'));await loadSellers();}
   if(view==='settings')await loadSettings();
   if(view==='growth')await growthUI.load();
 }
