@@ -10,6 +10,7 @@ import { suggestBotRemediations } from './bot-remediations.mjs';
 import { compareBotValidationRuns } from './bot-retest-comparison.mjs';
 import { buildIntentUtteranceSeed, classifyIntentByGrammar, INTENT_UTTERANCE_SEED_VERSION, normalizeIntentPhrase } from './intent-utterances.mjs';
 import express from 'express';
+import { initSales, mountSales, salesCheckoutMetadata, salesStripeEvent } from './sales-crm.mjs';
 import path from 'path';
 import fs from 'fs/promises';
 import crypto from 'crypto';
@@ -6003,6 +6004,7 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
       await syncStripeSubscriptionState(event.data.object);
     }
 
+    await salesStripeEvent(pool,stripe,event);
     await finishStripeWebhookEvent(eventLock,event,'processed');
     eventLock=null;
     return res.json({ received: true });
@@ -6090,6 +6092,7 @@ const checkoutLimiter = rateLimit({
   keyGenerator:req=>accountRateKey(req,'checkout'),
   message:{ error:'Liian monta tilausyritystä. Yritä hetken kuluttua uudelleen.' },
 });
+mountSales(app,{pool,stripe,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE});
 app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'));
 
 app.get('/robots.txt', (req,res) => {
@@ -7106,6 +7109,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
     try {
       await client.query('BEGIN');
       if (freeReferral) await consumeOwnerFreeCode(client, referralCode);
+      const salesMetadata = await salesCheckoutMetadata(req,client,businessId,normalizedPlan,freeReferral);
 
       let referrer = null;
       if (referralCode && !freeReferral) {
@@ -7220,6 +7224,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
             tax_country_policy: TAX_COUNTRY_POLICY_VERSION,
             billing_country: checkoutCountry.country,
             business_purchase: '1',
+            ...salesMetadata,
             ...(referralCode ? { referral_code: referralCode } : {}),
           },
         },
@@ -7238,6 +7243,7 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
           tax_country_policy: TAX_COUNTRY_POLICY_VERSION,
           billing_country: checkoutCountry.country,
           business_purchase: '1',
+          ...salesMetadata,
           ...(referralCode ? { referral_code: referralCode } : {}),
         },
       });
@@ -12466,6 +12472,7 @@ async function withOwnerSeedLock(fn) {
 async function start() {
   try {
     await withRuntimeSchemaLock(() => ensureRuntimeSchema());
+    await initSales(pool);
     await withRuntimeSchemaLock(async () => {
       await seedAndLoadIntentUtterances();
       await seedIntentPhraseTemplates();
