@@ -10,8 +10,8 @@ export function activityForecast(rows,now=new Date()){
  if(!Array.isArray(rows))return null;
  const end=new Date(now);end.setUTCHours(0,0,0,0);
  const byDay=new Map();for(const r of rows){const key=String(r.day).slice(0,10),n=Number(r.total);if(/^\d{4}-\d{2}-\d{2}$/.test(key)&&Number.isFinite(n)&&n>=0)byDay.set(key,n);}
- const days=[];for(let n=1;n<=14;n++){const d=new Date(end);d.setUTCDate(d.getUTCDate()-n);const k=d.toISOString().slice(0,10);if(!byDay.has(k))return null;days.push(byDay.get(k));}
- return Math.round(days.reduce((a,b)=>a+b,0)/14);
+ const days=[];for(let n=1;n<=7;n++){const d=new Date(end);d.setUTCDate(d.getUTCDate()-n);const k=d.toISOString().slice(0,10);if(!byDay.has(k))return null;days.push(byDay.get(k));}
+ return Math.round(days.reduce((a,b)=>a+b,0)/7);
 }
 export function achievements(p){
  const out=[];if(p.lifetime>=100)out.push('100');if(p.lifetime>=1000)out.push('1000');if(p.leads?.length)out.push('lead');return out;
