@@ -26,7 +26,7 @@ test('public pricing renders one product with monthly and annual billing for FI/
     const html=renderPricing(lang);
     assert.equal((html.match(/<article class="price-card/g)||[]).length,1);
     assert.match(html,/250 €/); assert.match(html,/200 €/);
-    assert.ok(html.includes('lang='+lang+'&amp;intent=demo'));
+    assert.ok(html.includes('/demo?lang='+lang));
     assert.match(html,/\/tilaus\?plan=respondo_monthly/);assert.match(html,/pricing-period-option/);assert.match(html,/data-yearly-monthly-price="200 €"/);assert.doesNotMatch(html,/Advanced|Premium|Enterprise/);
   }
 });
