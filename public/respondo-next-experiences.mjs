@@ -1,5 +1,5 @@
-import {mountStudio,mountStudioCustomer} from './respondo-studio.mjs?v=20261215-v1';
-import {mountUniverse,mountCustomerUniverse,showPortal} from './respondo-universe.mjs?v=20261215-v1';
+import {mountStudio,mountStudioCustomer} from './respondo-studio.mjs?v=20261215-v2';
+import {mountUniverse,mountCustomerUniverse,showPortal} from './respondo-universe.mjs?v=20261215-v2-signature';
 import {withRenoHat} from './reno-season.mjs?v=20261215-v2';
 const tr=(fi,sv,en)=>({fi,sv,en}[document.documentElement.lang?.slice(0,2)]||en);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
