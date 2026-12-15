@@ -25,8 +25,8 @@ test('new views preserve current dashboard permissions, sales import and demo ch
  assert.match(app,/data-dashboard-open="answers"/);
  assert.match(sales,/Select top 5/);
  assert.match(sales,/\/scrape-leads\/import/);
- assert.match(demo,/estimateDemoRoi\(controls\.cases\.value/);
- assert.match(demo,/not a measured result or a savings guarantee/);
+ assert.doesNotMatch(demo,/estimateDemoRoi\(controls\.cases\.value/);
+ assert.doesNotMatch(demo,/Estimate your potential time savings|function roiCard\(/);
  assert.match(demo,/\/tilaus\?plan=/);
 });
 
