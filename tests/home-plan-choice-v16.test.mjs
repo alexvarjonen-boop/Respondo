@@ -18,7 +18,7 @@ test('single-plan pricing gives localized factual guidance without popularity cl
 
 test('both billing periods and optional setup retain direct checkout and demo',()=>{
   assert.match(pricing,/250 €/);assert.match(pricing,/200 €/);
-  assert.match(pricing,/intent=demo/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.match(pricing,/pricing-period-option/);assert.match(pricing,/data-yearly-monthly-price="200 €"/);assert.match(pricing,/2 400 €/);
+  assert.match(pricing,/\/demo\?lang=/);assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.match(pricing,/pricing-period-option/);assert.match(pricing,/data-yearly-monthly-price="200 €"/);assert.match(pricing,/2 400 €/);
 });
 
 test('v16 remains scoped, accessible and compatible with existing ten-scene homepage', () => {
