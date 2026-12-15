@@ -149,7 +149,40 @@ $('reserveOnly').onclick=()=>run(()=>saveCompany(true));
 $('search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>run(loadCompanies),250);};
 $('filter').onchange=()=>run(loadCompanies);$('refresh').onclick=()=>run(()=>{$('filter').value='';return Promise.all([loadCompanies(),loadSummary()]);});
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();
-async function loadCommissions(){const list=await api('/commissions');const totals=['confirmed','paid','review'].map(s=>{const m=el('div',undefined,'metric');m.append(el('span',commissionStates[s],'muted'),el('b',money(list.filter(x=>x.state===s).reduce((a,x)=>a+x.cents,0))));return m;});$('metrics').replaceChildren(...totals);$('commissionRows').replaceChildren(...list.map(p=>{const tr=el('tr');for(const v of [p.name,p.seller,money(p.cents),commissionStates[p.state]||p.state,date(p.confirmed_at)])cell(tr,v);const td=cell(tr);if(me.admin&&p.state==='confirmed')td.append(action('Merkitse maksetuksi',async()=>{if(!confirm('Onko provisiolasku jo maksettu myyjälle? Tämä ei siirrä rahaa.'))return;await api('/commissions/'+p.company_id+'/paid','POST',{paymentRecorded:true});await loadCommissions();await loadSummary();notice('Maksu kirjattu.');}));return tr;}));emptyRow($('commissionRows'),6,'Ei vielä provisioita','Provisio näkyy, kun asiakkaan tilausmaksu on vahvistettu.');}
+let commissionRender=0;
+async function loadCommissions(){
+ const token=++commissionRender,actor=me?.id,isAdmin=!!me?.admin;
+ const active=()=>token===commissionRender&&me?.id===actor&&!$('commissions').hidden;
+ $('salesRouteHeader').replaceChildren(el('h1','Provisiot','sf-page-title'));
+ const labels=[['confirmed','Vahvistettu'],['paid','Maksettu'],['review','Tarkistettava']];
+ const tiles=$('metrics'),rows=$('commissionRows');tiles.replaceChildren();rows.replaceChildren();
+ const stat=(label,value)=>{const card=el('article',undefined,'sf-stat');card.append(el('span',label,'sf-muted'),el('strong',value));return card;};
+ for(const [,label] of labels)tiles.append(stat(label,'—'));
+ try{
+  const result=await api('/commissions/summary');if(!active())return;
+  tiles.replaceChildren(...labels.map(([key,label])=>stat(label,money(Number(result.totals[key]||0)))));
+  const sellers=[...result.sellers].sort((a,b)=>a.name.localeCompare(b.name,'fi'));
+  for(const s of sellers){
+   const card=el('article',undefined,'sf-commission-seller'),name=el('h2',s.name,'sf-commission-name'),values=el('div',undefined,'sf-commission-values');
+   for(const [key,label] of labels){const cell=el('div',undefined,'sf-commission-value');cell.append(el('span',label,'sf-muted'),el('strong',money(Number(s[key]||0))));values.append(cell);}
+   card.append(name,values);
+   // Preserve the existing verified payout recording flow without a company table in the main view.
+   if(isAdmin&&Number(s.confirmed)>0){
+    const detail=el('details',undefined,'sf-commission-detail'),summary=el('summary','Kirjaa maksetuksi'),body=el('div',undefined,'sf-commission-payments');
+    detail.append(summary,body);card.append(detail);let loading=false;
+    detail.addEventListener('toggle',async()=>{if(!detail.open||loading||!active())return;loading=true;body.replaceChildren(el('p','Ladataan…','sf-muted'));
+     try{const items=await api('/commissions/seller/'+encodeURIComponent(s.seller_id));if(!active())return;body.replaceChildren();for(const p of items){
+      const row=el('div',undefined,'sf-commission-payment');row.append(el('span',p.name),el('strong',money(Number(p.cents))));
+      const b=action('Merkitse maksetuksi',async()=>{if(!confirm('Onko provisiolasku jo maksettu myyjälle? Tämä ei siirrä rahaa.'))return;b.disabled=true;try{await api('/commissions/'+p.company_id+'/paid','POST',{paymentRecorded:true});await loadCommissions();await loadSummary();notice('Maksu kirjattu.');}finally{b.disabled=false;}});b.classList.add('sf-button');row.append(b);body.append(row);
+     }if(!items.length)body.append(el('p','Ei vahvistettuja provisioita.','sf-muted'));
+     }catch(e){if(active())body.replaceChildren(el('p',e.message,'sf-error'));}finally{loading=false;}
+    });
+   }
+   rows.append(card);
+  }
+  if(!sellers.length)rows.append(el('p',isAdmin?'Ei aktiivisia myyjiä.':'Ei provisiotietoja.','sf-muted sf-commission-empty'));
+ }catch(e){if(active()){rows.replaceChildren(el('p',e.message,'sf-error'));const retry=action('Yritä uudelleen',loadCommissions);retry.classList.add('sf-button');rows.append(retry);}}
+}
 async function loadOnboarding(){
   if(!me?.admin)return;
   const list=await api('/onboarding/requests');

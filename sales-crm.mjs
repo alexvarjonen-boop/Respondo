@@ -625,6 +625,36 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
     const updated=await pool.query("UPDATE respondo_crm.commissions SET state='paid',paid_at=now() WHERE company_id=$1 AND state='confirmed' RETURNING company_id",[req.params.id]);
     if(!updated.rowCount)return err(res,409,'Provisio muuttui tarkistuksen aikana.');res.json({ok:true});
   });
+  // Uncapped totals, grouped by immutable seller ID. Seller sessions only see their own data.
+  api.get('/commissions/summary',async(req,res)=>{
+    const r=await pool.query(`
+      WITH scoped AS (
+        SELECT seller_id,state,cents FROM respondo_crm.commissions
+        WHERE ($1::boolean OR seller_id=$2) AND state IN ('confirmed','paid','review')
+      )
+      SELECT NULL::text AS seller_id,NULL::text AS name,
+        coalesce(sum(cents) FILTER (WHERE state='confirmed'),0)::bigint AS confirmed,
+        coalesce(sum(cents) FILTER (WHERE state='paid'),0)::bigint AS paid,
+        coalesce(sum(cents) FILTER (WHERE state='review'),0)::bigint AS review
+      FROM scoped
+      UNION ALL
+      SELECT s.id,s.name,
+        coalesce(sum(p.cents) FILTER (WHERE p.state='confirmed'),0)::bigint,
+        coalesce(sum(p.cents) FILTER (WHERE p.state='paid'),0)::bigint,
+        coalesce(sum(p.cents) FILTER (WHERE p.state='review'),0)::bigint
+      FROM respondo_crm.sellers s LEFT JOIN scoped p ON p.seller_id=s.id
+      WHERE s.active AND s.password_hash IS NOT NULL AND ($1::boolean OR s.id=$2)
+      GROUP BY s.id,s.name
+      ORDER BY seller_id NULLS FIRST
+    `,[req.sales.admin,req.sales.id]);
+    res.json({totals:r.rows.find(x=>x.seller_id===null)||{confirmed:0,paid:0,review:0},sellers:r.rows.filter(x=>x.seller_id!==null)});
+  });
+  api.get('/commissions/seller/:id',admin,async(req,res)=>{
+    const r=await pool.query(`SELECT c.name,p.cents,p.state,p.company_id FROM respondo_crm.commissions p
+      JOIN respondo_crm.companies c ON c.id=p.company_id
+      WHERE p.seller_id=$1 AND p.state='confirmed' ORDER BY p.confirmed_at DESC`,[req.params.id]);
+    res.json(r.rows);
+  });
   api.get('/commissions',async(req,res)=>{
     const r=await pool.query(`SELECT c.name,s.name AS seller,p.cents,p.state,p.confirmed_at,p.paid_at,p.company_id FROM respondo_crm.commissions p
       JOIN respondo_crm.companies c ON c.id=p.company_id JOIN respondo_crm.sellers s ON s.id=p.seller_id
