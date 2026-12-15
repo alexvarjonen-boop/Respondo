@@ -228,7 +228,7 @@ export function retiredPublicPath(value){
   const route=String(value||'/').replace(/\/+$/,'').replace(/\.html?$/i,'')||'/';
   return (SEO_INDEXABLE_PATHS.has(route)&&!PUBLIC_LEGAL_PATHS.has(route))||route==='/asiakaspalvelijabotti'||route==='/guides'||route.startsWith('/guides/');
 }
-export function publicDemoDestination(lang){return '/?lang='+(['fi','sv','en'].includes(lang)?lang:'fi')+'&demo=1';}
+export function publicDemoDestination(){return '/?demo=1';}
 
 const SEO_APP_PATHS = new Set([
   '/assistant',
@@ -316,15 +316,9 @@ const SEO_META = {
 
 function seoLanguageForRequest(req) {
   const pathname = (req.path || '/').replace(/\/+$/, '') || '/';
-  if (pathname === '/features') return 'en';
-  if (pathname === '/funktioner') return 'sv';
   const value = String(req.query?.lang || '').toLowerCase();
-  if (['fi','sv','en'].includes(value)) return value;
-  // Unlike the rest of the site, the feature page has dedicated localized
-  // paths. A bare /ominaisuudet URL is therefore Finnish, even though English
-  // is the site's default language.
-  if (pathname === '/ominaisuudet') return 'fi';
-  return 'en';
+  const localized = (pathname !== '/' && PUBLIC_LEGAL_PATHS.has(pathname)) || pathname === '/app';
+  return localized && ['fi','sv','en'].includes(value) ? value : 'en';
 }
 
 function seoCanonicalPath(pathname, lang='en') {
@@ -387,6 +381,7 @@ function seoMetaForRequest(req) {
     origin,
     isKnown,
     alternates:seoLanguageUrls(rawPath),
+    localizedLegal:rawPath !== '/' && PUBLIC_LEGAL_PATHS.has(rawPath),
   };
 }
 
@@ -414,7 +409,7 @@ function seoStructuredData(seo) {
       url:SEO_CANONICAL_ORIGIN + '/',
       name:'Respondo AI',
       publisher:{ '@id':SEO_CANONICAL_ORIGIN + '/#organization' },
-      inLanguage:['fi','sv','en'],
+      inLanguage:'en',
     },
     {
       '@type':['SoftwareApplication','WebApplication'],
@@ -636,8 +631,7 @@ async function renderIndexHtml(req) {
   const extraHead = [
     '<link rel="canonical" href="' + escapeHtml(seo.canonical) + '">',
     ...(seo.robots.startsWith('index,') ? [
-      '<link rel="alternate" hreflang="fi" href="' + escapeHtml(seo.alternates.fi) + '" data-respondo-hreflang="1">',
-      '<link rel="alternate" hreflang="sv" href="' + escapeHtml(seo.alternates.sv) + '" data-respondo-hreflang="1">',
+      ...(seo.localizedLegal ? ['<link rel="alternate" hreflang="fi" href="' + escapeHtml(seo.alternates.fi) + '" data-respondo-hreflang="1">', '<link rel="alternate" hreflang="sv" href="' + escapeHtml(seo.alternates.sv) + '" data-respondo-hreflang="1">'] : []),
       '<link rel="alternate" hreflang="en" href="' + escapeHtml(seo.alternates.en) + '" data-respondo-hreflang="1">',
       '<link rel="alternate" hreflang="x-default" href="' + escapeHtml(seo.alternates.en) + '" data-respondo-hreflang="1">',
     ] : []),
@@ -645,7 +639,7 @@ async function renderIndexHtml(req) {
     '<meta property="og:image" content="' + escapeHtml(SEO_CANONICAL_ORIGIN + '/respondo-approved-arrow-20261012.png') + '">',
     '<meta property="og:image:alt" content="Respondo AI – upward white arrow on black">',
     '<meta name="twitter:image" content="' + escapeHtml(SEO_CANONICAL_ORIGIN + '/respondo-approved-arrow-20261012.png') + '">',
-    ...['fi_FI','sv_SE','en_GB'].filter(locale=>locale!==({fi:'fi_FI',sv:'sv_SE',en:'en_GB'}[seo.lang])).map(locale=>'<meta property="og:locale:alternate" content="'+locale+'">'),
+    ...(seo.localizedLegal ? ['fi_FI','sv_SE','en_GB'] : []).filter(locale=>locale!==({fi:'fi_FI',sv:'sv_SE',en:'en_GB'}[seo.lang])).map(locale=>'<meta property="og:locale:alternate" content="'+locale+'">'),
     seo.robots.startsWith('index,') ? '<script type="application/ld+json" id="respondo-seo-schema">' + seoStructuredData(seo) + '</script>' : '',
     verification ? '<meta name="google-site-verification" content="' + escapeHtml(verification) + '">' : '',
   ].filter(Boolean).join('\n');
@@ -10117,13 +10111,21 @@ app.use((req,res,next) => {
 });
 mountSales(app,{pool,stripe,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE,fetchPublicHtml,sendReset:sendPasswordResetEmail});
 app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'));
+// Preserve checkout/reset parameters; only retire legacy language selection.
+app.use((req,res,next)=>{
+  if(!['GET','HEAD'].includes(req.method))return next();
+  const pathname=req.path.replace(/\/+$/, '')||'/';
+  if(!['/','/demo','/assistant','/tilaus','/kirjaudu','/brand','/status','/updates','/trust','/brand/intelligence','/maksu-valmis','/kayttoonotto-vahvistettu'].includes(pathname))return next();
+  if(!['fi','sv'].includes(String(req.query?.lang||'').toLowerCase()))return next();
+  const url=new URL(req.originalUrl,SEO_CANONICAL_ORIGIN);url.searchParams.delete('lang');
+  return res.redirect(302,url.pathname+url.search);
+});
 app.use((req,res,next)=>{
   if(!['GET','HEAD'].includes(req.method)||!retiredPublicPath(req.path))return next();
   res.set('Cache-Control','no-store');
   res.set('X-Robots-Tag','noindex, nofollow');
   if(req.path==='/guides/feed.xml')return res.status(410).type('text/plain').send('Gone');
-  const lang=['fi','sv','en'].includes(req.query.lang)?req.query.lang:seoLanguageForRequest(req);
-  return res.redirect(301,req.query.intent==='demo'?publicDemoDestination(lang):'/?lang='+lang);
+  return res.redirect(301,req.query.intent==='demo'?publicDemoDestination():'/');
 });
 
 // Alternate search wording gets a permanent redirect to the single canonical article.
@@ -10154,15 +10156,15 @@ app.get('/sitemap.xml', (req,res) => {
   const rows = [];
   for (const basePath of basePaths) {
     const urls = seoLanguageUrls(basePath);
-    for (const lang of ['fi','sv','en']) {
+    for (const lang of basePath==='/' ? ['en'] : ['fi','sv','en']) {
       const loc = urls[lang];
       rows.push(
         '  <url>\n' +
         '    <loc>' + escapeXml(loc) + '</loc>\n' +
         '    <changefreq>' + (basePath === '/' ? 'weekly' : 'monthly') + '</changefreq>\n' +
         '    <priority>' + (basePath === '/' ? '1.0' : basePath === '/ominaisuudet' ? '0.9' : ['/asiakaspalvelubotti','/verkkokauppa-chatbot','/ajanvaraus-chatbot'].includes(basePath) ? '0.8' : '0.5') + '</priority>\n' +
-        '    <xhtml:link rel="alternate" hreflang="fi" href="' + escapeXml(urls.fi) + '" />\n' +
-        '    <xhtml:link rel="alternate" hreflang="sv" href="' + escapeXml(urls.sv) + '" />\n' +
+        (basePath==='/' ? '' : '    <xhtml:link rel="alternate" hreflang="fi" href="' + escapeXml(urls.fi) + '" />\n' +
+        '    <xhtml:link rel="alternate" hreflang="sv" href="' + escapeXml(urls.sv) + '" />\n') +
         '    <xhtml:link rel="alternate" hreflang="en" href="' + escapeXml(urls.en) + '" />\n' +
         '    <xhtml:link rel="alternate" hreflang="x-default" href="' + escapeXml(urls.en) + '" />\n' +
         '  </url>'
@@ -11695,6 +11697,27 @@ app.post('/api/public/site-visit', siteVisitLimiter, async (req, res) => {
     console.error('Site visit tracking failed', e?.message || e);
     return res.status(204).end();
   }
+});
+
+// Consent-only, pseudonymous public demo funnel. No website, chat content, name or IP is stored.
+const publicDemoStages=new Set(['website','scan_started','scan_completed','chat_ready','chat_answered','plans','checkout']);
+app.post('/api/public/demo-funnel',siteVisitLimiter,async(req,res)=>{
+  try{
+    if(!pool||cookies(req).respondo_analytics_consent!=='all')return res.status(204).end();
+    const ua=String(req.headers['user-agent']||'');if(!ua||isLikelyBotUserAgent(ua))return res.status(204).end();
+    try{const token=cookies(req)[COOKIE];if(token){const session=jwt.verify(token,JWT),ownerEmail=cleanEmail(process.env.OWNER_EMAIL||process.env.SUPPORT_EMAIL);if(ownerEmail&&cleanEmail(session?.email)===ownerEmail)return res.status(204).end()}}catch{}
+    const sessionId=String(req.body?.sessionId||''),stage=String(req.body?.stage||'');
+    if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(sessionId)||!publicDemoStages.has(stage))return res.status(204).end();
+    await q('INSERT INTO public_demo_events(session_id,stage) VALUES($1,$2) ON CONFLICT(session_id,stage) DO NOTHING',[sessionId,stage]);
+  }catch(e){console.error('Public demo analytics failed',e?.name||'error')}
+  return res.status(204).end();
+});
+app.get('/api/owner/demo-funnel',auth,ownerTrafficOnly,async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  try{const result=await q("SELECT stage,count(*)::int AS sessions FROM public_demo_events WHERE created_at>=NOW()-INTERVAL '30 days' GROUP BY stage");
+    const counts=Object.fromEntries(result.rows.map(row=>[row.stage,Number(row.sessions)]));
+    return res.json({days:30,stages:[...publicDemoStages].map(stage=>({stage,sessions:counts[stage]||0}))});
+  }catch{return res.status(503).json({error:'Demo funnel unavailable'})}
 });
 
 // Owner-only overview trend: retain the existing 90-day raw analytics policy.
@@ -14306,6 +14329,15 @@ async function getFoundingHistory(){
   })();
   try{return await foundingHistoryPending}finally{foundingHistoryPending=null}
 }
+// Historical first 100 qualifying paying customers; no customer identities are exposed.
+app.get('/api/public/founding-capacity',publicReadLimiter,async(req,res)=>{
+  res.set('Cache-Control','public, max-age=300');
+  try{
+    if(!/^sk_live_|^rk_live_/.test(String(process.env.STRIPE_SECRET_KEY||'')))throw Error('Live payment history unavailable');
+    const history=await getFoundingHistory(),claimed=Math.min(100,history.size);
+    return res.json({available:true,limit:100,claimed,remaining:100-claimed});
+  }catch{res.set('Cache-Control','no-store');return res.status(503).json({available:false})}
+});
 // Only coarse aggregate usage, never workspace identifiers, domains or geolocation.
 // Release dates are opt-in operator configuration, never automatically invented.
 app.get('/api/public/brand-drop',(req,res)=>{
@@ -20110,6 +20142,8 @@ async function ensureRuntimeSchema() {
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   await q("ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS language TEXT");
+  await q(`CREATE TABLE IF NOT EXISTS public_demo_events (session_id TEXT NOT NULL,stage TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(session_id,stage))`);
+  await q('CREATE INDEX IF NOT EXISTS idx_public_demo_events_created ON public_demo_events(created_at)');
   await q('CREATE INDEX IF NOT EXISTS idx_site_visits_created ON site_visits(created_at DESC)');
   await q('CREATE INDEX IF NOT EXISTS idx_site_visits_visitor ON site_visits(visitor_hash, created_at DESC)');
 
@@ -20407,7 +20441,7 @@ async function start() {
   void runSalesMaintenance();
   if(process.env.NODE_ENV==='production'){
     if(pool&&process.env.SALES_CRM_ENABLED==='1'&&process.env.SALES_MORNING_BRIEFING_ENABLED!=='0')startMorningBriefingSchedule({pool,fetchPublicHtml,nameKey:salesNameKey});
-    const cleanupVisitorAnalytics=()=>{if(pool)void q("DELETE FROM site_visits WHERE created_at < NOW() - INTERVAL '90 days'").catch(e=>console.error('Analytics retention cleanup failed',e?.name||'error'));};
+    const cleanupVisitorAnalytics=()=>{if(pool)void q("DELETE FROM public_demo_events WHERE created_at < NOW() - INTERVAL '90 days'").catch(e=>console.error('Demo analytics retention cleanup failed',e?.name||'error'));if(pool)void q("DELETE FROM site_visits WHERE created_at < NOW() - INTERVAL '90 days'").catch(e=>console.error('Analytics retention cleanup failed',e?.name||'error'));};
     const analyticsRetentionTimer=setInterval(cleanupVisitorAnalytics,24*60*60*1000);
     analyticsRetentionTimer.unref();
     const analyticsRetentionStartup=setTimeout(cleanupVisitorAnalytics,60000);
