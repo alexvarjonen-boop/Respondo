@@ -10,7 +10,10 @@
   const publicLocale=document.querySelector('meta[name="respondo-indexable-language"]')?.content;
   let remembered='';
   try { remembered=localStorage.getItem('respondo_lang') || ''; } catch {}
-  const initial = normalize(publicLocale || remembered || document.documentElement.lang || navigator.language || 'en');
+  const path = location.pathname.replace(/\/+$/, '') || '/';
+  const legal = /^\/(?:kayttoehdot|yritystiedot|tietosuoja|evasteet|dpa|tietoturva)$/.test(path);
+  const publicEnglish = path !== '/app' && !legal;
+  const initial = publicEnglish ? 'en' : normalize(publicLocale || remembered || document.documentElement.lang || navigator.language || 'en');
   let current = initial;
 
   const dictionaries = {
@@ -70,13 +73,15 @@
     root.querySelectorAll?.('[data-lang-select]').forEach((el) => { el.value = current; });
   }
   function setLanguage(value) {
+    if (publicEnglish) return 'en';
     current = normalize(value);
-    localStorage.setItem('respondo_lang', current);
+    if (!legal) localStorage.setItem('respondo_lang', current);
     apply();
     window.dispatchEvent(new CustomEvent('respondo:languagechange', { detail: { language: current } }));
     return current;
   }
   function languageSelector(className = 'language-select') {
+    if(publicEnglish) return '';
     return '<label class="' + className + '"><span class="sr-only">' + translate('language') + '</span>' +
       '<select data-lang-select aria-label="' + translate('language') + '">' +
       '<option value="en">EN</option><option value="fi">FI</option><option value="sv">SV</option>' +
