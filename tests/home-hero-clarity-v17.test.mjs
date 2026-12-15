@@ -42,9 +42,9 @@ test('v17 product demo remains reachable in both legacy and simplified pricing l
   assert.match(v17,/@media\(max-width:600px\) and \(max-height:710px\)/);
   assert.match(v17,/@media\(prefers-reduced-motion:reduce\)/);
   assert.equal(css.split('{').length,css.split('}').length);
-  assert.match(app,/href="\/yhteystiedot\?intent=demo&lang=\$\{currentLang\(\)\}"/);
+  assert.match(app,/href="\/demo\?lang=\$\{currentLang\(\)\}"/);
   assert.match(app,/class="price-actions"/);
-  assert.match(app,/\/yhteystiedot\?lang=\$\{currentLang\(\)\}&amp;intent=demo/);
+  assert.match(app,/\/demo\?lang=\$\{currentLang\(\)\}/);
   const price=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
   assert.match(price,/250 €/);assert.match(price,/200 €/);
 });
