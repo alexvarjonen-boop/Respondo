@@ -1,4 +1,4 @@
-import {dailySalesIntro,createFocusDashboard,createFocusCompanies,playSalesLoginPortal} from './sales-focus-ui.js?v=20261215-v2';
+import {dailySalesIntro,createFocusDashboard,createFocusCompanies,playSalesLoginPortal} from './sales-focus-ui.js?v=20261215-v3';
 import {createGrowthUI} from './sales-growth.js?v=20261207-industry';
 import {SALES_ROUTES,salesHref,salesRoute,canAccessSalesRoute} from './sales-routes.js';
 import {mountSalesNavigation,renderRouteHeader} from './sales-shell.js?v=20261215-focus-v1';
@@ -238,10 +238,11 @@ document.addEventListener('sales:lead-changed',()=>{void callQueue.refresh();voi
 document.addEventListener('sales:call-logged',()=>{void writingPage.refresh();void demoSales.refresh();});
 document.addEventListener('click',event=>{const target=event.target.closest?.('[data-open-lead]');if(!target||!me||!target.dataset.openLead)return;event.preventDefault();void leadEditor.open(target.dataset.openLead);});
 const focusDashboard=createFocusDashboard({container:$('salesDashboard'),header:$('salesRouteHeader'),api});
-const focusCompanies=createFocusCompanies({container:$('salesImportedLeads'),header:$('salesRouteHeader'),api,notice,getMe:()=>me,onRegister:()=>run(async()=>{focusCompanies.hide();await showLegacySalesView('companies');})});
+const focusCompanies=createFocusCompanies({container:$('salesImportedLeads'),header:$('salesRouteHeader'),api,notice,getMe:()=>me});
 const salesViewIds=['discovery','companies','commissions','materials','training','sellers','settings','growth'];
 async function showLegacySalesView(view){
   if(!me)return;
+  if(view==='companies'){ $('companies').hidden=true;void focusCompanies.show();return; }
   if((view==='sellers'&&!me.admin)||(view==='settings'&&me.admin))return;
   for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab===view));
   for(const id of salesViewIds)$(id).hidden=id!==view;
@@ -284,8 +285,6 @@ async function showSalesRoute(){
   if(route.path==='/pipeline'||route.path==='/call-queue'){void focusCompanies.show();return;}
   if(route.path==='/my-agency'){await myAgency.show();return;}
   if(route.path==='/find-leads'){findLeads.show();return;}
-  if(route.path==='/pipeline'){pipeline.show();return;}
-  if(route.path==='/call-queue'){callQueue.show();return;}
   if(route.path==='/create'){writingPage.show();return;}
   if(route.path==='/outreach'){outreachLibrary.show();return;}
   if(route.path==='/sales'){demoSales.show();return;}

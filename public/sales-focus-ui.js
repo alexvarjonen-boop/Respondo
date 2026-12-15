@@ -50,11 +50,11 @@ export function parseCompanyRows(raw){
   if(quoted)throw Error('Unclosed quote on row '+(i+1));fields.push(value.trim());if(fields.length<2||fields.length>3)throw Error('Use company, phone and optional business ID on row '+(i+1));return {company:fields[0],phone:fields[1],businessId:fields[2]||''};
  }).filter((row,i)=>!(i===0&&/^(company|company name|yritys|yrityksen nimi)$/i.test(row.company)&&/^(phone|phone number|puhelin|puhelinnumero)$/i.test(row.phone)));
 }
-export function createFocusCompanies({container,header,api,notice,getMe,onRegister}){
+export function createFocusCompanies({container,header,api,notice,getMe}){
  let seq=0,busy=false,dialog=null;
  const hide=()=>{seq++;container.hidden=true;if(dialog?.open&&!busy)dialog.close();};
  async function show(){const token=++seq;container.hidden=false;header.replaceChildren(el('h1','sf-page-title','Companies'));const area=el('div','sf-companies'),toolbar=el('div','sf-company-toolbar'),list=el('div','sf-company-list'),msg=el('p','sf-muted');area.append(toolbar,msg,list);container.replaceChildren(area);
- const upload=button('Import companies',()=>openImport(),'sf-button sf-primary');toolbar.append(upload);const find=el('a','sf-button','Find leads');find.href='/sales/find-leads';toolbar.append(find);if(getMe()?.admin&&onRegister)toolbar.append(button('Manage register',onRegister));
+ const upload=button('Import companies',()=>openImport(),'sf-button sf-primary');toolbar.append(upload);const find=el('a','sf-button','Find leads');find.href='/sales/find-leads';toolbar.append(find);
  const open=()=>{if(dialog?.open)return null;dialog?.remove();dialog=el('dialog','sf-dialog');document.body.append(dialog);dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});return dialog};
  const close=()=>{dialog?.close();dialog?.remove();dialog=null;};
  const openImport=()=>{const d=open();if(!d)return;const form=el('form','sf-import-form'),text=el('textarea');text.required=true;text.rows=9;text.placeholder='Company; Phone; Business ID (optional)';text.setAttribute('aria-label','Company list');const file=el('input');file.type='file';file.accept='.csv,.tsv,.txt';file.setAttribute('aria-label','Upload company CSV');file.onchange=async()=>{if(file.files[0]){if(file.files[0].size>100000){error.textContent='File too large.';return;}try{text.value=await file.files[0].text();}catch(e){error.textContent=e.message;}}};

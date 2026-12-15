@@ -90,3 +90,6 @@ body.sales-authenticated #salesFindLeads .sf-find-form .sales-find-search{min-he
 #salesFindLeads .sales-find-result input[type=checkbox]{accent-color:#fff;width:18px!important;height:18px!important;min-height:18px!important}
 @media(max-width:680px){body.sales-authenticated #salesFindLeads .sf-find-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}body.sales-authenticated #salesFindLeads .sf-find-form .sales-find-search{width:100%}}
 @media(max-width:390px){body.sales-authenticated #salesFindLeads .sf-find-form{grid-template-columns:minmax(0,1fr)!important}}
+
+/* Retire the legacy register panel without deleting stored records or historical API data. */
+body.sales-authenticated #app #companies{display:none!important}
