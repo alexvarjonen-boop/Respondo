@@ -2307,7 +2307,7 @@ function stickyProductNav() {
         <a class="all-features-link" href="/ominaisuudet?lang=${currentLang()}">${appText('Katso kaikki ominaisuudet','Se alla funktioner','See all features')}</a>
         <a href="#calculator">${appText('Laske hyöty','Beräkna nyttan','Calculate value')}</a>
         <a href="#pricing">${appText('Hinnat','Priser','Pricing')}</a>
-        <a href="/yhteystiedot">${appText('Ota yhteyttä','Kontakta oss','Contact')}</a>
+        <a href="mailto:info@respondoai.fi">${appText('Ota yhteyttä','Kontakta oss','Contact')}</a>
       </nav>
     </div>
   </div>`;
@@ -2507,56 +2507,16 @@ function contactPage() {
 }
 
 function footer() {
-  return `<footer class="footer">
-    <div class="container">
-      <div class="foot-top">
-        <div class="foot-brand">
-          <div class="footer-brand-identity">
-            ${logo()}
-            <span class="brand-slogan">${appText('Älykkäämpää asiakaspalvelua','Smartare kundservice','Smarter customer service')}</span>
-          </div>
-          <p>${uiText('Asiakaspalvelubotti, joka vastaa asiakkaillesi yrityksesi omilla tiedoilla.','Kundservicebot som svarar dina kunder med information från ditt företag.','Customer service bot that answers your customers using your company information.')}</p>
-        </div>
-        ${location.pathname === '/' ? '' : `        <div class="foot-col">
-          <h4>${appText('Tuote','Produkt','Product')}</h4>
-          <a href="/ominaisuudet?lang=${currentLang()}">${appText('Ominaisuudet','Funktioner','Features')}</a>
-          <a href="/kenelle-sopii?lang=${currentLang()}">${appText('Kenelle Respondo AI sopii','Vem passar Respondo AI för?','Who is Respondo AI for?')}</a>
-          <a href="/asiakaspalvelubotti?lang=${currentLang()}">${appText('AI-asiakaspalvelija ja asiakaspalvelubotti','AI-kundservicebot','AI customer service chatbot')}</a>
-          <a href="/tekoaly-asiakaspalvelu?lang=${currentLang()}">${appText('Tekoäly asiakaspalvelussa','AI inom kundservice','AI in customer support')}</a>
-          <a href="/tekoaly-yrityksille?lang=${currentLang()}">${appText('Tekoäly yrityksille','AI för företag','AI for business')}</a>
-          <a href="/verkkokauppa-chatbot?lang=${currentLang()}">${appText('Chatbot verkkokauppaan','Chatbot för webbutik','Ecommerce chatbot')}</a>
-          <a href="/monikielinen-chatbot?lang=${currentLang()}">${appText('Monikielinen chatbot','Flerspråkig chatbot','Multilingual chatbot')}</a>
-          <a href="/asiakaspalvelun-automatisointi?lang=${currentLang()}">${appText('Asiakaspalvelun automatisointi','Automatisera kundservice','Customer service automation')}</a>
-          <a href="/guides/ai-chatbot-vs-live-chat?lang=${currentLang()}">${appText('Chatbot vai lomake? Vertailu','Chatbot eller kontaktformulär?','Chatbot vs live chat vs form')}</a>
-          <a href="/guides?lang=${currentLang()}">${appText('Oppaat','Guider','Guides')}</a>
-          <a href="/hinnat?lang=${currentLang()}">${appText('Hinta','Pris','Pricing')}</a>
-          <a href="/tilaus?lang=${currentLang()}">${appText('Tilaa Respondo AI','Beställ Respondo AI','Subscribe to Respondo AI')}</a>
-        </div>`}
-        <div class="foot-col">
-          <h4>${appText("Yritys","Företag","Company")}</h4>
-          <a href="/yritystiedot?lang=${currentLang()}">${appText("Yritystiedot","Företagsuppgifter","Company information")}</a>
-          <a href="/yhteystiedot?lang=${currentLang()}">${appText("Yhteystiedot","Kontakt","Contact")}</a>
-          ${location.pathname === '/' ? `<a href="/asiakaspalvelubotti?lang=${currentLang()}">${appText('AI-asiakaspalvelubotti','AI-kundservicebot','AI customer service chatbot')}</a><a href="/kenelle-sopii?lang=${currentLang()}">${appText('Toimialat','Branscher','Industries')}</a><a href="/hinnat?lang=${currentLang()}">${appText('Hinnat','Priser','Pricing')}</a><a href="/guides?lang=${currentLang()}">${appText('Oppaat','Guider','Guides')}</a>` : ''}
-          <a href="/tietoturva?lang=${currentLang()}">${appText("Tietoturva","Informationssäkerhet","Security")}</a>
-          <a href="mailto:${esc(cfg.supportEmail)}">${esc(cfg.supportEmail)}</a>
-          <span>${appText("Suomi","Finland","Finland")}</span>
-          <span aria-label="Language"><a href="/?lang=fi" lang="fi" hreflang="fi">Suomi</a> · <a href="/?lang=sv" lang="sv" hreflang="sv">Svenska</a> · <a href="/" lang="en" hreflang="en">English</a></span>
-        </div>
-        <div class="foot-col">
-          <h4>${appText("Lakiasiat","Juridik","Legal")}</h4>
-          <a href="/kayttoehdot?lang=${currentLang()}">${appText("Käyttöehdot","Användarvillkor","Terms of Service")}</a>
-          <a href="/tietosuoja?lang=${currentLang()}">${appText("Tietosuojaseloste","Integritetspolicy","Privacy Policy")}</a>
-          <a href="/evasteet?lang=${currentLang()}">${appText("Evästeet","Cookies","Cookies")}</a>
-          <button type="button" class="cookie-settings-link" onclick="window.openRespondoCookieSettings?.()">${appText("Evästeasetukset","Cookieinställningar","Cookie Settings")}</button>
-          <a href="/dpa?lang=${currentLang()}">${appText("Tietojenkäsittely","Personuppgiftsbehandling","Data Processing")}</a>
-        </div>
-      </div>
-      <div class="legalbar">
-        <span>© ${new Date().getFullYear()} RESPONDO AI · ${appText("Kaikki oikeudet pidätetään.","Alla rättigheter förbehållna.","All rights reserved.")}</span>
-        <span class="footer-movexa">A MOVEXA BRAND</span>
-      </div>
-    </div>
-  </footer>`;
+  return `<footer class="footer compact-legal-footer"><div class="container"><nav aria-label="${appText("Lakiasiat","Juridik","Legal")}" style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 20px;font-size:12px">
+    <a href="/yritystiedot?lang=${currentLang()}">${appText("Yritystiedot","Företagsuppgifter","Company information")}</a>
+    <a href="/kayttoehdot?lang=${currentLang()}">${appText("Käyttöehdot","Användarvillkor","Terms of Service")}</a>
+    <a href="/tietosuoja?lang=${currentLang()}">${appText("Tietosuojaseloste","Integritetspolicy","Privacy Policy")}</a>
+    <a href="/evasteet?lang=${currentLang()}">${appText("Evästeet","Cookies","Cookies")}</a>
+    <button type="button" class="cookie-settings-link" onclick="window.openRespondoCookieSettings?.()">${appText("Evästeasetukset","Cookieinställningar","Cookie Settings")}</button>
+    <a href="/dpa?lang=${currentLang()}">${appText("Tietojenkäsittely","Personuppgiftsbehandling","Data Processing")}</a>
+    <a href="/tietoturva?lang=${currentLang()}">${appText("Tietoturva","Informationssäkerhet","Security")}</a>
+    <a href="mailto:${esc(cfg.supportEmail)}">${esc(cfg.supportEmail)}</a>
+    </nav><div class="legalbar"><span>© ${new Date().getFullYear()} RESPONDO AI · ${appText("Kaikki oikeudet pidätetään.","Alla rättigheter förbehållna.","All rights reserved.")}</span></div></div></footer>`;
 }
 
 function heroVisual() {
@@ -2815,7 +2775,7 @@ function pricingSection() {
         <h3>${appText('Valinnainen käyttöönottopalvelu','Valfri installationstjänst','Optional assisted setup')}</h3>
         <p><strong>200 €</strong> · ${appText('kertamaksu (sis. ALV Suomessa)','engångsavgift (inkl. moms i Finland)','one-time fee (includes VAT in Finland)')}</p>
         <p>${appText('Asennus, yrityskohtainen konfigurointi ja testaus puolestasi.','Installation, företagsanpassning och testning åt dig.','Installation, business-specific configuration and testing for you.')}</p>
-        <div class="price-actions"><a class="btn price-btn pricing-select-btn" href="/tilaus?plan=respondo_monthly&amp;lang=${currentLang()}">${appText('Kokeile ilmaiseksi','Prova gratis','Try free')} →</a><a class="pricing-feature-link" href="/yhteystiedot?lang=${currentLang()}&amp;intent=demo">${appText('Varaa demo','Boka demo','Book a demo')} →</a><a class="pricing-feature-link" href="/ominaisuudet?lang=${currentLang()}">${appText('Katso ominaisuudet','Se funktioner','See features')} →</a></div>
+        <div class="price-actions"><a class="btn price-btn pricing-select-btn" href="/tilaus?plan=respondo_monthly&amp;lang=${currentLang()}">${appText('Kokeile ilmaiseksi','Prova gratis','Try free')} →</a><a class="pricing-feature-link" href="/demo?lang=${currentLang()}">${appText('Varaa demo','Boka demo','Book a demo')} →</a><a class="pricing-feature-link" href="/ominaisuudet?lang=${currentLang()}">${appText('Katso ominaisuudet','Se funktioner','See features')} →</a></div>
       </article></div></div></section>`;
 }
 function bindPricingPeriodSwitch() {
@@ -3046,7 +3006,7 @@ function trustPortalScene() {
       <div class="portal-mark">R</div>
       <h2>Jos tietoa ei löydy,<br><em>kysymys ohjataan sinulle.</em></h2>
       <p>Vastaukset perustuvat yrityksesi antamiin tietoihin. Jos tarvittava tieto puuttuu, kysymys siirtyy sinulle.</p>
-      <a href="/yhteystiedot?intent=demo&lang=${currentLang()}" class="portal-button">Pyydä demo <span>→</span></a>
+      <a href="/demo?lang=${currentLang()}" class="portal-button">Pyydä demo <span>→</span></a>
     </div>
     <div class="portal-node pn1"><span>✓</span> Hinnat</div>
     <div class="portal-node pn2"><span>✓</span> Palvelut</div>
@@ -3107,7 +3067,7 @@ function featuresPage() {
           <p>${plan ? esc(planIntro) : appText('Asiakaspalvelu, tietopohja, verkkosivujen tietojen tuonti, liidit, ajanvaraus ja live-asiakaspalvelu samassa palvelussa.','Kundservice, kunskapsbas, webbplatsimport, leads, bokning och mänsklig kundservice i samma tjänst.','Customer service, knowledge base, website import, leads, bookings and human takeover in one service.')}</p>
           <div class="features-hero-actions">
             <a class="btn ink" href="${signupHref}">${appText('Kokeile ilmaiseksi','Prova gratis','Start trial')}</a>
-            <a class="btn ghost" href="/yhteystiedot?intent=demo&lang=${lang}">${appText('Pyydä demo','Boka demo','Book a demo')}</a>
+            <a class="btn ghost" href="/demo?lang=${lang}">${appText('Pyydä demo','Boka demo','Book a demo')}</a>
             ${plan ? `<a class="features-back-to-pricing" href="/hinnat?lang=${lang}">${appText('Takaisin paketteihin','Tillbaka till abonnemang','Back to plans')}</a>` : ''}
           </div>
           <div class="features-hero-stats">
@@ -3223,7 +3183,7 @@ function audienceHubPage() {
       <div><span class="audience-overline">${appText('EIKÖ TOIMIALAASI NÄY?','SAKNAS DIN BRANSCH?','DON’T SEE YOUR INDUSTRY?')}</span>
       <h2>${appText('Respondo mukautuu yrityksesi tarpeisiin.','Respondo anpassas till ditt företag.','Respondo adapts to your business.')}</h2>
       <p>${appText('Voit opettaa botille omat palvelusi ja vastauksesi toimialasta riippumatta.','Du kan lägga till dina tjänster och svar oavsett bransch.','Add your own services and answers, whatever your industry.')}</p></div>
-      <div class="audience-cta-buttons"><a class="btn ink" href="/yhteystiedot?intent=demo&lang=${currentLang()}">${appText('Pyydä demo','Boka demo','Book a demo')}</a><a class="btn ghost" href="/hinnat${qs}">${appText('Tutustu hintoihin','Se priser','View pricing')}</a></div>
+      <div class="audience-cta-buttons"><a class="btn ink" href="/demo?lang=${currentLang()}">${appText('Pyydä demo','Boka demo','Book a demo')}</a><a class="btn ghost" href="/hinnat${qs}">${appText('Tutustu hintoihin','Se priser','View pricing')}</a></div>
     </div></div></section>
   </main>${footer()}</div>`;
 }
@@ -3310,7 +3270,7 @@ function seoLandingPage(path) {
   return `<div class="seo-landing-page">${nav()}<main>
     <section class="seo-landing-hero"><div class="container seo-landing-hero-inner">
       <div class="section-kicker">${p.kicker}</div><h1>${p.h1}</h1><p>${p.lead}</p>
-      <div class="seo-landing-actions"><a class="btn ink" href="/tilaus?lang=${currentLang()}">${commonCta.primary}</a><a class="btn ghost" href="/yhteystiedot?intent=demo&lang=${currentLang()}">${commonCta.secondary}</a></div>
+      <div class="seo-landing-actions"><a class="btn ink" href="/tilaus?lang=${currentLang()}">${commonCta.primary}</a><a class="btn ghost" href="/demo?lang=${currentLang()}">${commonCta.secondary}</a></div>
     </div></section>
     <section class="section seo-landing-copy"><div class="container"><div class="seo-landing-intro"><h2>${p.introTitle}</h2><p>${p.intro}</p></div>
       <div class="seo-landing-grid">${p.cards.map(([title,text])=>`<article><h3>${title}</h3><p>${text}</p></article>`).join('')}</div>
@@ -5830,7 +5790,8 @@ let unbindProductStory;
 
 async function route() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
-  if(path==='/assistant'){location.replace('/yhteystiedot?intent=demo&lang='+encodeURIComponent(currentLang()));return;}
+  if(path==='/assistant'){location.replace('/demo?lang='+encodeURIComponent(currentLang()));return;}
+  if(['/ominaisuudet','/features','/funktioner','/kenelle-sopii','/asiakaspalvelubotti','/asiakaspalvelijabotti','/verkkokauppa-chatbot','/ajanvaraus-chatbot','/autokorjaamo-chatbot','/lvi-chatbot','/hinnat','/yhteystiedot'].includes(path)||path==='/guides'||path.startsWith('/guides/')||AI_TOPIC_PATHS.includes(path)||SEO_INTENT_PATHS.includes(path)||VERTICAL_LANDING_PATHS.includes(path)){location.replace('/?lang='+encodeURIComponent(currentLang())+(new URLSearchParams(location.search).get('intent')==='demo'?'&demo=1':''));return;}
   const workspacePage = path==='/app';
   document.body.classList.toggle('dashboard-page', workspacePage);
   document.body.classList.toggle('cinematic-checkout-page', path==='/tilaus');
@@ -7955,7 +7916,7 @@ async function route() {
             feedback.appendChild(paragraph);
             const demo=document.createElement('a');
             demo.className='btn ghost';
-            demo.href='/yhteystiedot?intent=demo&lang='+encodeURIComponent(currentLang());
+            demo.href='/demo?lang='+encodeURIComponent(currentLang());
             demo.textContent=appText('Pyydä demo','Boka demo','Book a demo');
             feedback.appendChild(demo);
             const workspaceButton=$('#workspaceAddButton');
@@ -8338,7 +8299,7 @@ async function route() {
             );
             progressError.appendChild(details);
             const demoLink=document.createElement('a');
-            demoLink.href='/yhteystiedot?intent=demo&lang='+encodeURIComponent(currentLang());
+            demoLink.href='/demo?lang='+encodeURIComponent(currentLang());
             demoLink.textContent=appText('Pyydä demo','Boka demo','Book a demo');
             demoLink.className='btn ghost';
             progressError.appendChild(demoLink);

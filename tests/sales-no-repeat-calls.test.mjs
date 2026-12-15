@@ -51,7 +51,7 @@ test('spoken demo URL links to the Finnish demo form',()=>{
  const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
  assert.ok(html.includes('href="https://respondoai.fi/demo"'));
  assert.match(server,/app\.get\('\/demo',/);
- assert.ok(server.includes("res.redirect(302,'/yhteystiedot?intent=demo&lang=fi')"));
+ assert.ok(server.includes('return res.redirect(302,publicDemoDestination(req.query.lang))'));
 });
 
 test('registry filter has four explicit outcomes and a clear filter option',()=>{

@@ -221,6 +221,15 @@ const SEO_INDEXABLE_PATHS = new Set([
   '/dpa',
 ]);
 
+// The cinematic homepage is the sole public marketing experience. Keep legal
+// documents, authentication, checkout, APIs and customer workspaces reachable.
+const PUBLIC_LEGAL_PATHS = new Set(['/','/tietoturva','/kayttoehdot','/yritystiedot','/tietosuoja','/evasteet','/dpa']);
+export function retiredPublicPath(value){
+  const route=String(value||'/').replace(/\/+$/,'').replace(/\.html?$/i,'')||'/';
+  return (SEO_INDEXABLE_PATHS.has(route)&&!PUBLIC_LEGAL_PATHS.has(route))||route==='/asiakaspalvelijabotti'||route==='/guides'||route.startsWith('/guides/');
+}
+export function publicDemoDestination(lang){return '/?lang='+(['fi','sv','en'].includes(lang)?lang:'fi')+'&demo=1';}
+
 const SEO_APP_PATHS = new Set([
   '/assistant',
   '/tilaus',
@@ -670,10 +679,9 @@ async function renderIndexHtml(req) {
       '</main></div>'
     : null;
   // Match the compact links displayed in the hydrated homepage footer.
-  const homepageDiscovery = routePath === '/' ? '<footer class="footer"><div class="container"><nav aria-label="' +
-    escapeHtml({fi:'Yritys',sv:'Företag',en:'Company'}[seo.lang])+'">'+
-    [['/asiakaspalvelubotti',{fi:'AI-asiakaspalvelubotti',sv:'AI-kundservicebot',en:'AI customer service chatbot'}],['/kenelle-sopii',{fi:'Toimialat',sv:'Branscher',en:'Industries'}],['/hinnat',{fi:'Hinnat',sv:'Priser',en:'Pricing'}],['/guides',{fi:'Oppaat',sv:'Guider',en:'Guides'}],['/yritystiedot',{fi:'Yritystiedot',sv:'Företagsuppgifter',en:'Company information'}],['/yhteystiedot',{fi:'Yhteystiedot',sv:'Kontakt',en:'Contact'}]]
-      .map(([href,labels])=>'<a href="'+escapeHtml(seoLanguageUrls(href)[seo.lang])+'">'+escapeHtml(labels[seo.lang])+'</a>').join(' · ')+'</nav><nav aria-label="Language">'+[['fi','Suomi'],['sv','Svenska'],['en','English']].map(([lang,label])=>'<a lang="'+lang+'" hreflang="'+lang+'" href="'+escapeHtml(seoLanguageUrls('/')[lang])+'">'+label+'</a>').join(' · ')+'</nav></div></footer>' : '';
+  const homepageDiscovery = routePath === '/' ? '<footer class="footer"><div class="container"><nav aria-label="Legal">'+
+    [['/yritystiedot',{fi:'Yritystiedot',sv:'Företagsuppgifter',en:'Company information'}],['/kayttoehdot',{fi:'Käyttöehdot',sv:'Användarvillkor',en:'Terms'}],['/tietosuoja',{fi:'Tietosuoja',sv:'Integritet',en:'Privacy'}],['/evasteet',{fi:'Evästeet',sv:'Cookies',en:'Cookies'}],['/dpa',{fi:'Tietojenkäsittely',sv:'Personuppgifter',en:'Data processing'}],['/tietoturva',{fi:'Tietoturva',sv:'Säkerhet',en:'Security'}]]
+      .map(([href,labels])=>'<a href="'+escapeHtml(seoLanguageUrls(href)[seo.lang])+'">'+escapeHtml(labels[seo.lang])+'</a>').join(' · ')+' · <a href="mailto:info@respondoai.fi">info@respondoai.fi</a></nav></div></footer>' : '';
   html = html.replace('<div id="app"></div>', '<div id="app">' +
     (homepageFirstPaint || initialContent) + homepageDiscovery + '</div>');
 
@@ -10109,6 +10117,14 @@ app.use((req,res,next) => {
 });
 mountSales(app,{pool,stripe,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE,fetchPublicHtml,sendReset:sendPasswordResetEmail});
 app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'));
+app.use((req,res,next)=>{
+  if(!['GET','HEAD'].includes(req.method)||!retiredPublicPath(req.path))return next();
+  res.set('Cache-Control','no-store');
+  res.set('X-Robots-Tag','noindex, nofollow');
+  if(req.path==='/guides/feed.xml')return res.status(410).type('text/plain').send('Gone');
+  const lang=['fi','sv','en'].includes(req.query.lang)?req.query.lang:'fi';
+  return res.redirect(301,req.query.intent==='demo'?publicDemoDestination(lang):'/?lang='+lang);
+});
 
 // Alternate search wording gets a permanent redirect to the single canonical article.
 // Keep validated language context but never create a second indexable duplicate.
@@ -10133,7 +10149,7 @@ app.get('/sitemap.xml', (req,res) => {
   // Do not claim that every URL was modified today on each sitemap request.
   // The guides route is listed explicitly and also in GLOBAL_GUIDE_PATHS;
   // de-duplicate before emitting <loc> entries for each language.
-  const basePaths = [...new Set([...SEO_INDEXABLE_PATHS].map(seoMetaPath))];
+  const basePaths = [...new Set([...SEO_INDEXABLE_PATHS].map(seoMetaPath))].filter(route=>!retiredPublicPath(route));
   const escapeXml = (value) => String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
   const rows = [];
   for (const basePath of basePaths) {
@@ -10284,7 +10300,7 @@ app.get('/llms.txt', (req,res) => {
     '',
     'For current product claims, pricing and policies, use the canonical public pages above as the source of truth.',
     ''
-  ].join('\n');
+  ].filter(line=>!Array.from(line.matchAll(/https?:\/\/[^\s)]+/g)).some(match=>{try{return retiredPublicPath(new URL(match[0]).pathname)}catch{return false}})).join('\n');
   res.setHeader('Cache-Control','public, max-age=3600');
   res.type('text/plain').send(text);
 });
@@ -10293,13 +10309,13 @@ app.get('/llms.txt', (req,res) => {
 app.get('/assistant', (req,res) => {
   const lang=['fi','sv','en'].includes(req.query.lang)?req.query.lang:'en';
   res.setHeader('Cache-Control','no-store');
-  return res.redirect(302,'/yhteystiedot?intent=demo&lang='+lang);
+  return res.redirect(302,publicDemoDestination(lang));
 });
 
 // Short spoken URL for the Finnish demo request form.
 app.get('/demo', (req,res) => {
   res.setHeader('Cache-Control','no-store');
-  return res.redirect(302,'/yhteystiedot?intent=demo&lang=fi');
+  return res.redirect(302,publicDemoDestination(req.query.lang));
 });
 
 // Explicitly retire the former media-kit URLs. HTTP 410 asks search engines to remove them.
@@ -12047,18 +12063,11 @@ Respondo AI is installed on a company's website and answers customer questions u
 Plans:
 - Respondo AI: EUR 250/month or EUR 2,400/year (EUR 200/month equivalent, billed annually).
 - Optional assisted setup: EUR 200 one-time fee. Finnish domestic prices include VAT.
-- Current subscription details: https://respondoai.fi/hinnat?lang=fi
+- Current subscription details: https://respondoai.fi/
 A 7-day free trial is available.
 
 Official URLs:
 https://respondoai.fi/
-https://respondoai.fi/ominaisuudet
-https://respondoai.fi/guides
-https://respondoai.fi/guides/chatbot-verkkosivuille-kayttoonotto
-https://respondoai.fi/guides/asiakaspalvelun-automaatio-mittarit
-https://respondoai.fi/guides/asiakaspalvelubotin-testaus
-https://respondoai.fi/funktioner
-https://respondoai.fi/features
 https://respondoai.fi/tietoturva
 https://respondoai.fi/tietosuoja
 https://respondoai.fi/kayttoehdot

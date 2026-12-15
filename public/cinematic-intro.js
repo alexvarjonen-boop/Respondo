@@ -96,6 +96,6 @@ function startIntro(){
     phase("gather");await wait(timing.gather);phase("push");await wait(timing.push);field.replaceChildren();cards=[];
     speech.textContent=COPY[lang][1];phase("end");await wait(timing.end);enterDemo();
   }
-  run().catch(enterDemo);
+  if(new URLSearchParams(location.search).get('demo')==='1'){try{localStorage.setItem('respondo_lang',lang)}catch{}document.documentElement.lang=lang;enterDemo();}else run().catch(enterDemo);
 }
 if(typeof document!=="undefined"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startIntro,{once:true});else startIntro()}
