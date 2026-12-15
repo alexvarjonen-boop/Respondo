@@ -228,7 +228,7 @@ export function retiredPublicPath(value){
   const route=String(value||'/').replace(/\/+$/,'').replace(/\.html?$/i,'')||'/';
   return (SEO_INDEXABLE_PATHS.has(route)&&!PUBLIC_LEGAL_PATHS.has(route))||route==='/asiakaspalvelijabotti'||route==='/guides'||route.startsWith('/guides/');
 }
-export function publicDemoDestination(lang){return '/?lang='+(['fi','sv','en'].includes(lang)?lang:'fi')+'&demo=1';}
+export function publicDemoDestination(){return '/?demo=1';}
 
 const SEO_APP_PATHS = new Set([
   '/assistant',
@@ -316,15 +316,9 @@ const SEO_META = {
 
 function seoLanguageForRequest(req) {
   const pathname = (req.path || '/').replace(/\/+$/, '') || '/';
-  if (pathname === '/features') return 'en';
-  if (pathname === '/funktioner') return 'sv';
   const value = String(req.query?.lang || '').toLowerCase();
-  if (['fi','sv','en'].includes(value)) return value;
-  // Unlike the rest of the site, the feature page has dedicated localized
-  // paths. A bare /ominaisuudet URL is therefore Finnish, even though English
-  // is the site's default language.
-  if (pathname === '/ominaisuudet') return 'fi';
-  return 'en';
+  const localized = (pathname !== '/' && PUBLIC_LEGAL_PATHS.has(pathname)) || pathname === '/app';
+  return localized && ['fi','sv','en'].includes(value) ? value : 'en';
 }
 
 function seoCanonicalPath(pathname, lang='en') {
@@ -387,6 +381,7 @@ function seoMetaForRequest(req) {
     origin,
     isKnown,
     alternates:seoLanguageUrls(rawPath),
+    localizedLegal:rawPath !== '/' && PUBLIC_LEGAL_PATHS.has(rawPath),
   };
 }
 
@@ -414,7 +409,7 @@ function seoStructuredData(seo) {
       url:SEO_CANONICAL_ORIGIN + '/',
       name:'Respondo AI',
       publisher:{ '@id':SEO_CANONICAL_ORIGIN + '/#organization' },
-      inLanguage:['fi','sv','en'],
+      inLanguage:'en',
     },
     {
       '@type':['SoftwareApplication','WebApplication'],
@@ -636,8 +631,7 @@ async function renderIndexHtml(req) {
   const extraHead = [
     '<link rel="canonical" href="' + escapeHtml(seo.canonical) + '">',
     ...(seo.robots.startsWith('index,') ? [
-      '<link rel="alternate" hreflang="fi" href="' + escapeHtml(seo.alternates.fi) + '" data-respondo-hreflang="1">',
-      '<link rel="alternate" hreflang="sv" href="' + escapeHtml(seo.alternates.sv) + '" data-respondo-hreflang="1">',
+      ...(seo.localizedLegal ? ['<link rel="alternate" hreflang="fi" href="' + escapeHtml(seo.alternates.fi) + '" data-respondo-hreflang="1">', '<link rel="alternate" hreflang="sv" href="' + escapeHtml(seo.alternates.sv) + '" data-respondo-hreflang="1">'] : []),
       '<link rel="alternate" hreflang="en" href="' + escapeHtml(seo.alternates.en) + '" data-respondo-hreflang="1">',
       '<link rel="alternate" hreflang="x-default" href="' + escapeHtml(seo.alternates.en) + '" data-respondo-hreflang="1">',
     ] : []),
@@ -645,7 +639,7 @@ async function renderIndexHtml(req) {
     '<meta property="og:image" content="' + escapeHtml(SEO_CANONICAL_ORIGIN + '/respondo-approved-arrow-20261012.png') + '">',
     '<meta property="og:image:alt" content="Respondo AI – upward white arrow on black">',
     '<meta name="twitter:image" content="' + escapeHtml(SEO_CANONICAL_ORIGIN + '/respondo-approved-arrow-20261012.png') + '">',
-    ...['fi_FI','sv_SE','en_GB'].filter(locale=>locale!==({fi:'fi_FI',sv:'sv_SE',en:'en_GB'}[seo.lang])).map(locale=>'<meta property="og:locale:alternate" content="'+locale+'">'),
+    ...(seo.localizedLegal ? ['fi_FI','sv_SE','en_GB'] : []).filter(locale=>locale!==({fi:'fi_FI',sv:'sv_SE',en:'en_GB'}[seo.lang])).map(locale=>'<meta property="og:locale:alternate" content="'+locale+'">'),
     seo.robots.startsWith('index,') ? '<script type="application/ld+json" id="respondo-seo-schema">' + seoStructuredData(seo) + '</script>' : '',
     verification ? '<meta name="google-site-verification" content="' + escapeHtml(verification) + '">' : '',
   ].filter(Boolean).join('\n');
@@ -10117,13 +10111,21 @@ app.use((req,res,next) => {
 });
 mountSales(app,{pool,stripe,ownerAuth:auth,ownerOnly:ownerTrafficOnly,base:BASE,fetchPublicHtml,sendReset:sendPasswordResetEmail});
 app.get('/index.html', (req,res) => res.redirect(301, SEO_CANONICAL_ORIGIN + '/'));
+// Preserve checkout/reset parameters; only retire legacy language selection.
+app.use((req,res,next)=>{
+  if(!['GET','HEAD'].includes(req.method))return next();
+  const pathname=req.path.replace(/\/+$/, '')||'/';
+  if(!['/','/demo','/assistant','/tilaus','/kirjaudu','/brand','/status','/updates','/trust','/brand/intelligence','/maksu-valmis','/kayttoonotto-vahvistettu'].includes(pathname))return next();
+  if(!['fi','sv'].includes(String(req.query?.lang||'').toLowerCase()))return next();
+  const url=new URL(req.originalUrl,SEO_CANONICAL_ORIGIN);url.searchParams.delete('lang');
+  return res.redirect(302,url.pathname+url.search);
+});
 app.use((req,res,next)=>{
   if(!['GET','HEAD'].includes(req.method)||!retiredPublicPath(req.path))return next();
   res.set('Cache-Control','no-store');
   res.set('X-Robots-Tag','noindex, nofollow');
   if(req.path==='/guides/feed.xml')return res.status(410).type('text/plain').send('Gone');
-  const lang=['fi','sv','en'].includes(req.query.lang)?req.query.lang:seoLanguageForRequest(req);
-  return res.redirect(301,req.query.intent==='demo'?publicDemoDestination(lang):'/?lang='+lang);
+  return res.redirect(301,req.query.intent==='demo'?publicDemoDestination():'/');
 });
 
 // Alternate search wording gets a permanent redirect to the single canonical article.
@@ -10154,15 +10156,15 @@ app.get('/sitemap.xml', (req,res) => {
   const rows = [];
   for (const basePath of basePaths) {
     const urls = seoLanguageUrls(basePath);
-    for (const lang of ['fi','sv','en']) {
+    for (const lang of basePath==='/' ? ['en'] : ['fi','sv','en']) {
       const loc = urls[lang];
       rows.push(
         '  <url>\n' +
         '    <loc>' + escapeXml(loc) + '</loc>\n' +
         '    <changefreq>' + (basePath === '/' ? 'weekly' : 'monthly') + '</changefreq>\n' +
         '    <priority>' + (basePath === '/' ? '1.0' : basePath === '/ominaisuudet' ? '0.9' : ['/asiakaspalvelubotti','/verkkokauppa-chatbot','/ajanvaraus-chatbot'].includes(basePath) ? '0.8' : '0.5') + '</priority>\n' +
-        '    <xhtml:link rel="alternate" hreflang="fi" href="' + escapeXml(urls.fi) + '" />\n' +
-        '    <xhtml:link rel="alternate" hreflang="sv" href="' + escapeXml(urls.sv) + '" />\n' +
+        (basePath==='/' ? '' : '    <xhtml:link rel="alternate" hreflang="fi" href="' + escapeXml(urls.fi) + '" />\n' +
+        '    <xhtml:link rel="alternate" hreflang="sv" href="' + escapeXml(urls.sv) + '" />\n') +
         '    <xhtml:link rel="alternate" hreflang="en" href="' + escapeXml(urls.en) + '" />\n' +
         '    <xhtml:link rel="alternate" hreflang="x-default" href="' + escapeXml(urls.en) + '" />\n' +
         '  </url>'
