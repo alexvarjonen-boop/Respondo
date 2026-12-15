@@ -14276,6 +14276,12 @@ async function getFoundingHistory(){
   try{return await foundingHistoryPending}finally{foundingHistoryPending=null}
 }
 // Only coarse aggregate usage, never workspace identifiers, domains or geolocation.
+// Release dates are opt-in operator configuration, never automatically invented.
+app.get('/api/public/brand-drop',(req,res)=>{
+  res.set('Cache-Control','public, max-age=60');
+  const title=String(process.env.RESPONDO_NEXT_DROP_TITLE||'').trim().slice(0,120),at=String(process.env.RESPONDO_NEXT_DROP_AT||'');
+  return res.json(title&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(at)&&Number.isFinite(Date.parse(at))?{title,at}:{title:null,at:null});
+});
 let brandActivityCache=null;
 app.get('/api/public/brand-activity',rateLimit({windowMs:60000,limit:20,standardHeaders:true,legacyHeaders:false,keyGenerator:req=>publicRateKey(req,'brand-activity')}),async(req,res)=>{
   res.set('Cache-Control','public, max-age=3600');
