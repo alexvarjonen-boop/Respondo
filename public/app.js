@@ -4574,13 +4574,14 @@ async function dashboard(options = {}) {
         </div>
       </section>
 
-      ${!isDemo&&(pendingCustomerActions||pendingHumanReplies||gaps.length)?`
+      ${!isDemo?`
       <section class="dashboard-action-queue dashboard-view-section" data-dashboard-view="overview" aria-label="${appText('Huomiota vaativat asiat','Kräver uppmärksamhet','Needs attention')}">
-        <div class="dashboard-entry-head"><div><small>${appText('TOIMI SEURAAVAKSI','GÖR DETTA NU','NEXT ACTIONS')}</small><h2>${appText('Nämä odottavat sinua','Det här väntar på dig','These need your attention')}</h2></div></div>
+        <div class="dashboard-entry-head"><div><small>RESPONDO BRIEFING</small><h2>${appText('Tilanne juuri nyt','Läget just nu','Your current briefing')}</h2><p>${Number(s.last7||0)} ${appText('kysymystapahtumaa','frågehändelser','question events')} · ${Number(s.leads7||0)} ${appText('liidiä viimeisen 7 päivän aikana','leads under de senaste 7 dagarna','leads over the past 7 days')}</p></div></div>
         <div class="dashboard-action-queue-list">
           ${pendingCustomerActions?`<button type="button" data-dashboard-open="actions"><b>${pendingCustomerActions}</b><span>${appText('asiakaspyyntöä käsittelemättä','kundförfrågningar att behandla','customer requests to review')}</span><span aria-hidden="true">→</span></button>`:''}
           ${pendingHumanReplies?`<button type="button" data-dashboard-open="customers"><b>${pendingHumanReplies}</b><span>${appText('keskustelua odottaa ihmisen vastausta','konversationer väntar på svar','conversations waiting for a human reply')}</span><span aria-hidden="true">→</span></button>`:''}
           ${gaps.length?`<button type="button" data-dashboard-open="answers"><b>${gaps.length}</b><span>${appText('vastauspuutetta tarkistettavana','svarsluckor att granska','knowledge gaps to review')}</span><span aria-hidden="true">→</span></button>`:''}
+          ${!(pendingCustomerActions||pendingHumanReplies||gaps.length)?`<p>${appText('Ei avoimia tehtäviä tässä näkymässä. Voit tarkistaa botin vastaukset milloin tahansa.','Inga öppna uppgifter i denna vy. Du kan granska botens svar när som helst.','No pending items in this view. You can review the bot’s answers at any time.')}</p>`:''}
         </div>
       </section>`:''}
 
