@@ -627,6 +627,9 @@ function logo() {
 
 function currentLang() {
   const pathname = location.pathname.replace(/\/+$/, '') || '/';
+  const legal = /^\/(?:kayttoehdot|yritystiedot|tietosuoja|evasteet|dpa|tietoturva)$/.test(pathname);
+  if (pathname !== '/app' && !legal) return 'en';
+  if (legal) {const locale=new URLSearchParams(location.search).get('lang');return ['fi','sv','en'].includes(locale)?locale:'en';}
   const pathLanguage = pathname === '/features'
     ? 'en'
     : pathname === '/funktioner'
@@ -663,6 +666,7 @@ function languageFlagSvg(lang) {
 }
 
 function languageSwitch() {
+  if (location.pathname.replace(/\/+$/, '') !== '/app') return '';
   const lang = window.RespondoI18n?.language || localStorage.getItem('respondo_lang') || 'en';
   const label = appText('Kieli','Språk','Language');
   const options = [
@@ -2186,6 +2190,7 @@ function languageChangeUrl(language, href = location.href) {
 }
 
 function bindLanguageSwitch() {
+  if (location.pathname.replace(/\/+$/, '') !== '/app') return;
   try { localStorage.removeItem('respondo-lang'); } catch {}
 
   const setLanguage = (value) => {
