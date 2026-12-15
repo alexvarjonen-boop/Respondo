@@ -4753,6 +4753,7 @@ async function dashboard(options = {}) {
                 ? `<button type="button" class="inline-import-btn" id="importWebsite">${appText('Hae tiedot sivultani','Hämta uppgifter från min webbplats','Import details from my website')}</button>`
                 : `<div class="notice compact-plan-notice">${appText('Automaattinen verkkosivuhaku ei ole käytössä tässä tilauksessa.','Automatisk webbplatsimport är inte tillgänglig i detta abonnemang.','Automatic website import is not available on this plan.')}</div>`}
               ${planAccess.websiteImport ? `<label class="website-refresh-control"><input id="websiteAutoRefresh" type="checkbox"><span>${appText('Päivitä verkkosivujen tiedot automaattisesti päivittäin','Uppdatera webbplatsens uppgifter automatiskt varje dag','Automatically refresh website information daily')}</span></label><small class="field-hint" id="websiteAutoRefreshStatus" aria-live="polite">${appText('Muutokset tallennetaan vain sivustolta vahvistettuihin tietoihin.','Endast verifierade webbplatsuppgifter uppdateras.','Only verified website information is refreshed.')}</small>` : '' }
+              ${!isDemo&&planAccess.websiteImport?`<details id="websiteRefreshReview" class="website-import-review"><summary>${appText('Autopilot · tarkista muutokset','Autopilot · granska ändringar','Autopilot · review changes')}</summary><p class="field-hint">${appText('Uudet ja muuttuneet tiedot julkaistaan vain hyväksynnälläsi.','Nya och ändrade uppgifter publiceras endast efter ditt godkännande.','New and changed facts are published only after your approval.')}</p><div data-refresh-reviews aria-live="polite"></div><button type="button" class="btn ghost" data-refresh-load>${appText('Päivitä lista','Uppdatera listan','Refresh list')}</button></details>`:''}
               ${!isDemo ? `<label class="website-refresh-control"><input id="tenantLocalAi" type="checkbox" hidden data-tenant-id="${esc(t.id||'')}" data-hybrid-mode="${t.local_ai_consent_version==='owner-mac-disabled-v1'?'off':t.local_ai_consent_version==='owner-mac-public-v1'&&t.local_ai_accepted_at?'context':'public'}" ${t.local_ai_consent_version==='owner-mac-public-v1'&&t.local_ai_accepted_at?'checked':''}><span>${appText('Hybridin tila','Hybridläge','Hybrid mode')}</span><select id="tenantLocalAiMode" aria-label="${appText('Hybridin tila','Hybridläge','Hybrid mode')}"><option value="public" ${!t.local_ai_accepted_at&&t.local_ai_consent_version!=='owner-mac-disabled-v1'?'selected':''}>${appText('Automaattinen – julkiset palvelutiedot','Automatisk – offentliga tjänsteuppgifter','Automatic – public service facts')}</option><option value="context" ${t.local_ai_consent_version==='owner-mac-public-v1'&&t.local_ai_accepted_at?'selected':''}>${appText('Laajennettu – hyväksy kysymysten käsittely','Utökad – godkänn behandling av frågor','Extended – authorize question processing')}</option><option value="off" ${t.local_ai_consent_version==='owner-mac-disabled-v1'?'selected':''}>${appText('Pois käytöstä','Avstängd','Off')}</option></select></label><small class="field-hint">${appText('Automaattinen tila käyttää hyväksyttyjä julkisia palvelutietoja ja valmiita kysymyspohjia ilman kävijän viestiä tai keskusteluhistoriaa. Laajennettu tila käsittelee myös suodatettuja kysymyksiä palveluntarjoajan Macilla. Hyväksy laajennettu tila vasta, kun tietosuojajärjestelyt ja kävijöiden informointi ovat kunnossa.','Automatiskt läge använder godkända offentliga tjänsteuppgifter och fasta frågemallar utan besökarens meddelande eller chatthistorik. Utökat läge behandlar även filtrerade frågor på leverantörens Mac. Godkänn utökat läge först när dataskydd och besökarinformation är ordnade.','Automatic mode uses approved public service facts and fixed prompts without visitor messages or chat history. Extended mode also processes screened questions on the provider-operated Mac. Authorize extended mode only when privacy arrangements and visitor notices are in place.')}</small><small class="field-hint" id="tenantLocalAiStatus" aria-live="polite"></small>` : ''}
               <div id="websiteImportProgressError" class="notice error" role="alert" style="display:none;margin-top:10px"></div>
               <div id="websiteImportProgress" style="display:none;margin-top:10px">
@@ -7862,6 +7863,46 @@ async function route() {
       modeControl?.addEventListener('change',saveHybridMode);
     }
     // Owner-controlled auto-update, never enabled silently.
+    const refreshReview=$('#websiteRefreshReview');
+    if(refreshReview){
+      const host=refreshReview.querySelector('[data-refresh-reviews]'),reload=refreshReview.querySelector('[data-refresh-load]');
+      let generation=0,working=false;
+      const label=(fi,sv,en)=>appText(fi,sv,en);
+      const node=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=String(value);return n};
+      async function loadReviews(){
+        if(working||!refreshReview.isConnected)return;
+        const id=++generation;working=true;reload.disabled=true;
+        host.replaceChildren(node('p',label('Ladataan…','Laddar…','Loading…')));
+        try{
+          const data=await api('/api/app/import-website/refresh-reviews');
+          if(id!==generation||!refreshReview.isConnected)return;
+          if(!Array.isArray(data.reviews)||data.requiresOwnerApproval!==true)throw Error('invalid review response');
+          const pending=data.reviews.filter(r=>r.status==='pending');
+          host.replaceChildren(node('p',pending.length?label('Tarkistettavat ehdotukset: ','Förslag att granska: ','Proposals to review: ')+pending.length:label('Ei odottavia muutoksia.','Inga väntande ändringar.','No pending changes.')));
+          for(const row of pending){
+            const card=node('article');card.className='panel';card.append(node('h4',row.title),node('small',row.source_url),node('p',label('Nykyinen tieto','Nuvarande uppgift','Current fact')),node('p',row.current_answer||label('Ei aiempaa hyväksyttyä tietoa','Ingen tidigare godkänd uppgift','No previous approved fact')),node('p',label('Uusi ehdotus','Nytt förslag','Proposed fact')),node('p',row.answer));
+            const status=node('p');status.setAttribute('role','status');
+            const actions=node('div');actions.className='row';
+            for(const [decision,caption] of [['approve',label('Hyväksy ja julkaise','Godkänn och publicera','Approve and publish')],['dismiss',label('Hylkää','Avvisa','Dismiss')]]){
+              const b=node('button',caption);b.type='button';b.className='btn ghost';actions.append(b);
+              b.addEventListener('click',async()=>{
+                if(working||!refreshReview.isConnected)return;
+                if(decision==='approve'&&!confirm(label('Julkaistaanko tämä tieto botin käyttöön?','Publicera uppgiften för botten?','Publish this fact for the chatbot?')))return;
+                working=true;reload.disabled=true;actions.querySelectorAll('button').forEach(x=>x.disabled=true);
+                try{const result=await api('/api/app/import-website/refresh-reviews/'+encodeURIComponent(row.id)+'/decision',{method:'POST',body:JSON.stringify({decision})});
+                  if(result.decision!==decision)throw Error('decision not verified');
+                  if(refreshReview.isConnected){card.replaceChildren(node('p',decision==='approve'?label('Hyväksytty ja julkaistu.','Godkänd och publicerad.','Approved and published.'):label('Hylätty.','Avvisad.','Dismissed.')));}
+                }catch{status.textContent=label('Tallennus epäonnistui. Päivitä lista ja yritä uudelleen.','Kunde inte spara. Uppdatera listan och försök igen.','Could not save. Refresh the list and retry.');}
+                finally{working=false;reload.disabled=false;actions.querySelectorAll('button').forEach(x=>x.disabled=false);}
+              });
+            }
+            card.append(actions,status);host.append(card);
+          }
+        }catch{if(refreshReview.isConnected)host.replaceChildren(node('p',label('Ehdotuksia ei voitu ladata.','Förslagen kunde inte laddas.','Could not load proposals.')));}
+        finally{working=false;reload.disabled=false;}
+      }
+      refreshReview.addEventListener('toggle',()=>{if(refreshReview.open)void loadReviews();});reload.addEventListener('click',()=>void loadReviews());
+    }
     const refreshControl=$('#websiteAutoRefresh');
     const refreshStatus=$('#websiteAutoRefreshStatus');
     if(refreshControl){
