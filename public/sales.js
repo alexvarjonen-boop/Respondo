@@ -163,13 +163,13 @@ async function loadCommissions(){
   tiles.replaceChildren(...labels.map(([key,label])=>stat(label,money(Number(result.totals[key]||0)))));
   const sellers=[...result.sellers].sort((a,b)=>a.name.localeCompare(b.name,'fi'));
   for(const s of sellers){
-   const card=el('article',undefined,'sf-commission-seller'),name=el('h2',s.name,'sf-commission-name'),values=el('div',undefined,'sf-commission-values');
+   const card=el('details',undefined,'sf-commission-seller'),name=el('summary',s.name,'sf-commission-name'),content=el('div',undefined,'sf-commission-content'),values=el('div',undefined,'sf-commission-values');
    for(const [key,label] of labels){const cell=el('div',undefined,'sf-commission-value');cell.append(el('span',label,'sf-muted'),el('strong',money(Number(s[key]||0))));values.append(cell);}
-   card.append(name,values);
+   content.append(values);card.append(name,content);
    // Preserve the existing verified payout recording flow without a company table in the main view.
    if(isAdmin&&Number(s.confirmed)>0){
     const detail=el('details',undefined,'sf-commission-detail'),summary=el('summary','Kirjaa maksetuksi'),body=el('div',undefined,'sf-commission-payments');
-    detail.append(summary,body);card.append(detail);let loading=false;
+    detail.append(summary,body);content.append(detail);let loading=false;
     detail.addEventListener('toggle',async()=>{if(!detail.open||loading||!active())return;loading=true;body.replaceChildren(el('p','Ladataan…','sf-muted'));
      try{const items=await api('/commissions/seller/'+encodeURIComponent(s.seller_id));if(!active())return;body.replaceChildren();for(const p of items){
       const row=el('div',undefined,'sf-commission-payment');row.append(el('span',p.name),el('strong',money(Number(p.cents))));
