@@ -40,27 +40,22 @@ test('pricing page is indexable with matching metadata and an RSS feed entry', (
   assert.ok(browserSource.includes('-comparison-v1-pricing-v1'), 'browser is still importing stale resource data');
 });
 
-test('Google-readable localized pricing pages are present in the first HTML response and sitemap', async (t) => {
-  const { app } = await import('../server.mjs');
-  const server = await new Promise(resolve => {
-    const handle = app.listen(0, '127.0.0.1', () => resolve(handle));
-  });
-  t.after(() => new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve())));
-  const root = 'http://127.0.0.1:' + server.address().port;
-  for (const lang of ['fi','sv','en']) {
-    const target = path + (lang === 'en' ? '' : '?lang=' + lang);
-    const response = await fetch(root + target);
-    assert.equal(response.status, 200, target);
-    const html = await response.text();
-    assert.match(html, new RegExp('<html lang="' + lang + '"'));
-    assert.match(html, /<meta name="robots" content="index,follow/);
-    assert.ok(html.includes('<h1>' + globalGuideData(path, lang).title + '</h1>'), lang + ' crawler HTML not localized');
-    assert.match(html, /hreflang="en"/);
-    assert.match(html, /hreflang="sv"/);
+test("retired pricing guide and price landing page redirect in all three languages",async(t)=>{
+  const {app}=await import('../server.mjs');
+  const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+  t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
+  const base='http://127.0.0.1:'+listener.address().port;
+  const paths=[path,'/hinnat'];
+  const sitemap=await(await fetch(base+'/sitemap.xml')).text();
+  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1].replace(/&amp;/g,'&')).pathname);
+  for(const path of paths){
+    assert.ok(!locs.includes(path),path+' must not be indexed');
+    for(const lang of ['fi','sv','en']){
+      const response=await fetch(base+path+'?lang='+lang,{redirect:'manual'});
+      assert.equal(response.status,301,path+' '+lang);
+      assert.equal(response.headers.get('location'),'/?lang='+lang);
+      assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
+    }
   }
-  const map = await (await fetch(root + '/sitemap.xml')).text();
-  assert.ok(map.includes('/guides/ai-chatbot-pricing'));
-  assert.ok(map.includes('/guides/ai-chatbot-pricing?lang=fi'));
-  assert.ok(map.includes('/guides/ai-chatbot-pricing?lang=sv'));
-  assert.ok(map.includes('/guides/ai-chatbot-pricing</loc>'));
+
 });
