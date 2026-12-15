@@ -14377,7 +14377,7 @@ app.get('/api/public/brand-verified',publicReadLimiter,async(req,res)=>{
     if(!test||String(test.id)!==cert.testId||!Number.isFinite(testAt)||testAt>Date.now()||Date.now()-testAt>30*86400000)return fail();
     const approved=(await q("SELECT EXISTS(SELECT 1 FROM knowledge WHERE tenant_id=$1 AND approved=true) AS ok",[t.id])).rows[0];
     if(!approved?.ok)return fail();
-    return res.type('text/plain').send('RESPONDO VERIFIED — '+cert.host+'\nVerified at issuance: paid subscription and recent automated knowledge self-test (at least 80% of 5 or more questions answerable).\nExpires: '+new Date(cert.exp*1000).toISOString()+'\nNot a security certification, site-ownership verification or guarantee of answer accuracy.');
+    return res.type('text/plain').send(['RESPONDO VERIFIED — '+cert.host,'Verified at issuance: paid subscription and recent automated knowledge self-test (at least 80% of 5 or more questions answerable).','Expires: '+new Date(cert.exp*1000).toISOString(),'Not a security certification, site-ownership verification or guarantee of answer accuracy.'].join('\n'));
   }catch(e){return fail()}
 });
 app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
