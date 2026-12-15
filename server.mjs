@@ -11697,6 +11697,27 @@ app.post('/api/public/site-visit', siteVisitLimiter, async (req, res) => {
   }
 });
 
+// Consent-only, pseudonymous public demo funnel. No website, chat content, name or IP is stored.
+const publicDemoStages=new Set(['website','scan_started','scan_completed','chat_ready','chat_answered','plans','checkout']);
+app.post('/api/public/demo-funnel',siteVisitLimiter,async(req,res)=>{
+  try{
+    if(!pool||cookies(req).respondo_analytics_consent!=='all')return res.status(204).end();
+    const ua=String(req.headers['user-agent']||'');if(!ua||isLikelyBotUserAgent(ua))return res.status(204).end();
+    try{const token=cookies(req)[COOKIE];if(token){const session=jwt.verify(token,JWT),ownerEmail=cleanEmail(process.env.OWNER_EMAIL||process.env.SUPPORT_EMAIL);if(ownerEmail&&cleanEmail(session?.email)===ownerEmail)return res.status(204).end()}}catch{}
+    const sessionId=String(req.body?.sessionId||''),stage=String(req.body?.stage||'');
+    if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(sessionId)||!publicDemoStages.has(stage))return res.status(204).end();
+    await q('INSERT INTO public_demo_events(session_id,stage) VALUES($1,$2) ON CONFLICT(session_id,stage) DO NOTHING',[sessionId,stage]);
+  }catch(e){console.error('Public demo analytics failed',e?.name||'error')}
+  return res.status(204).end();
+});
+app.get('/api/owner/demo-funnel',auth,ownerTrafficOnly,async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  try{const result=await q("SELECT stage,count(*)::int AS sessions FROM public_demo_events WHERE created_at>=NOW()-INTERVAL '30 days' GROUP BY stage");
+    const counts=Object.fromEntries(result.rows.map(row=>[row.stage,Number(row.sessions)]));
+    return res.json({days:30,stages:[...publicDemoStages].map(stage=>({stage,sessions:counts[stage]||0}))});
+  }catch{return res.status(503).json({error:'Demo funnel unavailable'})}
+});
+
 // Owner-only overview trend: retain the existing 90-day raw analytics policy.
 // Dashboard assistant: send only fixed feature identifiers and allowlisted
 // navigation vocabulary to the local model. Never send the raw user message.
@@ -14306,6 +14327,15 @@ async function getFoundingHistory(){
   })();
   try{return await foundingHistoryPending}finally{foundingHistoryPending=null}
 }
+// Historical first 100 qualifying paying customers; no customer identities are exposed.
+app.get('/api/public/founding-capacity',publicReadLimiter,async(req,res)=>{
+  res.set('Cache-Control','public, max-age=300');
+  try{
+    if(!/^sk_live_|^rk_live_/.test(String(process.env.STRIPE_SECRET_KEY||'')))throw Error('Live payment history unavailable');
+    const history=await getFoundingHistory(),claimed=Math.min(100,history.size);
+    return res.json({available:true,limit:100,claimed,remaining:100-claimed});
+  }catch{res.set('Cache-Control','no-store');return res.status(503).json({available:false})}
+});
 // Only coarse aggregate usage, never workspace identifiers, domains or geolocation.
 // Release dates are opt-in operator configuration, never automatically invented.
 app.get('/api/public/brand-drop',(req,res)=>{
@@ -20110,6 +20140,8 @@ async function ensureRuntimeSchema() {
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   await q("ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS language TEXT");
+  await q(`CREATE TABLE IF NOT EXISTS public_demo_events (session_id TEXT NOT NULL,stage TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),PRIMARY KEY(session_id,stage))`);
+  await q('CREATE INDEX IF NOT EXISTS idx_public_demo_events_created ON public_demo_events(created_at)');
   await q('CREATE INDEX IF NOT EXISTS idx_site_visits_created ON site_visits(created_at DESC)');
   await q('CREATE INDEX IF NOT EXISTS idx_site_visits_visitor ON site_visits(visitor_hash, created_at DESC)');
 
@@ -20407,7 +20439,7 @@ async function start() {
   void runSalesMaintenance();
   if(process.env.NODE_ENV==='production'){
     if(pool&&process.env.SALES_CRM_ENABLED==='1'&&process.env.SALES_MORNING_BRIEFING_ENABLED!=='0')startMorningBriefingSchedule({pool,fetchPublicHtml,nameKey:salesNameKey});
-    const cleanupVisitorAnalytics=()=>{if(pool)void q("DELETE FROM site_visits WHERE created_at < NOW() - INTERVAL '90 days'").catch(e=>console.error('Analytics retention cleanup failed',e?.name||'error'));};
+    const cleanupVisitorAnalytics=()=>{if(pool)void q("DELETE FROM public_demo_events WHERE created_at < NOW() - INTERVAL '90 days'").catch(e=>console.error('Demo analytics retention cleanup failed',e?.name||'error'));if(pool)void q("DELETE FROM site_visits WHERE created_at < NOW() - INTERVAL '90 days'").catch(e=>console.error('Analytics retention cleanup failed',e?.name||'error'));};
     const analyticsRetentionTimer=setInterval(cleanupVisitorAnalytics,24*60*60*1000);
     analyticsRetentionTimer.unref();
     const analyticsRetentionStartup=setTimeout(cleanupVisitorAnalytics,60000);
