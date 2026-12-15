@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-test("dedicated retired feature URLs preserve their implicit or explicit language",async(t)=>{
+test("dedicated retired feature URLs redirect to the single English homepage",async(t)=>{
   const {app}=await import('../server.mjs');
   const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
   t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
@@ -14,13 +14,13 @@ test("dedicated retired feature URLs preserve their implicit or explicit languag
     for(const lang of ['fi','sv','en']){
       const response=await fetch(base+path+'?lang='+lang,{redirect:'manual'});
       assert.equal(response.status,301,path+' '+lang);
-      assert.equal(response.headers.get('location'),'/?lang='+lang);
+      assert.equal(response.headers.get('location'),'/');
       assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
     }
   }
   for(const [path,lang] of [['/ominaisuudet','fi'],['/funktioner','sv'],['/features','en']]){
     const response=await fetch(base+path,{redirect:'manual'});
     assert.equal(response.status,301);
-    assert.equal(response.headers.get('location'),'/?lang='+lang);
+    assert.equal(response.headers.get('location'),'/');
   }
 });

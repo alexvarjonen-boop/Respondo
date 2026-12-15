@@ -33,7 +33,7 @@ test("retired commercial guides redirect and no longer appear in feeds, sitemap 
       for(const method of ['GET','HEAD']){
         const response=await fetch(base+path+'?lang='+lang,{method,redirect:'manual'});
         assert.equal(response.status,301,path+' '+method+' '+lang);
-        assert.equal(response.headers.get('location'),'/?lang='+lang);
+        assert.equal(response.headers.get('location'),'/');
         assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
         if(method==='HEAD')assert.equal(await response.text(),'');
       }

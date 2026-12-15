@@ -28,14 +28,14 @@ test('public pricing is rendered on server without JS; sitemap URLs are unique a
     const url='/hinnat'+(lang==='en'?'':'?lang='+lang);
     const res=await fetch(origin+url,{redirect:'manual'});
     assert.equal(res.status,301,url);
-    assert.equal(res.headers.get('location'),'/?lang='+lang);
+    assert.equal(res.headers.get('location'),'/');
     assert.match(res.headers.get('x-robots-tag')||'',/noindex/i);
   }
   const sitemap=await fetch(origin+'/sitemap.xml');
   assert.equal(sitemap.status,200);
   const xml=await sitemap.text();
   const locs=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
-  assert.ok(locs.length>=21,'retained localized homepage and legal pages remain in sitemap');
+  assert.ok(locs.length>=7,'English homepage and legal pages remain in sitemap');
   assert.equal(locs.length,new Set(locs).size,'sitemap must not repeat canonical localized URLs');
   // The integration suite runs with NODE_ENV=test and a localhost canonical
   // origin, while production emits https://respondoai.fi. Verify URLs by path

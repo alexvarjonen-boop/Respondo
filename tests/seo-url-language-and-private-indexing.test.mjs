@@ -10,10 +10,10 @@ test('SEO public locale is fixed by URL and crawler output is internally consist
  for(const [route,lang] of [['/features/','en'],['/funktioner/','sv'],['/ominaisuudet/','fi'],['/hinnat?lang=SV','sv']]){
   const redirect=await fetch(base+route,{redirect:'manual'});
   assert.equal(redirect.status,301,route);
-  assert.equal(redirect.headers.get('location'),'/?lang='+lang,route);
+  assert.equal(redirect.headers.get('location'),'/',route);
   assert.match(redirect.headers.get('x-robots-tag')||'',/noindex/i,route);
  }
- for(const [route,lang,canonicalPath] of [['/','en','/'],['/?lang=fi','fi','/?lang=fi'],['/?lang=sv','sv','/?lang=sv'],['/?lang=en','en','/']]){
+ for(const [route,lang,canonicalPath] of [['/','en','/'],['/?lang=fi','en','/'],['/?lang=sv','en','/'],['/?lang=en','en','/']]){
   const res=await fetch(base+route);assert.equal(res.status,200,route);const html=await res.text();
   assert.equal(res.headers.get('content-language'),lang,route);
   assert.ok(html.includes('<meta name="respondo-indexable-language" content="'+lang+'">'),route);
@@ -28,7 +28,7 @@ test('SEO public locale is fixed by URL and crawler output is internally consist
   const res=await fetch(base+route,{redirect:'manual'});assert.match(res.headers.get('x-robots-tag')||'',/noindex/i,route);
  }
  const llms=await (await fetch(base+'/llms.txt')).text();
- assert.match(llms,/## Swedish-language product information/);
+ assert.match(llms,/Website language: English/);
  assert.match(llms,/## Product and buyer guides/);
 });
 test('public browser hydration preserves server SEO and URL locale',()=>{

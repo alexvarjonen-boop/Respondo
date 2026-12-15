@@ -74,7 +74,7 @@ test("retired specialist guides redirect and no longer appear in public sitemap 
     for(const lang of ['fi','sv','en']){
       const response=await fetch(base+path+'?lang='+lang,{redirect:'manual'});
       assert.equal(response.status,301,path+' '+lang);
-      assert.equal(response.headers.get('location'),'/?lang='+lang);
+      assert.equal(response.headers.get('location'),'/');
       assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
     }
   }

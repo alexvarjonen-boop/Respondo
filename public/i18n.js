@@ -10,7 +10,8 @@
   const publicLocale=document.querySelector('meta[name="respondo-indexable-language"]')?.content;
   let remembered='';
   try { remembered=localStorage.getItem('respondo_lang') || ''; } catch {}
-  const initial = normalize(publicLocale || remembered || document.documentElement.lang || navigator.language || 'en');
+  const publicUi = () => location.pathname.replace(/\/+$/, '') !== '/app';
+  const initial = publicUi() ? 'en' : normalize(publicLocale || remembered || document.documentElement.lang || navigator.language || 'en');
   let current = initial;
 
   const dictionaries = {
@@ -56,10 +57,10 @@
   };
 
   function translate(key, fallback = '') {
-    return dictionaries[current]?.[key] ?? dictionaries.en[key] ?? fallback ?? key;
+    return dictionaries[publicUi() ? 'en' : current]?.[key] ?? dictionaries.en[key] ?? fallback ?? key;
   }
   function apply(root = document) {
-    document.documentElement.lang = current;
+    document.documentElement.lang = publicUi() ? 'en' : current;
     root.querySelectorAll?.('[data-i18n]').forEach((el) => {
       const value = translate(el.dataset.i18n, el.textContent);
       if (value) el.textContent = value;
@@ -70,6 +71,7 @@
     root.querySelectorAll?.('[data-lang-select]').forEach((el) => { el.value = current; });
   }
   function setLanguage(value) {
+    if (publicUi()) { apply(); return 'en'; }
     current = normalize(value);
     localStorage.setItem('respondo_lang', current);
     apply();
@@ -77,6 +79,7 @@
     return current;
   }
   function languageSelector(className = 'language-select') {
+    if (publicUi()) return '';
     return '<label class="' + className + '"><span class="sr-only">' + translate('language') + '</span>' +
       '<select data-lang-select aria-label="' + translate('language') + '">' +
       '<option value="en">EN</option><option value="fi">FI</option><option value="sv">SV</option>' +
@@ -87,7 +90,7 @@
   });
   window.RespondoI18n = {
     supported: SUPPORTED, dictionaries, normalize,
-    get language() { return current; },
+    get language() { return publicUi() ? 'en' : current; },
     t: translate, setLanguage, apply, languageSelector
   };
   document.addEventListener('DOMContentLoaded', () => apply());

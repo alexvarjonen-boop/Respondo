@@ -51,7 +51,7 @@ test('new pages have internal discovery, browser SEO metadata, sitemap and respo
   assert.ok(serverSrc.includes("['/tekoaly-asiakaspalvelu'"),'server audience hub link not crawlable');
 });
 
-test("retired AI topic URLs redirect in all three languages and stay out of sitemap",async(t)=>{
+test("retired AI topic URLs redirect to English from all three legacy languages and stay out of sitemap",async(t)=>{
   const {app}=await import('../server.mjs');
   const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
   t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
@@ -65,7 +65,7 @@ test("retired AI topic URLs redirect in all three languages and stay out of site
       for(const method of ['GET','HEAD']){
         const response=await fetch(base+path+'?lang='+lang,{method,redirect:'manual'});
         assert.equal(response.status,301,path+' '+method+' '+lang);
-        assert.equal(response.headers.get('location'),'/?lang='+lang);
+        assert.equal(response.headers.get('location'),'/');
         assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
         if(method==='HEAD')assert.equal(await response.text(),'');
       }

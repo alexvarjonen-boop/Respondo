@@ -61,11 +61,11 @@ test("retired customer service page and synonym both redirect and are excluded f
     for(const lang of ['fi','sv','en']){
       const response=await fetch(base+path+'?lang='+lang,{redirect:'manual'});
       assert.equal(response.status,301,path+' '+lang);
-      assert.equal(response.headers.get('location'),'/?lang='+lang);
+      assert.equal(response.headers.get('location'),'/');
       assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
     }
   }
   const invalid=await fetch(base+'/asiakaspalvelijabotti?lang=xx',{redirect:'manual'});
   assert.equal(invalid.status,301);
-  assert.equal(invalid.headers.get('location'),'/?lang=en');
+  assert.equal(invalid.headers.get('location'),'/');
 });

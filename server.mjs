@@ -228,7 +228,7 @@ export function retiredPublicPath(value){
   const route=String(value||'/').replace(/\/+$/,'').replace(/\.html?$/i,'')||'/';
   return (SEO_INDEXABLE_PATHS.has(route)&&!PUBLIC_LEGAL_PATHS.has(route))||route==='/asiakaspalvelijabotti'||route==='/guides'||route.startsWith('/guides/');
 }
-export function publicDemoDestination(lang){return '/?lang='+(['fi','sv','en'].includes(lang)?lang:'fi')+'&demo=1';}
+export function publicDemoDestination(lang){return '/?demo=1';}
 
 const SEO_APP_PATHS = new Set([
   '/assistant',
@@ -316,6 +316,7 @@ const SEO_META = {
 
 function seoLanguageForRequest(req) {
   const pathname = (req.path || '/').replace(/\/+$/, '') || '/';
+  if (pathname !== '/app') return 'en';
   if (pathname === '/features') return 'en';
   if (pathname === '/funktioner') return 'sv';
   const value = String(req.query?.lang || '').toLowerCase();
@@ -414,7 +415,7 @@ function seoStructuredData(seo) {
       url:SEO_CANONICAL_ORIGIN + '/',
       name:'Respondo AI',
       publisher:{ '@id':SEO_CANONICAL_ORIGIN + '/#organization' },
-      inLanguage:['fi','sv','en'],
+      inLanguage:'en',
     },
     {
       '@type':['SoftwareApplication','WebApplication'],
@@ -636,8 +637,6 @@ async function renderIndexHtml(req) {
   const extraHead = [
     '<link rel="canonical" href="' + escapeHtml(seo.canonical) + '">',
     ...(seo.robots.startsWith('index,') ? [
-      '<link rel="alternate" hreflang="fi" href="' + escapeHtml(seo.alternates.fi) + '" data-respondo-hreflang="1">',
-      '<link rel="alternate" hreflang="sv" href="' + escapeHtml(seo.alternates.sv) + '" data-respondo-hreflang="1">',
       '<link rel="alternate" hreflang="en" href="' + escapeHtml(seo.alternates.en) + '" data-respondo-hreflang="1">',
       '<link rel="alternate" hreflang="x-default" href="' + escapeHtml(seo.alternates.en) + '" data-respondo-hreflang="1">',
     ] : []),
@@ -645,7 +644,6 @@ async function renderIndexHtml(req) {
     '<meta property="og:image" content="' + escapeHtml(SEO_CANONICAL_ORIGIN + '/respondo-approved-arrow-20261012.png') + '">',
     '<meta property="og:image:alt" content="Respondo AI – upward white arrow on black">',
     '<meta name="twitter:image" content="' + escapeHtml(SEO_CANONICAL_ORIGIN + '/respondo-approved-arrow-20261012.png') + '">',
-    ...['fi_FI','sv_SE','en_GB'].filter(locale=>locale!==({fi:'fi_FI',sv:'sv_SE',en:'en_GB'}[seo.lang])).map(locale=>'<meta property="og:locale:alternate" content="'+locale+'">'),
     seo.robots.startsWith('index,') ? '<script type="application/ld+json" id="respondo-seo-schema">' + seoStructuredData(seo) + '</script>' : '',
     verification ? '<meta name="google-site-verification" content="' + escapeHtml(verification) + '">' : '',
   ].filter(Boolean).join('\n');
@@ -10122,8 +10120,20 @@ app.use((req,res,next)=>{
   res.set('Cache-Control','no-store');
   res.set('X-Robots-Tag','noindex, nofollow');
   if(req.path==='/guides/feed.xml')return res.status(410).type('text/plain').send('Gone');
-  const lang=['fi','sv','en'].includes(req.query.lang)?req.query.lang:seoLanguageForRequest(req);
-  return res.redirect(301,req.query.intent==='demo'?publicDemoDestination(lang):'/?lang='+lang);
+  return res.redirect(301,req.query.intent==='demo'?publicDemoDestination('en'):'/');
+});
+
+
+// Retire public Finnish/Swedish UI URLs without losing checkout or campaign parameters.
+// Private workspace, sales, widget, API and customer conversation languages remain independent.
+app.use((req,res,next)=>{
+  if(!['GET','HEAD'].includes(req.method))return next();
+  const pathname=req.path.replace(/\/+$/,'')||'/';
+  const retained=PUBLIC_LEGAL_PATHS.has(pathname)||(SEO_APP_PATHS.has(pathname)&&pathname!=='/app')||['/brand','/status','/updates','/trust','/brand/intelligence'].includes(pathname);
+  if(!retained||!['fi','sv'].includes(String(req.query.lang||'').toLowerCase()))return next();
+  const query=new URLSearchParams(req.originalUrl.split('?').slice(1).join('?'));query.delete('lang');
+  res.set('Cache-Control','no-store');
+  return res.redirect(301,pathname+(query.size?'?'+query.toString():''));
 });
 
 // Alternate search wording gets a permanent redirect to the single canonical article.
@@ -10154,15 +10164,13 @@ app.get('/sitemap.xml', (req,res) => {
   const rows = [];
   for (const basePath of basePaths) {
     const urls = seoLanguageUrls(basePath);
-    for (const lang of ['fi','sv','en']) {
+    for (const lang of ['en']) {
       const loc = urls[lang];
       rows.push(
         '  <url>\n' +
         '    <loc>' + escapeXml(loc) + '</loc>\n' +
         '    <changefreq>' + (basePath === '/' ? 'weekly' : 'monthly') + '</changefreq>\n' +
         '    <priority>' + (basePath === '/' ? '1.0' : basePath === '/ominaisuudet' ? '0.9' : ['/asiakaspalvelubotti','/verkkokauppa-chatbot','/ajanvaraus-chatbot'].includes(basePath) ? '0.8' : '0.5') + '</priority>\n' +
-        '    <xhtml:link rel="alternate" hreflang="fi" href="' + escapeXml(urls.fi) + '" />\n' +
-        '    <xhtml:link rel="alternate" hreflang="sv" href="' + escapeXml(urls.sv) + '" />\n' +
         '    <xhtml:link rel="alternate" hreflang="en" href="' + escapeXml(urls.en) + '" />\n' +
         '    <xhtml:link rel="alternate" hreflang="x-default" href="' + escapeXml(urls.en) + '" />\n' +
         '  </url>'
@@ -10208,20 +10216,8 @@ app.get('/llms.txt', (req,res) => {
     '> Respondo AI is a Finnish B2B web application for automated website customer service. It answers visitors using company-specific approved information and supports human takeover and customer-service workflows.',
     '',
     'Canonical website: ' + SEO_CANONICAL_ORIGIN + '/',
-    'Languages: Finnish, Swedish, English',
-    'Primary market: Finland. Finnish product and buyer content is prioritized; Swedish and English alternatives remain available.',
-    '',
-    '## Suomenkielinen palvelukuvaus',
-    'Respondo AI on suomalaisille yrityksille suunnattu verkkosivujen AI-asiakaspalvelubotti. Se käyttää yrityksen hyväksymiä tietoja, vastaa asiakaskysymyksiin suomeksi, ruotsiksi ja englanniksi sekä kerää yhteydenottoja ja tarjouspyyntöjä ihmiselle jatkokäsittelyyn. Ajanvaraus edellyttää yrityskohtaista määritystä.',
-    'Hinta: 250 €/kk tai 2 400 €/vuosi (200 €/kk vastaava hinta), sisältää arvonlisäveron Suomessa. Maksuton kokeilu 7 päivää.',
-    '- [AI-chatbot yrityksille](' + seoLanguageUrls('/').fi + ')',
-    '- [AI-asiakaspalvelubotti](' + seoLanguageUrls('/asiakaspalvelubotti').fi + ')',
-    '- [Chatbotin hinta](' + seoLanguageUrls('/hinnat').fi + ')',
-    '- [Asiakaspalvelun automatisointi](' + seoLanguageUrls('/asiakaspalvelun-automatisointi').fi + ')',
-    '- [Chatbot verkkokauppaan](' + seoLanguageUrls('/verkkokauppa-chatbot').fi + ')',
-    '- [Ajanvaraus-chatbot](' + seoLanguageUrls('/ajanvaraus-chatbot').fi + ')',
-    '- [Liidien kerääminen chatbotilla](' + seoLanguageUrls('/liidien-keruu-chatbotilla').fi + ')',
-    '- [Oppaat yrityksille](' + seoLanguageUrls('/guides').fi + ')',
+    'Website language: English. Customer conversations support Finnish, Swedish and English.',
+    'Primary market: Finland.',
     '',
     '## Core capabilities',
     '- Website customer service bot available 24/7',
@@ -10253,7 +10249,7 @@ app.get('/llms.txt', (req,res) => {
     '- Customer support chatbot testing checklist: ' + SEO_CANONICAL_ORIGIN + '/guides/asiakaspalvelubotin-testaus',
     '- Independent-use chatbot scorecard: ' + SEO_CANONICAL_ORIGIN + '/tools/ai-chatbot-evaluation.html',
     '- Pricing: ' + SEO_CANONICAL_ORIGIN + '/hinnat?lang=fi',
-    '- Company information: ' + SEO_CANONICAL_ORIGIN + '/yritystiedot?lang=fi',
+    '- Company information: ' + SEO_CANONICAL_ORIGIN + '/yritystiedot',
     '- Contact and demo: ' + SEO_CANONICAL_ORIGIN + '/yhteystiedot?lang=fi',
     '- Industry solutions: ' + SEO_CANONICAL_ORIGIN + '/kenelle-sopii?lang=fi',
     '- Security: ' + SEO_CANONICAL_ORIGIN + '/tietoturva',
@@ -10261,36 +10257,8 @@ app.get('/llms.txt', (req,res) => {
     '- Terms: ' + SEO_CANONICAL_ORIGIN + '/kayttoehdot',
     '- Data processing: ' + SEO_CANONICAL_ORIGIN + '/dpa',
     '',
-    '## Finnish-language product information',
-    '- [Respondo AI – AI-chatbot yrityksille](' + seoLanguageUrls('/').fi + ')',
-    '- [Chatbotin hinta](' + seoLanguageUrls('/hinnat').fi + ')',
-    '- [Toimialat](' + seoLanguageUrls('/kenelle-sopii').fi + ')',
-    '',
-    '## Swedish-language product information',
-    '- [Respondo AI – AI-kundservicebot](' + seoLanguageUrls('/').sv + ')',
-    '- [Priser](' + seoLanguageUrls('/hinnat').sv + ')',
-    '- [Branscher](' + seoLanguageUrls('/kenelle-sopii').sv + ')',
-    '',
-    '## Published guides (Finnish / Swedish / English)',
-    ...GLOBAL_GUIDE_PATHS.filter(route=>globalGuideData(route,'fi')).flatMap(route=>['fi','sv','en'].map(lang=>{
-      const guide=globalGuideData(route,lang);
-      return '- ['+guide.title+']('+seoLanguageUrls(route)[lang]+'): '+guide.subtitle;
-    })),
-    '',
-    '## Industry solutions',
-    ...VERTICAL_LANDING_PATHS.flatMap(route=>['fi','sv','en'].map(lang=>{
-      const meta=verticalMetaForPath(route)[lang];
-      return '- ['+meta[0]+']('+seoLanguageUrls(route)[lang]+'): '+meta[1];
-    })),
-    '',
     '## Product and buyer guides',
-    ...[...new Set([CUSTOMER_SERVICE_SEO_PATH,...AI_TOPIC_PATHS,...SEO_INTENT_PATHS,'/verkkokauppa-chatbot','/ajanvaraus-chatbot'])].flatMap(route=>['fi','sv','en'].map(lang=>{
-      const meta=seoMetaForRequest({path:route,query:{lang}});
-      return '- ['+meta.title+']('+meta.canonical+'): '+meta.description;
-    })),
-    '',
-    '## Guide feeds',
-    ...['fi','sv','en'].map(lang=>'- '+lang+': '+SEO_CANONICAL_ORIGIN+'/guides/feed.xml'+(lang==='en'?'':'?lang='+lang)),
+    '- Interactive product demonstration: ' + SEO_CANONICAL_ORIGIN + '/demo',
     '',
     '## Pricing',
     '- Respondo AI: EUR 250/month, or EUR 2,400/year (EUR 200/month equivalent; billed annually).',

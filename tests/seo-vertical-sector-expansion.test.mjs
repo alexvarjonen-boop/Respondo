@@ -51,7 +51,7 @@ test('new industries are linked from the audience hub and both SEO routers',()=>
   assert.match(shell,/app\.js\?v=[^"]+-vertical-20261013-v1/);
 });
 
-test('all retired industry routes redirect in all languages and are excluded from sitemap',async(t)=>{
+test('all retired industry routes redirect to English from all legacy languages and are excluded from sitemap',async(t)=>{
   const {app}=await import('../server.mjs');
   const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
   t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
@@ -63,7 +63,7 @@ test('all retired industry routes redirect in all languages and are excluded fro
     for(const lang of ['fi','sv','en']){
       const response=await fetch(root+path+'?lang='+lang,{redirect:'manual'});
       assert.equal(response.status,301,path+' '+lang);
-      assert.equal(response.headers.get('location'),'/?lang='+lang);
+      assert.equal(response.headers.get('location'),'/');
       assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
     }
   }

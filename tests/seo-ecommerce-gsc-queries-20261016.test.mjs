@@ -42,7 +42,7 @@ test("retired ecommerce route redirects GET and HEAD and is excluded from sitema
       for(const method of ['GET','HEAD']){
         const response=await fetch(base+path+'?lang='+lang,{method,redirect:'manual'});
         assert.equal(response.status,301,path+' '+method+' '+lang);
-        assert.equal(response.headers.get('location'),'/?lang='+lang);
+        assert.equal(response.headers.get('location'),'/');
         assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
         if(method==='HEAD')assert.equal(await response.text(),'');
       }
