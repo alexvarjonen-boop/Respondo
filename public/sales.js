@@ -1,6 +1,7 @@
+import {dailySalesIntro,createFocusDashboard,createFocusCompanies} from './sales-focus-ui.js?v=20261215-v1';
 import {createGrowthUI} from './sales-growth.js?v=20261207-industry';
 import {SALES_ROUTES,salesHref,salesRoute,canAccessSalesRoute} from './sales-routes.js';
-import {mountSalesNavigation,renderRouteHeader} from './sales-shell.js';
+import {mountSalesNavigation,renderRouteHeader} from './sales-shell.js?v=20261215-focus-v1';
 import {fmtMoney,fmtDate} from './sales-logic.js';
 import {createMyAgencyPage} from './sales-my-agency.js';
 import {createFindLeadsPage} from './sales-find-leads.js';
@@ -36,7 +37,7 @@ function fillSelect(select,values){select.replaceChildren(...values.map(([value,
 fillSelect($('filter'),[['','Lopputulos'],...Object.entries(outcomes)]);
 $('filter').options[0].hidden=true;$('filter').options[0].disabled=true;
 function showLogin(){dashboardPage.reset();assistantPage.reset();performancePage.reset();qaPage.reset();projectsPage.reset();testimonialsPage.reset();objectionsPage.reset();offerHub.reset();demoSales.reset();outreachLibrary.reset();writingPage.reset();callQueue.reset();leadEditor.reset();findLeads.reset();findLeads.hide();pipeline.reset();pipeline.hide();myAgency.reset();myAgency.hide();document.body.classList.remove('sales-authenticated');me=null;growthUI.reset(null);summarySequence++;$('avatar').hidden=true;$('roleLabel').textContent='';$('login').hidden=false;$('app').hidden=true;$('activate').hidden=true;$('settingsName').textContent='';$('settingsEmail').textContent='';$('settingsUsername').textContent='';$('passwordChangeForm').reset();$('terminationStatus').textContent='';$('logout').hidden=true;$('who').textContent='';}
-async function initialize(){if(location.hash.startsWith('#invite=')){location.replace('/sales/sign-in'+location.hash);return;}try{me=await api('/me');}catch(e){if(e.status===401||e.status===403){location.replace(e.status===403?'/sales/no-access':'/sales/sign-in');return;}throw e;} $('login').hidden=true;$('activate').hidden=true;$('app').hidden=false;document.body.classList.add('sales-authenticated');$('who').textContent=me.name;$('avatar').textContent=me.name.slice(0,1).toUpperCase();$('avatar').hidden=false;$('roleLabel').textContent=me.admin?'Ylläpitäjä':'Myyntikumppani';$('workspaceLabel').textContent=me.admin?'Ylläpitäjän näkymä':'Myyjän näkymä';$('logout').hidden=me.admin;$('adminTab').hidden=!me.admin;$('settingsTab').hidden=me.admin;for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab==='discovery'));for(const id of [...['discovery','companies','commissions','materials','training','sellers','settings'],'growth'])$(id).hidden=id!=='discovery';$('add').hidden=false;$('export').hidden=!me.admin;growthUI.reset(me);await Promise.all([loadCompanies(),loadSummary(),growthUI.events(),showSalesRoute()]);}
+async function initialize(){if(location.hash.startsWith('#invite=')){location.replace('/sales/sign-in'+location.hash);return;}try{me=await api('/me');}catch(e){if(e.status===401||e.status===403){location.replace(e.status===403?'/sales/no-access':'/sales/sign-in');return;}throw e;} $('login').hidden=true;$('activate').hidden=true;$('app').hidden=false;document.body.classList.add('sales-authenticated');$('who').textContent=me.name;$('avatar').textContent=me.name.slice(0,1).toUpperCase();$('avatar').hidden=false;$('roleLabel').textContent=me.admin?'Ylläpitäjä':'Myyntikumppani';$('workspaceLabel').textContent=me.admin?'Ylläpitäjän näkymä':'Myyjän näkymä';$('logout').hidden=me.admin;$('adminTab').hidden=!me.admin;$('settingsTab').hidden=me.admin;for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab==='discovery'));for(const id of [...['discovery','companies','commissions','materials','training','sellers','settings'],'growth'])$(id).hidden=id!=='discovery';$('add').hidden=false;$('export').hidden=!me.admin;growthUI.reset(me);await dailySalesIntro(api,me);await Promise.all([loadCompanies(),loadSummary(),growthUI.events(),showSalesRoute()]);}
 function formData(form){return Object.fromEntries(new FormData(form));}
 $('loginForm').onsubmit=e=>{e.preventDefault();run(async()=>{await api('/login','POST',formData(e.target));e.target.reset();notice();await initialize();});};
 $('activateForm').onsubmit=e=>{e.preventDefault();run(async()=>{const token=location.hash.slice(8);await api('/activate','POST',{token,password:formData(e.target).password});history.replaceState(null,'',location.pathname);e.target.reset();notice('Tunnus aktivoitu. Kirjaudu sisään.');showLogin();});};
@@ -205,6 +206,8 @@ document.addEventListener('sales:outreach-saved',()=>void outreachLibrary.refres
 document.addEventListener('sales:lead-changed',()=>{void callQueue.refresh();void writingPage.refresh();void demoSales.refresh();});
 document.addEventListener('sales:call-logged',()=>{void writingPage.refresh();void demoSales.refresh();});
 document.addEventListener('click',event=>{const target=event.target.closest?.('[data-open-lead]');if(!target||!me||!target.dataset.openLead)return;event.preventDefault();void leadEditor.open(target.dataset.openLead);});
+const focusDashboard=createFocusDashboard({container:$('salesDashboard'),header:$('salesRouteHeader'),api});
+const focusCompanies=createFocusCompanies({container:$('salesImportedLeads'),header:$('salesRouteHeader'),api,notice,getMe:()=>me,onRegister:()=>run(async()=>{focusCompanies.hide();await showLegacySalesView('companies');})});
 const salesViewIds=['discovery','companies','commissions','materials','training','sellers','settings','growth'];
 async function showLegacySalesView(view){
   if(!me)return;
@@ -225,7 +228,8 @@ async function showSalesRoute(){
     history.replaceState(null,'',salesHref(route.path));
   }
   salesNavigation.setRole(me);
-  salesNavigation.setActive(route.path);
+  salesNavigation.setActive(route.path==='/call-queue'?'/pipeline':route.path);
+  focusDashboard.hide();focusCompanies.hide();
   if(route.path!=='/my-agency'){myAgency.hide();renderRouteHeader($('salesRouteHeader'),route);}
   if(route.path!=='/find-leads')findLeads.hide();
   if(route.path!=='/pipeline')pipeline.hide();
@@ -245,7 +249,8 @@ async function showSalesRoute(){
   $('salesLegacyTabs').hidden=true;
   $('salesLegacyHeader').hidden=true;
   for(const id of salesViewIds)$(id).hidden=true;
-  if(route.path==='/'){dashboardPage.show();return;}
+  if(route.path==='/'){void focusDashboard.show();return;}
+  if(route.path==='/pipeline'||route.path==='/call-queue'){void focusCompanies.show();return;}
   if(route.path==='/my-agency'){await myAgency.show();return;}
   if(route.path==='/find-leads'){findLeads.show();return;}
   if(route.path==='/pipeline'){pipeline.show();return;}
@@ -272,7 +277,7 @@ const salesNavigation=mountSalesNavigation({
   }),
   onSignOut:()=>run(async()=>{
     if(!me)return;
-    if(leadEditor.isBusy()||pipeline.isAdding()||callQueue.isBusy()||writingPage.isSaving()||outreachLibrary.isBusy()||demoSales.isBusy()||offerHub.isBusy()||objectionsPage.isBusy()||testimonialsPage.isBusy()||projectsPage.isBusy()||qaPage.isBusy()||performancePage.isBusy()||assistantPage.isBusy()||dashboardPage.isBusy())throw Error('Lead update in progress.');
+    if(focusCompanies.isBusy()||leadEditor.isBusy()||pipeline.isAdding()||callQueue.isBusy()||writingPage.isSaving()||outreachLibrary.isBusy()||demoSales.isBusy()||offerHub.isBusy()||objectionsPage.isBusy()||testimonialsPage.isBusy()||projectsPage.isBusy()||qaPage.isBusy()||performancePage.isBusy()||assistantPage.isBusy()||dashboardPage.isBusy())throw Error('Lead update in progress.');
     leadEditor.close();
     if(!await myAgency.flush())throw Error('Profile changes could not be saved. Retry before signing out.');
     if(me.admin){

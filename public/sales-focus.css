@@ -1,0 +1,50 @@
+
+body.sales-authenticated{background:#080808!important;color:#f5f5f5!important}
+body.sales-authenticated #app{max-width:980px!important}
+body.sales-authenticated .sales-sidebar{background:#080808!important;border-color:#262626!important;border-radius:28px!important}
+body.sales-authenticated .sales-nav-label,body.sales-authenticated .sales-shell-tagline{display:none!important}
+body.sales-authenticated .sales-nav-group{gap:4px!important}
+body.sales-authenticated .sales-nav-link:not([data-route="/"]):not([data-route="/pipeline"]):not([data-route="/find-leads"]):not([data-route="/materials"]):not([data-route="/training"]):not([data-route="/sellers"]):not([data-route="/settings"]):not([data-route="/commissions"]){display:none!important}
+body.sales-authenticated .sales-nav-group:not(:has(a[data-route="/"],a[data-route="/pipeline"],a[data-route="/find-leads"],a[data-route="/materials"],a[data-route="/training"],a[data-route="/sellers"],a[data-route="/settings"],a[data-route="/commissions"])){display:none!important}
+body.sales-authenticated .sales-nav-link{border-radius:999px!important;color:#aaa!important;font-weight:500!important}
+body.sales-authenticated .sales-nav-link[aria-current="page"]{background:#fff!important;color:#080808!important}
+body.sales-authenticated .sales-shell-logout{border-radius:999px!important}
+body.sales-authenticated #app :is(article,section,fieldset,details,dialog,.sales-card,.sales-panel,.sales-find-result){border-radius:24px!important}
+body.sales-authenticated #app :is(button,input:not([type=hidden]):not([type=range]),select,a.primary,a.sales-agency-quiet){border-radius:999px!important}
+body.sales-authenticated #app textarea{border-radius:20px!important}
+body.sales-authenticated #salesRouteHeader .sf-page-title{font-size:clamp(32px,5vw,48px)!important;font-weight:500!important;letter-spacing:-.05em;text-align:center;margin:24px auto 28px;color:#fff!important}
+.sf-dashboard,.sf-companies{max-width:760px;margin:0 auto;display:grid;gap:20px;color:#fff}
+.sf-periods{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;background:#101012;border:1px solid #333;border-radius:999px;padding:5px;width:fit-content;max-width:100%;margin:auto}
+.sf-button,.sf-phone{display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;padding:10px 20px!important;border-radius:999px!important;border:1px solid #444!important;background:#101012!important;color:#f5f5f5!important;text-decoration:none!important;font:500 14px/1.35 system-ui,sans-serif!important;box-shadow:none!important;cursor:pointer;white-space:normal;text-align:center}
+.sf-primary,.sf-periods button[aria-pressed="true"]{background:#fff!important;border-color:#fff!important;color:#080808!important}
+.sf-button:hover,.sf-phone:hover{filter:brightness(.88)}
+.sf-button:disabled{opacity:.5;cursor:wait}
+.sf-button:focus-visible,.sf-phone:focus-visible,.sf-company-row:focus-visible,.sf-intro input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.sf-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sf-stat{background:#101012!important;border:1px solid #303030!important;border-radius:28px!important;padding:clamp(20px,4vw,36px);display:grid;gap:20px;min-width:0}
+.sf-stat strong{font-size:clamp(26px,4vw,42px);font-weight:500;letter-spacing:-.04em;overflow-wrap:anywhere}
+.sf-muted{color:#aaa!important;font-size:14px;font-weight:400}
+.sf-company-toolbar{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.sf-company-list{display:grid;gap:8px}
+.sf-company-row{display:flex!important;align-items:center;justify-content:space-between;gap:12px;background:#101012!important;border:1px solid #303030!important;border-radius:22px!important;text-align:left!important;padding:17px 22px!important;width:100%;color:#fff!important;box-shadow:none!important;min-width:0;overflow-wrap:anywhere}
+.sf-company-row strong{font-size:15px;font-weight:500}.sf-company-row:hover{background:#19191b!important}
+.sf-empty{text-align:center;padding:35px;color:#aaa}
+.sf-intro{position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;background:#000!important;color:#fff!important;padding:24px!important;box-sizing:border-box;overflow:auto;z-index:10000}
+.sf-intro[open]{display:grid!important;place-items:center}
+.sf-intro::backdrop,.sf-dialog::backdrop{background:#000c}
+.sf-intro-content{max-width:580px;width:100%;display:grid;justify-items:center;gap:18px;text-align:center;margin:auto}
+.sf-reno{width:128px;height:128px;object-fit:contain}
+.sf-intro h1,.sf-dialog h2{color:#fff!important;font-size:clamp(28px,5vw,44px)!important;letter-spacing:-.045em!important;font-weight:500!important;line-height:1.15!important;margin:0;overflow-wrap:anywhere}
+.sf-goal-form{display:grid;gap:12px;width:min(100%,320px);margin:0 auto}
+.sf-goal-form input,.sf-import-form textarea,.sf-import-form input{background:#101012!important;border:1px solid #444!important;border-radius:999px!important;color:#fff!important;min-height:52px!important;padding:12px 20px!important;font:inherit;width:100%;box-sizing:border-box}
+.sf-goal-form input{text-align:center;font-size:24px!important}
+.sf-dialog{width:min(calc(100% - 24px),480px)!important;max-height:90dvh;overflow:auto;background:#080808!important;color:#fff!important;border:1px solid #333!important;border-radius:32px!important;padding:32px 24px!important;text-align:center}
+.sf-dialog[open]{display:flex!important;flex-direction:column;align-items:stretch;gap:18px}
+.sf-dialog h2{font-size:clamp(24px,4vw,34px)!important}
+.sf-phone{align-self:center}
+.sf-outcomes,.sf-import-form{display:grid;gap:10px}
+.sf-import-form textarea{border-radius:20px!important;resize:vertical;min-height:160px!important;text-align:left}
+.sf-error{font-size:13px;color:#ffaaa6!important;overflow-wrap:anywhere}
+.sf-error:empty{display:none!important}
+.sf-subscriptions{padding:18px;border:1px solid #303030;border-radius:24px}.sf-subscriptions summary{cursor:pointer;color:#bbb}.sf-subscriptions button{margin:8px 4px 0}
+@media(max-width:600px){.sf-tiles{grid-template-columns:1fr}.sf-stat{gap:8px}.sf-periods{border-radius:24px}.sf-company-row{align-items:flex-start;flex-direction:column;gap:5px}.sf-dialog{padding:24px 18px!important}}

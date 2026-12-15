@@ -40,7 +40,7 @@ export function mountSalesNavigation({container,onNavigate,onSignOut}) {
   for(const group of SALES_GROUPS){
     const block=el('div','sales-nav-group');block.append(el('div','eyebrow sales-nav-label',group.label));
     for(const route of group.items){
-      const a=el('a','sales-nav-link');a.href=salesHref(route.path);a.dataset.route=route.path;a.append(icon(route.icon),el('span','',route.label));
+      const a=el('a','sales-nav-link');a.href=salesHref(route.path);a.dataset.route=route.path;a.append(icon(route.icon),el('span','',route.path==='/pipeline'?'Companies':route.label));
       a.addEventListener('click',event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();onNavigate(route.path);});
       if(route.role)a.style.display='none';
       block.append(a);

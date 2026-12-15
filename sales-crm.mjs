@@ -14,6 +14,7 @@ import { brandStorySql,mountBrandStoryRoutes } from './sales-brand-story.mjs';
 import { offerProofSql,mountOfferProofRoutes } from './sales-offer-proof.mjs';
 import { outreachCallSql,mountOutreachCallRoutes } from './sales-outreach-call.mjs';
 import { mountCallQueueRoutes } from './sales-call-queue.mjs';
+import {focusSql,mountFocusRoutes} from './sales-focus.mjs';
 import { mountWriteOutreachRoutes } from './sales-write-outreach.mjs';
 import { mountWriteSalesSectionRoutes } from './sales-write-section.mjs';
 import { mountObjectionContentRoutes } from './sales-objection-content.mjs';
@@ -176,6 +177,7 @@ ${salesAuthSql}
 ${sampleSql}
 ${automaticOutreachSql}
 ${outreachFlowSql}
+${focusSql}
 -- Existing deployments have restrictive foreign keys. Migrate only the
 -- three known lead-owned child tables; leave customer projects intact.
 DO $lead_child_cascade$
@@ -358,6 +360,7 @@ export function mountSales(app,{pool,stripe,ownerAuth,ownerOnly,base,fetchPublic
   mountOfferProofRoutes(api,pool);
   mountOutreachCallRoutes(api,pool);
   mountCallQueueRoutes(api,pool);
+  mountFocusRoutes(api,pool);
   mountWriteOutreachRoutes(api,pool);
   mountWriteSalesSectionRoutes(api,pool);
   mountObjectionContentRoutes(api,pool);
