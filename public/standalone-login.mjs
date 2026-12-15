@@ -4,7 +4,7 @@ const path=location.pathname.replace(/\/+$/,'')||'/';
 const $=s=>document.querySelector(s);
 const esc=value=>String(value??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 let cfg={supportEmail:'info@respondoai.fi',passwordResetAvailable:false};
-function currentLang(){const q=new URLSearchParams(location.search).get('lang');if(['fi','sv','en'].includes(q))return q;try{const v=localStorage.getItem('respondo_lang');if(['fi','sv','en'].includes(v))return v;}catch{}return 'en';}
+function currentLang(){return 'en';}
 function appText(fi,sv,en){return currentLang()==='fi'?fi:currentLang()==='sv'?sv:en;}
 async function api(url,options={}){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),url==='/api/public/config'?2500:20000);try{const response=await fetch(url,{...options,credentials:'same-origin',signal:controller.signal,headers:{'Content-Type':'application/json',...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(typeof data.error==='string'?data.error:'HTTP '+response.status);return data;}catch(e){if(e.name==='AbortError')throw Error(appText('Palvelu ei vastannut. Yritä uudelleen.','Tjänsten svarade inte. Försök igen.','The service did not respond. Please try again.'));throw e;}finally{clearTimeout(timer);}}
 const PASSWORD_RULE_LABELS={
@@ -136,7 +136,6 @@ function login() {
   return `<div class="respondo-auth-shell${resetMode ? ' login-reset-mode' : ''}">
     <header class="respondo-auth-header">
       <a class="respondo-auth-brand" href="/" aria-label="Respondo AI"><img src="/respondo-symbol.svg" width="32" height="32" alt=""><span>RESPONDO AI</span></a>
-      ${languageSwitch()}
     </header>
     <main class="respondo-auth-main">
       <div class="respondo-auth-stack">
