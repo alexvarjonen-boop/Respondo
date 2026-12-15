@@ -307,6 +307,33 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
       activePanel=null;
     }
   };
+  // Preserve the actual forms and their listeners; disclosure only changes presentation.
+  const simplifyPanel=(target,id)=>{
+    if(demo)return;
+    target.classList.add('rs-cinematic-module');
+    target.dataset.cinematicModule=id;
+    const groups={
+      knowledge:[['knowledgeForm',translate('Lisää vastaus','Lägg till svar','Add answer')]],
+      'support-team':[['supportAgentForm',translate('Lisää asiakaspalvelija','Lägg till kundservicemedarbetare','Add team member')]],
+      'account-security':[
+        ['accountEmailForm',translate('Vaihda sähköpostiosoite','Byt e-postadress','Change email address')],
+        ['accountPasswordForm',translate('Vaihda salasana','Byt lösenord','Change password')]
+      ]
+    };
+    for(const [formId,label] of groups[id]||[]){
+      const form=target.querySelector('#'+formId);
+      if(!form||form.closest('.rs-cinematic-disclosure'))continue;
+      const disclosure=document.createElement('details');
+      disclosure.className='rs-cinematic-disclosure';
+      const summary=document.createElement('summary');
+      summary.textContent=label;
+      disclosure.append(summary);
+      form.before(disclosure);
+      disclosure.append(form);
+      form.addEventListener('focusin',()=>{disclosure.open=true});
+      form.addEventListener('invalid',()=>{disclosure.open=true},true);
+    }
+  };
   const showPanel=(id)=>{
     park();
     const target=storage.querySelector('#'+id);
@@ -325,6 +352,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
     target.hidden=false;
     target.classList.remove('dashboard-view-hidden');
     target.style.setProperty('display','block','important');
+    simplifyPanel(target,id);
     card.appendChild(target);
     activePanel=target;
     if(id==='booking-calendar')target.querySelector('#respondoCalendar')?.dispatchEvent(new Event('respondo:calendar-open'));
@@ -921,7 +949,10 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
       }
     }
     const heading=$('#respondoWorkspaceModuleTitle');
-    if(heading)heading.textContent=pages[selected]||pages.bot;
+    if(heading){
+      const route=tab&&catalog.find(entry=>entry[1]===selected&&entry[2]===tab);
+      heading.textContent=!demo&&route?translate(...route[0]):pages[selected]||pages.bot;
+    }
     const empty=$('#respondoWorkspaceEmpty');
     if(empty)empty.hidden=true;
     // Demo has no real customer accounts, Stripe billing, installation or
