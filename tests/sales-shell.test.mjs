@@ -45,7 +45,7 @@ test('restored seller views are reachable with correct access roles',()=>{
 test('restored navigation connects existing real seller actions and materials',async()=>{
  const [html,js,shell,server]=await Promise.all(['../public/sales.html','../public/sales.js','../public/sales-shell.js','../sales-crm.mjs'].map(p=>readFile(new URL(p,import.meta.url),'utf8')));
  for(const id of ['sellers','materials','training','commissions','growth','settings'])assert.ok(html.includes('id="'+id+'"'));
- assert.ok(js.includes("if(view==='sellers')await loadSellers()"));
+ assert.match(js,/if\(view==='sellers'\)\s*\{[^}]*await loadSellers\(\);?\}/);
  assert.ok(js.includes("api('/sellers','POST'"));
  assert.ok(js.includes('salesNavigation.setRole(me)'));
  assert.ok(shell.includes('canAccessSalesRoute(route,me)'));
