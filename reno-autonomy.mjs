@@ -32,7 +32,7 @@ export async function saveRenoSettings(db,id,user,input){
  const x=validateRenoSettings(input);
  if(x.mode==='autopilot'&&input.authorized!==true)throw TypeError('Explicit authorization required');
  await db.query(`INSERT INTO respondo_reno_settings(tenant_id,mode,minutes,hourly,monthly) VALUES($1,$2,$3,$4,$5)
- ON CONFLICT(tenant_id) DO UPDATE SET mode=EXCLUDED.mode,minutes=EXCLUDED.minutes,hourly=EXCLUDED.hourly,monthly=EXCLUDED.monthly,updated_at=NOW()`,[id,x.mode,x.minutes,x.hourly,x.monthly]);
+ ON CONFLICT(tenant_id) DO UPDATE SET mode=EXCLUDED.mode,minutes=EXCLUDED.minutes,hourly=EXCLUDED.hourly,monthly=EXCLUDED.monthly,updated_at=CASE WHEN respondo_reno_settings.mode IS DISTINCT FROM EXCLUDED.mode THEN NOW() ELSE respondo_reno_settings.updated_at END`,[id,x.mode,x.minutes,x.hourly,x.monthly]);
  return renoSettings(db,id,user);
 }
 export async function saveRenoMemory(db,id,user,input){
