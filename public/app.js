@@ -4660,7 +4660,7 @@ async function dashboard(options = {}) {
       </section>
 
       ${!isDemo ? `
-      <section class="customer-value-report dashboard-view-section rb-wrapped" data-dashboard-view="overview" id="customerValueReport" data-tenant-id="${esc(t.id)}" data-questions="${Number(s.last30||0)}" data-answers="${Number(s.answered30||0)}" data-leads="${Number(s.leads30||0)}" data-actions="${Number(s.actions30||0)}" data-previous-month="${esc(JSON.stringify(s.previousMonth||null))}" data-snapshot="${new Date().toISOString()}">
+      <section class="customer-value-report dashboard-view-section rb-wrapped" data-dashboard-view="overview" id="customerValueReport" data-tenant-id="${esc(t.id)}" data-created="${esc(t.created_at||"")}" data-lifetime-questions="${Number(s.conversations||0)}" data-has-lead="${Number(s.leads||0)>0}" data-questions="${Number(s.last30||0)}" data-answers="${Number(s.answered30||0)}" data-leads="${Number(s.leads30||0)}" data-actions="${Number(s.actions30||0)}" data-previous-month="${esc(JSON.stringify(s.previousMonth||null))}" data-snapshot="${new Date().toISOString()}">
         <article class="panel">
           ${Number(s.leads||0)>0?`<div class="rb-milestone" data-rb-milestone><img src="/respondo-mascot.svg" alt=""><p><b>${appText("Ensimmäinen yhteydenotto saavutettu.","Första kontaktförfrågan nådd.","First contact request achieved.")}</b><br>${appText("Tästä se alkaa.","Nu börjar det.","This is where it starts.")}</p></div>`:""}<div class="rb-wrapped-heading"><img src="/respondo-mascot.svg" alt="" loading="lazy"><div><small>RESPONDO WRAPPED</small><h2>${appText('Kuukautesi lukuina.','Din månad i siffror.','Your month in numbers.')}</h2><p>${appText('Mitattu toiminta ja erikseen lasketut hyötyarviot.','Uppmätt aktivitet och separat beräknade nyttoestimat.','Measured activity and separately calculated value estimates.')}</p></div></div>
           <label class="field"><span>${appText('Raportointijakso','Rapportperiod','Reporting period')}</span><select data-value-period><option value="rolling">${appText('Viimeiset 30 päivää','Senaste 30 dagarna','Last 30 days')}</option>${s.previousMonth?'<option value="month">'+esc(appText('Edellinen kalenterikuukausi (UTC)','Föregående kalendermånad (UTC)','Previous calendar month (UTC)'))+'</option>':''}</select></label>
@@ -6986,6 +6986,7 @@ async function route() {
   }
 
   if (path === '/kirjaudu') {
+    document.querySelectorAll('a[href^="/api/auth/oauth/google/start?flow=login"]').forEach(a=>a.addEventListener('click',()=>{try{sessionStorage.setItem('respondo-portal',String(Date.now()))}catch{}}));
     $('#login')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const form = new FormData(e.currentTarget);
@@ -6999,6 +7000,7 @@ async function route() {
           method: 'POST',
           body: JSON.stringify({ email: form.get('email'), password: form.get('password'), language: currentLang() }),
         });
+        try{sessionStorage.setItem('respondo-portal',String(Date.now()))}catch{}
         location.href = '/app';
       } catch (err) {
         button.disabled = false;
