@@ -7,7 +7,13 @@ test('SEO public locale is fixed by URL and crawler output is internally consist
  const listener=await new Promise(resolve=>{const x=app.listen(0,'127.0.0.1',()=>resolve(x));});
  t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
  const base='http://127.0.0.1:'+listener.address().port;
- for(const [route,lang,canonicalPath] of [['/','en','/'],['/?lang=fi','fi','/?lang=fi'],['/features/','en','/features'],['/funktioner/','sv','/funktioner'],['/ominaisuudet/','fi','/ominaisuudet'],['/hinnat?lang=SV','sv','/hinnat?lang=sv']]){
+ for(const [route,lang] of [['/features/','en'],['/funktioner/','sv'],['/ominaisuudet/','fi'],['/hinnat?lang=SV','sv']]){
+  const redirect=await fetch(base+route,{redirect:'manual'});
+  assert.equal(redirect.status,301,route);
+  assert.equal(redirect.headers.get('location'),'/?lang='+lang,route);
+  assert.match(redirect.headers.get('x-robots-tag')||'',/noindex/i,route);
+ }
+ for(const [route,lang,canonicalPath] of [['/','en','/'],['/?lang=fi','fi','/?lang=fi'],['/?lang=sv','sv','/?lang=sv'],['/?lang=en','en','/']]){
   const res=await fetch(base+route);assert.equal(res.status,200,route);const html=await res.text();
   assert.equal(res.headers.get('content-language'),lang,route);
   assert.ok(html.includes('<meta name="respondo-indexable-language" content="'+lang+'">'),route);
