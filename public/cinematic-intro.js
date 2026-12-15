@@ -75,7 +75,7 @@ function startIntro(){
   document.documentElement.classList.add("ri-locked");
   dialog.addEventListener("cancel",e=>e.preventDefault());
   const publicLinks=dialog.querySelector(".ri-public-links"),field=dialog.querySelector(".ri-field"),speech=dialog.querySelector(".ri-speech"),host=dialog.querySelector(".ri-robot");
-  const lang="en";try{localStorage.setItem("respondo_lang",lang);const url=new URL(location.href);if(url.searchParams.has("lang")){url.searchParams.delete("lang");history.replaceState(history.state,"",url)}}catch{}document.documentElement.lang=lang;
+  const lang="en";try{const url=new URL(location.href);if(url.searchParams.has("lang")){url.searchParams.delete("lang");history.replaceState(history.state,"",url)}}catch{}document.documentElement.lang=lang;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches,timing=introTiming(reduced);
   dialog.querySelector(".rl-intro-caption").textContent="";
   document.documentElement.classList.remove("ri-boot");
@@ -94,6 +94,6 @@ function startIntro(){
     phase("gather");await wait(timing.gather);phase("push");await wait(timing.push);field.replaceChildren();cards=[];
     speech.textContent=COPY[lang][1];phase("end");await wait(timing.end);enterDemo();
   }
-  if(new URLSearchParams(location.search).get('demo')==='1'){try{localStorage.setItem('respondo_lang',lang)}catch{}document.documentElement.lang=lang;enterDemo();}else run().catch(enterDemo);
+  if(new URLSearchParams(location.search).get('demo')==='1'){document.documentElement.lang=lang;enterDemo();}else run().catch(enterDemo);
 }
 if(typeof document!=="undefined"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startIntro,{once:true});else startIntro()}

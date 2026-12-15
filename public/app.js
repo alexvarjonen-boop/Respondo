@@ -627,6 +627,7 @@ function logo() {
 
 function currentLang() {
   const pathname = location.pathname.replace(/\/+$/, '') || '/';
+  if (pathname !== '/app') return 'en';
   const pathLanguage = pathname === '/features'
     ? 'en'
     : pathname === '/funktioner'
@@ -663,6 +664,7 @@ function languageFlagSvg(lang) {
 }
 
 function languageSwitch() {
+  if (location.pathname.replace(/\/+$/, '') !== '/app') return '';
   const lang = window.RespondoI18n?.language || localStorage.getItem('respondo_lang') || 'en';
   const label = appText('Kieli','Språk','Language');
   const options = [
@@ -2116,8 +2118,6 @@ function updateDocumentLanguageMeta(lang) {
           en:metaPath,
         };
     const alternates = [
-      ['fi', alternatePaths.fi],
-      ['sv', alternatePaths.sv],
       ['en', alternatePaths.en],
       ['x-default', alternatePaths.en],
     ];

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { app } from '../server.mjs';
 
-test('localized landing content and homepage cinematic hero are present without JavaScript', async (t) => {
+test('English landing content and homepage cinematic hero are present without JavaScript', async (t) => {
   const server = await new Promise(resolve => {
     const listener = app.listen(0, '127.0.0.1', () => resolve(listener));
   });
@@ -14,8 +14,8 @@ test('localized landing content and homepage cinematic hero are present without 
   // older, full-page SEO explainer until client hydration completes.
   for (const [url, heading, lang] of [
     ['/', 'Smarter', 'en'],
-    ['/?lang=fi', 'Älykkäämpää', 'fi'],
-    ['/?lang=sv', 'Smartare', 'sv'],
+    ['/?lang=fi', 'Smarter', 'en'],
+    ['/?lang=sv', 'Smarter', 'en'],
     ['/?lang=en', 'Smarter', 'en']
   ]) {
     const response = await fetch(origin + url);
@@ -37,7 +37,7 @@ test('localized landing content and homepage cinematic hero are present without 
     assert.match(response.headers.get('cache-control') || '', /no-store/);
     assert.equal(response.headers.get('x-respondo-homepage'), 'restore-orbit-20261125-v1');
     assert.match(html, /rel="alternate" hreflang="en"/);
-    assert.match(html, /rel="alternate" hreflang="sv"/);
+    assert.doesNotMatch(html, /rel="alternate" hreflang="(?:fi|sv)"/);
     assert.match(html, /rel="canonical"/);
   }
 
@@ -45,7 +45,7 @@ test('localized landing content and homepage cinematic hero are present without 
     for(const lang of ['fi','sv','en']){
       const response=await fetch(origin+path+'?lang='+lang,{redirect:'manual'});
       assert.equal(response.status,301,path);
-      assert.equal(response.headers.get('location'),'/?lang='+lang);
+      assert.equal(response.headers.get('location'),'/');
       assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
     }
   }

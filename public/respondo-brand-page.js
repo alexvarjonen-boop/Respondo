@@ -1,6 +1,6 @@
 import {mountBrandPlayers,downloadWallpaper} from './respondo-brand-player.mjs?v=20261215-v1';
 import {brandTone,playBrandSound} from './respondo-brand.mjs?v=20261214-v1';
-const allowed=['fi','sv','en'];let saved='';try{saved=localStorage.getItem('respondo_lang')||''}catch{}const requested=new URLSearchParams(location.search).get('lang')||saved||'en';const lang=allowed.includes(requested)?requested:'en';const tr=(fi,sv,en)=>({fi,sv,en})[lang];document.documentElement.lang=lang;
+const lang='en';const tr=(fi,sv,en)=>en;document.documentElement.lang=lang;
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]);
 const path=location.pathname.replace(/\/$/,'')||'/brand';const link=p=>p+'?lang='+lang;
 const nav=[['/brand',tr('Brändi','Varumärke','Brand')],['/status','Status'],['/updates',tr('Uudistukset','Nyheter','Updates')],['/trust','Trust Center'],['/brand/intelligence','Intelligence']];

@@ -70,3 +70,5 @@ html.ri-locked,html.ri-locked body{overflow:hidden!important;overscroll-behavior
 #ri-intro .ri-public-links .ri-language-login{min-width:0;padding:8px 18px;font-size:13px}
 #ri-intro .ri-public-links a:focus-visible{outline:2px solid #fff;outline-offset:3px}
 @media(max-width:480px){#ri-intro .ri-public-links{gap:9px;right:8px;font-size:11px}}
+
+#ri-intro[data-phase="demo"] .ri-demo-stage{padding-top:max(76px,calc(env(safe-area-inset-top) + 60px))}
