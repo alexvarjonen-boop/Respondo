@@ -29,3 +29,28 @@ test('new views preserve current dashboard permissions, sales import and demo ch
  assert.match(demo,/not a measured result or a savings guarantee/);
  assert.match(demo,/\/tilaus\?plan=/);
 });
+
+test('public health is verified on request and does not claim successful payments or AI quality',()=>{
+ const demo=readFileSync(new URL('../public/cinematic-demo.js',import.meta.url),'utf8');
+ assert.match(demo,/fetch\('\/api\/health',\{cache:'no-store',credentials:'omit',signal:ctrl\.signal\}/);
+ assert.match(demo,/response\.ok&&data\.ok===true/);
+ assert.match(demo,/This check does not measure answer quality or payment transactions/);
+ assert.match(demo,/Status could not be verified/);
+});
+test('briefing exposes real workspace refresh and self-test without automatically enabling refresh',()=>{
+ const app=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+ const briefing=app.slice(app.indexOf('RESPONDO BRIEFING'),app.indexOf('id="welcomeCard"'));
+ assert.match(briefing,/t\.auto_refresh_enabled/);
+ assert.match(briefing,/t\.last_refreshed_at/);
+ assert.match(briefing,/latestSelfTest\.score/);
+ assert.match(briefing,/No chatbot self-test recorded yet/);
+ assert.doesNotMatch(briefing,/method:'POST'/);
+});
+test('sales call preparation uses text nodes and opens a first-party demo with no customer credentials',()=>{
+ const sales=readFileSync(new URL('../public/sales-find-leads.js',import.meta.url),'utf8');
+ assert.match(sales,/Call preparation/);
+ assert.match(sales,/Do not promise savings, bookings or integrations that have not been verified/);
+ assert.match(sales,/new URL\('\/\?demo=1&takeover=1&lang=en',location\.origin\)/);
+ assert.match(sales,/!u\.username&&!u\.password/);
+ assert.match(sales,/link\.searchParams\.set\('website',u\.origin\)/);
+});
