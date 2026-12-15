@@ -1,4 +1,4 @@
-import {workshop,demoDNA} from './respondo-studio.mjs?v=20261215-v1';
+import {workshop,demoDNA} from './respondo-studio.mjs?v=20261215-v2';
 import {MASCOT_NAME,EXPRESSIONS,seasonFor,expressionFor,mascotSrc} from './respondo-brand-experience.mjs?v=20261215-v1';
 import {brandTone,playBrandSound} from './respondo-brand.mjs?v=20261214-v1';
 import {saveTrialDraft,clearTrialDraft} from './cinematic-trial.js?v=20261214-v1';
