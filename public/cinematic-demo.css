@@ -141,3 +141,20 @@
 @keyframes ri-reno-neural{0%,100%{opacity:.18;scale:.7}50%{opacity:.85;scale:1.15}}
 @keyframes ri-reno-portal{from{opacity:0;transform:translateY(8px) scale(.993)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#ri-intro .ri-demo-stage,#ri-intro .ri-reno-neural i,#ri-intro .ri-demo-guide .ri-demo-mascot,#ri-intro .ri-demo-expression{animation:none!important;transition:none!important;translate:none!important}}
+
+/* Interactive secret lab disclosure; current demo stage stays mounted. */
+#ri-intro button.ri-reno-secret{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:#1a1a1f;color:#fff;cursor:pointer;font:600 12px/1.3 system-ui;letter-spacing:.08em;padding:12px 20px;transition:background .2s,border-color .2s;pointer-events:auto}
+#ri-intro button.ri-reno-secret:hover{background:#303038;border-color:#aaa}
+#ri-intro .ri-reno-lab-panel[hidden]{display:none!important}
+#ri-intro .ri-reno-lab-panel{width:min(100%,480px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px 18px;background:linear-gradient(145deg,#19191e,#09090b);color:#fff;border:1px solid #444;border-radius:26px;box-shadow:0 12px 45px #0005;text-align:center}
+#ri-intro .ri-reno-lab-kicker{color:#aaa;font:600 10px/1.3 system-ui;letter-spacing:.16em}
+#ri-intro .ri-reno-lab-title{font-size:clamp(20px,4vw,27px);line-height:1.15;letter-spacing:-.03em;color:#fff;margin:0}
+#ri-intro .ri-reno-lab-art{display:block;width:140px;height:140px;object-fit:contain}
+#ri-intro .ri-reno-lab-caption{color:#ddd;font-size:14px;margin:0}
+#ri-intro .ri-reno-lab-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#ri-intro .ri-reno-lab-action{appearance:none;min-height:44px;padding:10px 16px;border:1px solid #666;background:#232329;color:#fff;border-radius:999px;cursor:pointer;font:500 13px/1.2 system-ui}
+#ri-intro .ri-reno-lab-action:hover{background:#3a3a43}
+#ri-intro .ri-reno-lab-close{background:#fff;color:#111;border-color:#fff;margin-top:8px}
+#ri-intro .ri-reno-lab-close:hover{background:#ddd}
+#ri-intro .ri-reno-lab-action:focus-visible,#ri-intro .ri-reno-secret:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#ri-intro button.ri-reno-secret{transition:none}}
