@@ -321,7 +321,7 @@ async function boot(){
       try {
         await api('/api/auth/login', {
           method: 'POST',
-          body: JSON.stringify({ email: form.get('email'), password: form.get('password'), language: currentLang() }),
+          body: JSON.stringify({ email: form.get('email'), password: form.get('password') }),
         });
         try{sessionStorage.setItem('respondo-portal',String(Date.now()))}catch{}
         location.href = '/app';
