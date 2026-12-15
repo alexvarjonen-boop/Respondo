@@ -17,7 +17,7 @@ export function pulseAlerts(p){
  const alerts=[];if(p.health?.ok===false)alerts.push('health');if(p.refresh?.last_refresh_status==='failed'||p.refresh?.last_refresh_status==='error')alerts.push('refresh');if(p.pending?.length)alerts.push('knowledge');if(p.gaps?.length)alerts.push('quality');if(p.conflicts>0)alerts.push('calendar');if(p.requests?.length)alerts.push('requests');return alerts;
 }
 export async function readPulse(fetcher=fetch){
- const read=async url=>{try{const r=await fetcher(url,{credentials:'same-origin',cache:'no-store'});return r.ok?await r.json():null;}catch{return null;}};
+ const read=async url=>{try{const r=await fetcher(url,{credentials:'same-origin',cache:'no-store'});return r.ok||url==='/api/health'&&r.status===503?await r.json():null;}catch{return null;}};
  const [d,reviews,refresh,health]=await Promise.all(['/api/app/dashboard','/api/app/import-website/refresh-reviews','/api/app/import-website/auto-refresh','/api/health'].map(read));
  if(!d?.tenant?.id)throw Error('Dashboard unavailable');return buildPulse(d,reviews,refresh,health);
 }
