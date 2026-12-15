@@ -74,12 +74,12 @@ test('existing pricing guide documents optional 200 euro assisted setup in every
   }
 });
 
-test('homepage footer has Guides and legal links and refreshed assets',()=>{
-  assert.ok(app.includes('location.pathname === \'/\' ? '));
-  assert.ok(app.includes('href="/guides?lang='));
-  assert.ok(app.includes('href="/yhteystiedot?lang='));
+test('homepage footer only contains legal links and refreshed assets',()=>{
+  const footer=app.slice(app.indexOf('function footer()'),app.indexOf('function heroVisual()'));
+  assert.match(footer,/compact-legal-footer/);
+  assert.doesNotMatch(footer,/foot-col|\/guides|\/yhteystiedot|\/hinnat|\/ominaisuudet/);
   for(const path of ['/kayttoehdot','/tietosuoja','/evasteet','/dpa'])
-    assert.ok(app.includes('href="'+path+'?lang='),path);
+    assert.ok(footer.includes('href="'+path+'?lang='),path);
   assert.match(app,/legal-content\.js\?v=20261214-cinematic-legal-v1/);
   assert.match(app,/global-resources\.mjs\?v=[^']*refresh-20261103-v51/);
   assert.match(html,/app\.js\?v=[^"]*legal-guides-v51/);
