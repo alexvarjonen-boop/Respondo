@@ -88,7 +88,7 @@ test('legacy subscribers keep the full old feature set',()=>{
 test('legacy workspace codes remain while public pricing and demo use one subscription',()=>{
   assert.ok(app.includes('value="respondo_monthly"'));
   const p=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(p,/250 €/);assert.match(p,/200 €/);assert.match(p,/intent=demo/);
+  assert.match(p,/250 €/);assert.match(p,/200 €/);assert.match(p,/\/demo\?lang=/);
   assert.match(p,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(p,/Advanced|Premium|Enterprise/);
   assert.match(effects,/€250\/month/);
 });
