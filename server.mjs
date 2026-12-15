@@ -1,3 +1,4 @@
+import {ensureRenoSchema,renoSettings,saveRenoSettings,saveRenoMemory,runRenoInternalTasks,renoConversion} from './reno-autonomy.mjs';
 import {withRenoHat} from './public/reno-season.mjs';
 import { parseRequestCookies } from './request-cookies.mjs';
 import { conversationSourceIds } from './conversation-source-ids.mjs';
@@ -11415,6 +11416,10 @@ app.put('/api/app/native/tasks/campaign',auth,ownerOnly,subscribed,nativeWriteLi
 app.get('/api/app/native/tasks/followup',auth,ownerOnly,subscribed,nativeEndpoint(id=>followupSettings(pool,id)));
 app.put('/api/app/native/tasks/followup',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveFollowupSettings(pool,id,req.body||{})));
 // Owner-only aggregate; individual subservices remain independently available.
+app.get('/api/app/native/reno/settings',auth,ownerOnly,subscribed,nativeEndpoint((id,req)=>renoSettings(pool,id,req.user.sub)));
+app.put('/api/app/native/reno/settings',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveRenoSettings(pool,id,req.user.sub,req.body||{})));
+app.put('/api/app/native/reno/memory',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveRenoMemory(pool,id,req.user.sub,req.body||{})));
+app.get('/api/app/native/reno/conversion',auth,ownerOnly,subscribed,nativeEndpoint(id=>renoConversion(pool,id)));
 app.get('/api/app/native/mission-control',auth,ownerOnly,subscribed,nativeEndpoint(async id=>{
   const [tasks,workflows,repair,health]=await Promise.allSettled([
     nativeTaskOverview(pool,id),freeWorkflowOverview(pool,id),qualityRepairOverview(pool,id),capabilityHealthOverview(pool,id)
@@ -20342,6 +20347,7 @@ async function start() {
   try {
     await withRuntimeSchemaLock(() => ensureRuntimeSchema());
     await withRuntimeSchemaLock(() => ensureScheduledQualitySchema(pool));
+    await withRuntimeSchemaLock(() => ensureRenoSchema(pool));
     await withRuntimeSchemaLock(() => ensureWidgetIssueSchema(pool));
     await withRuntimeSchemaLock(() => ensureOwnerSalesSchema(pool));
     await withRuntimeSchemaLock(() => ensureSalesPartnerSchema(pool));
@@ -20394,6 +20400,8 @@ async function start() {
     // across multiple Railway replicas; no paid model fallback is invoked.
     const qualityTimer=setInterval(()=>{void runScheduledQualityCycle();},10*60*1000);
     qualityTimer.unref();
+    let renoBusy=false;const renoTick=async()=>{if(renoBusy||!pool)return;renoBusy=true;try{await runRenoInternalTasks(pool);}catch(e){console.warn('Reno internal tasks failed',e?.name||'error');}finally{renoBusy=false;}};
+    const renoTimer=setInterval(()=>void renoTick(),5*60*1000);renoTimer.unref();
     const qualityStartup=setTimeout(()=>{void runScheduledQualityCycle();},90*1000);
     qualityStartup.unref();
     // Persisted outbox allows send recovery after restarts and deploys.
