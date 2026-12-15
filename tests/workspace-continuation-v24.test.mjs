@@ -121,7 +121,7 @@ test('customer can upload own image using the existing validated crop pipeline',
 });
 
 test('avatar controls are translated and responsive',()=>{
-  for(const text of ['Botin kuvake','Bottens ikon','Bot icon',
+  for(const text of ['Anna avustajallesi kasvot.','Ge din assistent ett ansikte.','Give your assistant a face.',
     'Lataa oma kuva','Ladda upp egen bild','Upload your own image']){
     assert.ok(workspace.includes(text),text);
   }
