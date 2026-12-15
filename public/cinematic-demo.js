@@ -1,3 +1,4 @@
+import {mountRenoUniverse} from './reno-universe.mjs?v=1';
 import {localGreeting,SECRET_KEYS,secretKeyIndex,setRenoMood,attachRenoPlay,addNeuralArt} from './reno-playground.mjs?v=1';
 import {workshop,demoDNA} from './respondo-studio.mjs?v=20261215-v2';
 import {MASCOT_NAME,seasonFor,expressionFor} from './respondo-brand-experience.mjs?v=20261215-v1';
@@ -69,7 +70,7 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
     const close=button(tr('Takaisin demoon','Tillbaka till demon','Back to demo'),'ri-reno-lab-action ri-reno-lab-close');close.type='button';
     function toggle(open){panel.hidden=!open;entry.setAttribute('aria-expanded',String(open));if(open){clearTimeout(idleTimer);setRenoMood(art,'wink');close.focus({preventScroll:true});panel.scrollIntoView({block:'nearest',behavior:'auto'});}else{entry.focus({preventScroll:true});idle();}}
     entry.addEventListener('click',()=>toggle(panel.hidden));close.addEventListener('click',()=>toggle(false));panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();toggle(false);}});
-    panel.append(art,caption,controls,close);stage.append(entry,panel);stage.classList.add('ri-reno-secret-stage');
+    panel.append(art,caption,controls);mountRenoUniverse({panel,lang,art,caption});panel.append(close);stage.append(entry,panel);stage.classList.add('ri-reno-secret-stage');
   }
   function idle(){clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(!alive||!root.isConnected||document.hidden||root.querySelector('.ri-reno-lab-panel:not([hidden])')||['scan','chat'].includes(root.dataset.step))return;const guide=root.querySelector('.ri-demo-guide');if(!guide||root.contains(document.activeElement)&&document.activeElement?.matches('input,textarea,select'))return;const speech=guide.querySelector('.ri-demo-guide-speech'),art=guide.querySelector('.ri-demo-mascot'),visual=art.querySelector('img');speech.textContent=tr('Kop kop… oletko vielä siellä?','Knack knack… är du kvar?','Knock knock… still there?');setRenoMood(visual,'sleepy');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)visual.animate([{transform:'rotate(0)'},{transform:'rotate(-5deg)'},{transform:'rotate(5deg)'},{transform:'rotate(0)'}],{duration:450});},20000)}
   root.addEventListener('pointerdown',idle);root.addEventListener('keydown',e=>{idle();if(e.target.closest?.('input,textarea,select,[contenteditable=true]')){secretIndex=0;return;}secretIndex=secretKeyIndex(secretIndex,e.key.length===1?e.key.toLowerCase():e.key);if(secretIndex===SECRET_KEYS.length){secretIndex=0;secret();}});
