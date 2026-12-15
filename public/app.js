@@ -9648,7 +9648,7 @@ async function route() {
   }
 }
 
-route().catch((error) => {
+if (location.pathname.replace(/\/+$/, '') !== '/kirjaudu') route().catch((error) => {
   console.error('Respondo route failed', error);
   // Never leave the error fallback invisible on a failed boot.
   document.documentElement.classList.remove('respondo-awaiting-client');

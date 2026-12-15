@@ -63,3 +63,11 @@ body.cinematic-auth-page #app .respondo-auth-stack #login{padding:26px!important
 body.cinematic-auth-page #app .respondo-auth-stack .checkout-button{background:#fff!important;background-image:none!important;color:#080809!important;-webkit-text-fill-color:#080809!important;border-color:#fff!important}
 body.cinematic-auth-page #app .respondo-auth-stack .checkout-button span{color:inherit!important;-webkit-text-fill-color:inherit!important}
 @media(max-width:480px){body.cinematic-auth-page #app .respondo-auth-main{justify-content:flex-start!important;padding:24px 16px 36px!important}body.cinematic-auth-page #app .respondo-auth-stack #login{padding:20px!important;border-radius:20px!important}}
+
+/* Visible while the independent sign-in module initializes, even if other modules fail. */
+body.cinematic-auth-page{background:#080808!important;color:#fff!important}
+#respondo-login-fallback{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;background:#080808;color:#fff;font-family:system-ui,sans-serif}
+#respondo-login-fallback[hidden]{display:none!important}
+#respondo-login-fallback h1{font-size:20px;letter-spacing:.13em;color:#fff;margin:0}
+#respondo-login-fallback p{font-size:14px;color:#bbb}
+#respondo-login-fallback a{display:block;color:#fff;text-decoration:none;padding:12px 20px;min-height:44px;box-sizing:border-box;border:1px solid #444;border-radius:999px}
