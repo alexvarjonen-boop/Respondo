@@ -16,7 +16,7 @@ test('homepage benefit cards never link to retired public assistant in any langu
 test('retired public assistant redirects while signed-in dashboard preview remains',()=>{
  const server=read('server.mjs'),app=read('public/app.js');
  assert.match(server,/app\.get\('\/assistant',/);
- assert.ok(server.includes("res.redirect(302,'/yhteystiedot?intent=demo&lang='+lang)"));
+ assert.ok(server.includes("res.redirect(302,publicDemoDestination(lang))"));
  assert.doesNotMatch(app,/else if \(path === '\/assistant'\) html = await dashboard/);
  assert.match(app,/else if \(path === '\/app'\)/);
  assert.ok(app.includes('live-preview'));
