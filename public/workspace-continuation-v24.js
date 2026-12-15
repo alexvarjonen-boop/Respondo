@@ -1,7 +1,7 @@
 import { createOwnerVisitorChart } from './owner-visitor-chart.js?v=20261211-v1';
 import { createWorkspaceOrbit } from './workspace-orbit-v28.js?v=20261028-mobile-pinned-v37-home-parity-v39-logical-12-clickable-icons-v40-selected-state-v45-profile-wrap-v46-programmatic-jump-v2-profile-scroll-no-jump-v47-owner-five-orbit-v1-owner-touch-v2';
 import {createMinimalOverview} from './dashboard-minimal-overview.js?v=20261215-v1-pulse-v1';
-import {mountReno} from './dashboard-reno.js?v=20261215-v1-pulse-v1-os-v2-mission-v1-autonomy-v1-polish-v1-business-v1';
+// Optional Reno module must never block the core dashboard boot.
 import {createCustomerSidebar} from './workspace-customer-sidebar.js?v=20261211-mobile-drawer-v2-core-only-v4-help-respondo-calendar-visible-v2-reno-20261215-minimal-v1-clean-v1';
 import {createDashboardAssistant} from './dashboard-help-assistant.js?v=20261211-v1-assistant-polish-v2-imessage-v3-white-imessage-v4-white-input-v5-natural-replies-v6-reno-20261215-clean-v1-os-v2-business-v1';
 // A single dark workspace after the five-card setup.
@@ -1101,7 +1101,7 @@ export function activateRespondoWorkspace({demo=false, view='bot', autoReview=fa
   else customerSidebar=createCustomerSidebar({workspace,catalog,keyFor,isAvailable,translate,navigate:navigateOwner,activeKey:()=>hashKey()|| (selected==='overview'?'overview':keyFor(catalog.find(item=>item[1]===selected&&(!currentTab||item[2]===currentTab))||['',selected,currentTab]))});
   if(!demo && hashKey())showOwnerRoute(entryForHash(),false);
   else {selectView(view);if(!demo)updateOwnerLocation();}
-  if(!demo)void mountReno({workspace,translate,navigate:navigateOwner,available:()=>['overview',...catalog.filter(isAvailable).map(keyFor)],createChat:()=>createDashboardAssistant({translate,lang:workspace.dataset.lang,navigate:navigateOwner,available:()=>['overview',...catalog.filter(isAvailable).map(keyFor).filter(key=>key!=='dashboard-assistant')]})});
+  if(!demo)void import('./dashboard-reno.js?v=20261215-v1-pulse-v1-os-v2-mission-v1-autonomy-v1-polish-v1-business-v1-dashboard-boot-recovery-20261215-v2').then(({mountReno})=>mountReno({workspace,translate,navigate:navigateOwner,available:()=>['overview',...catalog.filter(isAvailable).map(keyFor)],createChat:()=>createDashboardAssistant({translate,lang:workspace.dataset.lang,navigate:navigateOwner,available:()=>['overview',...catalog.filter(isAvailable).map(keyFor).filter(key=>key!=='dashboard-assistant')]})})).catch(error=>console.warn('Optional Reno module failed',error));
   // OAuth redirects and deep links must land on the requested module rather
   // than leaving the permanently bot-first workspace at the top of the page.
   const initialSection=new URLSearchParams(location.search).get('section');
