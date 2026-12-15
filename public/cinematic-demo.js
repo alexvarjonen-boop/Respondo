@@ -1,5 +1,5 @@
 import {MASCOT_NAME,EXPRESSIONS,seasonFor,expressionFor,mascotSrc} from './respondo-brand-experience.mjs?v=20261215-v1';
-import {brandTone,playBrandSound,speakBrand} from './respondo-brand.mjs?v=20261214-v1';
+import {brandTone,playBrandSound} from './respondo-brand.mjs?v=20261214-v1';
 import {saveTrialDraft,clearTrialDraft} from './cinematic-trial.js?v=20261214-v1';
 // Public website-first experience; all answers and scan totals come from existing public endpoints.
 export function normalizeWebsite(input){
@@ -63,7 +63,7 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
     const speech=el('p','ri-demo-guide-speech',message);speech.setAttribute('role','status');speech.setAttribute('aria-live','polite');speech.style.userSelect='none';speech.style.webkitUserSelect='none';
     art.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault()});
     art.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();idle();visual.src=mascotSrc(EXPRESSIONS[(taps+1)%EXPRESSIONS.length]);if(++taps%5===0){speech.textContent=brandTone(lang,'tap');beep();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)art.animate([{transform:'scale(1)'},{transform:'scale(1.13)'},{transform:'scale(1)'}],{duration:420})}});
-    wrap.append(art,speech);const voice=button(tr('Kuuntele','Lyssna','Listen'),'ri-demo-link');voice.addEventListener('click',()=>{if(!speakBrand(speech.textContent,lang,window))voice.textContent=tr('Ääni ei saatavilla','Röst ej tillgänglig','Voice unavailable')});wrap.append(voice);section.append(wrap);return wrap;
+    wrap.append(art,speech);section.append(wrap);return wrap;
   }
   function scanArt(section){const art=el('div','ri-demo-ingest');art.setAttribute('aria-hidden','true');for(let i=0;i<5;i++){const page=el('span','ri-demo-data-page');page.style.setProperty('--i',String(i));page.append(el('i'),el('i'),el('i'));art.append(page)}const core=el('div','ri-demo-core'),logo=el('img');logo.src='/respondo-symbol.svg';logo.alt='';core.append(logo);art.append(core);section.append(art)}
   async function importWebsite(onProgress){
