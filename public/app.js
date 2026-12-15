@@ -1,3 +1,4 @@
+import {signature as studioSignature,workshop as studioWorkshop} from './respondo-studio.mjs?v=20261215-v1';
 import {brandProgramMarkup,bindBrandProgram} from './respondo-brand-program.mjs?v=20261215-v1';
 import {readTrialDraft,clearTrialDraft} from './cinematic-trial.js?v=20261214-v1';
 import { parseQuoteRuleDraft } from './quote-rule-draft.mjs?v=2';
@@ -4662,6 +4663,7 @@ async function dashboard(options = {}) {
       ${!isDemo ? `
       <section class="customer-value-report dashboard-view-section rb-wrapped" data-dashboard-view="overview" id="customerValueReport" data-tenant-id="${esc(t.id)}" data-created="${esc(t.created_at||"")}" data-lifetime-questions="${Number(s.conversations||0)}" data-has-lead="${Number(s.leads||0)>0}" data-questions="${Number(s.last30||0)}" data-answers="${Number(s.answered30||0)}" data-leads="${Number(s.leads30||0)}" data-actions="${Number(s.actions30||0)}" data-previous-month="${esc(JSON.stringify(s.previousMonth||null))}" data-snapshot="${new Date().toISOString()}">
         <article class="panel">
+          <div hidden data-rs-identity="${esc(JSON.stringify({botName:t.bot_name||'Respondo',company:t.name||me.company_name||'Respondo',accent:t.accent||'#111113',approved:Number(truth.approved||0)}))}">${botAvatarMarkup(t.bot_avatar)}</div>
           ${Number(s.leads||0)>0?`<div class="rb-milestone" data-rb-milestone><img src="/respondo-mascot.svg" alt=""><p><b>${appText("Ensimmäinen yhteydenotto saavutettu.","Första kontaktförfrågan nådd.","First contact request achieved.")}</b><br>${appText("Tästä se alkaa.","Nu börjar det.","This is where it starts.")}</p></div>`:""}<div class="rb-wrapped-heading"><img src="/respondo-mascot.svg" alt="" loading="lazy"><div><small>RESPONDO WRAPPED</small><h2>${appText('Kuukautesi lukuina.','Din månad i siffror.','Your month in numbers.')}</h2><p>${appText('Mitattu toiminta ja erikseen lasketut hyötyarviot.','Uppmätt aktivitet och separat beräknade nyttoestimat.','Measured activity and separately calculated value estimates.')}</p></div></div>
           <label class="field"><span>${appText('Raportointijakso','Rapportperiod','Reporting period')}</span><select data-value-period><option value="rolling">${appText('Viimeiset 30 päivää','Senaste 30 dagarna','Last 30 days')}</option>${s.previousMonth?'<option value="month">'+esc(appText('Edellinen kalenterikuukausi (UTC)','Föregående kalendermånad (UTC)','Previous calendar month (UTC)'))+'</option>':''}</select></label>
           <div class="stats">
@@ -7665,6 +7667,7 @@ async function route() {
           }
           mountProductionWidgetPreview();
           activateRespondoWorkspace({view:'bot', autoReview:!earlyApproved});
+          studioSignature(appText('Avustajasi on luotu.','Din assistent är skapad.','Your assistant is created.'));
           if(earlyApproved){void refreshApprovedKnowledge(submit,scanHost);return;}
           if(message) message.textContent = appText('Botti valmis. Haetaan verkkosivun tiedot…','Botten är klar. Hämtar webbplatsuppgifter…','Bot ready. Scanning your website…');
           requestAnimationFrame(()=>{
