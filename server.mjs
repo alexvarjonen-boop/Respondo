@@ -14314,6 +14314,72 @@ app.get('/api/app/founding-member',auth,ownerOnly,subscribed,async(req,res)=>{
     return res.json({tenantId:t.id,workspaceSince:t.created_at,verified:!!entry,founding:!!entry&&entry.rank<=100,customerNumber:entry?.rank||null,paidSince:entry?.paidSince||null});
   }catch(e){console.error('Founding membership verification failed:',e?.message);return res.status(503).json({error:'Payment history unavailable'})}
 });
+
+/* Brand reporting is read-only and restricted to the active owner's workspace. */
+app.get('/api/app/brand-annual',auth,ownerOnly,subscribed,async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  try{
+    const found=await q("SELECT id,created_at FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)",[req.user.sub]);
+    if(!found.rowCount)return res.status(404).json({error:'Workspace not found'});
+    const t=found.rows[0];
+    const report=await q(`WITH months AS (
+      SELECT generate_series(date_trunc('month',NOW() AT TIME ZONE 'UTC')-INTERVAL '12 months',
+        date_trunc('month',NOW() AT TIME ZONE 'UTC')-INTERVAL '1 month',INTERVAL '1 month') AS m
+    ), periods AS (SELECT m AT TIME ZONE 'UTC' AS starts,(m+INTERVAL '1 month') AT TIME ZONE 'UTC' AS ends FROM months)
+    SELECT starts,ends,
+      (SELECT count(*)::int FROM conversations WHERE tenant_id=$1 AND created_at>=starts AND created_at<ends) AS questions,
+      (SELECT count(*)::int FROM conversations WHERE tenant_id=$1 AND handoff=false AND created_at>=starts AND created_at<ends) AS answered,
+      (SELECT count(*)::int FROM leads WHERE tenant_id=$1 AND created_at>=starts AND created_at<ends) AS leads,
+      (SELECT count(*)::int FROM action_events WHERE tenant_id=$1 AND created_at>=starts AND created_at<ends) AS actions
+    FROM periods ORDER BY starts`,[t.id]);
+    return res.json({tenantId:t.id,workspaceSince:t.created_at,months:report.rows});
+  }catch(e){return res.status(503).json({error:'Annual report unavailable'})}
+});
+async function brandVerificationEvidence(t){
+  if(!t?.active||t.subscription_status!=='active'||t.subscription_plan==='owner_test'||!t.stripe_subscription_id||!t.stripe_customer_id||!stripe)return null;
+  const host=normalizeHost(t.website);
+  if(!host||isGoogleSitesWebsite(t.website))return null;
+  const test=(await q("SELECT id,score,total_questions,answerable_questions,created_at FROM self_test_runs WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT 1",[t.id])).rows[0];
+  const testAt=Date.parse(test?.created_at||'');
+  if(!test||Number(test.total_questions)<5||Number(test.answerable_questions)/Number(test.total_questions)<0.8||!Number.isFinite(testAt)||testAt>Date.now()||Date.now()-testAt>30*86400000)return null;
+  const knowledge=(await q("SELECT count(*)::int AS total FROM knowledge WHERE tenant_id=$1 AND approved=true",[t.id])).rows[0];
+  if(Number(knowledge?.total||0)<1)return null;
+  const subscription=await stripe.subscriptions.retrieve(t.stripe_subscription_id);
+  const customer=typeof subscription.customer==='string'?subscription.customer:subscription.customer?.id;
+  if(subscription.livemode!==true||subscription.status!=='active'||customer!==t.stripe_customer_id||Number(subscription.trial_end||0)>Date.now()/1000)return null;
+  const history=await getFoundingHistory(),entry=history.get(t.stripe_customer_id);
+  const lastPaid=entry?.paidSubscriptions.get(t.stripe_customer_id+':'+t.stripe_subscription_id)||0;
+  if(!lastPaid||lastPaid<Number(subscription.trial_end||0))return null;
+  return {host,testId:String(test.id)};
+}
+app.post('/api/app/brand-verified',auth,ownerOnly,subscribed,paymentVerifyLimiter,async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  if(req.body?.publish!==true)return res.status(400).json({error:'Explicit publication consent required'});
+  try{
+    const found=await q("SELECT t.*,u.stripe_customer_id FROM tenants t JOIN users u ON u.id=t.owner_user_id WHERE t.owner_user_id=$1 AND t.id=active_tenant_for_user($1)",[req.user.sub]);
+    const t=found.rows[0];if(!t||String(req.body.tenantId)!==String(t.id))return res.status(404).json({error:'Workspace not found'});
+    const evidence=await brandVerificationEvidence(t);
+    if(!evidence)return res.json({eligible:false});
+    const token=jwt.sign({kind:'brand-verified-v1',tenantId:t.id,host:evidence.host,testId:evidence.testId},JWT,{expiresIn:'7d'});
+    return res.json({eligible:true,tenantId:t.id,host:evidence.host,path:'/api/public/brand-verified?certificate='+encodeURIComponent(token),expiresAt:new Date(Date.now()+7*86400000).toISOString()});
+  }catch(e){return res.status(503).json({error:'Verification unavailable'})}
+});
+app.get('/api/public/brand-verified',publicReadLimiter,async(req,res)=>{
+  res.set('Cache-Control','no-store');res.set('X-Robots-Tag','noindex, nofollow');
+  const fail=()=>res.status(404).type('text/plain').send('Respondo Verified: certificate invalid, expired or no longer eligible.');
+  try{
+    const raw=String(req.query.certificate||'');if(raw.length>2000)return fail();
+    const cert=jwt.verify(raw,JWT);if(cert.kind!=='brand-verified-v1')return fail();
+    const t=(await q("SELECT id,active,website,subscription_status,subscription_plan FROM tenants WHERE id=$1",[cert.tenantId])).rows[0];
+    if(!t?.active||t.subscription_status!=='active'||t.subscription_plan==='owner_test'||normalizeHost(t.website)!==cert.host)return fail();
+    const test=(await q("SELECT id,created_at FROM self_test_runs WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT 1",[t.id])).rows[0];
+    const testAt=Date.parse(test?.created_at||'');
+    if(!test||String(test.id)!==cert.testId||!Number.isFinite(testAt)||testAt>Date.now()||Date.now()-testAt>30*86400000)return fail();
+    const approved=(await q("SELECT EXISTS(SELECT 1 FROM knowledge WHERE tenant_id=$1 AND approved=true) AS ok",[t.id])).rows[0];
+    if(!approved?.ok)return fail();
+    return res.type('text/plain').send('RESPONDO VERIFIED — '+cert.host+'\nVerified at issuance: paid subscription and recent automated knowledge self-test (at least 80% of 5 or more questions answerable).\nExpires: '+new Date(cert.exp*1000).toISOString()+'\nNot a security certification, site-ownership verification or guarantee of answer accuracy.');
+  }catch(e){return fail()}
+});
 app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
   try {
     const t = await q('SELECT * FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)', [req.user.sub]);
