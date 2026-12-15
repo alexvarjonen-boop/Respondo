@@ -26,24 +26,16 @@ test('public pricing is rendered on server without JS; sitemap URLs are unique a
   const origin='http://127.0.0.1:'+server.address().port;
   for(const lang of ['fi','sv','en']){
     const url='/hinnat'+(lang==='en'?'':'?lang='+lang);
-    const res=await fetch(origin+url);
-    assert.equal(res.status,200,url);
-    const html=await res.text();
-    const first=html.split('<div id="app">')[1]?.split('</div>')[0] || '';
-    assert.ok(first.startsWith('<main '),lang+' SEO markup present on initial load');
-    assert.match(html,/<h1>[^<]+<\/h1>/,lang+' heading');
-    assert.ok(html.includes('<h2>Respondo AI</h2>'),lang+' single subscription');
-    assert.match(html,/250/);assert.match(html,/200/);
-    assert.ok(html.includes('hreflang="en"'),lang+' cross language URL');
-    assert.ok(html.includes('rel="canonical"'),lang+' canonical');
-    assert.ok(html.includes('<html lang="'+lang+'">'),lang+' document language');
-    assert.ok(html.includes('AI') || html.includes('kundservice'),lang+' search description');
+    const res=await fetch(origin+url,{redirect:'manual'});
+    assert.equal(res.status,301,url);
+    assert.equal(res.headers.get('location'),'/?lang='+lang);
+    assert.match(res.headers.get('x-robots-tag')||'',/noindex/i);
   }
   const sitemap=await fetch(origin+'/sitemap.xml');
   assert.equal(sitemap.status,200);
   const xml=await sitemap.text();
   const locs=[...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
-  assert.ok(locs.length>30,'sitemap is substantive');
+  assert.ok(locs.length>=21,'retained localized homepage and legal pages remain in sitemap');
   assert.equal(locs.length,new Set(locs).size,'sitemap must not repeat canonical localized URLs');
   // The integration suite runs with NODE_ENV=test and a localhost canonical
   // origin, while production emits https://respondoai.fi. Verify URLs by path
@@ -53,7 +45,7 @@ test('public pricing is rendered on server without JS; sitemap URLs are unique a
       const u=new URL(loc.replace(/&amp;/g,'&'));
       return u.pathname==='/hinnat' && u.searchParams.get('lang')===(lang==='en'?null:lang);
     });
-    assert.ok(match,lang+' pricing URL in sitemap');
+    assert.ok(!match,lang+' retired pricing URL must not be in sitemap');
   }
   const llms=await fetch(origin+'/llms.txt');
   assert.equal(llms.status,200);
