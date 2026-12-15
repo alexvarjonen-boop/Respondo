@@ -1,3 +1,4 @@
+import {ensureRenoCheckpointSchema,getRenoCheckpoint,saveRenoCheckpoint,renoBusinessSignals} from './reno-business.mjs';
 import {ensureRenoSchema,renoSettings,saveRenoSettings,saveRenoMemory,runRenoInternalTasks,renoConversion} from './reno-autonomy.mjs';
 import {withRenoHat} from './public/reno-season.mjs';
 import { parseRequestCookies } from './request-cookies.mjs';
@@ -11416,6 +11417,13 @@ app.put('/api/app/native/tasks/campaign',auth,ownerOnly,subscribed,nativeWriteLi
 app.get('/api/app/native/tasks/followup',auth,ownerOnly,subscribed,nativeEndpoint(id=>followupSettings(pool,id)));
 app.put('/api/app/native/tasks/followup',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveFollowupSettings(pool,id,req.body||{})));
 // Owner-only aggregate; individual subservices remain independently available.
+app.get('/api/app/native/reno/checkpoint',auth,ownerOnly,subscribed,nativeEndpoint((id,req)=>getRenoCheckpoint(pool,id,req.user.sub)));
+app.put('/api/app/native/reno/checkpoint',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveRenoCheckpoint(pool,id,req.user.sub,req.body||{})));
+app.get('/api/app/native/reno/business',auth,ownerOnly,subscribed,nativeEndpoint(async id=>{
+ const [signals,sales,reliability]=await Promise.allSettled([renoBusinessSignals(pool,id),ownerSalesOverview(pool,id,30),reliabilityOverview(pool,id)]);
+ const value=r=>r.status==='fulfilled'?r.value:null;
+ return {tenantId:String(id),signals:value(signals),sales:value(sales),reliability:value(reliability)};
+}));
 app.get('/api/app/native/reno/settings',auth,ownerOnly,subscribed,nativeEndpoint((id,req)=>renoSettings(pool,id,req.user.sub)));
 app.put('/api/app/native/reno/settings',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveRenoSettings(pool,id,req.user.sub,req.body||{})));
 app.put('/api/app/native/reno/memory',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint((id,req)=>saveRenoMemory(pool,id,req.user.sub,req.body||{})));
@@ -20348,6 +20356,7 @@ async function start() {
     await withRuntimeSchemaLock(() => ensureRuntimeSchema());
     await withRuntimeSchemaLock(() => ensureScheduledQualitySchema(pool));
     await withRuntimeSchemaLock(() => ensureRenoSchema(pool));
+    await withRuntimeSchemaLock(() => ensureRenoCheckpointSchema(pool));
     await withRuntimeSchemaLock(() => ensureWidgetIssueSchema(pool));
     await withRuntimeSchemaLock(() => ensureOwnerSalesSchema(pool));
     await withRuntimeSchemaLock(() => ensureSalesPartnerSchema(pool));

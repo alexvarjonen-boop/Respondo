@@ -1,3 +1,4 @@
+import {checkpointApi} from './dashboard-reno-business.js?v=1';
 import {commandRoute} from './dashboard-os-intelligence.js?v=1';
 // Dashboard help is separate from the company's customer-facing bot.
 const topics=[
@@ -152,8 +153,9 @@ export function createDashboardAssistant({translate,lang,navigate,available}){
   if(Recognition){const mic=make('button');mic.type='button';mic.textContent='🎙';mic.setAttribute('aria-label',t('Sanele komento','Diktera kommando','Dictate command'));mic.title=t('Sanelu selaimen puheentunnistuksella','Diktering via webbläsaren','Dictation via browser speech recognition');mic.onclick=()=>{try{const speech=new Recognition();speech.lang=lang==='fi'?'fi-FI':lang==='sv'?'sv-SE':'en-US';speech.onresult=e=>{input.value=String(e.results[0][0].transcript).slice(0,500);syncSend();};speech.start();}catch{}};form.insertBefore(mic,send);}
   const note=make('p','rs-help-note');note.append(glyph('lock'),make('span','',t('Avustaja antaa ohjeita eikä muuta asetuksia. Älä jaa henkilötietoja tai salasanoja.','Assistenten ger råd utan att ändra inställningar. Dela inte personuppgifter eller lösenord.','Guidance only. Never share personal information or passwords.')));
   composer.append(form,note);main.append(welcome,chat,composer);shell.append(top,main);root.append(shell);
-  let previous='',busy=false,replyLang=lang==='fi'||lang==='sv'?lang:'en';
+  let checkpointTenant=null,transcript=[],restoring=false;let previous='',busy=false,replyLang=lang==='fi'||lang==='sv'?lang:'en';
   function message(text,role='assistant',keys=[],answerLang=replyLang){
+    if(!restoring)transcript.push({role,text:String(text).slice(0,2000)});if(transcript.length>40)transcript=transcript.slice(-40);
     const answerIndex=answerLang==='fi'?0:answerLang==='sv'?1:2;
     const bubble=make('div','rs-help-message '+role);
     const body=make('div','rs-help-message-body');
@@ -168,9 +170,13 @@ export function createDashboardAssistant({translate,lang,navigate,available}){
     if(actions.children.length)body.append(actions);
     chat.append(bubble);chat.scrollTop=chat.scrollHeight;return bubble;
   }
-  const syncSend=()=>{send.disabled=busy||!input.value.trim();reset.disabled=busy;};
+  const checkpointBar=make('div','rs-help-checkpoint');checkpointBar.style.cssText='display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:4px 8px;font-size:11px';const checkpointStatus=make('span','','');checkpointStatus.setAttribute('role','status');
+  const checkpointButton=(title,fn)=>{const b=make('button','',title);b.type='button';b.style.cssText='background:transparent!important;color:#0065ce!important;border:0!important;padding:5px!important;font:inherit;cursor:pointer';b.onclick=async()=>{if(busy)return;busy=true;syncSend();try{await fn();}catch{checkpointStatus.textContent=t('Toiminto epäonnistui.','Åtgärden misslyckades.','Could not complete action.');}finally{busy=false;syncSend();}};return b;};
+  const getCheckpoint=async()=>{if(!checkpointTenant)throw Error('No workspace');return checkpointApi(checkpointTenant);};
+  checkpointBar.append(checkpointButton(t('Tallenna keskustelu','Spara konversation','Save conversation'),async()=>{if(!transcript.length)return;if(!confirm(t('Tallennetaanko viimeiset 40 viestiä yritys- ja käyttäjäkohtaisesti? Älä tallenna arkaluonteisia tietoja.','Spara de senaste 40 meddelandena för ditt företag och konto? Spara inte känsliga uppgifter.','Save the latest 40 messages for this workspace and account? Do not save sensitive information.')))return;await getCheckpoint();await checkpointApi(checkpointTenant,'PUT',transcript);checkpointStatus.textContent=t('Tallennettu','Sparat','Saved');}),checkpointButton(t('Jatka tallennettua','Fortsätt sparad','Resume saved'),async()=>{const d=await getCheckpoint();if(!d.messages.length){checkpointStatus.textContent=t('Ei tallennettua keskustelua','Ingen sparad konversation','No saved conversation');return;}if(transcript.length&&!confirm(t('Korvataanko nykyinen näkymä?','Ersätta aktuell vy?','Replace current view?')))return;chat.replaceChildren();chat.hidden=false;welcome.hidden=true;transcript=d.messages;restoring=true;for(const x of transcript)message(x.text,x.role);restoring=false;previous='';checkpointStatus.textContent=t('Palautettu','Återställt','Restored');}),checkpointButton(t('Poista tallenne','Radera sparad','Delete saved'),async()=>{if(!confirm(t('Poistetaanko tallennettu keskustelu?','Radera sparad konversation?','Delete saved conversation?')))return;await getCheckpoint();await checkpointApi(checkpointTenant,'PUT',[]);checkpointStatus.textContent=t('Poistettu','Raderat','Deleted');}),checkpointStatus);composer.insertBefore(checkpointBar,note);
+  const syncSend=()=>{send.disabled=busy||!input.value.trim();reset.disabled=busy;for(const b of checkpointBar.querySelectorAll('button'))b.disabled=busy||!checkpointTenant;};syncSend();checkpointApi(null).then(d=>{checkpointTenant=d.tenantId;syncSend();}).catch(()=>{});
   input.addEventListener('input',syncSend);
-  reset.addEventListener('click',()=>{if(busy)return;previous='';replyLang=lang==='fi'||lang==='sv'?lang:'en';chat.replaceChildren();chat.hidden=true;welcome.hidden=false;input.value='';syncSend();input.focus({preventScroll:true});});
+  reset.addEventListener('click',()=>{if(busy)return;previous='';transcript=[];replyLang=lang==='fi'||lang==='sv'?lang:'en';chat.replaceChildren();chat.hidden=true;welcome.hidden=false;input.value='';syncSend();input.focus({preventScroll:true});});
   async function ask(raw){
     const question=raw.trim();if(!question||busy)return;
     busy=true;welcome.hidden=true;chat.hidden=false;input.value='';syncSend();message(question,'user');
