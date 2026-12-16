@@ -82,15 +82,3 @@ jobs:
           name: answer-quality-before-after
           path: quality-reports/
           if-no-files-found: warn
-
-      - name: Preflight the deployed site before the policy patch
-        if: always() && github.event.pull_request.number == 630
-        run: |
-          set +e
-          node scripts/dialogue-browser.mjs --live &
-          browser=$!
-          RESPONDO_SMOKE_ATTEMPTS=1 node scripts/production-smoke.mjs
-          site_status=$?
-          wait "$browser"
-          browser_status=$?
-          test "$site_status" -eq 0 && test "$browser_status" -eq 0

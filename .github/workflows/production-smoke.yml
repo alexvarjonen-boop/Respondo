@@ -24,7 +24,9 @@ jobs:
         with:
           node-version: '24'
       - name: Wait for Railway deployment rollout
-        run: sleep 75
+        # Backend-only releases may have byte-identical widget assets. Allow
+        # Railway's build, schema initialization and health checks to complete.
+        run: sleep 195
       - name: Verify production pages, SEO, health, HEAD and HTTP errors
         run: node scripts/production-smoke.mjs
         env:
