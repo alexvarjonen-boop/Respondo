@@ -141,7 +141,7 @@ setTimeout(()=>document.documentElement.classList.remove('respondo-awaiting-clie
 <link rel="stylesheet" href="/home-seamless-v1.css?v=20261126-intro-cta-v5-20261202-dual-cta">
 <link rel="stylesheet" href="/install-contrast-v1.css?v=20261207-v1">
 <link rel="stylesheet" href="/homepage-premium.css?v=20261213-full-home-v1">
-<link rel="stylesheet" href="/cinematic-intro.css?v=20261214-v6-login-english-only-v1-public-english-v2-entry-gate-v2-no-roi-v1-welcome-links-only-v1">
+<link rel="stylesheet" href="/cinematic-intro.css?v=20261214-v6-login-english-only-v1-public-english-v2-entry-gate-v2-no-roi-v1-welcome-links-only-v1-cookie-settings-v1">
 <style>#ri-home-fallback{display:none}html.ri-home,html.ri-home body{background:#000!important}html.ri-home body>:not(script):not(style):not(#ri-intro):not(#ri-home-fallback){display:none!important}html.ri-home #ri-home-fallback{display:grid;position:fixed;inset:0;place-content:center;justify-items:center;gap:24px;color:#fff;text-align:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}html.ri-home #ri-home-fallback h1{font-size:clamp(40px,7vw,100px);letter-spacing:-.07em;font-weight:550;margin:0;color:#fff}html.ri-home #ri-home-fallback a{color:#fff;border:1px solid #fff;border-radius:999px;padding:12px 24px;text-decoration:none}html.ri-home #ri-home-fallback[hidden]{display:none!important}html.ri-boot #ri-home-fallback a{visibility:hidden}</style>
 <script>if(location.pathname==='/'){document.documentElement.classList.add('ri-home','ri-boot');setTimeout(()=>document.documentElement.classList.remove('ri-boot'),5000)}</script>
 <link rel="stylesheet" href="/cinematic-demo.css?v=20261215-v11-seasons-playground-v1-secret-lab-v1-universe-v1">
@@ -155,7 +155,7 @@ setTimeout(()=>document.documentElement.classList.remove('respondo-awaiting-clie
 <div id="app"></div>
 <script>if(location.pathname.replace(/\/+$/,'')==='/kirjaudu'){document.documentElement.classList.remove('ri-home','ri-boot','ri-locked','respondo-awaiting-client');document.body.classList.add('cinematic-auth-page');const fallback=document.createElement('section');fallback.id='respondo-login-fallback';fallback.setAttribute('role','status');fallback.innerHTML='<img src="/respondo-symbol.svg" alt="" width="42" height="42"><h1>RESPONDO AI</h1><p>Loading sign-in…</p><a href="/api/auth/oauth/google/start?flow=login">Sign in with Google</a><a href="/kirjaudu">Reload</a>';document.getElementById('app').after(fallback);setTimeout(()=>{if(fallback.isConnected)fallback.querySelector('p').textContent='Sign-in is taking longer than expected.'},6000);}</script>
 <script type="module" src="/standalone-login.mjs?v=20261216-english-only-v1"></script>
-<script type="module" src="/cinematic-intro.js?v=20261215-v22-studio-no-comparison-v1-playground-v1-secret-lab-v1-universe-v1-direct-demo-v1-roi-v1-status-v1-english-only-v1-public-english-v2-entry-gate-v2-welcome-links-only-v1-hero-copy-v1-company-demo-v1"></script>
+<script type="module" src="/cinematic-intro.js?v=20261215-v22-studio-no-comparison-v1-playground-v1-secret-lab-v1-universe-v1-direct-demo-v1-roi-v1-status-v1-english-only-v1-public-english-v2-entry-gate-v2-welcome-links-only-v1-hero-copy-v1-company-demo-v1-cookie-settings-v1"></script>
 <script>
 (function(){
   function removeLiteralNewlineText(){
@@ -192,6 +192,7 @@ setTimeout(()=>document.documentElement.classList.remove('respondo-awaiting-clie
   .rc-consent-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.38);display:none;pointer-events:auto}
   .rc-consent-backdrop.show{display:block}
   .rc-consent-modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 28px));max-height:min(760px,calc(100% - 28px));overflow:auto;background:#fff;color:#111114;border-radius:22px;box-shadow:0 30px 100px rgba(0,0,0,.35);padding:22px}
+  .rc-consent-layer{color-scheme:light}
   .rc-consent-modal h2{font-size:28px;line-height:1;letter-spacing:-.04em;margin:5px 0 8px}.rc-consent-modal p{color:#555;line-height:1.55}
   .rc-choice{border-top:1px solid #ecece8;padding:16px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start}
   .rc-choice:first-of-type{margin-top:14px}.rc-choice h3{font-size:15px;margin:0 0 4px}.rc-choice p{font-size:13px;margin:0}
@@ -302,8 +303,14 @@ setTimeout(()=>document.documentElement.classList.remove('respondo-awaiting-clie
     layer.querySelector('#rc-consent-banner')?.setAttribute('aria-label',lang==='en'?'Cookie preferences':lang==='sv'?'Cookieinställningar':'Evästevalinnat');
     layer.querySelector('.rc-switch')?.setAttribute('aria-label',lang==='en'?'Allow visitor analytics':lang==='sv'?'Tillåt besöksstatistik':'Salli kävijätilastot');
   }
+  function syncCookieHost(){
+    const layer=document.getElementById('rc-consent-layer');
+    const host=document.querySelector('#ri-intro[open]')||document.body;
+    if(layer&&host&&layer.parentNode!==host)host.appendChild(layer);
+  }
+  window.syncRespondoCookieHost=syncCookieHost;
   function ensureUi(){
-    if(document.getElementById('rc-consent-layer')) return;
+    if(document.getElementById('rc-consent-layer')){syncCookieHost();return;}
     const layer=document.createElement('div');
     layer.id='rc-consent-layer';
     layer.className='rc-consent-layer';
@@ -341,6 +348,7 @@ setTimeout(()=>document.documentElement.classList.remove('respondo-awaiting-clie
         </section>
       </div>`;
     document.body.appendChild(layer);
+    syncCookieHost();
     localizeCookieUi(layer);
     layer.addEventListener('click',(event)=>{
       const action=event.target?.closest?.('[data-rc]')?.getAttribute('data-rc');
@@ -370,7 +378,10 @@ setTimeout(()=>document.documentElement.classList.remove('respondo-awaiting-clie
     document.getElementById('rc-consent-banner')?.classList.remove('show');
     const toggle=document.getElementById('rc-analytics-toggle');
     if(toggle) toggle.checked=mayTrack();
-    document.getElementById('rc-consent-backdrop')?.classList.add('show');
+    const backdrop=document.getElementById('rc-consent-backdrop');
+    backdrop?.classList.add('show');
+    localizeCookieUi(document.getElementById('rc-consent-layer'));
+    backdrop?.querySelector('[data-rc="reject"]')?.focus({preventScroll:true});
   }
   window.openRespondoCookieSettings=openSettings;
 

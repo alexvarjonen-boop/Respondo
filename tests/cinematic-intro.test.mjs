@@ -35,3 +35,15 @@ test('welcome gate shows Enter above Log in, never auto-advances, and advances o
  assert.equal(gate.hidden,false);assert.equal(phaseName,'welcome');assert.equal(focused,true);assert.equal(advanced,false);
  listener();await pending;assert.equal(gate.hidden,true);assert.equal(advanced,true);
 });
+
+test('welcome Cookie settings uses the real consent controls inside the active modal',()=>{
+ const intro=readFileSync(new URL('../public/cinematic-intro.js',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../public/cinematic-intro.css',import.meta.url),'utf8');
+ assert.match(intro,/Brand &amp; trust<\/a><button type="button" class="ri-language-legal ri-cookie-settings">Cookie settings<\/button>/);
+ assert.match(intro,/querySelector\("\.ri-cookie-settings"\)\.addEventListener\("click",\(\)=>window\.openRespondoCookieSettings\?\.\(\)\)/);
+ assert.match(html,/const host=document\.querySelector\('#ri-intro\[open\]'\)\|\|document\.body/);
+ assert.match(html,/host\.appendChild\(layer\)/);
+ assert.match(intro,/document\.body\.appendChild\(consent\);disposeDemo=mountCinematicDemo[\s\S]{0,100}window\.syncRespondoCookieHost/);
+ assert.match(css,/\.ri-cookie-settings:focus-visible/);
+});
