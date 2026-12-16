@@ -1,4 +1,4 @@
-import { SALES_GROUPS, salesHref, salesRoute, canAccessSalesRoute } from './sales-routes.js';
+import { SALES_GROUPS, salesHref, salesRoute, canAccessSalesRoute } from './sales-routes.js?v=20261216-admin-commissions-v1';
 import { PageHeader } from './sales-ui.js';
 
 const ns='http://www.w3.org/2000/svg';

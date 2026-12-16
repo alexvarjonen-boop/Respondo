@@ -30,12 +30,17 @@ test('route registry, auth gate, and shell are connected',async()=>{
 
 test('restored seller views are reachable with correct access roles',()=>{
  const owner={admin:true},seller={admin:false};
- for(const path of ['/materials','/training','/commissions','/tools']){
+ for(const path of ['/materials','/training','/tools']){
    const route=salesRoute('/sales'+path);
    assert.ok(canAccessSalesRoute(route,owner));
    assert.ok(canAccessSalesRoute(route,seller));
    assert.equal(canAccessSalesRoute(route,null),false);
  }
+ const commissions=salesRoute('/sales/commissions');
+ assert.ok(canAccessSalesRoute(commissions,owner));
+ assert.equal(canAccessSalesRoute(commissions,seller),false);
+ assert.equal(canAccessSalesRoute(commissions,null),false);
+ assert.ok(canAccessSalesRoute(salesRoute('/sales'),seller));
  const sellers=salesRoute('/sales/sellers'),settings=salesRoute('/sales/settings');
  assert.ok(canAccessSalesRoute(sellers,owner));
  assert.equal(canAccessSalesRoute(sellers,seller),false);

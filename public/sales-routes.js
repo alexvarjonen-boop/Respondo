@@ -24,7 +24,7 @@ export const SALES_GROUPS = Object.freeze([
     ['/sellers','Myyjät','users','sellers','admin'],
     ['/materials','Myyntimateriaalit','book','materials'],
     ['/training','Perehdytys','checklist','training'],
-    ['/commissions','Provisiot','wallet','commissions'],
+    ['/commissions','Provisiot','wallet','commissions','admin'],
     ['/tools','Myynnin työkalut','chart','growth'],
     ['/settings','Omat asetukset','settings','settings','seller']
   ]),

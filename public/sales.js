@@ -1,7 +1,7 @@
 import {dailySalesIntro,createFocusDashboard,createFocusCompanies,playSalesLoginPortal} from './sales-focus-ui.js?v=20261216-company-demo-v1-no-estimator-v1';
 import {createGrowthUI} from './sales-growth.js?v=20261207-industry';
-import {SALES_ROUTES,salesHref,salesRoute,canAccessSalesRoute} from './sales-routes.js';
-import {mountSalesNavigation,renderRouteHeader} from './sales-shell.js?v=20261215-focus-v1';
+import {SALES_ROUTES,salesHref,salesRoute,canAccessSalesRoute} from './sales-routes.js?v=20261216-admin-commissions-v1';
+import {mountSalesNavigation,renderRouteHeader} from './sales-shell.js?v=20261216-admin-commissions-v1';
 import {fmtMoney,fmtDate} from './sales-logic.js';
 import {createMyAgencyPage} from './sales-my-agency.js';
 import {createFindLeadsPage} from './sales-find-leads.js?v=20261215-minimal-v2-ranked-selection-v1-call-prep-v1';
@@ -276,7 +276,7 @@ const salesViewIds=['discovery','companies','commissions','materials','training'
 async function showLegacySalesView(view){
   if(!me)return;
   if(view==='companies'){ $('companies').hidden=true;void focusCompanies.show();return; }
-  if((view==='sellers'&&!me.admin)||(view==='settings'&&me.admin))return;
+  if((['sellers','commissions'].includes(view)&&!me.admin)||(view==='settings'&&me.admin))return;
   for(const t of document.querySelectorAll('[data-tab]'))t.setAttribute('aria-pressed',String(t.dataset.tab===view));
   for(const id of salesViewIds)$(id).hidden=id!==view;
   if(view==='companies')await loadCompanies();
