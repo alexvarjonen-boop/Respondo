@@ -10550,7 +10550,7 @@ app.post('/api/public/:slug/sales-photo', publicChatLimiter, async(req,res)=>{
     client=await pool.connect();await client.query('BEGIN');
     const lock=await client.query("SELECT id,sales_flow FROM chat_threads WHERE tenant_id=$1 AND source_channel='website' AND external_contact_id=$2 AND mode='ai' FOR UPDATE",[tenant.id,visitor]);
     const state=lock.rows[0]?.sales_flow;
-    if(!state||state.id!==flow||state.expires<=Date.now()||state.phase!=='collect'||state.fields[state.index]!=='photos'){await client.query('ROLLBACK');return res.status(409).json({error:'No active photo request'});}
+    if(!state||state.id!==flow||state.expires<=Date.now()||state.phase!=='collect'||state.fields?.[state.index]!=='photos'){await client.query('ROLLBACK');return res.status(409).json({error:'No active photo request'});}
     await client.query("DELETE FROM sales_photos WHERE lead_id IS NULL AND created_at<NOW()-INTERVAL '24 hours'");
     const count=await client.query('SELECT count(*)::int n FROM sales_photos WHERE tenant_id=$1 AND flow_id=$2',[tenant.id,flow]);
     if(count.rows[0].n>=3){await client.query('ROLLBACK');return res.status(409).json({error:'Maximum three photos'});}
