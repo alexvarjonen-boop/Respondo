@@ -10465,6 +10465,19 @@ app.get(['/brand','/status','/updates','/trust','/brand/intelligence'], (req,res
 
 app.get('/trafic', (req,res) => { res.set('X-Robots-Tag','noindex, nofollow'); return res.redirect(302,'/traffic.html'); });
 
+// The central owner launcher uses the same verified customer session as Sales and traffic.
+const ownerCenterHeaders=(req,res,next)=>{
+  res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer'});
+  next();
+};
+app.get('/owner',ownerCenterHeaders,(req,res,next)=>{
+  if(!cookies(req)[COOKIE])return res.redirect(303,'/kirjaudu');
+  next();
+},auth,ownerTrafficOnly,(req,res)=>{
+  return res.sendFile(path.join(__dirname,'private-owner-center.html'));
+});
+app.get('/api/owner/control-center/access',ownerCenterHeaders,auth,ownerTrafficOnly,(req,res)=>res.json({authorized:true}));
+
 // Private administration is never served through public static middleware.
 app.get('/sales-admin.html',auth,ownerTrafficOnly,(req,res)=>{
   res.set('Cache-Control','private,no-store');
@@ -11773,7 +11786,7 @@ app.post('/api/public/site-visit', siteVisitLimiter, async (req, res) => {
 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const visitPath = String(body.path || '/').trim().slice(0, 500) || '/';
-    if (/^\/(?:api|app|kirjaudu|traffic(?:\.html)?)(?:\/|$)/i.test(visitPath)) {
+    if (/^\/(?:api|app|kirjaudu|owner|trafic|traffic(?:\.html)?)(?:\/|$)/i.test(visitPath)) {
       return res.status(204).end();
     }
 

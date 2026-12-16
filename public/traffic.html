@@ -129,6 +129,7 @@
 .traffic-menu-toggle:focus-visible,.traffic-navigation button:focus-visible,.traffic-navigation a:focus-visible{outline:3px solid #3478db;outline-offset:3px}
 .traffic-navigation{position:absolute;z-index:30;top:calc(100% + 10px);right:0;width:min(330px,calc(100vw - 36px));padding:10px;border:1px solid #e1e1df;border-radius:20px;background:#fff;box-shadow:0 20px 70px rgba(20,25,35,.16)}
 .traffic-navigation[hidden],.traffic-view[hidden]{display:none!important}
+#ownerCenterLink[hidden]{display:none!important}
 .traffic-navigation-label{margin:7px 11px 9px;font-size:11px;letter-spacing:.10em;text-transform:uppercase;font-weight:850;color:#727780}
 .traffic-navigation button,.traffic-navigation a{font:inherit;text-decoration:none;color:#171a20;width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;background:transparent;border:0;border-radius:12px;padding:14px 13px;text-align:left;font-size:14px;font-weight:700;cursor:pointer}
 .traffic-navigation button:hover,.traffic-navigation a:hover{background:#f3f4f6}
@@ -176,6 +177,7 @@
       <button type="button" data-traffic-view="companies" id="trafficNavCompanies"></button>
       <button type="button" data-traffic-view="setup" id="trafficNavSetup"></button>
       <div class="traffic-navigation-secondary">
+        <a id="ownerCenterLink" href="/owner" hidden>Respondo Owner</a>
         <a id="dashboardLink" href="/app"></a>
         <button type="button" id="refresh"></button>
       </div>
@@ -937,6 +939,7 @@ async function load(){
     const d=await r.json().catch(()=>({}));
     if(r.status===401){root.innerHTML='<div class="state">'+t('login')+' <a href="/kirjaudu">'+t('loginHere')+'</a>.</div>';return;}
     if(!r.ok) throw new Error(d.error||('HTTP '+r.status));
+    document.getElementById('ownerCenterLink').hidden=false;
     root.innerHTML='<section class="traffic-view" id="trafficStatsView" aria-label="'+e(t('navVisitors'))+'">'+
       cards(d.summary||{})+'<div class="grid">'+chart(d.daily||[])+languageList(d.languages||[])+
       list(t('pages'),d.pages||[],'path')+list(t('sources'),d.sources||[],'source')+'</div>'+

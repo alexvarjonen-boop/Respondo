@@ -98,6 +98,19 @@ function ensureWorkspace(demo) {
     if(originalMark) workspace.querySelector('.respondo-workspace-brand-logo')?.appendChild(originalMark.cloneNode(true));
   }
   if(languages)workspace.querySelector('.respondo-workspace-language')?.appendChild(languages);
+  // A verified Respondo owner, not merely a tenant administrator, can switch platforms.
+  if(!demo){
+    fetch('/api/owner/control-center/access',{credentials:'same-origin',cache:'no-store'})
+      .then(r=>r.ok?r.json():null).then(result=>{
+        if(result?.authorized!==true||!workspace.isConnected)return;
+        const actions=workspace.querySelector('.respondo-workspace-actions');
+        if(!actions||actions.querySelector('[data-owner-center-link]'))return;
+        const link=document.createElement('a');
+        link.href='/owner';link.dataset.ownerCenterLink='1';link.textContent='Respondo Owner';
+        link.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 12px;border:1px solid currentColor;border-radius:99px;color:inherit;text-decoration:none;font-size:12px;white-space:nowrap';
+        actions.prepend(link);
+      }).catch(()=>{});
+  }
   return workspace;
 }
 
