@@ -61,3 +61,33 @@ test('public demo never creates a real lead',()=>{
  assert.equal(importedFormTurn({rows:rowsFor(first+second),message:'I want a quote',lang:'en',newId:'t'}),null);
  assert.equal(importedFormTurn({rows:rowsFor(first),message:'What is a quote?',lang:'en',newId:'t'}),null);
  });
+
+
+test('checkbox groups accept multiple canonical choices and enforce each required choice',()=>{
+ const form='<form id="quote"><fieldset><legend>Services</legend><label><input type="checkbox" name="services" required>Moving</label><label><input type="checkbox" name="services">Packing</label><label><input type="checkbox" name="services">Cleaning</label></fieldset><label>Email<input type="email" required></label></form>';
+ const rows=essentialWebsiteCandidates({finalUrl:url,pageDocuments:[extractBusinessDocument(form,url)]}).map(x=>({...x,source_type:'website',approved:true}));
+ let state=null;const turn=message=>{const r=importedFormTurn({state,rows,message,lang:'en',newId:'checkbox-test'});state=r.state;return r;};
+ assert.match(turn('I want a quote').answer,/Services/);
+ assert.match(turn('Packing').answer,/Services/);
+ assert.match(turn('Moving; Unknown').answer,/Services/);
+ assert.match(turn('Packing; Moving; Packing').answer,/Email/);
+ assert.match(turn('test@example.fi').answer,/Moving; Packing/);
+ assert.match(turn('yes').lead.message,/Services: Moving; Packing/);
+});
+test('review corrections are validated and return to consent without repeating other fields',()=>{
+ let state=null;const turn=message=>{const r=importedFormTurn({state,rows:rows(),message,newId:'edit-test'});state=r.state;return r;};
+ for(const message of ['Haluan tarjouksen','Turku','Helsinki','2','Ei','ohita','test@example.fi'])turn(message);
+ assert.match(turn('korjaa 3').answer,/Kerros/);
+ assert.match(turn('99').answer,/Kerros/);
+ const revised=turn('1');
+ assert.match(revised.answer,/Kerros: 1/);
+ assert.match(revised.answer,/test@example.fi/);
+ assert.equal(revised.lead,undefined);
+ assert.match(turn('kyllä').lead.message,/Kerros: 1/);
+});
+test('conflicting duplicate schema fields fail closed while identical duplicates are accepted',()=>{
+ const r=rows().filter(x=>x.category==='Lomakekentät');
+ assert.equal(completeWebsiteForms([...r,{...r[0]}]).length,1);
+ const first=JSON.parse(r[0].answer);
+ assert.equal(completeWebsiteForms([...r,{...r[0],answer:JSON.stringify({...first,label:'Different question'})}]).length,0);
+});
