@@ -113,3 +113,17 @@ test('readonly and unquoted password controls prevent unsafe partial form import
   assert.equal(extractWebsiteForms(html.replace('<button>',control+'<button>'),url).length,0);
  }
 });
+
+test('demo and widget reject oversized submissions before truncation or persistence',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const source=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
+ for(const route of ["/api/public/demo-chat","/api/public/:slug/chat"]){
+  const start=source.indexOf("app.post('"+route+"'");
+  assert.ok(start>=0);
+  const boundary=source.slice(start,start+2500);
+  assert.match(boundary,/const message = String\(body\.message \|\| ''\)\.trim\(\);/);
+  assert.match(boundary,/if\(message\.length>1200\)return res\.status\(400\)/);
+  assert.doesNotMatch(boundary,/const message = String\(body\.message \|\| ''\)\.trim\(\)\.slice/);
+ }
+ assert.match(source,/message:String\(entry\?\.question\|\|''\),lang:detectedLang,rows:trustedFormRows/);
+});
