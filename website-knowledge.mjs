@@ -883,6 +883,14 @@ export function businessFactKind(text, context = '') {
       /\b[A-ZÅÄÖa-zåäö][A-ZÅÄÖa-zåäö .'-]{1,55}\s+\d+[A-Za-z]?\b/.test(t) &&
       /osoite|address|adress|yhteystiedot|contact|kontakt/.test(c)) return 'location';
   if (commerceFact && location.test(commerce)) return 'location';
+  // Keep complete admission policies and service inclusions, including a
+  // separate exclusion sentence. Require a specific, matching page heading.
+  if(commerceFact&&t.length<=220&&c.length>=3&&!containsKnowledgeInstructionAttack(t+' '+context)){
+    if(/\b(?:pets?|dogs?|cats?|bicycles?|bikes?|lemmikit|koirat|kissat|polkupyorat|husdjur|hundar|katter|cyklar)\b/.test(c)
+        && /^(?:koirat|kissat|lemmikit|polkupyorat|dogs|cats|pets|bicycles|bikes|hundar|katter|cyklar) (?:ovat (?:tervetulleita|sallittuja)|eivat ole|are (?:welcome|allowed|not)|ar (?:valkomna|tillatna|inte))\b/.test(n))return 'faq';
+    const name=n.match(/^([a-z -]{4,60}?) (?:sisaltaa|omfattar|includes) .{6}/)?.[1];
+    if(name&&((' '+c).endsWith(' '+name)||(/(?:en|et)$/.test(name)&&name.length>=6&&(' '+c).endsWith(' '+name.slice(0,-2)))))return 'faq';
+  }
   // FAQ and customer-info sections often contain useful facts that do not fit a
   // fixed category (gift cards, discount codes, customisation, pre-orders, etc.).
   // Keep the heading as retrieval context so isolated marketing copy is not imported.
