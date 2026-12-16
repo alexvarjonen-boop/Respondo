@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {extractBusinessDocument,essentialWebsiteCandidates,usableWebsiteRow} from '../website-knowledge.mjs';
+import {extractWebsiteForms,completeWebsiteForms,importedFormTurn} from '../website-forms.mjs';
+const url='https://example.fi/tarjouspyynto';
+const html='<h1>Pyydä tarjous muutosta</h1><form id="quote"><input type="hidden" name="csrf" value="x"><label for="from">Lähtöosoite *</label><input id="from" required><label>Kohdeosoite<input required></label><label for="floor">Kerros</label><select id="floor" required><option value="">Valitse</option><option value="1">1</option><option value="2">2</option></select><fieldset><legend>Onko hissi?</legend><label><input type="radio" name="lift" required value="1">Kyllä</label><label><input type="radio" name="lift" value="0">Ei</label></fieldset><label>Lisätiedot<textarea></textarea></label><label>Sähköposti<input type="email" required></label><button>Lähetä</button></form>';
+const rows=()=>essentialWebsiteCandidates({finalUrl:url,pageDocuments:[extractBusinessDocument(html,url)]}).map(x=>({...x,source_type:'website',approved:true}));
+test('website scan persists exact ordered quote fields and options',()=>{
+ const r=rows(),form=completeWebsiteForms(r)[0];
+ assert.deepEqual(form.map(f=>f.label),['Lähtöosoite','Kohdeosoite','Kerros','Onko hissi?','Lisätiedot','Sähköposti']);
+ assert.deepEqual(form[2].options,['1','2']);
+ assert.deepEqual(form[3].options,['Kyllä','Ei']);
+ assert.equal(form[4].required,false);
+ assert.ok(r.filter(x=>x.category==='Lomakekentät').every(usableWebsiteRow));
+});
+test('quote is completed in imported order without links, validates and requires consent',()=>{
+ let state=null;
+ const turn=(message,preview=false)=>{const r=importedFormTurn({state,message,rows:rows(),lang:'fi',newId:'test',preview});state=r.state;return r;};
+ assert.match(turn('Haluan tarjouksen muutosta').answer,/Lähtöosoite/);
+ assert.match(turn('ohita').answer,/Lähtöosoite/);
+ assert.match(turn('Turku').answer,/Kohdeosoite/);
+ assert.match(turn('Helsinki').answer,/Kerros/);
+ assert.match(turn('9').answer,/Kerros/);
+ assert.match(turn('2').answer,/Onko hissi/);
+ assert.match(turn('Ei').answer,/Lisätiedot/);
+ assert.match(turn('ohita').answer,/Sähköposti/);
+ assert.match(turn('bad email').answer,/Sähköposti/);
+ const confirm=turn('test@example.fi');
+ assert.match(confirm.answer,/Turku/);assert.match(confirm.answer,/Helsinki/);assert.equal(confirm.lead,undefined);
+ const done=turn('kyllä');
+ assert.equal(done.lead.contact,'test@example.fi');assert.match(done.lead.message,/Kerros: 2/);
+});
+test('unapproved, truncated, unsupported or unrelated forms never start a collection',()=>{
+ const r=rows().filter(x=>x.category==='Lomakekentät');
+ assert.equal(completeWebsiteForms(r.slice(1)).length,0);
+ assert.equal(completeWebsiteForms(r.map(x=>({...x,approved:false}))).length,0);
+ assert.equal(extractWebsiteForms('<form id="newsletter"><input type="email" placeholder="Email"><button>Subscribe</button></form>',url).length,0);
+ assert.equal(extractWebsiteForms(html.replace('<button>','<input type="file" required><button>'),url).length,0);
+ assert.equal(importedFormTurn({rows:r,message:'Mikä on hinta?',newId:'t'}),null);
+});
+test('public demo never creates a real lead',()=>{
+ let state=null;
+ for(const message of ['Haluan tarjouksen','Turku','Helsinki','2','Ei','ohita','test@example.fi','kyllä']){
+  const result=importedFormTurn({state,rows:rows(),message,newId:'test',preview:true});
+  state=result.state;assert.equal(result.lead,undefined);
+ }
+ assert.equal(state.phase,'done');
+});
