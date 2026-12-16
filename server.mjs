@@ -2453,6 +2453,7 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
   if (!q) return null;
   const language = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   const answer = (fi, sv, en) => language === 'sv' ? sv : language === 'en' ? en : fi;
+  if(/\b(?:kayttoonottopalvelu\w*|maksullinen kayttoonotto|assisted setup|paid setup|setup fee|setup service|installationstjanst\w*|installationsavgift\w*)\b/.test(q))return {id:'respondo-faq-self-service-setup',answer:answer('Erillistä käyttöönottopalvelua ei enää tarjota. Voit ottaa botin itse käyttöön hallintapaneelin ohjeiden avulla ilman erillistä käyttöönottomaksua.','Vi erbjuder inte längre en separat installationstjänst. Du kan själv installera botten via kontrollpanelen utan separat installationsavgift.','We no longer offer a separate assisted setup service. You can set up the bot yourself in the dashboard without a separate setup fee.')};
   const followup=previousArticle(message,history,language,respondoProductFaqMatch);
   if(followup?.article)return followup.article;
   if(followup?.id)return followup;
@@ -2460,12 +2461,11 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
   const monthly=CURRENT_PRICE_CENTS.respondo_monthly/100;
   const yearly=CURRENT_PRICE_CENTS.respondo_yearly/100;
   const annual=yearly.toLocaleString('fi-FI').replace(/\s/g,' ');
-  const setup=SETUP_SERVICE_PRICE_CENTS/100;
   const trial=ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS;
   const monthlyPlanList=answer(
-    'Respondo AI maksaa '+monthly+' €/kk tai '+annual+' €/vuosi. Molempiin tilauksiin sisältyy '+trial+' päivän maksuton kokeilu. Valinnainen käyttöönotto maksaa '+setup+' € kertaluonteisesti, ja hinnat sisältävät ALV:n Suomessa.',
-    'Respondo AI kostar '+monthly+' €/mån eller '+annual+' €/år. Båda abonnemangen har en kostnadsfri provperiod på '+trial+' dagar. Valfri installation kostar '+setup+' € som engångsavgift och priserna inkluderar moms i Finland.',
-    'Respondo AI costs €'+monthly+'/month or €'+yearly.toLocaleString('en-US')+'/year. Both plans include a '+trial+'-day free trial. Optional setup costs €'+setup+' once, and prices include VAT in Finland.');
+    'Respondo AI maksaa '+monthly+' €/kk tai '+annual+' €/vuosi. Molempiin tilauksiin sisältyy '+trial+' päivän maksuton kokeilu. Käyttöönotto tehdään itse ilman erillistä maksua. Hinnat sisältävät ALV:n Suomessa.',
+    'Respondo AI kostar '+monthly+' €/mån eller '+annual+' €/år. Båda abonnemangen har en kostnadsfri provperiod på '+trial+' dagar. Du installerar tjänsten själv utan separat avgift. Priserna inkluderar moms i Finland.',
+    'Respondo AI costs €'+monthly+'/month or €'+yearly.toLocaleString('en-US')+'/year. Both plans include a '+trial+'-day free trial. Self-service setup has no separate fee. Prices include VAT in Finland.');
   if(followup?.key==='price')return {id:'respondo-faq-pricing',answer:monthlyPlanList};
   if(followup?.key==='method'||/^(?:miten (?:se|toi|taa|tama|respondo) toimii|how does (?:it|that|this|respondo) work|hur fungerar (?:det|den|respondo))$/.test(q) &&
       (!history.length || /(?:myytte|teette|botti|respondo|sell|chatbot|saljer|erbjuder)/.test(normalizeSearchText(previousSubject(history))))) {
@@ -2532,7 +2532,7 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
   ) {
     return {
       id:'respondo-faq-buy',
-      answer:answer("Tilaa Respondo AI osoitteessa respondoai.fi/tilaus. Hinta 250 €/kk, valinnainen käyttöönotto 200 €. Hinnat sisältävät ALV:n Suomessa. Voit myös varata demon.", "Beställ Respondo AI på respondoai.fi/tilaus. 250 €/mån, valfri installation 200 €. Priser inkl. moms i Finland. Du kan även boka en demo.", "Subscribe at respondoai.fi/tilaus. €250/month, optional setup €200. Prices include VAT in Finland. You can also book a demo.")
+      answer:answer("Tilaa Respondo AI osoitteessa respondoai.fi/tilaus. Hinta 250 €/kk. Hinnat sisältävät ALV:n Suomessa. Voit myös varata demon.", "Beställ Respondo AI på respondoai.fi/tilaus. 250 €/mån. Priser inkl. moms i Finland. Du kan även boka en demo.", "Subscribe at respondoai.fi/tilaus. €250/month. Prices include VAT in Finland. You can also book a demo.")
     };
   }
 
@@ -2644,7 +2644,7 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
   if (/(?:(?:3|7) paivan|(?:3|7) päivän|kolmen paivan|seitseman paivan|free trial|trial|gratis prov|provperiod|kokeilu).*(?:toim|maks|veloitet|peru|cancel|works|cost|charge|funger|kostar)?|(?:kokeilu|trial|provperiod)/.test(q)) {
     return {
       id:'respondo-faq-trial',
-      answer:answer("Voit aloittaa tilauksen osoitteessa respondoai.fi/tilaus. Tilausmaksua ei veloiteta 7 päivän kokeilun aikana; valinnainen käyttöönotto maksaa 200 €.", "Starta abonnemanget på respondoai.fi/tilaus. Ingen abonnemangsavgift under provperioden på 7 dagar; valfri installation kostar 200 €.", "Start at respondoai.fi/tilaus. No subscription charge during the 7-day trial; optional assisted setup costs €200.")
+      answer:answer("Voit aloittaa tilauksen osoitteessa respondoai.fi/tilaus. Tilausmaksua ei veloiteta 7 päivän kokeilun aikana. Käyttöönotto tehdään itse ilman erillistä maksua.", "Starta abonnemanget på respondoai.fi/tilaus. Ingen abonnemangsavgift under provperioden på 7 dagar. Du installerar tjänsten själv utan separat avgift.", "Start at respondoai.fi/tilaus. No subscription charge during the 7-day trial. Self-service setup has no separate fee.")
     };
   }
 
@@ -10420,7 +10420,7 @@ app.get('/llms.txt', (req,res) => {
     '',
     '## Pricing',
     '- Respondo AI: EUR 250/month, or EUR 2,400/year (EUR 200/month equivalent; billed annually).',
-    '- Optional assisted setup: EUR 200 one-time fee, according to current checkout configuration.',
+    '- Self-service setup is included; no separate setup fee.',
     '- Prices include VAT for Finnish domestic sales.',
     '- A 7-day free trial is offered on the public website.',
     '',
@@ -12188,7 +12188,7 @@ Respondo AI is installed on a company's website and answers customer questions u
 
 Plans:
 - Respondo AI: EUR 250/month or EUR 2,400/year (EUR 200/month equivalent, billed annually).
-- Optional assisted setup: EUR 200 one-time fee. Finnish domestic prices include VAT.
+- Self-service setup is included without a separate fee. Finnish domestic prices include VAT.
 - Current subscription details: https://respondoai.fi/
 A 7-day free trial is available.
 
@@ -12552,6 +12552,8 @@ const setupImageUploadLimiter=rateLimit({
   keyGenerator:req=>publicRateKey(req,'setup-image-upload'),
 });
 app.post('/api/public/setup-image-upload',setupImageUploadLimiter,async(req,res)=>{
+  return res.status(410).json({error:'Assisted setup is no longer available.'});
+  // Legacy implementation retained for historical order processing reference.
   res.set('Cache-Control','no-store');
   const origin=String(req.get('origin')||'');
   const host=String(req.get('host')||'').toLowerCase();
@@ -12579,8 +12581,7 @@ app.post('/api/public/setup-image-upload',setupImageUploadLimiter,async(req,res)
 // Pricing preview: secret founder code is validated server-side, not in public assets.
 app.post('/api/public/owner-promo-preview', checkoutLimiter, (req,res) => {
   res.set('Cache-Control','no-store');
-  const freeSetup=isFreeReferralCode(normalizeReferralCode(req.body?.code));
-  return res.json({freeSetup,setupPriceCents:freeSetup?0:SETUP_SERVICE_PRICE_CENTS});
+  return res.status(410).json({error:'Assisted setup is no longer available.'});
 });
 
 // Restore only server-stored public import facts at account creation, never browser-supplied candidates.
@@ -12618,6 +12619,8 @@ app.post('/api/auth/start-checkout', checkoutLimiter, async (req, res) => {
 
   const { fullName, companyName, businessId, password, plan, acceptedTerms } = req.body;
   const setupService = req.body?.setupService === true;
+  // Retired 2026-12-16: reject stale clients before any new checkout or account mutation.
+  if(setupService)return res.status(410).json({error:'Assisted setup is no longer available. Please reload and use self-service setup.'});
   let setupWebsite='',setupGreeting='',setupImageToken='';
   try {
     setupWebsite=setupServiceWebsiteUrl(req.body?.setupWebsite,setupService);
@@ -13616,6 +13619,8 @@ app.post('/api/app/workspaces/switch', auth, ownerOnly, async (req,res) => {
 
 app.post('/api/app/workspaces/checkout', auth, ownerOnly, async (req,res) => {
   const setupService=req.body?.setupService===true;
+  // Retired 2026-12-16: reject stale clients before any new checkout or account mutation.
+  if(setupService)return res.status(410).json({error:'Assisted setup is no longer available. Please reload and use self-service setup.'});
   let setupWebsite='',setupGreeting='',setupImageToken='';
   try {
     setupWebsite=setupServiceWebsiteUrl(req.body?.setupWebsite,setupService);

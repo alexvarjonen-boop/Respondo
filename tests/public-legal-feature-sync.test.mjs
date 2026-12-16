@@ -81,7 +81,7 @@ test('DPA page does not masquerade as an executed GDPR processing agreement',()=
 });
 
 
-test('current legal update retains paid setup and deferred recurring billing in FI SV EN',()=>{
+test('legal update retires new assisted setup while preserving legacy billing obligations in FI SV EN',()=>{
   const policy=LEGAL_20261008;
   for (const index of [0,1,2]){
     const terms=policy.kayttoehdot.sections.map(x=>x.body[index]).join(' ');
@@ -89,7 +89,8 @@ test('current legal update retains paid setup and deferred recurring billing in 
     const cookies=policy.evasteet.sections.map(x=>x.body[index]).join(' ');
     const dpa=policy.dpa.sections.map(x=>x.body[index]).join(' ');
     const security=policy.tietoturva.sections.map(x=>x.body[index]).join(' ');
-    assert.match(terms,/200/,'setup fee language '+index);
+    assert.match(terms,/200/,'historical setup fee language '+index);
+    assert.match(terms,/16\.12\.2026|16 December 2026/,'retirement date '+index);
     assert.match(terms,/Stripe/,'Stripe processing language '+index);
     assert.match(terms,/365/,'technical Stripe hold language '+index);
     assert.match(terms,/info@respondoai\.fi/,'refund contact language '+index);
