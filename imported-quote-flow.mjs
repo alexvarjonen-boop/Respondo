@@ -46,6 +46,8 @@ export function importedQuoteTurn({state,message,lang='fi',schema,newId,now=Date
  const cancel=/^(peruuta|lopeta|avbryt|cancel|stop|ei kiitos|no thanks|nej tack)[.! ]*$/.test(m);
  const skip=/^(ohita|hoppa over|skip|en tieda|vet inte|unknown|not sure)[.! ]*$/.test(m);
  const label=f=>f.label;
+ const correction=/^(?:korjaa|muuta|vaihda|edit|change|correct|andra|korrigera)\s+(.+)$/i;
+ const restart=/^(?:aloita alusta|start over|restart|borja om)[.! ]*$/.test(m);
  const prompt=(s,invalid=false)=>{
   const f=s.schema.fields[s.index];
   return (invalid?tr('Tarkista vastaus. ','Kontrollera svaret. ','Please check your answer. '):'')+
@@ -66,6 +68,21 @@ export function importedQuoteTurn({state,message,lang='fi',schema,newId,now=Date
  }
  const s={...state,values:{...state.values},expires:now+86400000};
  if(cancel||((s.phase==='offer'||s.phase==='confirm')&&no))return {state:null,answer:stopped};
+ if(restart){s.phase='collect';s.index=0;s.values={};delete s.editing;return {state:s,answer:prompt(s)};}
+ // Named corrections preserve all previously collected fields. Never guess which
+ // field a visitor means: the label or an explicit field number must match.
+ if(s.phase==='collect'||s.phase==='confirm'){
+  const edit=m.match(correction);
+  if(edit){
+   const target=edit[1].trim().replace(/[.!?]+$/,'');
+   const i=/^\d+$/.test(target)?Number(target)-1:s.schema.fields.findIndex(f=>norm(f.label).replace(/[?:*]+$/,'').trim()===target);
+   if(i>=0&&i<s.schema.fields.length&&Object.hasOwn(s.values,i)){
+    s.editing={resume:s.index,phase:s.phase};s.phase='collect';s.index=i;
+    return {state:s,answer:prompt(s)};
+   }
+   return {state:s,answer:tr('Kerro korjattavan, jo vastatun kentän nimi tai numero.','Ange namnet eller numret på ett redan besvarat fält.','Provide the name or number of a field you have already answered.')+'\n'+s.schema.fields.map((f,i)=>(i+1)+'. '+f.label).join('\n')};
+  }
+ }
  if(s.phase==='offer'){
   if(!yes)return {state:null,pass:true};
   s.phase='collect';return {state:s,answer:prompt(s)};
@@ -81,6 +98,34 @@ export function importedQuoteTurn({state,message,lang='fi',schema,newId,now=Date
  }
  if(s.phase!=='collect'||!Number.isInteger(s.index)||!s.schema.fields[s.index])return {state:null,answer:stopped};
  const f=s.schema.fields[s.index];
+ // If a customer explicitly labels several answers on separate lines, accept
+ // only exact known labels and validate each against its own field. Otherwise
+ // keep the current single-question path; do not infer free-text associations.
+ const lines=raw.split(/\r?\n/).filter(v=>v.trim());
+ if(lines.length>1&&!s.editing){
+  const supplied=new Map();let malformed=false;
+  for(const line of lines){
+   const at=line.indexOf(':');if(at<1){malformed=true;break;}
+   const key=norm(line.slice(0,at));const i=s.schema.fields.findIndex(field=>norm(field.label).replace(/[?:*]+$/,'').trim()===key);
+   if(i<s.index||i<0||supplied.has(i)){malformed=true;break;}
+   supplied.set(i,line.slice(at+1).trim());
+  }
+  if(!malformed&&supplied.has(s.index)){
+   // Apply contiguous answers via the same validator, so a failed field never
+   // gets bypassed. Do not treat answers as confirmation or cancellation.
+   let next=s,turn=null;
+   for(let i=s.index;i<s.schema.fields.length&&supplied.has(i);i++){
+    const answer=supplied.get(i);
+    if(!answer||/\r|\n/.test(answer)||/^(?:peruuta|lopeta|cancel|stop|avbryt|aloita alusta|start over|restart|borja om)[.! ]*$/i.test(norm(answer))||correction.test(norm(answer)))break;
+    turn=importedQuoteTurn({state:next,message:answer,lang:L,schema:next.schema,newId:next.id,now});
+    if(!turn?.state||turn.state.index===i)return turn||{state:next,answer:prompt(next,true)};
+    next=turn.state;
+    if(next.phase!=='collect')return turn;
+   }
+   if(turn)return turn;
+  }
+  return {state:s,answer:prompt(s,true)};
+ }
  let value=raw,valid=Boolean(raw)&&raw.length<=300;
  if(skip){value='';valid=!f.required;}
  else if(f.role==='name')valid=raw.length>=2&&raw.length<=120&&/\p{L}/u.test(raw)&&!yes&&!no;
@@ -93,6 +138,7 @@ export function importedQuoteTurn({state,message,lang='fi',schema,newId,now=Date
  else if(f.type==='checkbox'){valid=yes||no;value=yes?tr('Kyllä','Ja','Yes'):tr('Ei','Nej','No');}
  if(!valid)return {state:s,answer:prompt(s,true)};
  s.values[s.index]=value;s.index++;
+ if(s.editing){const edit=s.editing;delete s.editing;s.index=edit.resume;s.phase=edit.phase;if(s.phase==='confirm')return {state:s,answer:confirm(s)};return {state:s,answer:prompt(s)};}
  if(s.index===s.schema.fields.length){s.phase='confirm';return {state:s,answer:confirm(s)};}
  return {state:s,answer:prompt(s)};
 }
