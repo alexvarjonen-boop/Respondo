@@ -1,3 +1,4 @@
+import { extractWebsiteForms, websiteFormRows, isWebsiteFormRow, readWebsiteFormField } from './website-forms.mjs';
 // Conservative, dependency-free business fact extraction. Page headings supply
 // context only; they are never stored as answers. No remote code is executed.
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -662,7 +663,7 @@ export function extractBusinessDocument(html, url) {
     if (!/^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(tag) && !/\/\s*>$/.test(token)) stack.push({tag,skip,href,text:'',cells:tag === 'tr' ? [] : undefined});
   }
   flush();
-  return {url, blocks, links, products, structuredFacts:structuredBusinessFacts(html,url), contactForm:hasContactForm(html), text:blocks.map(x=>x.text).join('\n')};
+  return {url, blocks, links, products, structuredFacts:structuredBusinessFacts(html,url), contactForm:hasContactForm(html), websiteForms:extractWebsiteForms(html,url), text:blocks.map(x=>x.text).join('\n')};
 }
 
 export function businessFactKind(text, context = '') {
@@ -886,9 +887,10 @@ export function essentialWebsiteCandidates(bundle) {
   catalogLinks.sort((a,b)=>b.score-a.score);
   if (catalogLinks.length) add('catalog','Tuotekatalogi',catalogLinks[0].url,catalogLinks[0].sourceUrl);
   // A full catalog must never crowd out the company's basic facts.
+  const schemas=(bundle?.pageDocuments||[]).flatMap(websiteFormRows);
   const business=out.filter(row=>row.category!=='Tuotteet');
   const products=out.filter(row=>row.category==='Tuotteet');
-  return [...business,...products].slice(0,10000);
+  return [...schemas,...business,...products].slice(0,10000);
 }
 export function essentialWebsiteProfile(bundle) {
   const facts = essentialWebsiteCandidates(bundle);
@@ -915,6 +917,7 @@ export function essentialWebsiteProfile(bundle) {
 }
 
 export function usableWebsiteRow(row) {
+  if(isWebsiteFormRow(row)) return !!readWebsiteFormField(row);
   if (review.test(norm([row.category,row.title,row.answer].join(' ')))) return false;
   const sourceType=String(row.source_type || row.sourceType || '');
   if (!['website','demo_import'].includes(sourceType)) return true;
