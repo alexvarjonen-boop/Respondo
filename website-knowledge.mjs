@@ -681,7 +681,34 @@ export function explicitShippingThresholdFacts(html) {
   return found;
 }
 
+// Screen illustrations may contain fictional products, prices, links and even
+// forms. Remove only explicitly labelled mockups, before the specialized readers.
+function withoutIllustrations(html){
+ const input=String(html||'');
+ if(!/\brole\s*=\s*["']?img\b/i.test(input))return input;
+ let tag='',depth=0,from=0;
+ const kept=[];
+ for(const m of input.matchAll(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>|<(\/?)(div|figure|section|aside|span|article)\b[^>]*>/gi)){
+  if(!m[3])continue;
+  const name=m[3].toLowerCase();
+  if(depth){
+   if(name!==tag)continue;
+   if(m[2]){
+    if(--depth===0)from=m.index+m[0].length;
+   }else if(!/\/\s*>$/.test(m[0]))depth++;
+   continue;
+  }
+  if(m[2]||!/\brole\s*=/i.test(m[0]))continue;
+  const a=attrs(m[0]);
+  if(norm(a.role)!=='img'||!/\b(?:fictional|illustrative|mock[- ]?up|fictitious|kuvitteelli\w*|havainnekuva\w*|fiktiv\w*|illustrativ\w*)\b/.test(norm(a['aria-label'])))continue;
+  kept.push(input.slice(from,m.index));
+  tag=name;depth=1;from=m.index;
+ }
+ kept.push(input.slice(from));
+ return kept.join(' ');
+}
 export function extractBusinessDocument(html, url) {
+  html=withoutIllustrations(html);
   const products = extractProducts(html, url);
   const hydration=hydratedBusinessData(html);
   const faqPairs = [...structuredFaqPairs(html),...accordionFaqPairs(html),...hydration.faqPairs];
@@ -813,6 +840,8 @@ export function extractBusinessDocument(html, url) {
     }
     if (tag === 'br') {
       const cell = stack.findLast(x => x.tag === 'td' || x.tag === 'th');
+      const headingNode=stack.findLast(x=>/^(?:h[1-6]|summary)$/.test(x.tag));
+      if (headingNode) headingNode.text += ' ';
       if (cell) cell.text += ' ';
       else buffer += ' ';
     }
