@@ -37,7 +37,9 @@ export function extractWebsiteForms(html,url){
   for(const c of controls){
    const tag=c[0].match(/^<(\w+)/i)[1].toLowerCase(),a=attr(c[0].slice(0,c[0].indexOf('>')+1));
    const type=tag==='input'?norm(a.type||'text'):tag;
+   if(type==='password'){incomplete=true;continue;}
    if(skipType.test(type)||has(a,'disabled')||hidden(a))continue;
+   if(has(a,'readonly')){incomplete=true;continue;}
    if(type==='file'||has(a,'multiple')||has(a,'data-conditional')||has(a,'data-condition')||unsafe.test(norm([a.name,a.id,a.placeholder].join(' ')))){incomplete=true;continue;}
    const linked=labels.find(l=>a.id&&l.a.for===a.id)||labels.find(l=>l.start<c.index&&l.end>c.index);
    const legend=legends.find(l=>l.start<c.index&&l.end>c.index)?.label;
@@ -100,6 +102,8 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
   return reply(s,tr('Totta kai! ','Absolut! ','Of course! ')+q(schema[0]));
  }
  const s={...state,values:{...state.values},expires:now+86400000};
+ const current=completeWebsiteForms(rows).find(form=>form[0].id===s.schema?.[0]?.id);
+ if(!current||JSON.stringify(current)!==JSON.stringify(s.schema))return reply(null,tr('Lomakkeen tiedot ovat muuttuneet. Aloita pyyntö uudelleen.','Formuläret har ändrats. Börja om med din förfrågan.','The form has changed. Please start your request again.'));
  if(cancel||s.phase==='confirm'&&no)return reply(null,tr('Selvä, pyyntöä ei lähetetty.','Okej, förfrågan skickades inte.','Okay, the request was not sent.'));
  if(s.phase==='confirm'){
   const edit=n.match(/^(?:korjaa|muokkaa|andra|redigera|edit|change)\s+(\d+)\.?$/);
@@ -116,7 +120,7 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  const f=s.schema[s.index];if(!f)return null;
  let value=raw;
  const retry=()=>reply(s,q(f));
- if(!raw||skip&&f.required)return retry();
+ if(!raw||raw.length>1200||skip&&f.required)return retry();
  if(skip)value='';
  else if(f.type==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw))return retry();
  else if(f.type==='tel'&&(!/^\+?[\d ()-]{7,30}$/.test(raw)||raw.replace(/\D/g,'').length<7))return retry();
@@ -125,7 +129,7 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  else if(f.type==='time'&&!/^(?:[01]?\d|2[0-3])[:.][0-5]\d$/.test(raw))return retry();
  else if(f.type==='checkbox'&&f.options.length){
   const exact=f.options.find(o=>norm(o)===n);
-  const parts=exact?[exact]:raw.split(/[;,\n]+/).map(x=>x.trim()).filter(Boolean);
+  const parts=exact?[exact]:raw.split(/[;\n]+/).map(x=>x.trim()).filter(Boolean);
   const selected=parts.map(p=>f.options.find(o=>norm(o)===norm(p)));
   if(!parts.length||selected.some(o=>!o)||(f.requiredOptions||[]).some(o=>!selected.includes(o)))return retry();
   value=f.options.filter(o=>selected.includes(o)).join('; ');
@@ -133,7 +137,8 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  else if(f.options.length){const match=f.options.find(o=>norm(o)===n);if(!match)return retry();value=match;}
  else if(f.type==='checkbox'){if(!yes&&!no||f.required&&!yes)return retry();}
  else if(raw.endsWith('?'))return {state:s,answer:q(f)};
- s.values[s.index]=value.slice(0,1200);s.index++;
+ if(value.length>1200)return retry();
+ s.values[s.index]=value;s.index++;
  if(!s.editing&&s.index<s.schema.length)return reply(s,q(s.schema[s.index]));
  delete s.editing;
  s.phase='confirm';return reply(s,tr('Tarkista tiedot:','Kontrollera uppgifterna:','Please review your details:')+'\n'+summary(s)+'\n\n'+tr('Saanko lähettää nämä tiedot yritykselle? Vastaa kyllä tai ei. Voit myös korjata kohdan, esimerkiksi ”korjaa 2”.','Får jag skicka uppgifterna till företaget? Svara ja eller nej. Du kan också skriva exempelvis ”ändra 2”.','May I send these details to the company? Reply yes or no. You can also type “edit 2”.'));
