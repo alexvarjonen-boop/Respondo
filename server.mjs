@@ -1,6 +1,7 @@
 import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, usableWebsiteRow, parseProductKnowledgeRow, decodeHtml, isConcreteServiceLabel, sitemapPageLocations, isCrawlContentUrl } from './website-knowledge.mjs';
 import { buildRespondoFaqRows } from './respondo-faq.mjs';
 import { salesTurn, planLocalSalesFields } from './sales-conversation.mjs';
+import { quoteSchemaFromRow, selectImportedQuoteSchema, importedQuoteTurn } from './imported-quote-flow.mjs';
 import { decodeWebsiteResponse } from './website-response.mjs';
 import { matchVerifiedSpecialistService } from './service-semantics.mjs';
 import { auditImportedKnowledge } from './knowledge-readiness.mjs';
@@ -4048,7 +4049,7 @@ async function fetchWebsiteBundle(value, maxPages = 10000, timeBudgetMs = 65000,
   const pageDocuments = pages.map((page) => ({
     url:page.url,
     ...page.document,
-  })).filter((page) => page.text.length > 0 || page.links.length > 0 || page.products?.length > 0 || page.structuredFacts?.length > 0 || page.contactForm);
+  })).filter((page) => page.text.length > 0 || page.links.length > 0 || page.products?.length > 0 || page.structuredFacts?.length > 0 || page.contactForm || page.formSchemas?.length > 0);
 
   // SPA/client-rendered sites often keep their visible copy in same-origin JS bundles.
   // Read strings from those bundles without executing them so prices, trial terms and
@@ -8880,6 +8881,9 @@ app.post('/api/app/import-website/approve', auth, ownerOnly, subscribed, async (
     if (!items.length) return res.status(400).json({ error:'Valitse vähintään yksi tieto.' });
 
     await client.query('BEGIN');
+    // Re-approval of a new scan replaces previous form schemas. Partial scans
+    // deliberately disable unconfirmed old forms rather than reuse stale fields.
+    if(jobId) await client.query("UPDATE knowledge SET approved=false,updated_at=NOW() WHERE tenant_id=$1 AND source_type='website' AND category='Lomakerakenteet'",[tenantId]);
     let added = 0;
     for (const item of items) {
       const title = String(item?.title || '').trim().slice(0,180);
@@ -8889,7 +8893,10 @@ app.post('/api/app/import-website/approve', auth, ownerOnly, subscribed, async (
       if (!title || !answer || !sourceUrl) continue;
       const safetyText = normalizeSearchText(title+' '+category+' '+answer.slice(0,900)+' '+sourceUrl);
       if (/terms of service|privacy policy|tietosuoja|kayttoeh|käyttöeh|cookie policy|evaste|eväste|legal notice|all rights reserved|localstorage|sessionstorage|const |let |var |function |\.includes\(|\.getitem\(|\.setitem\(|document\.|window\.|queryselector|addeventlistener|json\.stringify|json\.parse/.test(safetyText)) continue;
-      if (!usableWebsiteRow({title,answer,category,source_type:'website'}) || title.length < 3) continue;
+      const isFormSchema=category==='Lomakerakenteet';
+      if(isFormSchema){
+        if(!jobId||!quoteSchemaFromRow({title,answer,category,source_type:'website',source_url:sourceUrl}))continue;
+      }else if (!usableWebsiteRow({title,answer,category,source_type:'website'}) || title.length < 3) continue;
       const sourceHost = normalizeHost(sourceUrl);
       if (isFirstPartyRespondoTenant(tenant)) {
         if (!respondoFirstPartyWebsiteAllowed(sourceUrl)) continue;
@@ -10489,9 +10496,14 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
       return null;
     }
     const previous=locked.rows[0].sales_flow;
-    const knowledge=(knowledgeRows||[]).slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
-    const turn=salesTurn({state:previous,message,lang,context:tenant.name,knowledge,newId:uid()});
-    if(turn?.state?.phase==='offer' && turn.state.id!==previous?.id){
+    const knowledge=(knowledgeRows||[]).filter(row=>row.category!=='Lomakerakenteet').slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
+    const schema=selectImportedQuoteSchema(knowledgeRows,pageContext?.url);
+    const newId=uid();
+    const previousGeneric=previous&&previous.kind!=='imported_quote_v1'&&previous.phase!=='done'&&previous.expires>Date.now();
+    const activeImported=previous?.kind==='imported_quote_v1'&&previous.phase!=='done'&&previous.expires>Date.now();
+    let turn=previousGeneric?null:importedQuoteTurn({state:previous,message,lang,schema,newId});
+    if(!turn&&!activeImported)turn=salesTurn({state:previousGeneric||previous?.kind!=='imported_quote_v1'?previous:null,message,lang,context:tenant.name,knowledge,newId});
+    if(turn?.state?.phase==='offer' && turn.state.kind!=='imported_quote_v1' && turn.state.id!==previous?.id){
       turn.state=await planLocalSalesFields({state:turn.state,knowledge:knowledge.slice(0,30),endpoint:process.env.SALES_OLLAMA_URL,model:process.env.SALES_OLLAMA_MODEL});
     }
     if(previous?.phase==='collect' && previous.fields?.[previous.index]==='photos' && turn?.state?.index>previous.index){
@@ -10664,9 +10676,14 @@ async function handleWidgetChat(req,res,preview=false) {
       : null;
     if(testSession && !firstPartyRespondo){
       const previous=testSession.sales;
-      const knowledge=safeKnowledgeRows.slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
-      sales=salesTurn({state:previous,message,lang:detectedLang,context:t.name,knowledge,newId:uid()});
-      if(sales?.state?.phase==='offer' && sales.state.id!==previous?.id) sales.state=await planLocalSalesFields({state:sales.state,knowledge:knowledge.slice(0,30),endpoint:process.env.SALES_OLLAMA_URL,model:process.env.SALES_OLLAMA_MODEL});
+      const knowledge=safeKnowledgeRows.filter(row=>row.category!=='Lomakerakenteet').slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
+      const schema=selectImportedQuoteSchema(safeKnowledgeRows,body.pageContext?.url);
+      const newId=uid();
+      const previousGeneric=previous&&previous.kind!=='imported_quote_v1'&&previous.phase!=='done'&&previous.expires>Date.now();
+      const activeImported=previous?.kind==='imported_quote_v1'&&previous.phase!=='done'&&previous.expires>Date.now();
+      sales=previousGeneric?null:importedQuoteTurn({state:previous,message,lang:detectedLang,schema,newId});
+      if(!sales&&!activeImported)sales=salesTurn({state:previousGeneric||previous?.kind!=='imported_quote_v1'?previous:null,message,lang:detectedLang,context:t.name,knowledge,newId});
+      if(sales?.state?.phase==='offer' && sales.state.kind!=='imported_quote_v1' && sales.state.id!==previous?.id) sales.state=await planLocalSalesFields({state:sales.state,knowledge:knowledge.slice(0,30),endpoint:process.env.SALES_OLLAMA_URL,model:process.env.SALES_OLLAMA_MODEL});
       if(sales || (previous && previous.expires<=Date.now())) testSession.sales=sales?.state||null;
       if(sales?.lead) sales.answer=detectedLang==='sv'?'Test klart – ingen riktig förfrågan skickades.':detectedLang==='en'?'Test complete – no real request was sent.':'Testi valmis – oikeaa yhteydenottopyyntöä ei lähetetty.';
     }
@@ -10713,7 +10730,7 @@ async function handleWidgetChat(req,res,preview=false) {
       answer=[answer,sales.append].filter(Boolean).join('\n\n');
       handoff=false;
     }
-    const actionRows = firstPartyRespondo ? safeKnowledgeRows : kr.rows;
+    const actionRows = (firstPartyRespondo ? safeKnowledgeRows : kr.rows).filter(row=>row.category!=='Lomakerakenteet');
     let actions = sales?.answer ? [] : chatActions(actionRows, message, handoff, responseLang, result.selected);
     if(sales?.append) actions=actions.filter(action=>!['quote_form','contact_form','lead'].includes(action.mode));
     const publicPlanAccess = planEntitlements(t.subscription_plan);
@@ -10763,7 +10780,7 @@ async function handleWidgetChat(req,res,preview=false) {
       actions,
       products:sales?.answer ? [] : verifiedProductCards(result),
       canLeaveContact: handoff && (!sales || sales.pass),
-      salesPhotoFlow:sales?.state?.phase==='collect' && sales.state.fields[sales.state.index]==='photos' ? sales.state.id : null,
+      salesPhotoFlow:sales?.state?.phase==='collect' && sales.state.fields?.[sales.state.index]==='photos' ? sales.state.id : null,
     });
   } catch (e) {
     console.error('Chat failed', e);
