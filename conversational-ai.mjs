@@ -397,11 +397,35 @@ export async function tryConversationalAIResponse({
         })}
       ]
     };
+    // With exactly one preselected first-party claim, the server already
+    // knows the full supporting span. Do not spend half the CPU budget on
+    // regenerating a duplicate quote. Arbitrary tenant sources still require
+    // the provider's exact quotation and validated source identifiers.
+    const single=local&&focus&&facts.length===1&&facts[0].row.source_type==='respondo_seed'&&
+      env.RESPONDO_LOCAL_AI_FIRST_PARTY==='1'&&facts[0].quoteText.length<=260;
+    if(single){
+      req.text.format.schema={type:'object',properties:{answer:{type:'string'}},required:['answer'],additionalProperties:false};
+      const languageName={fi:'Finnish',sv:'Swedish',en:'English'}[language];
+      const task={overview:'Introduce the service and its use.',reason:'Explain how the service benefits customers and staff.',method:'Explain the process.',scope:'Describe the main capability.',explanation:'Explain the fact.'}[focus];
+      const claims=facts[0].quoteText.split(/(?<=[.!?])\s+|, (?:ja|och|and) /).map(t=>t.replace(/[.!]$/,''));
+      req.input=[
+        {role:'system',content:'Answer in one concise sentence in '+languageName+'. Use only the given claims. Keep restrictions. Do not copy the full text or add promises. Return {"answer":"..."}. ' +task},
+        {role:'user',content:JSON.stringify({claims})}
+      ];
+    }
     const data=await requestConversationalProvider(provider,req,fetchImpl,controller.signal,now,diagnostics);
     if(data?.status==='incomplete' || data?.status==='failed' || data?.error || data?.success===false)return null;
     const text=responseText(data);
     if(!text||text.length>3000)return null;
-    const parsed=JSON.parse(text);
+    let parsed=JSON.parse(text);
+    if(single){
+      if(!parsed||Object.keys(parsed).join(',')!=='answer'||typeof parsed.answer!=='string')return null;
+      if(norm(parsed.answer)===norm(facts[0].quoteText)){
+        if(diagnostics)diagnostics.model='model_copy_rejected';
+        return null;
+      }
+      parsed={answerable:true,answer:parsed.answer,evidence:[{source:facts[0].ref,quote:facts[0].quoteText}]};
+    }
     if(!validAnswerEnvelope(parsed)){if(diagnostics)diagnostics.model='invalid_model_answer';return null;}
     if(illegalActions.test(String(parsed?.answer||'')))return null;
     let result;

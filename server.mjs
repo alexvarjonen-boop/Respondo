@@ -68,7 +68,7 @@ import {tryConversationalAIResponse,interpretConversationalQuestion,conversation
 import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenantLocalAiQuestionSafe,tenantLocalAiHistory,reserveTenantLocalAi,tenantPublicHybridEnabled,publicServiceCompositionQuestion,publicServiceBenefitQuestion,LOCAL_AI_DISABLED_VERSION} from './tenant-local-ai-policy.mjs';
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
-import {articlePlan,previousArticle,followupAspect,tenantContinuation,productRecord,evidenceForMedia,compactPublishedReply,fitsFocus} from './conversation-focus.mjs';
+import {answerableRow,articlePlan,previousArticle,followupAspect,tenantContinuation,productRecord,evidenceForMedia,compactPublishedReply,fitsFocus} from './conversation-focus.mjs';
 import {observeReplies,noteAccepted,markPreview} from './answer-routing-metrics.mjs';
 import {makePageCheck,checkCatalogLinks} from './public-link-check.mjs';
 import {conversationalWording,currentEvidenceFilter,publishedKnowledgeSql,eligibleEvidence,publicDestination,wantsHuman,resolveRateReference,serviceOffer,previousSubject} from './dialogue-evidence.mjs';
@@ -2556,6 +2556,10 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
   ) {
     return {
       id:'respondo-faq-benefits',
+      facts:{
+        access:answer('Asiakkaat saavat vastauksia myös iltaisin ja viikonloppuisin','Kunderna får svar även på kvällar och helger','Customers can get answers even on evenings and weekends'),
+        workload:answer('tiimiltäsi kuluu vähemmän aikaa samoihin kysymyksiin vastaamiseen','ditt team lägger mindre tid på att besvara samma frågor','your team spends less time answering the same questions')
+      },
       answer:answer(
         'Esimerkiksi:\n• Vastaa asiakkaiden kysymyksiin 24/7 yrityksen omien tietojen perusteella.\n• Vähentää toistuvaa asiakaspalvelutyötä.\n• Kerää puuttuvat kysymykset näkyviin, jotta tietopohjaa voi parantaa.\n• Voi kerätä asiakkaan yhteystiedot ja ohjata hänet oikeaan seuraavaan vaiheeseen.\n• Toimii suomeksi, ruotsiksi ja englanniksi.',
         'Till exempel:\n• Svarar på kundfrågor dygnet runt utifrån företagets egna uppgifter.\n• Minskar repetitivt kundservicearbete.\n• Samlar obesvarade frågor så att kunskapsbasen kan förbättras.\n• Kan samla in kundens kontaktuppgifter och guida kunden till nästa steg.\n• Fungerar på finska, svenska och engelska.',
@@ -2848,7 +2852,7 @@ function productCatalog(rows) {
   const out=[]; const seen=new Set();
   for(const row of rows||[]){
     const product=parseProductKnowledgeRow(row);
-    if(!product?.name) continue;
+    if(!product?.name||!answerableRow(row)) continue;
     const key=normalizeSearchText((product.url || '')+'|'+product.name);
     if(seen.has(key)) continue;
     seen.add(key);
@@ -8637,6 +8641,23 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   const verifiedServiceExplanation=await directlyVerifiedServiceExplanation(rows,cleanMessage,responseLang);
   if(verifiedServiceExplanation) return verifiedServiceExplanation;
   const hasServiceKnowledge=Boolean(verifiedOverview);
+  if(!hasServiceKnowledge&&serviceOverviewQuestion(cleanMessage)){
+    // Explicit, owner-authored service descriptions may have a service name
+    // as their title and ordinary process prose in the body, not a menu list.
+    const manual=rows.filter(row=>row.approved===true&&row.source_type==='manual'&&
+      /^(?:palvelut|services|tjanster)$/.test(normalizeSearchText(row.category))&&
+      /^[\p{L}][\p{L} -]{2,52}$/u.test(row.title)&&
+      !/^(?:palvelut|services|tjanster)$/.test(normalizeSearchText(row.title))&&
+      !importedKnowledgeJunk(row.title+' '+row.answer)&&
+      !/^(?:ei |emme |not |no |we do not|vi erbjuder inte)/.test(normalizeSearchText(row.answer))&&
+      !/[?!@<>€$]/.test(row.answer)&&row.answer?.length>=20);
+    const sameLanguage=manual.filter(row=>detectCustomerQuestionLanguage(row.answer,responseLang==='fi'?'en':'fi')===responseLang||
+      ({fi:/\b(?:ensin|huolto|sitten|palvelu)\b/,sv:/\b(?:forst|vi|servicen|sedan)\b/,en:/\b(?:first|we|repairs|the|our)\b/})[responseLang].test(normalizeSearchText(row.answer)));
+    if(sameLanguage.length===1&&manual.length===1){
+      const row=sameLanguage[0];
+      return {answer:naturalServiceOverview([row.title],responseLang),intent:'Palvelut',sourceIds:[row.id],selected:[row],confidence:.95,handoff:false};
+    }
+  }
   if (hasImportedProducts && !hasServiceKnowledge && genericCompanyQuestion(cleanMessage)) {
     const commerceQuestion=responseLang==='en'?'What do you sell?':responseLang==='sv'?'Vad säljer ni?':'Mitä myytte?';
     const commerceOverview=directProductAnswer(rows,commerceQuestion,responseLang);
@@ -8964,14 +8985,14 @@ async function generateGroundedAnswer(args={}) {
   // Enforce the approval boundary before *any* local or model-based routing,
   // not just when constructing product cards or checking numeric claims.
   // Legacy public demo rows have no approval field and remain eligible.
-  const eligibleRow=row=>eligibleEvidence(row,args.tenantId);
+  const eligibleRow=row=>eligibleEvidence(row,args.tenantId)&&answerableRow(row);
   args={...args,rows:(Array.isArray(args.rows)?args.rows:[]).filter(eligibleRow),
     ...(Array.isArray(args.modelRows)?{modelRows:args.modelRows.filter(eligibleRow)}:{})};
   const lang=['fi','sv','en'].includes(args.lang)?args.lang:'fi';
   args={...args,lang};
   // Only server-selected first-party articles reach this path. Browser input
   // supplies the dialogue, never an article, organization or trusted answer.
-  const article=args.article?articlePlan(args.article,lang,args.message):null;
+  const article=args.article?articlePlan(args.article,lang,args.message,args.history):null;
   const followup=article?null:tenantContinuation(args,conversationTopic);
   if(article&&!article.facet)return article.result;
   if(followup?.result?.intent==='Tarkennus')return followup.result;
@@ -8982,7 +9003,7 @@ async function generateGroundedAnswer(args={}) {
   if(article){
     // Public website and installed first-party widget may send the selected
     // public facts for wording. An anonymous demo cannot enable the worker.
-    args={...args,rows:[article.row],modelRows:[article.row]};
+    args={...args,rows:[article.row],modelRows:[article.row],history:[]};
   }
   const originalQuestion=String(args.message||'');
   if(wantsHuman(originalQuestion))return {answer:'',handoff:true,confidence:1,intent:'Asiakaspalvelija',sourceIds:[],selected:[]};
@@ -9033,7 +9054,7 @@ async function generateGroundedAnswer(args={}) {
   // still return an entire multi-service pricing paragraph. Re-scope once
   // before sending anything to the customer, using their own question/history
   // rather than facts repeated by the assistant.
-  const message=String(args.message||'');
+  const message=String(article?.row?.title||args.message||'');
   const normalized=normalizeSearchText(message);
   const isPriceRequest=queryTopic(message)==='pricing' || rawResult?.intent==='Hinta';
   const citedIds=new Set((rawResult?.sourceIds||[]).map(String));
@@ -9099,7 +9120,7 @@ async function generateGroundedAnswer(args={}) {
   // Use the local model for its composition as well as for unresolved intents.
   // Only consented, tenant-scoped public facts may reach that model.
   const catalogOverviewRewrite=catalogOverview && result?.intent==='Tuotteet' && !result?.handoff && !result?.qualityFlag && Boolean(result?.sourceIds?.length);
-  const serviceOverviewRewrite=!article&&!followup&&!catalogOverviewRewrite && genericCompanyQuestion(originalQuestion) &&
+  const serviceOverviewRewrite=!catalogOverviewRewrite && genericCompanyQuestion(originalQuestion) && !article && !followup &&
     !result?.handoff && !result?.qualityFlag && Boolean(result?.sourceIds?.length) &&
     Boolean(String(result?.answer||'').trim()) && !lexicalProtected;
   // Use Ollama for routine grounded conversational writing too, when the
@@ -9139,11 +9160,11 @@ async function generateGroundedAnswer(args={}) {
     noteHybrid('model_requested');
     const semantic=await tryConversationalAIResponse({
       focus:article?.facet||followup?.aspect,
-      question:article?article.row.title:demoLocalScope?demoCompositionQuestion(args.lang,serviceOverviewRewrite,catalogOverviewRewrite):publicCompositionOnly?(catalogOverviewRewrite?(args.lang==='en'?'What do you sell?':args.lang==='sv'?'Vad säljer ni?':'Mitä myytte?'):publicServiceCompositionQuestion(args.lang,benefitOverview,publicServiceRewrite)):message,rows:compositionRows,
+      question:demoLocalScope?demoCompositionQuestion(args.lang,serviceOverviewRewrite,catalogOverviewRewrite):publicCompositionOnly?(catalogOverviewRewrite?(args.lang==='en'?'What do you sell?':args.lang==='sv'?'Vad säljer ni?':'Mitä myytte?'):publicServiceCompositionQuestion(args.lang,benefitOverview,publicServiceRewrite)):message,rows:compositionRows,
       rankingQuestion:message,serviceOverview:serviceOverviewRewrite,
       concepts:multilingualServiceConcepts,
       requireMatch:!citedIds.size&&!serviceOverviewRewrite&&!catalogOverviewRewrite,
-      history:(article||demoLocalScope||publicCompositionOnly)?[]:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
+      history:(demoLocalScope||publicCompositionOnly)?[]:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
       plan:catalogOverviewRewrite?{kind:'business',searchQueries:['tuotteet valikoima products sortiment']}:serviceOverviewRewrite?{kind:'business',searchQueries:['palvelut palvelumme services tjänster']}:null,
       diagnostics:trace,
       env:{...localEnv,RESPONDO_LOCAL_AI_TIER:localComplex||serviceOverviewRewrite?'deep':'fast'}
@@ -17024,7 +17045,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
           : mainioInterpretation
             ? mainioSemanticActions(mainioInterpretation,detectedLang,message,mainioPreviousContextQuestion)
             : mainioInquiryActions(message,detectedLang)).filter((action)=>action?.url)
-      : chatActions(rows, message, handoff, detectedLang, evidenceForMedia(result,rows,message))
+      : chatActions(rows, message, handoff, detectedLang, result.selected || [])
           .filter((action) => action?.type !== 'order_status');
     // A real checkout CTA is first-party UI data, never an untrusted scraped URL.
     // This fixes the Respondo demo replying about prices/ordering with only text.

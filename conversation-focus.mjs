@@ -1,21 +1,11 @@
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 import {parseProductKnowledgeRow,usableWebsiteRow} from './website-knowledge.mjs';
-import {eligibleEvidence} from './dialogue-evidence.mjs';
+export {followupAspect} from './dialogue-evidence.mjs';
+import {eligibleEvidence,followupAspect,priceReference} from './dialogue-evidence.mjs';
 
 const norm=t=>String(t||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const includes=(text,term)=>!!term&&(' '+text+' ').includes(' '+term+' ');
 const choose=(lang,fi,sv,en)=>lang==='en'?en:lang==='sv'?sv:fi;
-const aspects={
-  reason:/^(?:miksi|miks|minkä takia|minka takia|mista syysta|mita hyotya|mita hyotya siita on|varfor|varfor det|till vilken nytta|why|why is that|what for|how come|what s the benefit)$/,
-  method:/^(?:miten|kuinka|millasella tavalla|milla tavalla|miten se tapahtuu|miten niin|hur|pa vilket satt|hur da|hur gar det till|how|how so|in what way|how do you do that)$/,
-  price:/^(?:paljonko|paljo|paljoko|paljoks|kuinka paljon|hur mycket|hur mycket da|how much|how much is that)$/,
-  time:/^(?:milloin|koska|monelta|mihin aikaan|nar|nar da|vilken tid|when|what time|when exactly)$/,
-  more:/^(?:enta|entas|entapa|mita muuta|och|och sen|vad mer|and|and then|what about|what else)$/
-};
-export function followupAspect(value){
-  const q=norm(value).replace(/^(?:no |mutta |mut |siis |but |so |men |sa )/,'').replace(/ (?:sitten|oikeen|oikein|then|exactly|egentligen)$/,'');
-  return Object.keys(aspects).find(k=>aspects[k].test(q))||'';
-}
 const filler=/^(?:kiitos|kiitti|selva|okei|ok|thanks|thank you|tack|bra|hyva|joo|aivan|right)$/;
 const continuation=/^(?:miten (?:se|toi|taa) toimii|mita (?:se|toi|taa) maksaa|how does (?:it|that) work|what does it cost|hur fungerar (?:den|det)|vad kostar (?:den|det)|kerro lisaa|tell me more|beratta mer)$/;
 
@@ -52,6 +42,14 @@ const markers={
  time:/\b(?:klo|arkisin|paivittain|paivan|tunnin|joka paiva|vuorokauden|dagligen|vardagar|dygnet runt|dagar|timmar|hours?|days?|daily|weekdays|every day|around the clock|24 7)\b/
 };
 const boilerplate=/\b(?:kirjoita verkkosivustosi|syota (?:yrityksesi )?verkkosivu\w*|enter your (?:website|url)|ange din webbplats|skriv in din webbadress|lue lisaa|read more|las mer|click here|klikkaa tasta|accept cookies|hyvaksy evasteet|add to cart|osta nyt)\b/;
+// Form prompts and UI fragments are neither offers nor catalog entries.
+export function answerableRow(row){
+  const imported=['website','demo_import','respondo_seed'].includes(row?.source_type);
+  if(!imported)return true;
+  const text=norm(row.answer),title=norm(row.title);
+  if(boilerplate.test(title)||/^(?:tuote )?(?:kirjoita verkkosivustosi|syota (?:yrityksesi )?verkkosivu\w*|enter your (?:website|url)|ange din webbplats|skriv in din webbadress)\b/.test(text))return false;
+  return true;
+}
 const qualifiers=/\b(?:ei|eivat|vain|ilman|paitsi|edellytt\w+|erikseen|not|only|except|unless|requires?|without|inte|endast|utom|kraver|bara)\b/;
 const sentences=text=>String(text||'').split(/(?<=[.!?])\s+|\n+|•/u).map(x=>x.trim()).filter(x=>x.length>3);
 const tidy=text=>String(text||'').replace(/^[\s•-]+/,'').replace(/\s+/g,' ').trim();
@@ -86,11 +84,12 @@ function rowSubject(row){
 function linkedRows(rows,focus){
   const q=norm(focus.anchor);
   const asked=[],stated=[];
-  const old=norm(focus.turns.at(-1)?.answer);
+  const replies=focus.turns.map(t=>norm(t.answer)).filter(Boolean);
+  const old=replies.at(-1);
   for(const row of rows){
     const key=rowSubject(row);
     if(key&&(includes(q,key)||includes(q,key+'a')||includes(q,key+'n')))asked.push(key);
-    else if(key&&includes(old,key))stated.push(key);
+    else if(key&&replies.some(text=>includes(text,key)))stated.push(key);
   }
   // Prefer an explicitly named subject over mentions in the assistant reply.
   const subjects=[...new Set(asked.length?asked:stated)];
@@ -98,7 +97,10 @@ function linkedRows(rows,focus){
   if(specific.length>1)return {ambiguous:true,items:[]};
   const subject=specific[0];
   const items=rows.filter(row=>{
-    if(subject)return rowSubject(row)===subject||includes(norm(row.title),subject)||norm(row.answer).startsWith(subject+' ');
+    if(subject){
+      const label=rowSubject(row);
+      return label===subject||(!label&&norm(row.answer).startsWith(subject+' '))||(label.startsWith(subject+' ')&&/^\d/.test(label.slice(subject.length+1)));
+    }
     const text=norm(row.answer);
     if(!old||text.length<16)return false;
     return sentences(row.answer).some(p=>norm(p).length>=16&&includes(old,norm(p))) ||
@@ -108,13 +110,16 @@ function linkedRows(rows,focus){
 }
 const topic=/\b(?:toimit\w*|shipping|delivery|leverans\w*|palaut\w*|returns?|retur\w*|takuu\w*|warranty|garanti\w*|auki\w*|avoinna|open\w*|oppet\w*|ajanvarau\w*|booking|bokning\w*)\b/;
 export function tenantContinuation({message,history,rows,lang},topicOf){
-  const aspect=followupAspect(message);
+  const reference=priceReference.test(norm(message));
+  const aspect=followupAspect(message)||(reference?'price':'');
   if(!aspect)return null;
   const focus=dialogueFocus(history);
   const ask=()=>({result:clarification(aspect,lang)});
-  if(!focus.anchor||aspect==='more')return ask();
+  if(!focus.anchor||aspect==='more')return reference?null:ask();
   const candidates=rows.filter(r=>eligibleEvidence(r)&&usableWebsiteRow(r)&&!boilerplate.test(norm(r.title)));
   const {subject,items,ambiguous}=linkedRows(candidates,focus);
+  // Keep the existing price comparison, named-service and retail resolvers.
+  if(reference&&(!subject||!items.length||items.some(r=>parseProductKnowledgeRow(r))||!items.some(r=>/^(?:hinnat|prices?|pris|priser)$/.test(norm(r.category)))))return null;
   if(ambiguous)return ask();
   const previous=focus.turns.map(t=>t.answer).join(' ');
   const kind=topicOf(focus.anchor);
@@ -196,7 +201,7 @@ export function previousArticle(message,history,lang,match){
 
 // Preserve the full FAQ for evidence and exports. The reader-facing version
 // uses just the claim requested, in company voice, with its qualifications.
-export function articlePlan(article,lang,question){
+export function articlePlan(article,lang,question,history){
   if(article.id==='clarification')return {result:article};
   const source=article.answer;
   const key=article.id.replace(/^respondo-faq-/,'');
@@ -208,18 +213,18 @@ export function articlePlan(article,lang,question){
     const intro=phrases[0].replace(/^Respondo AI tarjoaa /,'Tarjoamme ').replace(/^Respondo (?:AI )?(?:erbjuder|säljer) /,'Vi erbjuder ').replace(/^Respondo (?:AI )?(?:provides|sells) /,'We provide ');
     const purpose=phrases[1]?.split(/ yrityksen | utifrån | using | from the | ja voi /i)[0];
     answer=intro+(purpose?' '+purpose.replace(/[.!]+$/,'')+'.':'');
+    if(key==='company-overview')answer=answer.replace(' ympäri vuorokauden.','.').replace(' dygnet runt.','.').replace(' around the clock.','.');
     required=select(/asiakaspalvelubot/i,/kundtjänstbot/i,/chatbot/i);
   }else if(key==='benefits'){
     facet='reason';
-    const claims=phrases.filter(t=>!/:$/.test(t));
-    const benefit=claims.find(t=>markers.reason.test(norm(t)));
-    if(benefit){
-      const actor=select('Botti','Botten','The chatbot');
-      const main=benefit[0].toLowerCase()+benefit.slice(1).replace(/\.$/,'');
-      const subject=claims[0].split(/ yrityksen | utifrån | from the /i)[0].replace(/\.$/,'');
-      const lower=subject[0].toLowerCase()+subject.slice(1);
-      answer=actor+' '+main+select(', koska se ', ' eftersom den ', ' because it ')+lower+'.';
-      required=markers.reason;
+    const {access,workload}=article.facts||{};
+    if(access&&workload){
+      const already=norm(dialogueFocus(history).turns[0]?.answer);
+      const known=/\b(?:24 7|ympari vuorokauden|dygnet runt|around the clock)\b/.test(already);
+      const points=known?[workload]:[access,workload];
+      const text=points.join(select(', ja ', ' och ', ', and '));
+      answer=text[0].toLocaleUpperCase(lang)+text.slice(1)+'.';
+      required=/\b(?:samoihin|toistuv\w+|sam\w*|repet\w+|slipper|less|vahent\w+|minskar|saavat|far svar|answers?)\b/;
     }
   }else if(key==='how-it-works'||key==='knowledge-base'){
     facet='method';
@@ -244,11 +249,19 @@ export function fitsFocus(answer,plan,lang){
   if(!answer||!plan?.result?.answer)return false;
   const text=norm(answer),evidence=norm(plan.result.answer);
   if(plan.required&&!plan.required.test(text)&&!plan.required.test(answer))return false;
+  // Preserve approval and the direction of data transfer during rewriting.
+  if(plan.facet==='method'){
+    const constraints=[/\b(?:hyvaks\w+|godkan\w+|approv\w+)\b/,/\b(?:verkkosivuilta\w*|sivuilta\w*|fran (?:din |er )?webbplats\w*|from (?:your |the )?(?:website|site))\b/];
+    if(constraints.some(re=>re.test(evidence)&&!re.test(text)))return false;
+  }
+  if(plan.facet==='overview'&&!/\b(?:vastaa\w*|svar\w*|answers?|respond\w*)\b/.test(text))return false;
+  if(plan.facet==='reason'&&!markers.reason.test(text)&&!/\b(?:less|mindre|vahemman|slipper|evenings|iltaisin|kvallar)\b/.test(text))return false;
   if(boilerplate.test(text)||answer.length>245||sentences(answer).length>2||answer.includes('?'))return false;
   if(/^(?:hei|moi|hej|hi|hello|sorry|valitettavasti)\b/.test(text))return false;
   if(qualifiers.test(evidence)!==qualifiers.test(text))return false;
   if(overlap(text,evidence)<Math.min(3,words(evidence).size))return false;
   const unexpected=[...words(text)].filter(x=>!words(evidence).has(x)&&!evidence.split(' ').some(y=>y.length>5&&x.startsWith(y.slice(0,5))));
+  if(plan.facet&&lang==='fi'&&[...words(text)].some(x=>!words(evidence).has(x)&&[...words(evidence)].some(y=>y.length>=5&&x.startsWith(y.slice(0,5)))))return false;
   if(unexpected.length>Math.max(1,Math.floor(words(text).size*.25)))return false;
   return !({fi:/\b(?:our|your|customer|website|erbjuder|foretag)\b/,sv:/\b(?:your|we|website|company|meidan|asiakas)\b/,en:/\b(?:vara|foretag|asiakas|yritys|teidan)\b/})[lang].test(text);
 }

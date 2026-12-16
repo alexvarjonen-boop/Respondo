@@ -76,13 +76,24 @@ export function modelClaimsSupported(answer,quotes){
 export function wantsHuman(value){
   return /^(?:(?:hei|moi|hej|hi|please) )?(?:(?:haluan|haluaisin|voinko|saisinko) (?:puhua|jutella|keskustella) (?:oikean )?(?:ihmiselle|ihmisen kanssa|asiakaspalvelijan kanssa)|(?:can i|could i|i want to|i d like to) (?:talk|speak|chat) (?:to|with) (?:a |an |a real )?(?:person|human|agent|representative)|(?:jag vill|kan jag|jag skulle vilja) (?:prata|tala|chatta) med (?:en )?(?:manniska|person|kundtjanstmedarbetare)|human agent|asiakaspalvelija|kundtjanst)(?: please| kiitos| tack)?$/.test(fold(value));
 }
-const priceReference=/^(?:(?:no |ja |enta )?(?:mita|paljonko|paljoko|paljo|paljoks) (?:se|taa|toi|tuo|tama|niista|ne) (?:maksaa|maksavat|maaksaa|joutuu maksamaan)|(?:mika on )?(?:sen|ton|tan|tuon|taman|niiden) hinta|(?:och )?(?:vad|hur mycket) kostar (?:den|det|detta|de|de dar)(?: da)?|(?:and )?(?:what does (?:it|that|this) cost|how much (?:is (?:it|that|this)|are (?:they|those)|does (?:it|that|this) cost))(?: then)?)$/;
+const aspects={
+  reason:/^(?:miksi|miks|minka takia|mista syysta|mita hyotya|mita hyotya siita on|varfor|varfor det|till vilken nytta|why|why is that|what for|how come|what s the benefit)$/,
+  method:/^(?:miten|kuinka|millasella tavalla|milla tavalla|miten se tapahtuu|miten niin|hur|pa vilket satt|hur da|hur gar det till|how|how so|in what way|how do you do that)$/,
+  price:/^(?:paljonko|paljo|paljoko|paljoks|kuinka paljon|hur mycket|hur mycket da|how much|how much is that)$/,
+  time:/^(?:milloin|millon|koska|monelta|mihin aikaan|nar|nar da|vilken tid|when|what time|when exactly)$/,
+  more:/^(?:enta|entas|entapa|mita muuta|och|och sen|vad mer|and|and then|what about|what else)$/
+};
+export function followupAspect(value){
+  const q=fold(value).replace(/-/g,' ').replace(/^(?:no |mutta |mut |siis |but |so |men |sa )/,'').replace(/ (?:sitten|oikeen|oikein|then|exactly|egentligen)$/,'');
+  return Object.keys(aspects).find(k=>aspects[k].test(q))||'';
+}
+export const priceReference=/^(?:(?:no |ja |enta )?(?:mita|paljonko|paljoko|paljo|paljoks) (?:se|taa|toi|tuo|tama|niista|ne) (?:maksaa|maksavat|maaksaa|joutuu maksamaan)|(?:mika on )?(?:sen|ton|tan|tuon|taman|niiden) hinta|(?:och )?(?:vad|hur mycket) kostar (?:den|det|detta|de|de dar)(?: da)?|(?:and )?(?:what does (?:it|that|this) cost|how much (?:is (?:it|that|this)|are (?:they|those)|does (?:it|that|this) cost))(?: then)?)$/;
 const bridgeTurn=/^(?:miten (?:se|toi|taa|tama) toimii|kuinka se toimii|kerro lisaa|mita siihen sisaltyy|what does it include|what is included|vad ingar i (?:den|det)|how does (?:it|that|this) work|tell me more|what s included|hur fungerar (?:det|den|detta)|beratta mer|vad ingar|kiitos|kiitti|tack|thanks|thank you|ok|okei|selva)$/;
 export function previousSubject(history){
   if(!Array.isArray(history))return '';
   for(const turn of history.slice(-12).reverse()){
     const raw=String(turn?.question||turn?.user||'').trim();
-    if(!raw||bridgeTurn.test(fold(raw)))continue;
+    if(!raw||bridgeTurn.test(fold(raw))||followupAspect(raw))continue;
     return containsKnowledgeInstructionAttack(raw)?'':raw;
   }
   return '';

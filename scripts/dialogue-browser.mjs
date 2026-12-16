@@ -81,14 +81,15 @@ try{
   const form=document.querySelector('.fx-assistant-form');
   const input=form.querySelector('input[name=message]');
   const replies=[];
-  for(const question of ['Mitä te myytte?','Miten se toimii?','Mitä toi maksaa?','How much does it cost?','Vad kostar det?']){
+  for(const question of ['Mitä te myytte?','Miten se toimii?','Mitä toi maksaa?','How much does it cost?','Vad kostar det?',
+   'mitä teette','miksi','Vad gör ni?','Varför?','What do you do?','Why?']){
    const count=document.querySelectorAll('.fx-chat-bubble.bot').length;
    const started=performance.now();
    input.value=question;input.dispatchEvent(new Event('input',{bubbles:true}));
    form.requestSubmit();
    await until(()=>!input.disabled&&document.querySelectorAll('.fx-chat-bubble.bot').length>count);
    const bubble=Array.from(document.querySelectorAll('.fx-chat-bubble.bot')).at(-1);
-   replies.push([bubble.firstChild.textContent,bubble.querySelector('.fx-assistant-copy')?.textContent,Math.round(performance.now()-started)]);
+   replies.push([bubble.firstChild.textContent,bubble.querySelector('.fx-assistant-copy')?.textContent,Math.round(performance.now()-started),Array.from(bubble.querySelectorAll("a,button"),el=>el.textContent)]);
   }
   return replies;
  }
@@ -100,11 +101,13 @@ try{
   await until(()=>document.querySelector('#respondo-ai-widget-preview')?.shadowRoot?.querySelector('.is-ready'));
   const root=document.querySelector('#respondo-ai-widget-preview').shadowRoot;
   const answers=[];
-  for(const q of ['Mitä te myytte?','Miten se toimii?','Mitä toi maksaa?','How much does it cost?','Vad kostar det?']){
+  for(const q of ['Mitä te myytte?','Miten se toimii?','Mitä toi maksaa?','How much does it cost?','Vad kostar det?',
+   'mitä teette','miksi','Vad gör ni?','Varför?','What do you do?','Why?']){
+   const started=performance.now();
    const input=root.querySelector('#input');
    input.value=q;root.querySelector('#form').requestSubmit();
    await until(()=>!input.disabled);
-   answers.push([root.querySelectorAll('.msg.bot')[root.querySelectorAll('.msg.bot').length-1].textContent,root.querySelector('#humanHelp').textContent]);
+   answers.push([root.querySelectorAll('.msg.bot')[root.querySelectorAll('.msg.bot').length-1].textContent,root.querySelector('#humanHelp').textContent,Math.round(performance.now()-started)]);
   }
   return answers;
  }
@@ -117,6 +120,15 @@ try{
  const answers=response.result.value;
  console.log(JSON.stringify(answers));
  for(const [index,pattern] of [/asiakaspalvelubotin/i,/hyväksymiesi/i,/250 €\/kk/,/€250\/month/,/250 €\/mån/].entries())assert.match(answers[index][0],pattern);
+ const topics=[/asiakaspalvelubot/i,/samoihin|iltaisin|viikonloppui|vähemmän/i,
+    /kundtjänstbot/i,/samma|mindre tid|kvällar|helger/i,/chatbot/i,/less time|same questions|evenings|weekends|repetitive/i];
+ assert.equal(answers.length,5+topics.length);
+ for(const [index,pattern] of topics.entries()){
+  const [answer,,ms,buttons]=answers[5+index];
+  assert.match(answer,pattern);
+  assert.ok(answer.length<=210&&ms<20000);
+  assert.doesNotMatch([answer,...(buttons||[])].join(' '),/katso tuote|view product|visa produkt|kirjoita verkkosivustosi|enter your website|ange din webbplats/i);
+ }
  assert.match(answers[2][1],live?/kopioi/i:/asiakaspalvelijaa/i);
  assert.match(answers[3][1],live?/copy/i:/person/i);
  assert.match(answers[4][1],live?/kopiera/i:/kundtjänsten/i);
