@@ -50,3 +50,37 @@ test('cancel and required-field skip never create a lead',()=>{
  assert.equal(send('haluan tarjouksen').state.phase,'offer');send('joo');
  assert.equal(send('ohita').state.index,0);const t=send('peruuta');assert.equal(t.state,null);assert.equal(t.lead,undefined);
 });
+
+test('explicit multi-field replies retain sequence and reject an invalid field',()=>{
+ const schema=quoteSchemaFromRow(row());let state;
+ const send=message=>{const t=importedQuoteTurn({state,message,schema,newId:'id-3',now:1000});state=t?.state;return t;};
+ send('haluan tarjouksen');send('joo');
+ assert.equal(send('Nimi: Matti\nLähtöosoite: Turku\nHissi: ehkä').state.index,2);
+ assert.equal(state.values[0],'Matti');assert.equal(state.values[1],'Turku');
+ assert.equal(send('Hissi: Ei\nLisätiedot: ohita\nSähköposti: matti@example.com').state.phase,'confirm');
+ assert.equal(send('kyllä').lead.contact,'matti@example.com');
+});
+test('editing a confirmed draft requires a fresh confirmation and preserves other fields',()=>{
+ const schema=quoteSchemaFromRow(row());let state;
+ const send=message=>{const t=importedQuoteTurn({state,message,schema,newId:'id-4',now:1000});state=t?.state;return t;};
+ send('haluan tarjouksen');send('joo');
+ send('Nimi: Matti\nLähtöosoite: Turku\nHissi: Ei\nLisätiedot: ohita\nSähköposti: matti@example.com');
+ assert.equal(state.phase,'confirm');assert.match(send('korjaa Lähtöosoite').answer,/Lähtöosoite/);
+ const revised=send('Kaarina');assert.equal(revised.state.phase,'confirm');assert.equal(revised.lead,undefined);
+ assert.match(revised.answer,/Lähtöosoite: Kaarina/);assert.match(revised.answer,/Nimi: Matti/);
+ assert.match(send('kyllä').lead.message,/Lähtöosoite: Kaarina/);
+});
+test('restart discards old answers and cannot produce a lead',()=>{
+ const schema=quoteSchemaFromRow(row());let state;
+ const send=message=>{const t=importedQuoteTurn({state,message,schema,newId:'id-5',now:1000});state=t?.state;return t;};
+ send('haluan tarjouksen');send('joo');send('Matti');const restarted=send('aloita alusta');
+ assert.equal(restarted.state.index,0);assert.deepEqual(restarted.state.values,{});assert.equal(restarted.lead,undefined);
+});
+test('required checkbox must be accepted and optional contact fields may be skipped',()=>{
+ const schema=quoteSchemaFromRow(row(html.replace('<label>Sähköposti','<label>Toinen sähköposti<input type="email"></label><label>Vahvista tiedot<input type="checkbox" required></label><label>Sähköposti')));
+ let state;
+ const send=message=>{const t=importedQuoteTurn({state,message,schema,newId:'id-6',now:1000});state=t?.state;return t;};
+ send('haluan tarjouksen');send('joo');send('Matti');send('Turku');send('Ei');send('ohita');send('ohita');
+ assert.equal(send('ei').state.index,5);send('kyllä');send('matti@example.com');
+ assert.equal(send('kyllä').lead.contact,'matti@example.com');
+});
