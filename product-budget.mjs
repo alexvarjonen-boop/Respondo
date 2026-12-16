@@ -28,7 +28,7 @@ export function productBudgetRequest(message='') {
   const inclusive=!/^(?:alle|under|below|less|cheaper|billigare)/.test(m[1]);
   const family=/\bputter\w*\b/.test(raw)?'putter'
     :/\b(?:maila\w*|mailo\w*|golfmail\w*|clubs?|golfklubb\w*|klubbor)\b/.test(raw)?'club'
-    :/\b(?:shoes?|sneakers?|trainers?|keng\w*|kenka\w*|skor|sko)\b/.test(raw)?'shoe'
+    :/\b(?:shoes?|sneakers?|trainers?|keng\w*|kenk\w*|skor|sko)\b/.test(raw)?'shoe'
     :/\b(?:shirts?|clothing|clothes|jackets?|vaatt\w*|paita\w*|takki\w*|klader|kläder|jackor)\b/.test(raw)?'clothing'
     :/\b(?:tuot\w*|product\w*|produkt\w*|valikoima\w*|sortiment\w*|selection\w*|items?|products?)\b/.test(raw)?'product':'';
   if(!family)return null; // service-price questions belong to the service engine.
@@ -62,7 +62,7 @@ export function groundedBudgetProductAnswer(products,message,lang='fi') {
     }
     if(request.family==='club' && !isPhysicalClubProduct(product))return false;
     const productText=fold([product.name,product.productType].join(' '));
-    if(request.family==='shoe' && !/\b(?:shoes?|sneakers?|trainers?|keng\w*|kenka\w*|skor|sko)\b/i.test(productText))return false;
+    if(request.family==='shoe' && !/\b(?:shoes?|sneakers?|trainers?|keng\w*|kenk\w*|skor|sko)\b/i.test(productText))return false;
     if(request.family==='clothing' && !/\b(?:shirts?|clothing|clothes|jackets?|vaatt\w*|paita\w*|takki\w*|klader|kläder|jackor)\b/i.test(productText))return false;
     if(request.color){
       const colors=Array.isArray(product.colors)?product.colors:[product.colors];
