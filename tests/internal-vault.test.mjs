@@ -76,14 +76,14 @@ test('owner has access only when the account email matches configured owner',asy
   });
 });
 
-test('Visitors shows the archive card only after the owner traffic endpoint succeeds',async()=>{
+test('Visitors no longer exposes the internal archive while keeping owner authorization',async()=>{
   const html=await readFile(new URL('../public/traffic.html',import.meta.url),'utf8');
   assert.match(html,/fetch\('\/api\/owner\/traffic'/);
   const accessCheck=html.indexOf('if(!r.ok) throw new Error(d.error');
   const render=html.indexOf("root.innerHTML='<section class=\"traffic-view\" id=\"trafficStatsView\"");
   assert.ok(accessCheck>0 && render>accessCheck);
-  assert.ok(html.slice(render,render+470).includes('vaultEntry()'));
-  assert.match(html,/href=\"\/arkisto\"/);
+  assert.doesNotMatch(html,/vaultEntry\(|vault-entry|href="\/arkisto"/);
+
   assert.doesNotMatch(html,/data-traffic-view=\"archive\"/);
 });
 
