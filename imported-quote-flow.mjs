@@ -67,6 +67,7 @@ export function importedQuoteTurn({state,message,lang='fi',schema,newId,now=Date
   return {state:s,answer:tr('Voin kerätä tarjouspyynnön tiedot tässä keskustelussa yrityksen lomakkeen mukaisesti. Aloitetaanko?','Jag kan samla in uppgifterna enligt företagets formulär här i chatten. Ska vi börja?','I can collect the details from the company’s quote form here in the chat. Shall we begin?')};
  }
  const s={...state,values:{...state.values},expires:now+86400000};
+ if(!Array.isArray(s.schema?.fields)||!s.schema.fields.length)return {state:null,answer:stopped};
  if(cancel||((s.phase==='offer'||s.phase==='confirm')&&no))return {state:null,answer:stopped};
  if(restart){s.phase='collect';s.index=0;s.values={};delete s.editing;return {state:s,answer:prompt(s)};}
  // Named corrections preserve all previously collected fields. Never guess which
@@ -76,7 +77,7 @@ export function importedQuoteTurn({state,message,lang='fi',schema,newId,now=Date
   if(edit){
    const target=edit[1].trim().replace(/[.!?]+$/,'');
    const i=/^\d+$/.test(target)?Number(target)-1:s.schema.fields.findIndex(f=>norm(f.label).replace(/[?:*]+$/,'').trim()===target);
-   if(i>=0&&i<s.schema.fields.length&&Object.hasOwn(s.values,i)){
+   if(i>=0&&i<s.schema.fields.length&&Object.hasOwn(s.values,i)&&!s.editing){
     s.editing={resume:s.index,phase:s.phase};s.phase='collect';s.index=i;
     return {state:s,answer:prompt(s)};
    }
@@ -90,10 +91,10 @@ export function importedQuoteTurn({state,message,lang='fi',schema,newId,now=Date
  if(s.phase==='confirm'){
   if(!yes)return {state:s,answer:tr('Vastaa kyllä lähettääksesi pyynnön tai ei peruuttaaksesi sen.','Svara ja för att skicka förfrågan eller nej för att avbryta.','Reply yes to send the request or no to cancel.')};
   const name=s.values[s.schema.fields.findIndex(f=>f.role==='name')];
-  const email=s.values[s.schema.fields.findIndex(f=>f.role==='email')];
-  const phone=s.values[s.schema.fields.findIndex(f=>f.role==='phone')];
+  const email=s.schema.fields.map((f,i)=>f.role==='email'?s.values[i]:null).find(Boolean);
+  const phone=s.schema.fields.map((f,i)=>f.role==='phone'?s.values[i]:null).find(Boolean);
   // Verify the minimum persistence contract even if the flow state was interrupted.
-  if(!name||(!email&&!phone))return {state:null,answer:tr('Yhteystietoja ei voitu varmistaa. Pyyntöä ei lähetetty.','Kontaktuppgifterna kunde inte verifieras. Förfrågan skickades inte.','Contact details could not be verified. No request was sent.')};
+  if(!name||(!email&&!phone)||s.schema.fields.some((f,i)=>f.required&&!s.values[i]))return {state:null,answer:tr('Yhteystietoja ei voitu varmistaa. Pyyntöä ei lähetetty.','Kontaktuppgifterna kunde inte verifieras. Förfrågan skickades inte.','Contact details could not be verified. No request was sent.')};
   return {state:{kind:s.kind,id:s.id,lang:L,phase:'done',expires:s.expires},answer:done,lead:{id:s.id,name,contact:email||phone,message:summary(s)}};
  }
  if(s.phase!=='collect'||!Number.isInteger(s.index)||!s.schema.fields[s.index])return {state:null,answer:stopped};
@@ -135,7 +136,7 @@ export function importedQuoteTurn({state,message,lang='fi',schema,newId,now=Date
  else if(f.type==='date'){const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);valid=!!match&&Number.isFinite(Date.parse(raw))&&new Date(raw).toISOString().slice(0,10)===raw;if(!valid)return {state:s,answer:prompt(s,true)+' '+tr('Käytä muotoa VVVV-KK-PP.','Använd ÅÅÅÅ-MM-DD.','Use YYYY-MM-DD.')};}
  else if(f.type==='time')valid=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(raw);
  else if(f.options.length){const match=f.options.find(o=>norm(o)===m);valid=!!match;value=match||'';}
- else if(f.type==='checkbox'){valid=yes||no;value=yes?tr('Kyllä','Ja','Yes'):tr('Ei','Nej','No');}
+ else if(f.type==='checkbox'){valid=yes||(!f.required&&no);value=yes?tr('Kyllä','Ja','Yes'):tr('Ei','Nej','No');}
  if(!valid)return {state:s,answer:prompt(s,true)};
  s.values[s.index]=value;s.index++;
  if(s.editing){const edit=s.editing;delete s.editing;s.index=edit.resume;s.phase=edit.phase;if(s.phase==='confirm')return {state:s,answer:confirm(s)};return {state:s,answer:prompt(s)};}
