@@ -91,3 +91,25 @@ test('conflicting duplicate schema fields fail closed while identical duplicates
  const first=JSON.parse(r[0].answer);
  assert.equal(completeWebsiteForms([...r,{...r[0],answer:JSON.stringify({...first,label:'Different question'})}]).length,0);
 });
+
+
+test('revoked or changed form schema cancels active collection before consent',()=>{
+ const r=rows();
+ const start=importedFormTurn({rows:r,message:'Haluan tarjouksen',newId:'revoked'});
+ const next=importedFormTurn({state:start.state,rows:r.map(x=>({...x,approved:false})),message:'Turku'});
+ assert.equal(next.state,null);
+ assert.equal(next.lead,undefined);
+ assert.match(next.answer,/muuttuneet/);
+});
+test('oversized answers are rejected without silently truncating customer information',()=>{
+ const r=rows();
+ const start=importedFormTurn({rows:r,message:'Haluan tarjouksen',newId:'long'});
+ const next=importedFormTurn({state:start.state,rows:r,message:'x'.repeat(1201)});
+ assert.equal(next.state.index,0);
+ assert.deepEqual(next.state.values,{});
+});
+test('readonly and unquoted password controls prevent unsafe partial form imports',()=>{
+ for(const control of ['<input type=password>','<label>Fixed value<input readonly value="fixed"></label>']){
+  assert.equal(extractWebsiteForms(html.replace('<button>',control+'<button>'),url).length,0);
+ }
+});
