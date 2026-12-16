@@ -106,21 +106,21 @@ const FAQ = [
         "Mitä Respondo maksaa kuukaudessa?",
         "Paljonko kuukausitilaus maksaa?"
       ],
-      "a": "Respondo AI maksaa 250 €/kk. Valinnainen käyttöönottopalvelu maksaa 200 € kertamaksuna. Hinnat sisältävät Suomen ALV:n."
+      "a": "Respondo AI maksaa 250 €/kk. Käyttöönotto tehdään itse ilman erillistä maksua. Hinnat sisältävät Suomen ALV:n."
     },
     "sv": {
       "q": [
         "Vad kostar Respondo per månad?",
         "Vad kostar månadsabonnemanget?"
       ],
-      "a": "Respondo AI kostar 250 €/mån. Valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland."
+      "a": "Respondo AI kostar 250 €/mån. Du installerar tjänsten själv utan separat avgift. Priserna inkluderar moms i Finland."
     },
     "en": {
       "q": [
         "How much does Respondo cost per month?",
         "What is the monthly plan price?"
       ],
-      "a": "Respondo AI costs €250/month. Optional assisted setup costs €200 once. Prices include VAT in Finland."
+      "a": "Respondo AI costs €250/month. Self-service setup has no separate fee. Prices include VAT in Finland."
     }
   },
   {
