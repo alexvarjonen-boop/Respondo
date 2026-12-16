@@ -48,15 +48,18 @@ jobs:
         env:
           SALES_RLS_TEST_DATABASE_URL: postgresql://postgres:local_ci_only@127.0.0.1:5432/respondo_sales_test
 
-      - name: Compare 1020-case answer benchmark against deployed baseline
+      - name: Check multilingual widget in Chrome
+        if: always()
+        run: NODE_ENV=test node --import ./scripts/test-network-guard.mjs scripts/dialogue-browser.mjs
+      - name: Compare both answer benchmarks against release branch
         if: always() && github.event_name == 'pull_request' && github.base_ref == 'feature/ollama-stable-release'
         shell: bash
         run: |
           set -euo pipefail
-          baseline=bc6e9b5e8bbdd410baa0ac1cd0582be6a0280fa1
+          baseline="${{ github.event.pull_request.base.sha }}"
           git fetch --depth=1 origin "$baseline"
           git worktree add --detach "$RUNNER_TEMP/respondo-baseline" "$baseline"
-          cp scripts/chatbot-quality-benchmark.mjs "$RUNNER_TEMP/respondo-baseline/scripts/"
+          cp scripts/chatbot-quality-benchmark.mjs scripts/dialogue-benchmark.mjs "$RUNNER_TEMP/respondo-baseline/scripts/"
           ln -s "$PWD/node_modules" "$RUNNER_TEMP/respondo-baseline/node_modules"
           mkdir -p quality-reports
           set +e
@@ -67,6 +70,10 @@ jobs:
           set -e
           node --input-type=module -e 'import fs from "node:fs"; for (const f of ["before","after"]) { const r=JSON.parse(fs.readFileSync("quality-reports/"+f+".json","utf8")); console.log(f, JSON.stringify({overall:r.overall,byLanguage:r.byLanguage,followups:r.followups})); }'
           echo "Baseline exit: $before_status; candidate exit: $after_status"
+          (cd "$RUNNER_TEMP/respondo-baseline" && NODE_ENV=test node scripts/dialogue-benchmark.mjs) > quality-reports/dialogue-before.json || test "$?" -eq 1
+          NODE_ENV=test node scripts/dialogue-benchmark.mjs > quality-reports/dialogue-after.json
+          node -e 'for(const version of ["before","after"])console.log(version, require("./quality-reports/dialogue-"+version+".json").summary)'
+          test "$before_status" -eq 0
           exit "$after_status"
       - name: Upload benchmark reports
         if: always() && github.event_name == 'pull_request' && github.base_ref == 'feature/ollama-stable-release'

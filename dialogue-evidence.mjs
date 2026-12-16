@@ -6,20 +6,18 @@ const localized=(lang,fi,sv,en)=>lang==='sv'?sv:lang==='en'?en:fi;
 
 // Never publish the proposed replacement. While a changed value awaits owner
 // review, don't keep serving the previous price, policy, contact or destination.
-export const publishedKnowledgeSql = `
-  SELECT k.* FROM knowledge k
-  WHERE k.tenant_id=$1 AND k.approved=true
-    AND NOT EXISTS (
+export const currentEvidenceFilter = `AND NOT EXISTS (
       SELECT 1 FROM respondo_website_refresh_reviews r
-      WHERE k.source_type='website' AND r.tenant_id=k.tenant_id
-        AND r.status='pending' AND r.source_url=k.source_url
-        AND lower(r.title)=lower(k.title) AND r.answer IS DISTINCT FROM k.answer
-        AND r.updated_at>=k.verified_at
-    )
-  ORDER BY k.updated_at DESC,k.created_at DESC`;
+      WHERE knowledge.source_type='website' AND r.tenant_id=knowledge.tenant_id
+        AND r.status='pending' AND r.source_url=knowledge.source_url
+        AND lower(r.title)=lower(knowledge.title) AND r.answer IS DISTINCT FROM knowledge.answer
+        AND (knowledge.verified_at IS NULL OR r.updated_at>=knowledge.verified_at)
+    )`;
+export const publishedKnowledgeSql = 'SELECT * FROM knowledge WHERE tenant_id=$1 AND approved=true '+currentEvidenceFilter+' ORDER BY updated_at DESC,created_at DESC';
 
 export function eligibleEvidence(row,tenantId){
   if(!row||row.approved===false||row.refresh_pending||Number(row.link_status)>=400)return false;
+  if(row.source_type==='website'&&row.source_url&&!publicDestination(row.source_url))return false;
   if(tenantId&&row.tenant_id&&String(row.tenant_id)!==String(tenantId))return false;
   return !containsKnowledgeInstructionAttack([row.category,row.title,row.answer,...(Array.isArray(row.keywords)?row.keywords:[])].join('\n'));
 }

@@ -68,7 +68,8 @@ import {tryConversationalAIResponse,interpretConversationalQuestion,conversation
 import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenantLocalAiQuestionSafe,tenantLocalAiHistory,reserveTenantLocalAi,tenantPublicHybridEnabled,publicServiceCompositionQuestion,publicServiceBenefitQuestion,LOCAL_AI_DISABLED_VERSION} from './tenant-local-ai-policy.mjs';
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
-import {publishedKnowledgeSql,eligibleEvidence,publicDestination,wantsHuman,resolveRateReference,serviceOffer,previousSubject} from './dialogue-evidence.mjs';
+import {makePageCheck,checkCatalogLinks} from './public-link-check.mjs';
+import {currentEvidenceFilter,publishedKnowledgeSql,eligibleEvidence,publicDestination,wantsHuman,resolveRateReference,serviceOffer,previousSubject} from './dialogue-evidence.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 import {storeAvailabilityAnswer,catalogStockAnswer} from './store-availability.mjs';
 import {liveInventoryTarget,readLiveInventory} from './live-inventory.mjs';
@@ -3749,8 +3750,25 @@ async function verifiedProductCardImage(card) {
   promise.then(image=>{cached.expires=Date.now()+(image?60*60*1000:2*60*1000);});
   return promise;
 }
-async function hydratedProductCards(result) {
+const currentProductPage=makePageCheck(async(url,signal)=>{
+  const address=await resolvePinnedPublicAddress(url);
+  signal.throwIfAborted();
+  const response=await pinnedPublicRequest(url,address,signal,{method:'HEAD'});
+  response.destroy();
+  return response.statusCode;
+});
+
+async function publicChatMedia(result,actions,website){
   const cards=verifiedProductCards(result);
+  if(!publicDestination(website)||process.env.NODE_ENV==='test'){
+    return {actions,products:await hydratedProductCards(result,cards)};
+  }
+  const media=await checkCatalogLinks(result,actions,cards,website,currentProductPage);
+  media.products=await hydratedProductCards(result,media.products);
+  return media;
+}
+
+async function hydratedProductCards(result,cards=verifiedProductCards(result)) {
   if (process.env.NODE_ENV==='test' || !cards.some(card=>!card.imageUrl)) return cards;
   // A failed/slow merchant product must not hide images already resolved for
   // other cards. Cache lookups continue safely after the bounded wait.
@@ -7934,7 +7952,8 @@ function conciseKnowledgeAnswer(row, query) {
   }).sort((a,b)=>b.score-a.score||a.index-b.index);
   const best=ranked.filter(x=>x.score>0).slice(0,2);
   const website=['website','demo_import'].includes(row.source_type);
-  if(website&&!best.length&&!searchTokens(row.title).some(token=>qTokens.has(token)))return '';
+  if(website&&!best.length&&sentences.length>2 && !genericCompanyQuestion(query) && !isOrderTrackingQuestion(query) &&
+      !(queryTopic(query)&&queryTopic(query)===knowledgeRowTopic(row)) && !searchTokens(row.title).some(token=>qTokens.has(token)))return '';
   const chosen=(best.length?best:ranked.slice(0,website?1:2)).sort((a,b)=>a.index-b.index).map(x=>x.sentence);
   let answer=chosen.join(' ').replace(/\b([A-Za-zÀ-ž]{3,})\s+\1\b/gi,'$1').replace(/\s+/g,' ').trim();
   if(answer.length>340) answer=chosen.find(s=>s.length<=340&&/[.!?]$/.test(s))||'';
@@ -9101,10 +9120,8 @@ async function generateGroundedAnswer(args={}) {
     if(semantic && semantic.sourceIds?.length) {
       const checked=guardCitedNumericFacts(verifyRetailAnswer(semantic,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily),args.rows);
       if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length)noteHybrid('ollama_answer');
-      if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length){
-        if(catalogOverviewRewrite)return {...checked,intent:'Tuotteet'};
-        return checked;
-      }
+      if(catalogOverviewRewrite&&checked&&!checked.handoff&&!checked.qualityFlag&&checked.answer&&checked.sourceIds?.length)return {...checked,intent:'Tuotteet'};
+      if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length)return checked;
       noteHybrid('model_fact_guard');
     }else {
       noteHybrid('model_unavailable_or_rejected');
@@ -16715,7 +16732,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
             previewIsFirstPartyRespondo=isFirstPartyRespondoTenant(tr.rows[0]);
             previewMainioTenant=isMainioMovingTenant(tr.rows[0]);
             const kr = await q(
-              publishedKnowledgeSql+' LIMIT 1000',
+              'SELECT id,tenant_id,approved,category,title,answer,keywords,source_type,source_url FROM knowledge WHERE tenant_id=$1 AND approved=true '+currentEvidenceFilter+' ORDER BY updated_at DESC,created_at DESC LIMIT 1000',
               [tr.rows[0].id],
             );
             rows = body.dashboardPreview===true ? kr.rows : [...kr.rows, ...rows].slice(0, 1100);
@@ -16739,7 +16756,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
         }
       }
     }
-    const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
+    const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
     detectedLang=detectCustomerQuestionLanguage(message,lang,history);
     requestLang=detectedLang;
     const mainioPreviousContextQuestion=mainioConversationContextQuestion(history);
@@ -16771,7 +16788,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     // so the same respondoai.fi question showed an answer but no order button
     // after finishing the five-step setup. Dashboard previews already require
     // a verified session above; never use the visitor's message to infer host.
-    const isRespondoDemoWebsite=(isPublicDemo || body.dashboardPreview===true) && (
+    const isRespondoDemoWebsite=(isPublicDemo || (body.dashboardPreview===true&&previewIsFirstPartyRespondo)) && (
       enteredDemoHost==='respondoai.fi' ||
       (!enteredDemoHost && importedDemoHost==='respondoai.fi')
     );
@@ -16851,7 +16868,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     const orderRecovery=result.intent==='Tarkennus'&&!result.qualityFlag&&
       /^(?:(?:miten|kuinka|mista)\s+(?:(?:voin|voi|pystyn|saan)\s+)?(?:tilata|ostaa)|(?:how|where)\s+(?:can|do|could)\s+i\s+(?:order|buy)|(?:hur|var)\s+(?:kan\s+jag\s+)?(?:bestalla|kopa))\b/.test(stripConversationalQueryNoise(message));
     const generalRecovery=isPublicDemo && result.handoff;
-    if ((generalRecovery||(isPublicDemo&&orderRecovery)) && !requestedProductFamilyAvailability(message)){
+    if (!wantsHuman(message)&&(generalRecovery||(isPublicDemo&&orderRecovery)) && !requestedProductFamilyAvailability(message)){
       const enteredWebsite=normalizeWebUrl(profile.website,false);
       const storedImport=demoImportId ? demoWebsiteImports.get(demoImportId) : null;
       const storedWebsite=normalizeWebUrl(storedImport?.website,false);
@@ -16940,10 +16957,10 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
             ? 'Jag kan inte bekräfta det utifrån våra tillgängliga uppgifter just nu. Lämna dina kontaktuppgifter så återkommer vi.'
             : 'En pysty vielä vahvistamaan tätä käytettävissä olevista tiedoistamme. Jätä yhteystietosi, niin palaamme sinulle.')
       : detectedLang === 'en'
-      ? 'I cannot find a reliable answer to this in the company information. Leave your name and phone number or email below, and someone from the company can get back to you.'
+      ? 'I can’t confirm that yet. Would you like us to contact you?'
       : detectedLang === 'sv'
-        ? 'Jag hittar inget säkert svar på detta i företagets information. Lämna ditt namn och telefonnummer eller din e-postadress nedan, så kan någon från företaget kontakta dig.'
-        : 'Tähän en löydä varmaa vastausta yrityksen tiedoista. Jätä alle nimesi ja puhelinnumerosi tai sähköpostisi, niin yrityksen henkilö voi palata sinulle.';
+        ? 'Jag kan inte bekräfta det ännu. Vill du att vi kontaktar dig?'
+        : 'En pysty vielä varmistamaan tätä. Haluatko, että otamme sinuun yhteyttä?';
     const translationUnavailable = detectedLang === 'en'
       ? 'I found the relevant company information, but could not translate the answer reliably right now. Please try again in a moment.'
       : detectedLang === 'sv'
@@ -16988,17 +17005,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       // first-party ordering action directly below this explanation.
       if(handoff || answer.length>310){
         const annual=/(?:vuos|annual|yearly|arsp|helars|per year)/.test(normalizeSearchText(message));
-        answer=annual
-          ? (detectedLang==='en'
-              ? 'Annual billing: €2,400/year (€200/month), saving €600 per year. Choose your plan below.'
-              : detectedLang==='sv'
-                ? 'Årsbetalning: 2 400 €/år (200 €/mån), spara 600 €/år. Välj nedan.'
-                : 'Vuositilaus 2 400 €/vuosi (200 €/kk), säästä 600 €/vuosi. Valitse alta.')
-          : (detectedLang==='en'
-              ? 'Respondo AI costs €250/month or €2,400/year (€200/month equivalent). Choose your billing period below.'
-              : detectedLang==='sv'
-                ? 'Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån). Välj nedan.'
-                : 'Advanced maksaa 49 €/kk, Premium 129 €/kk ja Enterprise 149 €/kk. Valitse tilauspaketti alla olevasta painikkeesta.');
+        answer=respondoProductFaqMatch(annual?'annual':'pricing',detectedLang).answer;
       }
     }
     // Action URLs are UI data, not conversational answers. If retrieval picked
@@ -17021,6 +17028,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
           : answer;
     }
     if (handoff && !answer) answer = noAnswer;
+    if(wantsHuman(message)&&handoff)answer=detectedLang==='en'?'How can our team reach you?':detectedLang==='sv'?'Hur kan vår kundtjänst nå dig?':'Miten asiakaspalvelijamme tavoittaa sinut?';
     if(previewMainioTenant||publicMainioDemo)answer=mainioCustomerVoice(answer,detectedLang);
 
     return res.json({
@@ -17028,8 +17036,8 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       handoff,
       confidence: handoff ? Math.min(result.confidence, 0.35) : result.confidence,
       intent: result.intent,
-      actions,
-      products:await hydratedProductCards(result),
+      ...await publicChatMedia(result,actions,trustedImportedDemoWebsite),
+      firstPartyRespondo:firstPartyRespondoPreview,
       branchChoices:result.branchChoices||[],
       canLeaveContact: Boolean(handoff),
       ...(body.dashboardPreview===true&&previewModelTenantId?{hybridStatus:{
@@ -17821,7 +17829,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
            FROM conversations
           WHERE tenant_id=$1 AND visitor_ref=$2
           ORDER BY created_at DESC
-          LIMIT 6`,
+          LIMIT 12`,
         [t.id, visitorRef],
       );
       history = hr.rows.reverse();
@@ -17855,7 +17863,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
           ],
         );
         return res.json({
-          answer:humanMessage,handoff:true,humanTakeover:true,verified:false,
+          language:detectedLang,answer:humanMessage,handoff:true,humanTakeover:true,verified:false,
           actions:[],canLeaveContact:false,
         });
       }
@@ -17888,7 +17896,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
         [conversationId,t.id,message,answer,visitorRef,
           String(body.pageContext?.url||'').slice(0,1000)||null,
           String(body.pageContext?.title||'').slice(0,300)||null]);
-      return res.json({answer,conversationId,handoff:false,confidence:1,intent:'Sales qualification',
+      return res.json({language:detectedLang,answer,conversationId,handoff:false,confidence:1,intent:'Sales qualification',
         verified:false,actions:[],products:[],canLeaveContact:false,
         salesPhotoFlow:sales.state?.phase==='collect' && sales.state.fields[sales.state.index]==='photos' ? sales.state.id : null});
     }
@@ -17908,7 +17916,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
           [uid(),t.id,message,areaReply.answer,visitorRef||null,
             String(body.pageContext?.url||'').slice(0,1000)||null,
             String(body.pageContext?.title||'').slice(0,300)||null,visitorRef||null]);
-        return res.json({answer:areaReply.answer,verified:false,confidence:0.9,
+        return res.json({language:detectedLang,answer:areaReply.answer,verified:false,confidence:0.9,
           intent:'Service area',serviceAreaListed:areaReply.listed,
           canLeaveContact:true,bookingConfirmed:false,actions:[],
           intentStage:customerIntentStage(message).stage});
@@ -17953,7 +17961,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
         label:detectedLang==='en'?'Request a suitable appointment':
           detectedLang==='sv'?'Föreslå en lämplig tid':'Pyydä sopivaa aikaa'
       }] : [];
-      return res.json({answer,handoff:false,confidence:1,intent:'Service duration estimate',
+      return res.json({language:detectedLang,answer,handoff:false,confidence:1,intent:'Service duration estimate',
         verified:false,actions:suggestedActions,products:[],
         canLeaveContact:serviceReply.status!=='needs_details',
         serviceCapacityStatus:serviceReply.status});
@@ -17972,7 +17980,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
         [conversationId,t.id,message,answer,INDUSTRY_INTAKE_INTENT,visitorRef,
           String(body.pageContext?.url||'').slice(0,1000)||null,
           String(body.pageContext?.title||'').slice(0,300)||null]);
-      return res.json({answer,conversationId,handoff:false,confidence:1,intent:INDUSTRY_INTAKE_INTENT,
+      return res.json({language:detectedLang,answer,conversationId,handoff:false,confidence:1,intent:INDUSTRY_INTAKE_INTENT,
         verified:false,actions:[],products:[],canLeaveContact:state.stage==='confirmed',
         industryIntake:{status:state.stage,language:detectedLang,...(summary?{confirmationId:stored.id}:{})}});
     }
@@ -18088,10 +18096,10 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
             ? 'Jag kan inte bekräfta det utifrån våra tillgängliga uppgifter just nu. Lämna dina kontaktuppgifter så återkommer vi.'
             : 'En pysty vielä vahvistamaan tätä käytettävissä olevista tiedoistamme. Jätä yhteystietosi, niin palaamme sinulle.')
       : responseLang === 'en'
-      ? 'I cannot find a reliable answer to this in the company information. Leave your name and phone number or email below, and someone from the company can get back to you.'
+      ? 'I can’t confirm that yet. Would you like us to contact you?'
       : responseLang === 'sv'
-        ? 'Jag hittar inget säkert svar på detta i företagets information. Lämna ditt namn och telefonnummer eller din e-postadress nedan, så kan någon från företaget kontakta dig.'
-        : 'Tähän en löydä varmaa vastausta yrityksen tiedoista. Jätä alle nimesi ja puhelinnumerosi tai sähköpostisi, niin yrityksen henkilö voi palata sinulle.';
+        ? 'Jag kan inte bekräfta det ännu. Vill du att vi kontaktar dig?'
+        : 'En pysty vielä varmistamaan tätä. Haluatko, että otamme sinuun yhteyttä?';
     const translationUnavailable = responseLang === 'en'
       ? 'I found the relevant company information, but could not translate the answer reliably right now. Leave your contact details below or try again in a moment.'
       : responseLang === 'sv'
@@ -18171,8 +18179,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       intent: result.intent,
       sourceIds: result.sourceIds,
       verified: !sales && !handoff && Array.isArray(result.sourceIds) && result.sourceIds.length > 0,
-      actions,
-      products:widgetSubscribe ? [] : await hydratedProductCards(result),
+      ...(widgetSubscribe?{actions,products:[]}:await publicChatMedia(result,actions,t.website)),
       branchChoices:result.branchChoices||[],
       ...(result.liveInventory?{liveInventory:result.liveInventory}:{}),
       canLeaveContact: handoff && (!sales || sales.pass),
