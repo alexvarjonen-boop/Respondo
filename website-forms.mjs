@@ -20,6 +20,7 @@ export function readWebsiteFormField(row){
  if(!isWebsiteFormRow(row))return null;
  try{const x=JSON.parse(row.answer);
  if(!/^[a-f0-9]{16}$/.test(x.id)||!['quote','contact'].includes(x.kind)||!Number.isInteger(x.index)||!Number.isInteger(x.total)||x.index<0||x.total<1||x.total>80||x.index>=x.total||typeof x.label!=='string'||!x.label||x.label.length>180||!safeText(x.label)||!['text','textarea','email','tel','number','date','time','select','radio','checkbox'].includes(x.type)||!Array.isArray(x.options)||x.options.some(o=>typeof o!=='string'||!o||o.length>180||!safeText(o))||x.options.length>60)return null;
+ if(typeof x.required!=='boolean'||(x.requiredOptions!==undefined&&(x.type!=='checkbox'||!Array.isArray(x.requiredOptions)||x.requiredOptions.some(o=>!x.options.includes(o)))))return null;
  return x;}catch{return null;}
 }
 export function extractWebsiteForms(html,url){
@@ -36,7 +37,9 @@ export function extractWebsiteForms(html,url){
   for(const c of controls){
    const tag=c[0].match(/^<(\w+)/i)[1].toLowerCase(),a=attr(c[0].slice(0,c[0].indexOf('>')+1));
    const type=tag==='input'?norm(a.type||'text'):tag;
+   if(type==='password'){incomplete=true;continue;}
    if(skipType.test(type)||has(a,'disabled')||hidden(a))continue;
+   if(has(a,'readonly')){incomplete=true;continue;}
    if(type==='file'||has(a,'multiple')||has(a,'data-conditional')||has(a,'data-condition')||unsafe.test(norm([a.name,a.id,a.placeholder].join(' ')))){incomplete=true;continue;}
    const linked=labels.find(l=>a.id&&l.a.for===a.id)||labels.find(l=>l.start<c.index&&l.end>c.index);
    const legend=legends.find(l=>l.start<c.index&&l.end>c.index)?.label;
@@ -46,8 +49,8 @@ export function extractWebsiteForms(html,url){
    if(type==='radio'||type==='checkbox'&&legend){
     if(!a.name||!legend||!label){incomplete=true;continue;}
     const key=type+':'+a.name;let f=groups.get(key);
-    if(!f){f={label:legend,type,required,options:[]};groups.set(key,f);fields.push(f);}
-    f.required||=required;if(!f.options.includes(label))f.options.push(label);continue;
+    if(!f){f={label:legend,type,required,options:[],...(type==='checkbox'?{requiredOptions:[]}: {})};groups.set(key,f);fields.push(f);}
+    f.required||=required;if(!f.options.includes(label))f.options.push(label);if(type==='checkbox'&&required&&!f.requiredOptions.includes(label))f.requiredOptions.push(label);continue;
    }
    if(!label||unsafe.test(norm(label))||!['text','textarea','email','tel','number','date','time','select','checkbox'].includes(type)){incomplete=true;continue;}
    const options=type==='select'?[...c[0].matchAll(/<option\b[^>]*>([\s\S]*?)<\/option\s*>/gi)].filter(x=>{const a=attr(x[0].slice(0,x[0].indexOf('>')+1));return !has(a,'disabled')&&!(has(a,'value')&&a.value==='');}).map(x=>plain(x[1])).filter(Boolean):[];
@@ -71,8 +74,8 @@ export function websiteFormRows(doc){
 }
 export function completeWebsiteForms(rows){
  const groups=new Map();
- for(const row of rows||[]){if(row.approved===false||row.refresh_pending||Number(row.link_status)>=400)continue;const f=readWebsiteFormField(row);if(!f)continue;const key=f.id;const group=groups.get(key)||new Map();if(!group.has(f.index))group.set(f.index,f);groups.set(key,group);}
- return [...groups.values()].map(g=>[...g.values()].sort((a,b)=>a.index-b.index)).filter(f=>f.length===f[0].total&&f.every((x,i)=>x.index===i&&x.total===f.length&&x.kind===f[0].kind));
+ for(const row of rows||[]){if(row.approved===false||row.refresh_pending||Number(row.link_status)>=400)continue;const f=readWebsiteFormField(row);if(!f)continue;const key=f.id;const group=groups.get(key)||new Map();if(!group.has(f.index))group.set(f.index,f);else if(JSON.stringify(group.get(f.index))!==JSON.stringify(f))group.set(f.index,null);groups.set(key,group);}
+ return [...groups.values()].filter(g=>[...g.values()].every(Boolean)).map(g=>[...g.values()].sort((a,b)=>a.index-b.index)).filter(f=>f.length===f[0].total&&f.every((x,i)=>x.index===i&&x.total===f.length&&x.kind===f[0].kind));
 }
 const requestQuote=/tarjouspyyn|tarjouksen|tarjousta|pyyda.tarjous|haluan.tarjous|offert|quotation|request.a.quote|want.a.quote|get.a.quote|estimate/;
 const requestContact=/ottakaa.yhteytta|haluan.jattaa.viestin|haluan.ottaa.yhteytta|laheta.viesti|contact.me|send.a.message|kontakta.mig|skicka.ett.meddelande/;
@@ -83,11 +86,13 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  const no=/^(ei|en|ei kiitos|nej|no|no thanks)[.! ]*$/i.test(n);
  const cancel=/^(peruuta|lopeta|avbryt|cancel|stop)[.! ]*$/i.test(n);
  const skip=/^(ohita|skip|hoppa over|en tieda|not sure|vet inte)[.! ]*$/i.test(n);
- const q=f=>{const label=f.label.replace(/[?:.]+$/,'');return (/[?]$/.test(f.label)?f.label:tr('Kertoisitko: ','Kan du ange: ','Could you provide: ')+label+'?')+(f.options.length?'\n'+f.options.join(' / '):f.type==='checkbox'?tr('\nKyllä / Ei','\nJa / Nej','\nYes / No'):'')+(!f.required?tr(' (Voit ohittaa.)',' (Du kan hoppa över.)',' (You can skip.)'):'');};
+ const q=f=>{const label=f.label.replace(/[?:.]+$/,'');return (/[?]$/.test(f.label)?f.label:tr('Kertoisitko: ','Kan du ange: ','Could you provide: ')+label+'?')+(f.options.length?'\n'+f.options.join(' / ')+(f.type==='checkbox'?tr(' (Erota valinnat puolipisteellä.)',' (Separera valen med semikolon.)',' (Separate choices with semicolons.)'):''):f.type==='checkbox'?tr('\nKyllä / Ei','\nJa / Nej','\nYes / No'):'')+(!f.required?tr(' (Voit ohittaa.)',' (Du kan hoppa över.)',' (You can skip.)'):'');};
  const reply=(s,answer)=>({state:s,answer});
- const summary=s=>s.schema.map((f,i)=>f.label+': '+(s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))).join('\n');
+ const summary=s=>s.schema.map((f,i)=>(i+1)+'. '+f.label+': '+(s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))).join('\n');
  if(!active){
   if(!requestQuote.test(n)&&!requestContact.test(n))return null;
+  // A mention of a quote is not consent to start a collection.
+  if(/\b(?:en halua|emme halua|ei tarvita|ei tarvitse|ei kiitos|do not want|don't want|dont want|no need|not interested|vill inte|behover inte|nej tack)\b/.test(n))return null;
   if(/^(?:mika|mitka|miten|milla|miksi|paljonko|onko|saanko tietoa|what|how much|why|which|vad|hur mycket|varfor|vilken)\b/.test(n))return null;
   if(/(?:missa|mista|where|var finns).*(?:lomake|form|formular)/.test(n))return null;
   const forms=completeWebsiteForms(rows),kind=requestQuote.test(n)?'quote':'contact';
@@ -100,8 +105,13 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  }
  const s={...state,values:{...state.values},expires:now+86400000};
  if(cancel||s.phase==='confirm'&&no)return reply(null,tr('Selvä, pyyntöä ei lähetetty.','Okej, förfrågan skickades inte.','Okay, the request was not sent.'));
+ const current=completeWebsiteForms(rows).find(form=>form[0].id===s.schema?.[0]?.id);
+ if(!current||JSON.stringify(current)!==JSON.stringify(s.schema))return reply(null,tr('Lomakkeen tiedot ovat muuttuneet. Aloita pyyntö uudelleen.','Formuläret har ändrats. Börja om med din förfrågan.','The form has changed. Please start your request again.'));
+
  if(s.phase==='confirm'){
-  if(!yes)return reply(s,tr('Vahvista lähetys vastaamalla kyllä tai ei.','Bekräfta med ja eller nej.','Confirm with yes or no.'));
+  const edit=n.match(/^(?:korjaa|muokkaa|andra|redigera|edit|change)\s+(\d+)\.?$/);
+  if(edit){const index=Number(edit[1])-1;if(index>=0&&index<s.schema.length){s.index=index;s.phase='collect';s.editing=true;return reply(s,q(s.schema[index]));}}
+  if(!yes)return reply(s,tr('Vahvista lähetys vastaamalla kyllä tai ei. Voit myös kirjoittaa esimerkiksi ”korjaa 2”.','Bekräfta med ja eller nej. Du kan också skriva exempelvis ”ändra 2”.','Confirm with yes or no. You can also type “edit 2”.'));
   const find=re=>s.schema.findIndex(f=>re.test(norm(f.label)));
   const email=s.schema.findIndex(f=>f.type==='email'||/email|sahkopost|e.post/.test(norm(f.label)));
   const phone=s.schema.findIndex(f=>f.type==='tel'||/phone|puhel|telefon/.test(norm(f.label)));
@@ -113,17 +123,26 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  const f=s.schema[s.index];if(!f)return null;
  let value=raw;
  const retry=()=>reply(s,q(f));
- if(!raw||skip&&f.required)return retry();
+ if(!raw||raw.length>1200||skip&&f.required)return retry();
  if(skip)value='';
  else if(f.type==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw))return retry();
  else if(f.type==='tel'&&(!/^\+?[\d ()-]{7,30}$/.test(raw)||raw.replace(/\D/g,'').length<7))return retry();
  else if(f.type==='number'&&!/^-?\d+(?:[.,]\d+)?$/.test(raw))return retry();
  else if(f.type==='date'&&!validDate(raw))return retry();
  else if(f.type==='time'&&!/^(?:[01]?\d|2[0-3])[:.][0-5]\d$/.test(raw))return retry();
+ else if(f.type==='checkbox'&&f.options.length){
+  const exact=f.options.find(o=>norm(o)===n);
+  const parts=exact?[exact]:raw.split(/[;\n]+/).map(x=>x.trim()).filter(Boolean);
+  const selected=parts.map(p=>f.options.find(o=>norm(o)===norm(p)));
+  if(!parts.length||selected.some(o=>!o)||(f.requiredOptions||[]).some(o=>!selected.includes(o)))return retry();
+  value=f.options.filter(o=>selected.includes(o)).join('; ');
+ }
  else if(f.options.length){const match=f.options.find(o=>norm(o)===n);if(!match)return retry();value=match;}
  else if(f.type==='checkbox'){if(!yes&&!no||f.required&&!yes)return retry();}
  else if(raw.endsWith('?'))return {state:s,answer:q(f)};
- s.values[s.index]=value.slice(0,1200);s.index++;
- if(s.index<s.schema.length)return reply(s,q(s.schema[s.index]));
- s.phase='confirm';return reply(s,tr('Tarkista tiedot:','Kontrollera uppgifterna:','Please review your details:')+'\n'+summary(s)+'\n\n'+tr('Saanko lähettää nämä tiedot yritykselle? Vastaa kyllä tai ei.','Får jag skicka uppgifterna till företaget? Svara ja eller nej.','May I send these details to the company? Reply yes or no.'));
+ if(value.length>1200)return retry();
+ s.values[s.index]=value;s.index++;
+ if(!s.editing&&s.index<s.schema.length)return reply(s,q(s.schema[s.index]));
+ delete s.editing;
+ s.phase='confirm';return reply(s,tr('Tarkista tiedot:','Kontrollera uppgifterna:','Please review your details:')+'\n'+summary(s)+'\n\n'+tr('Saanko lähettää nämä tiedot yritykselle? Vastaa kyllä tai ei. Voit myös korjata kohdan, esimerkiksi ”korjaa 2”.','Får jag skicka uppgifterna till företaget? Svara ja eller nej. Du kan också skriva exempelvis ”ändra 2”.','May I send these details to the company? Reply yes or no. You can also type “edit 2”.'));
 }

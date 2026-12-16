@@ -61,3 +61,84 @@ test('public demo never creates a real lead',()=>{
  assert.equal(importedFormTurn({rows:rowsFor(first+second),message:'I want a quote',lang:'en',newId:'t'}),null);
  assert.equal(importedFormTurn({rows:rowsFor(first),message:'What is a quote?',lang:'en',newId:'t'}),null);
  });
+
+
+test('checkbox groups accept multiple canonical choices and enforce each required choice',()=>{
+ const form='<form id="quote"><fieldset><legend>Services</legend><label><input type="checkbox" name="services" required>Moving</label><label><input type="checkbox" name="services">Packing</label><label><input type="checkbox" name="services">Cleaning</label></fieldset><label>Email<input type="email" required></label></form>';
+ const rows=essentialWebsiteCandidates({finalUrl:url,pageDocuments:[extractBusinessDocument(form,url)]}).map(x=>({...x,source_type:'website',approved:true}));
+ let state=null;const turn=message=>{const r=importedFormTurn({state,rows,message,lang:'en',newId:'checkbox-test'});state=r.state;return r;};
+ assert.match(turn('I want a quote').answer,/Services/);
+ assert.match(turn('Packing').answer,/Services/);
+ assert.match(turn('Moving; Unknown').answer,/Services/);
+ assert.match(turn('Packing; Moving; Packing').answer,/Email/);
+ assert.match(turn('test@example.fi').answer,/Moving; Packing/);
+ assert.match(turn('yes').lead.message,/Services: Moving; Packing/);
+});
+test('review corrections are validated and return to consent without repeating other fields',()=>{
+ let state=null;const turn=message=>{const r=importedFormTurn({state,rows:rows(),message,newId:'edit-test'});state=r.state;return r;};
+ for(const message of ['Haluan tarjouksen','Turku','Helsinki','2','Ei','ohita','test@example.fi'])turn(message);
+ assert.match(turn('korjaa 3').answer,/Kerros/);
+ assert.match(turn('99').answer,/Kerros/);
+ const revised=turn('1');
+ assert.match(revised.answer,/Kerros: 1/);
+ assert.match(revised.answer,/test@example.fi/);
+ assert.equal(revised.lead,undefined);
+ assert.match(turn('kyllä').lead.message,/Kerros: 1/);
+});
+test('conflicting duplicate schema fields fail closed while identical duplicates are accepted',()=>{
+ const r=rows().filter(x=>x.category==='Lomakekentät');
+ assert.equal(completeWebsiteForms([...r,{...r[0]}]).length,1);
+ const first=JSON.parse(r[0].answer);
+ assert.equal(completeWebsiteForms([...r,{...r[0],answer:JSON.stringify({...first,label:'Different question'})}]).length,0);
+});
+
+
+test('revoked or changed form schema cancels active collection before consent',()=>{
+ const r=rows();
+ const start=importedFormTurn({rows:r,message:'Haluan tarjouksen',newId:'revoked'});
+ const next=importedFormTurn({state:start.state,rows:r.map(x=>({...x,approved:false})),message:'Turku'});
+ assert.equal(next.state,null);
+ assert.equal(next.lead,undefined);
+ assert.match(next.answer,/muuttuneet/);
+});
+test('oversized answers are rejected without silently truncating customer information',()=>{
+ const r=rows();
+ const start=importedFormTurn({rows:r,message:'Haluan tarjouksen',newId:'long'});
+ const next=importedFormTurn({state:start.state,rows:r,message:'x'.repeat(1201)});
+ assert.equal(next.state.index,0);
+ assert.deepEqual(next.state.values,{});
+});
+test('readonly and unquoted password controls prevent unsafe partial form imports',()=>{
+ for(const control of ['<input type=password>','<label>Fixed value<input readonly value="fixed"></label>']){
+  assert.equal(extractWebsiteForms(html.replace('<button>',control+'<button>'),url).length,0);
+ }
+});
+
+test('demo and widget reject oversized submissions before truncation or persistence',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const source=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
+ for(const route of ["/api/public/demo-chat","/api/public/:slug/chat"]){
+  const start=source.indexOf("app.post('"+route+"'");
+  assert.ok(start>=0);
+  const boundary=source.slice(start,start+2500);
+  assert.match(boundary,/const message = String\(body\.message \|\| ''\)\.trim\(\);/);
+  assert.match(boundary,/if\(message\.length>1200\)return res\.status\(400\)/);
+  assert.doesNotMatch(boundary,/const message = String\(body\.message \|\| ''\)\.trim\(\)\.slice/);
+ }
+ assert.match(source,/message:String\(entry\?\.question\|\|''\),lang:detectedLang,rows:trustedFormRows/);
+});
+
+
+test('declining a quote does not start a form in any supported language',()=>{
+ for(const [lang,message] of [['fi','En halua tarjousta'],['sv','Jag vill inte ha en offert'],['en',"I don't want a quote"]]){
+  assert.equal(importedFormTurn({rows:rows(),message,lang,newId:'declined'}),null);
+ }
+});
+test('explicit cancellation wins even when the form was revoked during collection',()=>{
+ const r=rows();
+ const start=importedFormTurn({rows:r,message:'Haluan tarjouksen',newId:'cancel-revoked'});
+ const next=importedFormTurn({state:start.state,rows:[],message:'peruuta'});
+ assert.equal(next.state,null);
+ assert.equal(next.lead,undefined);
+ assert.match(next.answer,/ei lähetetty/);
+});

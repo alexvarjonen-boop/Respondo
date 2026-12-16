@@ -16668,7 +16668,8 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       refererPath === '/assistant' ||
       ['kokeiluyritys','demoforetag','demoföretag','demo company'].includes(demoProfileName);
     const lang = ['fi','sv','en'].includes(String(body.lang || '').toLowerCase()) ? String(body.lang).toLowerCase() : 'fi';
-    const message = String(body.message || '').trim().slice(0, 1200);
+    const message = String(body.message || '').trim();
+    if(message.length>1200)return res.status(400).json({error:lang==='en'?'Please keep your message within 1200 characters.':lang==='sv'?'Skriv högst 1200 tecken.':'Kirjoita enintään 1200 merkkiä.'});
     if (!message) return res.status(400).json({ error: lang === 'en' ? 'Type a question.' : lang === 'sv' ? 'Skriv en fråga.' : 'Kirjoita kysymys.' });
     let detectedLang=detectCustomerQuestionLanguage(message,lang);
     requestLang=detectedLang;
@@ -16892,7 +16893,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     const firstPartyRespondoPreview=isRespondoDemoWebsite||previewIsFirstPartyRespondo;
     if(!firstPartyRespondoPreview&&trustedFormRows.length&&!wantsHuman(message)){
       let formState=null;
-      for(const entry of fullFormHistory){const prior=importedFormTurn({state:formState,message:String(entry?.question||'').slice(0,1200),lang:detectedLang,rows:trustedFormRows,newId:'preview-form',preview:true});formState=prior?.state||null;}
+      for(const entry of fullFormHistory){const prior=importedFormTurn({state:formState,message:String(entry?.question||''),lang:detectedLang,rows:trustedFormRows,newId:'preview-form',preview:true});formState=prior?.state||null;}
       const formTurn=importedFormTurn({state:formState,message,lang:detectedLang,rows:trustedFormRows,newId:'preview-form',preview:true});
       if(formTurn?.answer)return res.json({answer:formTurn.answer,handoff:false,confidence:1,intent:'Sales qualification',actions:[],products:[],canLeaveContact:false,language:formTurn.state?.lang||detectedLang});
     }
@@ -17922,7 +17923,8 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     }
     setWidgetCors(req,res);
 
-    const message = String(body.message || '').trim().slice(0, 1200);
+    const message = String(body.message || '').trim();
+    if(message.length>1200)return res.status(400).json({error:lang==='en'?'Please keep your message within 1200 characters.':lang==='sv'?'Skriv högst 1200 tecken.':'Kirjoita enintään 1200 merkkiä.'});
     if (!message) return res.status(400).json({ error: lang === 'en' ? 'Type a question.' : lang === 'sv' ? 'Skriv en fråga.' : 'Kirjoita kysymys.' });
     const visitorRef = String(body.visitorRef || '').trim().slice(0, 160);
     const thread = visitorRef ? await getOrCreateThread(t.id,'website',visitorRef,visitorRef) : null;
