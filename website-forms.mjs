@@ -91,6 +91,8 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  const summary=s=>s.schema.map((f,i)=>(i+1)+'. '+f.label+': '+(s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))).join('\n');
  if(!active){
   if(!requestQuote.test(n)&&!requestContact.test(n))return null;
+  // A mention of a quote is not consent to start a collection.
+  if(/\b(?:en halua|emme halua|ei tarvita|ei tarvitse|ei kiitos|do not want|don't want|dont want|no need|not interested|vill inte|behover inte|nej tack)\b/.test(n))return null;
   if(/^(?:mika|mitka|miten|milla|miksi|paljonko|onko|saanko tietoa|what|how much|why|which|vad|hur mycket|varfor|vilken)\b/.test(n))return null;
   if(/(?:missa|mista|where|var finns).*(?:lomake|form|formular)/.test(n))return null;
   const forms=completeWebsiteForms(rows),kind=requestQuote.test(n)?'quote':'contact';
@@ -102,9 +104,10 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
   return reply(s,tr('Totta kai! ','Absolut! ','Of course! ')+q(schema[0]));
  }
  const s={...state,values:{...state.values},expires:now+86400000};
+ if(cancel||s.phase==='confirm'&&no)return reply(null,tr('Selvä, pyyntöä ei lähetetty.','Okej, förfrågan skickades inte.','Okay, the request was not sent.'));
  const current=completeWebsiteForms(rows).find(form=>form[0].id===s.schema?.[0]?.id);
  if(!current||JSON.stringify(current)!==JSON.stringify(s.schema))return reply(null,tr('Lomakkeen tiedot ovat muuttuneet. Aloita pyyntö uudelleen.','Formuläret har ändrats. Börja om med din förfrågan.','The form has changed. Please start your request again.'));
- if(cancel||s.phase==='confirm'&&no)return reply(null,tr('Selvä, pyyntöä ei lähetetty.','Okej, förfrågan skickades inte.','Okay, the request was not sent.'));
+
  if(s.phase==='confirm'){
   const edit=n.match(/^(?:korjaa|muokkaa|andra|redigera|edit|change)\s+(\d+)\.?$/);
   if(edit){const index=Number(edit[1])-1;if(index>=0&&index<s.schema.length){s.index=index;s.phase='collect';s.editing=true;return reply(s,q(s.schema[index]));}}
