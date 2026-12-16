@@ -1,5 +1,6 @@
 // Production read-only configuration and synthetic chatbot smoke. No account
 // creation, lead submission, actual checkout, customer traffic or tokens in logs.
+import {randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 const origin='https://respondoai.fi';
 const slug=process.env.RESPONDO_SMOKE_WIDGET_SLUG||'aa-790593';
@@ -27,5 +28,30 @@ for(const [lang,message] of [['fi','Paljonko Respondo AI maksaa kuukaudessa?'],[
   assert.equal(publicResult.handoff,false,lang+' public assistant handed off');
   assert.match(String(publicResult.answer),/\b250\b/);
   checks.push(lang);
+}
+// Only use Respondo's own smoke widget. Its follow-ups must work with
+// server-side history alone. The website receives the prior browser turns.
+for(const client of ['site','widget'])for(const [lang,...dialogue] of [
+  ['fi',['mitä teette',/asiakaspalvelubot/i],['miksi',/samoihin|iltaisin|viikonloppui|vähemmän/i]],
+  ['sv',['Vad gör ni?',/kundtjänstbot/i],['Varför?',/samma|mindre tid|kvällar|helger/i]],
+  ['en',['What do you do?',/chatbot/i],['Why?',/less time|same questions|evenings|weekends|repetitive/i]]
+]){
+  const history=[],visitorRef='release-'+randomUUID();
+  for(const [message,pattern] of dialogue){
+    const widget=client==='widget';
+    const start=Date.now();
+    const body=widget?{message,lang,visitorRef,widgetToken:init.token,pageContext:{url:origin+'/',title:'Respondo automated release smoke'}}:{message,lang,history};
+    const result=await request((widget?base:'/api/public/respondo-assistant')+'/chat',{method:'POST',body});
+    const {answer,handoff,intent,actions=[],products=[]}=result;
+    const turn={client,lang,message,answer,intent,handoff,actions:actions.map(x=>x.type),cards:products.length,ms:Date.now()-start};
+    console.log('TURN '+JSON.stringify(turn));
+    assert.equal(handoff,false);
+    assert.ok(answer.length<=210&&turn.ms<20000);
+    assert.match(answer,pattern);
+    assert.doesNotMatch(answer,/kirjoita verkkosivustosi|enter your website|ange din webbplats|https?:|@/i);
+    assert.equal(turn.cards,0);
+    assert.ok(!turn.actions.some(x=>x==='product'||x==='catalog'));
+    history.push({question:message,answer});
+  }
 }
 console.log('Production chatbot smoke PASS: actual first-party widget and public assistant, languages '+checks.join(', ')+', valid widget token, invalid token rejected, billing config unchanged.');

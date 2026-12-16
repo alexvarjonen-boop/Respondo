@@ -135,6 +135,10 @@ export function isConcreteServiceLabel(value) {
   const tradePart=/\b(?:pyoranlaaker\w*|jarrunest\w*|sytytystulp\w*|raitisilmasuodatt\w*|polttoainesuodatt\w*|jaahdyttim\w*|jaahdytin\w*|pyyhkijansul\w*|viemar\w*|ilmanvaihtokanav\w*|lattialammit\w*|latausasem\w*|aurinkopaneel\w*|terass\w*|savupiip\w*|juurihoi\w*|hampaan\s+paikkau\w*)\b/;
   const tradeAction=/\b(?:vaih\w*|asenn\w*|korj\w*|rakenn\w*|rakent\w*|puhdist\w*|pesu\w*|avaus|avauks\w*|hoito\w*|huol\w*)\b/;
   if(tradePart.test(n) && tradeAction.test(n)) return true;
+  // Accept a named object followed by an explicit service noun, never a
+  // standalone operation or a product such as "repair kit".
+  if(/^[a-z][a-z-]+(?: [a-z][a-z-]+){0,3} (?:repairs?|maintenance|installation|cleaning|reparation|underhall|rengoring)$/.test(n)
+    && !/\b(?:tips|for|your|our|diy|guide|how|shop|book|read|more|no|not|inte|ingen)\b/.test(n))return true;
 
   // Require a concrete service noun/stem instead of accepting every marketing
   // phrase from a card that happens to mention "service".
