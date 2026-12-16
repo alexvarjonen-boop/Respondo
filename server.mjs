@@ -16914,7 +16914,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       ? respondoCheckoutAction(message,detectedLang,previewFaq?.id||'',SEO_CANONICAL_ORIGIN)
       : null;
     if(directSubscribe){
-      const priceFaq=previewFaq && /^respondo-faq-(?:trial|cheapest-pricing|pricing|monthly-pricing|annual-pricing|basic|advanced|business)$/.test(previewFaq.id);
+      const priceFaq=previewFaq && /^respondo-faq-(?:cheapest-pricing|pricing|monthly-pricing|annual-pricing|basic|advanced|business|trial)$/.test(previewFaq.id);
       const concise=priceFaq && String(previewFaq.answer||'').length<=360
         ? sanitizeUserFacingText(previewFaq.answer)
         : detectedLang==='en'
