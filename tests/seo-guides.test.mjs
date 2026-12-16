@@ -6,26 +6,26 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
-test('Finnish evergreen guides are crawlable HTML with unique canonical and title', () => {
-  for (const slug of ['asiakaspalvelun-automatisointi','chatbot-verkkokauppaan']) {
-    const html = read('public/opas/' + slug + '.html');
-    assert.match(html, /<html lang="fi">/);
-    assert.match(html, /<h1>[^<]{25,}<\/h1>/);
-    assert.match(html, /<meta name="description" content="[^"]{70,}">/);
-    assert.ok(html.includes('<link rel="canonical" href="https://www.respondoai.fi/opas/' + slug + '.html">'));
-    assert.ok(html.includes('href="/tilaus"'));
-    assert.ok(html.includes('href="/verkkokauppa-chatbot"'));
-  }
-  assert.ok(read('public/opas/guide.css').includes('@media'));
-});
-
-test('editorial guides are in the sitemap and linked from the visible product footer', () => {
-  const server = read('server.mjs');
-  const client = read('public/app.js');
-  for (const slug of ['asiakaspalvelun-automatisointi','chatbot-verkkokauppaan']) {
-    assert.ok(server.includes("'/opas/" + slug + ".html'"));
-    assert.ok(client.includes('href="/opas/' + slug + '.html"'));
-  }
+// The product no longer exposes the legacy editorial guides. Test the actual
+// HTTP routes and sitemap rather than expecting links in the retired footer.
+test('retired guides redirect before static serving and are absent from sitemap', async () => {
+  const {app}=await import('../server.mjs');
+  const server=app.listen(0,'127.0.0.1');
+  await new Promise(resolve=>server.once('listening',resolve));
+  try {
+    const origin='http://127.0.0.1:'+server.address().port;
+    for(const route of ['/opas','/opas/asiakaspalvelun-automatisointi.html','/opas/chatbot-verkkokauppaan.html']){
+      const response=await fetch(origin+route,{redirect:'manual'});
+      assert.equal(response.status,301);
+      assert.equal(response.headers.get('location'),'/');
+    }
+    const sitemap=await fetch(origin+'/sitemap.xml');
+    assert.equal(sitemap.status,200);
+    const xml=await sitemap.text();
+    assert.doesNotMatch(xml,/\/opas\//);
+    assert.match(xml,/<loc>https?:\/\/[^<]+\/<\/loc>/);
+    assert.doesNotMatch(read('public/app.js'),/href="\/opas\//);
+  } finally {await new Promise(resolve=>server.close(resolve));}
 });
 
 test('contact page has distinct Finnish, Swedish and English SEO metadata', () => {
