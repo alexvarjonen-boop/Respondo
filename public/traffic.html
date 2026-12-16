@@ -79,17 +79,12 @@
 .company-dialog-actions button:disabled{opacity:.5;cursor:wait}
 .company-dialog-error{min-height:0;color:#a92828;font-size:12px;font-weight:620}
 .company-dialog-error:empty{display:none}
-.vault-entry{margin:22px 0 0;background:#111617;border:1px solid #303c33;border-radius:22px;color:white;padding:23px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px;box-shadow:0 16px 35px #0001}
-.vault-entry-copy{display:flex;align-items:center;gap:17px;min-width:0}.vault-entry-icon{width:49px;height:49px;flex:0 0 49px;display:grid;place-items:center;border-radius:13px;background:#25312a;color:#b8fd8d;font-size:25px}
-.vault-entry small{display:block;margin-bottom:7px;color:#b8fd8d;letter-spacing:.13em;font-size:10px;font-weight:820}.vault-entry h2{margin:0 0 5px;font-size:19px;letter-spacing:-.035em}.vault-entry p{color:#b8bfc0;font-size:12px;line-height:1.5;margin:0}
-.vault-open{background:#b8fd8d;color:#142014;border-radius:12px;padding:13px 17px;text-decoration:none;font-size:12px;font-weight:840;white-space:nowrap}.vault-open:hover{background:#d7ffc2}
 @media(max-width:730px){
   .company-row{grid-template-columns:minmax(0,1fr) auto}
   .company-row .company-col:nth-child(4){grid-column:1;grid-row:2;margin-left:50px}
   .company-row .company-actions{grid-column:2;grid-row:2;margin-left:0}
   .company-action{padding:8px}
   .company-dialog{padding:19px}
-  .vault-entry{padding:19px;flex-direction:column;align-items:stretch}.vault-open{text-align:center}.vault-entry-copy{align-items:flex-start}
 }
 
 /* Owner-only manual setup workbench. No customer credentials are emailed here. */
@@ -159,6 +154,25 @@
 .managed-result input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.015em}
 .managed-create{background:#111114!important;color:#fff!important;border-color:#111114!important;white-space:nowrap}
 @media(max-width:730px){.company-heading{flex-wrap:wrap}.company-heading .managed-create{width:100%}}
+
+/* Respondo Traffic — unified monochrome owner workspace. */
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;background:#080808;color:#f5f5f5}
+body{background:#080808;color:#f5f5f5}
+.wrap{max-width:1160px;padding:32px 32px 64px}
+.top{align-items:center;margin-bottom:32px;padding:0 0 22px;border-bottom:1px solid #252525}
+.brand{font-size:19px;font-weight:650;letter-spacing:-.04em}.mark{background:transparent;border-radius:0;width:34px;height:34px}
+.actions{gap:10px}.owner-back{font-size:12px;color:#b8b8b8;text-decoration:none;padding:10px 12px;border:1px solid #343434;border-radius:999px;white-space:nowrap}.owner-back:hover{color:#fff;border-color:#aaa}
+.btn,.lang,.traffic-menu-toggle{background:#111;border:1px solid #343434;color:#f5f5f5;border-radius:999px;box-shadow:none}.lang{font-size:12px;font-weight:600;min-height:40px;padding:10px 16px}.traffic-menu-toggle{width:40px;height:40px;color:#f5f5f5}
+.traffic-navigation{background:#111;border-color:#343434;border-radius:16px;box-shadow:0 16px 48px #0008}.traffic-navigation button,.traffic-navigation a{color:#e5e5e5;font-weight:550}.traffic-navigation button:hover,.traffic-navigation a:hover{background:#222}.traffic-navigation button[aria-current="page"],.traffic-navigation button[aria-current="page"]:hover{background:#eee;color:#111}.traffic-navigation-secondary{border-color:#303030}.traffic-navigation-label{color:#999}
+[hidden],.traffic-navigation button[hidden],#ownerBack[hidden],#primaryNav[hidden]{display:none!important}
+.primary-nav{display:flex;gap:6px;align-items:center;width:fit-content;max-width:100%;padding:4px;background:#111;border:1px solid #303030;border-radius:999px;margin-bottom:44px}.primary-nav button{appearance:none;min-height:39px;border:0;border-radius:999px;background:transparent;color:#aaa;padding:9px 20px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.primary-nav button[aria-current="page"]{background:#f5f5f5;color:#111}.primary-nav button:not([aria-current]):hover{color:#fff}
+h1{font-size:clamp(36px,5.5vw,62px);font-weight:620;letter-spacing:-.06em;line-height:1.04;margin:0 0 13px}.sub{color:#aaa;font-size:14px;line-height:1.6;margin:0 0 32px;max-width:65ch}
+.cards{gap:12px}.card,.panel,.company-section,.state{background:#111;border:1px solid #2d2d2d;border-radius:18px;box-shadow:none}.card{padding:22px}.k{font-size:11px;color:#aaa;font-weight:600;letter-spacing:.08em}.num{font-size:clamp(29px,4vw,43px);font-weight:600;letter-spacing:-.055em;font-variant-numeric:tabular-nums;margin:12px 0 6px}.muted,.small,.note,.legend{color:#999}.muted{font-size:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.panel{padding:22px}.panel h2{font-size:16px;font-weight:600;letter-spacing:-.02em;margin-bottom:20px}.traffic-chart{grid-column:1/-1}.bars{height:240px;gap:6px;padding-top:0;border-bottom:1px solid #363636}.bar{background:#e5e5e5;opacity:.92;border-radius:4px 4px 0 0}.barwrap:hover .bar{background:white;opacity:1}.legend{margin-top:12px}.row{border-color:#2b2b2b;gap:10px}.row b{font-size:13px;font-weight:550}.pill{font-size:13px;font-weight:650}.note{font-size:11px;line-height:1.6;margin:18px 2px 0}
+.company-section{padding:24px}.company-heading{align-items:center}.company-heading h2{font-size:18px;font-weight:600;margin:0}.company-heading p,.company-dialog p,.setup-dialog p,.company-subline,.company-row .company-col,.company-footer,.managed-help,.setup-job p{color:#aaa}.company-label{color:#999}.company-metric,.setup-job,.managed-note{background:#171717;border-color:#333;color:#ddd;box-shadow:none}.company-metric span,.company-metric strong{color:#eee}.company-metric span{font-weight:500;color:#aaa}.company-table{border-color:#303030}.company-row{border-color:#2d2d2d}.company-name{color:#f5f5f5;font-weight:600}.company-symbol{background:#292929;color:#ddd}.company-status,.company-status.active,.company-status.trialing{background:#252525;color:#ccc}.company-status.active:before{background:#8cceaa}.company-status.trialing:before{background:#d6bb86}
+.company-controls input,.company-controls select,.company-action,.company-pagination button,.company-dialog-actions button,.company-field input,.setup-job button,.setup-section button,.setup-dialog input,.setup-dialog select,.setup-dialog .setup-controls button{background:#171717;border-color:#383838;color:#f5f5f5;border-radius:10px}.company-controls input::placeholder{color:#929292}.company-action:hover,.company-action:focus-visible,.company-pagination button:hover{background:#282828;border-color:#666}.company-action.danger{color:#ffaaaa}.company-action.danger:hover,.company-action.danger:focus-visible{background:#352020;border-color:#844444}
+.company-dialog,.setup-dialog{background:#151515;color:#f5f5f5;border-color:#3a3a3a;box-shadow:0 24px 80px #0009}.company-dialog::backdrop,.setup-dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}.company-field,.setup-dialog label,.setup-customer-image>b,.setup-requested-greeting>b{color:#ddd}.company-dialog-actions button.primary,.setup-job button.primary,.setup-section button.primary,.setup-dialog .setup-controls button.primary,.managed-create{background:#f5f5f5!important;color:#111!important;border-color:#f5f5f5!important}.company-dialog-actions button.danger{background:#9e3030;color:#fff;border-color:#9e3030}.company-loading,.setup-warning{background:#191919;border-color:#363636;color:#aaa}.setup-job .setup-state{color:#ddd}.company-notice,.setup-dialog .setup-ok{color:#9ed8b2}.error,.company-notice.error,.company-dialog-error,.setup-dialog .setup-error{color:#ffaaaa}.company-dialog a,.setup-section a,.state a{color:#ddd;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:800px){.wrap{padding:22px 18px 44px}.top{margin-bottom:24px;gap:8px}.brand{font-size:16px}.actions{gap:6px}.owner-back{font-size:0;padding:9px 12px}.owner-back:before{content:"←";font-size:16px}.primary-nav{margin-bottom:32px}.grid{grid-template-columns:1fr}.cards{gap:9px}.card,.panel{padding:16px}.bars{height:180px;gap:3px}.company-section{padding:16px}.company-heading{gap:10px}.company-heading h2{font-size:16px}.company-controls{gap:8px}.sub{margin-bottom:24px}.row{gap:8px}.small{font-size:11px}}
 </style>
 </head>
 <body>
@@ -166,6 +180,7 @@
   <div class="top">
     <div class="brand"><span class="mark"><img src="/respondo-symbol.svg" width="28" height="28" alt=""></span><span id="brandLabel"></span></div>
     <div class="actions">
+      <a id="ownerBack" class="owner-back" href="/owner" hidden>← Respondo Owner</a>
       <select id="lang" class="lang" aria-label="Language"><option value="fi">FI</option><option value="sv">SV</option><option value="en">EN</option></select>
       <button type="button" class="traffic-menu-toggle" id="trafficMenuToggle" aria-controls="trafficNavigation" aria-expanded="false" aria-label="Avaa valikko">
         <span></span><span></span><span></span>
@@ -175,7 +190,7 @@
       <p class="traffic-navigation-label" id="trafficNavLabel"></p>
       <button type="button" data-traffic-view="traffic" aria-current="page" id="trafficNavVisitors"></button>
       <button type="button" data-traffic-view="companies" id="trafficNavCompanies"></button>
-      <button type="button" data-traffic-view="setup" id="trafficNavSetup"></button>
+      <button type="button" data-traffic-view="setup" id="trafficNavSetup" hidden></button>
       <div class="traffic-navigation-secondary">
         <a id="ownerCenterLink" href="/owner" hidden>Respondo Owner</a>
         <a id="dashboardLink" href="/app"></a>
@@ -183,6 +198,7 @@
       </div>
     </nav>
   </div>
+  <nav class="primary-nav" id="primaryNav" aria-label="Traffic sections" hidden><button type="button" data-primary-view="traffic" aria-current="page" id="primaryVisitors"></button><button type="button" data-primary-view="companies" id="primaryCompanies"></button></nav>
   <div id="trafficViewHeading"><h1 id="title"></h1><p class="sub" id="subtitle"></p></div>
   <div id="companiesViewHeading" hidden><h1 id="companiesHeading"></h1><p class="sub" id="companiesSubtitle"></p></div>
   <div id="setupViewHeading" hidden><h1 id="setupHeading"></h1><p class="sub" id="setupSubtitle"></p></div>
@@ -197,12 +213,6 @@ const L={
 const norm=v=>['fi','sv','en'].includes(String(v||'').toLowerCase())?String(v).toLowerCase():'fi';
 let lang=norm(localStorage.getItem('respondo_lang')||document.documentElement.lang||navigator.language.split('-')[0]);
 const t=k=>L[lang][k]||L.fi[k]||k;
-const vaultWords={
-  fi:{badge:'VAIN OMISTAJALLE',title:'Sisäinen arkisto',info:'Yrityksen luottamukselliset tiedot, sopimukset ja asiakirjat. Vain sinun Respondo-tunnuksillasi.',open:'Avaa arkisto →'},
-  sv:{badge:'ENDAST ÄGAREN',title:'Internt arkiv',info:'Företagets konfidentiella uppgifter, avtal och dokument. Endast med ditt Respondo-ägarkonto.',open:'Öppna arkivet →'},
-  en:{badge:'OWNER ACCESS ONLY',title:'Internal records',info:'Private company files, contracts and information. Only your Respondo owner account has access.',open:'Open archive →'}
-};
-function vaultEntry(){const x=vaultWords[lang];return '<section class="vault-entry" aria-label="'+e(x.title)+'"><div class="vault-entry-copy"><span class="vault-entry-icon">▣</span><div><small>'+e(x.badge)+'</small><h2>'+e(x.title)+'</h2><p>'+e(x.info)+'</p></div></div><a class="vault-open" href="/arkisto">'+e(x.open)+'</a></section>';}
 const root=document.getElementById('root');
 const locale=()=>lang==='sv'?'sv-SE':lang==='en'?'en-GB':'fi-FI';
 const n=v=>new Intl.NumberFormat(locale()).format(Number(v||0));
@@ -210,15 +220,17 @@ const e=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt
 function applyStatic(){
   document.documentElement.lang=lang;
   document.title='RESPONDO AI — '+(lang==='sv'?'Besökare':lang==='en'?'Visitors':'Kävijät');
-  document.getElementById('brandLabel').textContent=t('brand');
+  document.getElementById('brandLabel').textContent='Respondo Traffic';
+  document.getElementById('primaryVisitors').textContent=t('navVisitors');
+  document.getElementById('primaryCompanies').textContent=lang==='fi'?'Yritykset':lang==='sv'?'Företag':'Companies';
   document.getElementById('trafficNavLabel').textContent=t('navLabel');
   document.getElementById('trafficNavVisitors').textContent=t('navVisitors');
   document.getElementById('trafficNavCompanies').textContent=t('navCompanies');
   document.getElementById('trafficNavSetup').textContent=t('navSetup');
   document.getElementById('trafficNavigation').setAttribute('aria-label',t('navLabel'));
-  document.getElementById('companiesHeading').textContent=t('navCompanies');
-  document.getElementById('companiesSubtitle').textContent=ct('info');
-  document.getElementById('setupHeading').textContent=t('navSetup');
+  document.getElementById('companiesHeading').textContent=lang==='fi'?'Yritykset':lang==='sv'?'Företag':'Companies';
+  document.getElementById('companiesSubtitle').textContent=lang==='fi'?'Hallitse yrityksiä ja asiakastilejä.':lang==='sv'?'Hantera företag och kundkonton.':'Manage companies and customer accounts.';
+  document.getElementById('setupHeading').textContent=lang==='fi'?'Aiemmat käyttöönottotilaukset':lang==='sv'?'Tidigare installationsbeställningar':'Previous setup orders';
   document.getElementById('setupSubtitle').textContent=sl('intro');
   document.getElementById('trafficMenuToggle').setAttribute('aria-label',t(document.getElementById('trafficNavigation').hidden?'menuOpen':'menuClose'));
   document.getElementById('dashboardLink').textContent=t('dashboard');
@@ -244,11 +256,11 @@ function languageLabel(code){
   return labels[lang]?.[String(code||'unknown').toLowerCase()]||String(code||t('unknown')).toUpperCase();
 }
 function languageList(rows){
-  return '<div class="panel"><h2>'+t('languages')+'</h2>'+(rows.length?rows.map(r=>'<div class="row"><b>'+e(languageLabel(r.language))+'</b><span class="small">'+n(r.visitors)+' '+t('visitors')+'</span><span class="pill">'+n(r.views)+'</span></div>').join(''):'<div class="small">'+t('empty')+'</div>')+'<div class="note">'+t('languageNote')+'</div></div>';
+  return '<div class="panel"><h2>'+t('languages')+'</h2>'+(rows.length?rows.map(r=>'<div class="row"><b>'+e(languageLabel(r.language))+'</b><span class="small">'+n(r.visitors)+' '+t('visitors')+'</span><span class="pill">'+n(r.views)+'</span></div>').join(''):'<div class="small">'+t('empty')+'</div>')+'</div>';
 }
 function chart(rows){
   const max=Math.max(1,...rows.map(x=>Number(x.visitors||0)));
-  return '<div class="panel"><h2>'+t('last30')+'</h2><div class="bars">'+rows.map(r=>'<div class="barwrap" title="'+e(r.day)+': '+n(r.visitors)+' '+t('visitors')+'"><div class="bar" style="height:'+Math.max(2,Math.round(Number(r.visitors||0)/max*100))+'%"></div></div>').join('')+'</div><div class="legend"><span>'+t('ago30')+'</span><span>'+t('today')+'</span></div></div>';
+  return '<div class="panel traffic-chart"><h2>'+t('last30')+'</h2><div class="bars">'+rows.map(r=>'<div class="barwrap" title="'+e(r.day)+': '+n(r.visitors)+' '+t('visitors')+'"><div class="bar" style="height:'+Math.max(2,Math.round(Number(r.visitors||0)/max*100))+'%"></div></div>').join('')+'</div><div class="legend"><span>'+t('ago30')+'</span><span>'+t('today')+'</span></div></div>';
 }
 
 /* Company data is requested only after owner traffic authorization succeeds.
@@ -414,7 +426,7 @@ function bindManagedAccount(){
 function companiesShell(){
   const opts=[['all',ct('all')],['active',ct('active')],['trialing',ct('trialing')],['ended',ct('ended')]];
   return '<section class="company-section" id="companiesSection" aria-labelledby="companiesTitle">'+
-    '<div class="company-heading"><div><span class="company-label">'+ct('eyebrow')+'</span><h2 id="companiesTitle">'+ct('section')+'</h2><p>'+ct('info')+'</p></div><button type="button" class="btn managed-create" id="openManagedAccount">'+e(ml('create'))+'</button></div>'+
+    '<div class="company-heading"><h2 id="companiesTitle">'+ct('section')+'</h2><button type="button" class="btn managed-create" id="openManagedAccount">'+e(ml('create'))+'</button></div>'+
     '<div id="companyMetrics" class="company-metrics" aria-live="polite"></div>'+
     '<div class="company-controls"><input id="companySearch" type="search" autocomplete="off" maxlength="100" placeholder="'+e(ct('search'))+'" aria-label="'+e(ct('search'))+'" value="'+e(companySearch)+'">'+
     '<select id="companyFilter" aria-label="'+e(ct('all'))+'">'+opts.map(([value,label])=>'<option value="'+value+'"'+(companyStatus===value?' selected':'')+'>'+e(label)+'</option>').join('')+'</select></div>'+
@@ -684,6 +696,11 @@ async function loadSetupOrders(){
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||sl('failed'));
     setupOrders=Array.isArray(result.requests)?result.requests:[];
+    // Retired assisted setup: show the legacy workbench only if an order remains unfinished.
+    const legacyNav=document.getElementById('trafficNavSetup');
+    const pending=setupOrders.some(job=>job.status!=='ready');
+    if(legacyNav)legacyNav.hidden=!pending;
+    if(!pending&&activeTrafficView==='setup')setActiveTrafficView('companies',{updateHash:true});
     paintSetupOrders();
   }catch(err){target.textContent=err.message||sl('failed');}
 }
@@ -898,6 +915,7 @@ function setActiveTrafficView(view,{updateHash=false,scroll=false}={}){
       else button.removeAttribute('aria-current');
     }
   }
+  document.querySelectorAll?.('[data-primary-view]').forEach(button=>{if(button.dataset.primaryView===view)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
   setTrafficMenuOpen(false);
   if(updateHash)history.replaceState(null,'',trafficViewHashes[view]);
   if(scroll)window.scrollTo(0,0);
@@ -906,6 +924,7 @@ function bindTrafficNavigation(){
   const toggle=document.getElementById('trafficMenuToggle');
   const menu=document.getElementById('trafficNavigation');
   toggle.addEventListener('click',()=>setTrafficMenuOpen(menu.hidden));
+  document.getElementById('primaryNav').addEventListener('click',event=>{const target=event.target.closest('[data-primary-view]');if(target)setActiveTrafficView(target.dataset.primaryView,{updateHash:true,scroll:true});});
   menu.addEventListener('click',event=>{
     const target=event.target.closest('[data-traffic-view]');
     if(!target)return;
@@ -923,15 +942,6 @@ function bindTrafficNavigation(){
   });
   window.addEventListener('hashchange',()=>setActiveTrafficView(viewFromHash()));
 }
-function brandRoadmapShell(){return '<section class="company-section" id="brandRoadmap"><h2>Respondo Roadmap</h2><p id="brandRoadmapStatus" role="status">'+e(t('loading'))+'</p><div id="brandRoadmapResults"></div></section>'}
-async function loadBrandRoadmap(){
- const host=document.getElementById('brandRoadmapResults'),status=document.getElementById('brandRoadmapStatus');if(!host||!status)return;
- try{const r=await fetch('/api/owner/brand-roadmap',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();if(!host.isConnected)return;const tr=(fi,sv,en)=>lang==='fi'?fi:lang==='sv'?sv:en;const labels={analytics:tr('Analytiikka','Analys','Analytics'),calendar:tr('Kalenteri','Kalender','Calendar'),knowledge:tr('Tietopohja','Kunskap','Knowledge'),commerce:tr('Verkkokauppa','E-handel','Commerce'),accessibility:tr('Saavutettavuus','Tillgänglighet','Accessibility')};
- const votes=(data.votes||[]).map(row=>'<p>'+e(labels[row.topic]||row.topic)+' · '+e(Number(row.votes)||0)+'</p>').join('');
- const suggestions=(data.suggestions||[]).map(row=>'<article style="border-top:1px solid #444;padding:12px 0"><strong>'+e(row.name)+'</strong><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+e(row.suggestion)+'</p></article>').join('');
- host.innerHTML='<h3>'+e(tr('Äänet','Röster','Votes'))+'</h3>'+(votes||'<p>'+e(tr('Ei ääniä','Inga röster','No votes'))+'</p>')+'<h3>'+e(tr('Asiakkaiden ehdotukset','Kundförslag','Customer suggestions'))+'</h3>'+(suggestions||'<p>'+e(tr('Ei ehdotuksia','Inga förslag','No suggestions'))+'</p>');status.textContent=tr('Vain ylläpidolle.','Endast för administratör.','Administrator only.');
- }catch{if(status.isConnected)status.textContent=t('error')}
-}
 async function load(){
   root.innerHTML='<div class="state">'+t('loading')+'</div>';
   try{
@@ -940,10 +950,11 @@ async function load(){
     if(r.status===401){root.innerHTML='<div class="state">'+t('login')+' <a href="/kirjaudu">'+t('loginHere')+'</a>.</div>';return;}
     if(!r.ok) throw new Error(d.error||('HTTP '+r.status));
     document.getElementById('ownerCenterLink').hidden=false;
+    document.getElementById('ownerBack').hidden=false;
+    document.getElementById('primaryNav').hidden=false;
     root.innerHTML='<section class="traffic-view" id="trafficStatsView" aria-label="'+e(t('navVisitors'))+'">'+
-      cards(d.summary||{})+'<div class="grid">'+chart(d.daily||[])+languageList(d.languages||[])+
-      list(t('pages'),d.pages||[],'path')+list(t('sources'),d.sources||[],'source')+'</div>'+
-      vaultEntry()+brandRoadmapShell()+
+      cards(d.summary||{})+'<div class="grid">'+chart(d.daily||[])+
+      list(t('sources'),d.sources||[],'source')+list(t('pages'),d.pages||[],'path')+languageList(d.languages||[])+'</div>'+
       '<div class="note">'+e(d.note||'')+'</div></section>'+
       '<div class="traffic-view" id="companyView" hidden>'+companiesShell()+'</div>'+
       '<div class="traffic-view" id="setupView" hidden>'+setupShell()+'</div>';
@@ -953,7 +964,6 @@ async function load(){
     setActiveTrafficView(viewFromHash());
     loadSetupOrders();
     loadCompanies();
-    loadBrandRoadmap();
   }catch(err){root.innerHTML='<div class="state error">'+e((lang==='fi'&&err.message)||t('error'))+'</div>';}
 }
 document.getElementById('refresh').addEventListener('click',load);
