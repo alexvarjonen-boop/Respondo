@@ -49,7 +49,8 @@ export function mountSalesNavigation({container,onNavigate,onSignOut}) {
   }
   const footer=el('div','sales-shell-footer');
   const logout=el('button','sales-shell-logout');logout.type='button';logout.append(icon('logout'),el('span','','Kirjaudu ulos'));logout.addEventListener('click',onSignOut);
-  footer.append(logout);nav.append(brand,tagline,links,footer);container.append(nav);
+  const ownerCenter=el('a','sales-nav-link');ownerCenter.href='/owner';ownerCenter.hidden=true;ownerCenter.style.display='none';ownerCenter.append(icon('dashboard'),el('span','','Respondo Owner'));
+  footer.append(ownerCenter,logout);nav.append(brand,tagline,links,footer);container.append(nav);
   const setActive=path=>{
     for(const a of links.querySelectorAll('a')){
       if(a.dataset.route===path)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
@@ -63,6 +64,7 @@ export function mountSalesNavigation({container,onNavigate,onSignOut}) {
     }
   };
   const setRole=me=>{
+    ownerCenter.hidden=!me?.admin;ownerCenter.style.display=me?.admin?'':'none';
     for(const a of links.querySelectorAll('a')){
       const route=salesRoute(a.getAttribute('href'));
       a.style.display=canAccessSalesRoute(route,me)?'':'none';
