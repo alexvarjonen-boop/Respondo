@@ -52,25 +52,27 @@ try{
   });
   chrome.stdio[3].write(JSON.stringify({id:key,method,params,sessionId})+'\0');
  });
- const {targetId}=await send('Target.createTarget',{url:live?'about:blank':'http://127.0.0.1:'+server.address().port+'/app'});
+ const {targetId}=await send('Target.createTarget',{url:'about:blank'});
  const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
- if(live){
-  await send('Page.enable',{},sessionId);
-  await send('Runtime.enable',{},sessionId);
+ await send('Page.enable',{},sessionId);
+ await send('Runtime.enable',{},sessionId);
+ const pageUrl=live?'https://respondoai.fi/':'http://127.0.0.1:'+server.address().port+'/app';
+ async function navigate(){
   const loaded=Promise.withResolvers();
   onPageEvent=event=>{
    if(event.sessionId!==sessionId)return;
-   if(event.method==='Page.domContentEventFired')loaded.resolve();
+   if(event.method==='Page.loadEventFired')loaded.resolve();
    if(event.method==='Runtime.exceptionThrown'){
     const details=event.params.exceptionDetails;
     console.error('Page exception',String(details.url||'').split('?')[0],details.lineNumber,details.text);
    }
   };
-  const nav=await send('Page.navigate',{url:'https://respondoai.fi/'},sessionId);
+  const nav=await send('Page.navigate',{url:pageUrl},sessionId);
   if(nav.errorText)throw Error(nav.errorText);
-  const deadline=setTimeout(()=>loaded.reject(Error('Page DOM did not load in 60s')),60000);
+  const deadline=setTimeout(()=>loaded.reject(Error('Chrome page did not load in 15s')),15000);
   try{await loaded.promise;}finally{clearTimeout(deadline);}
  }
+ await navigate();
  async function productionTurns(){
   async function until(fn){
    for(let i=0;i<600;i++){if(fn())return;await new Promise(r=>setTimeout(r,50));}
@@ -113,8 +115,17 @@ try{
  }
  let response;
  for(let retry=0;retry<3;retry++){
-  try{response=await send('Runtime.evaluate',{expression:'('+(live?productionTurns:turns).toString()+')()',awaitPromise:true,returnByValue:true},sessionId);break;}
-  catch(e){if(!/context/i.test(e.message))throw e;}
+  try{
+   response=await send('Runtime.evaluate',{expression:'('+(live?productionTurns:turns).toString()+')()',awaitPromise:true,returnByValue:true},sessionId);
+   const detail=response?.exceptionDetails?.exception?.description||'';
+   if(!live&&retry===0&&detail.includes('Widget did not become ready')){
+    const state=await send('Runtime.evaluate',{expression:'JSON.stringify([location.pathname,document.readyState,!!document.querySelector("#preview"),!!document.querySelector("#respondo-ai-widget-preview")])',returnByValue:true},sessionId);
+    console.warn('Widget fixture not ready on first navigation; reloading fixture once',state.result.value);
+    await navigate();
+    continue;
+   }
+   break;
+  }catch(e){if(!/context/i.test(e.message)||retry===2)throw e;}
  }
  if(response?.exceptionDetails)throw Error(response.exceptionDetails.exception?.description);
  const answers=response.result.value;
