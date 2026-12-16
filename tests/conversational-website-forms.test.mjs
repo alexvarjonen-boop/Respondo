@@ -127,3 +127,18 @@ test('demo and widget reject oversized submissions before truncation or persiste
  }
  assert.match(source,/message:String\(entry\?\.question\|\|''\),lang:detectedLang,rows:trustedFormRows/);
 });
+
+
+test('declining a quote does not start a form in any supported language',()=>{
+ for(const [lang,message] of [['fi','En halua tarjousta'],['sv','Jag vill inte ha en offert'],['en',"I don't want a quote"]]){
+  assert.equal(importedFormTurn({rows:rows(),message,lang,newId:'declined'}),null);
+ }
+});
+test('explicit cancellation wins even when the form was revoked during collection',()=>{
+ const r=rows();
+ const start=importedFormTurn({rows:r,message:'Haluan tarjouksen',newId:'cancel-revoked'});
+ const next=importedFormTurn({state:start.state,rows:[],message:'peruuta'});
+ assert.equal(next.state,null);
+ assert.equal(next.lead,undefined);
+ assert.match(next.answer,/ei lähetetty/);
+});
