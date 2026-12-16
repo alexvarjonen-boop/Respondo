@@ -1,3 +1,4 @@
+import {extractWebsiteForms,websiteFormRows,isWebsiteFormRow,readWebsiteFormField} from './website-forms.mjs';
 import {extractBranchWeeklyHours} from './branch-hours-import.mjs';
 import {structuredBusinessFacts} from './structured-business-facts.mjs';
 import {branchExceptionFacts} from './branch-exceptions.mjs';
@@ -815,7 +816,7 @@ export function extractBusinessDocument(html, url) {
     if (!/^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(tag) && !/\/\s*>$/.test(token)) stack.push({tag,skip,href,text:'',cells:tag === 'tr' ? [] : undefined,span:Math.max(Number(a.colspan||1),Number(a.rowspan||1)),priceHeaders:null,outerHeading:heading,outerSuppressed:suppressedHeading});
   }
   flush();
-  return {url, blocks, links, products, faqPairs, servicePairs, specPairs, structuredFacts, storeAvailabilityFacts, shippingThresholdFacts, contactForm:hasContactForm(html), text:blocks.map(x=>x.text).join('\n')};
+  return {url, blocks, links, products, faqPairs, servicePairs, specPairs, structuredFacts, storeAvailabilityFacts, shippingThresholdFacts, contactForm:hasContactForm(html), websiteForms:extractWebsiteForms(html,url), text:blocks.map(x=>x.text).join('\n')};
 }
 
 export function businessFactKind(text, context = '') {
@@ -1427,7 +1428,8 @@ export function essentialWebsiteCandidates(bundle) {
       });
     }
   } catch {}
-  return scoped.slice(0,10000);
+  const schemas=(bundle?.pageDocuments||[]).flatMap(websiteFormRows).filter(row=>!containsKnowledgeInstructionAttack(row.answer));
+  return [...schemas,...scoped].slice(0,10000);
 }
 function addressScore(value,title='',sourceUrl='') {
   const text=clean(value);
@@ -1685,6 +1687,7 @@ export function essentialWebsiteProfile(bundle) {
 
 export function usableWebsiteRow(row) {
   if (containsKnowledgeInstructionAttack([row.category,row.title,row.answer].join(' '))) return false;
+  if(isWebsiteFormRow(row))return !!readWebsiteFormField(row);
   if (review.test(norm([row.category,row.title,row.answer].join(' ')))) return false;
   const sourceType=String(row.source_type || row.sourceType || '');
   if (!['website','demo_import'].includes(sourceType)) return true;

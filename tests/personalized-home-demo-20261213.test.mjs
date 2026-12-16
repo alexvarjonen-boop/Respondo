@@ -8,7 +8,9 @@ test('personalized public demo uses the website importer and grounded chat endpo
  assert.match(source,/post\('\/api\/public\/demo-chat'/);
  assert.match(source,/demoImportId:imported\.demoImportId/);
  assert.match(source,/publicDemo:true/);
- assert.match(source,/history:history\.slice\(-6\)/);
+ // Full form replay needs up to 80 fields plus consent and corrections; still bounded.
+ assert.match(source,/history:history\.slice\(-90\)/);
+ assert.match(source,/if\(history\.length>90\)history\.shift\(\)/);
  assert.match(source,/URL\.createObjectURL\(file\)/);
  assert.match(source,/URL\.revokeObjectURL\(logoUrl\)/);
  assert.match(source,/controller\?\.abort\(\)/);

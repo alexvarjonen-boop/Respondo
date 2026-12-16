@@ -1,3 +1,4 @@
+import {importedFormTurn,isWebsiteFormRow} from './website-forms.mjs';
 import {ensureRenoCheckpointSchema,getRenoCheckpoint,saveRenoCheckpoint,renoBusinessSignals} from './reno-business.mjs';
 import {ensureRenoSchema,renoSettings,saveRenoSettings,saveRenoMemory,runRenoInternalTasks,renoConversion} from './reno-autonomy.mjs';
 import {withRenoHat} from './public/reno-season.mjs';
@@ -8986,7 +8987,7 @@ async function generateGroundedAnswer(args={}) {
   // Enforce the approval boundary before *any* local or model-based routing,
   // not just when constructing product cards or checking numeric claims.
   // Legacy public demo rows have no approval field and remain eligible.
-  const eligibleRow=row=>eligibleEvidence(row,args.tenantId)&&answerableRow(row);
+  const eligibleRow=row=>!isWebsiteFormRow(row)&&eligibleEvidence(row,args.tenantId)&&answerableRow(row);
   args={...args,rows:(Array.isArray(args.rows)?args.rows:[]).filter(eligibleRow),
     ...(Array.isArray(args.modelRows)?{modelRows:args.modelRows.filter(eligibleRow)}:{})};
   const lang=['fi','sv','en'].includes(args.lang)?args.lang:'fi';
@@ -16667,7 +16668,8 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       refererPath === '/assistant' ||
       ['kokeiluyritys','demoforetag','demoföretag','demo company'].includes(demoProfileName);
     const lang = ['fi','sv','en'].includes(String(body.lang || '').toLowerCase()) ? String(body.lang).toLowerCase() : 'fi';
-    const message = String(body.message || '').trim().slice(0, 1200);
+    const message = String(body.message || '').trim();
+    if(message.length>1200)return res.status(400).json({error:lang==='en'?'Please keep your message within 1200 characters.':lang==='sv'?'Skriv högst 1200 tecken.':'Kirjoita enintään 1200 merkkiä.'});
     if (!message) return res.status(400).json({ error: lang === 'en' ? 'Type a question.' : lang === 'sv' ? 'Skriv en fråga.' : 'Kirjoita kysymys.' });
     let detectedLang=detectCustomerQuestionLanguage(message,lang);
     requestLang=detectedLang;
@@ -16675,6 +16677,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     const demoImportId=String(body.demoImportId||'').trim().slice(0,80);
     let trustedImportedDemoWebsite='';
     let demoLocalModelRows=[];
+    let trustedFormRows=[];
     if(demoImportId){
       cleanDemoWebsiteImports();
       let imported=demoWebsiteImports.get(demoImportId);
@@ -16700,7 +16703,8 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
           source_type:'website',
           source_url:normalizeWebUrl(item?.sourceUrl,false)||null,
         })).filter((row)=>row.title&&row.answer);
-        demoLocalModelRows=verifiedDemoModelRows(importedRows,trustedImportedDemoWebsite);
+        trustedFormRows=importedRows.filter(row=>isWebsiteFormRow(row)&&eligibleEvidence(row)&&row.source_url&&normalizeHost(row.source_url)===normalizeHost(trustedImportedDemoWebsite));
+        demoLocalModelRows=verifiedDemoModelRows(importedRows.filter(row=>!isWebsiteFormRow(row)),trustedImportedDemoWebsite);
         rows=[...importedRows,...rows].slice(0,2160);
       }
     }
@@ -16833,7 +16837,8 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
               previewModelTenantId=String(tr.rows[0].id);
               previewLocalTenantConsent=tenantLocalAiEnabled(tr.rows[0]);
               previewPublicHybrid=tenantPublicHybridEnabled(tr.rows[0]);
-              previewModelRows=kr.rows.map(row=>({...row,approved:true}));
+              trustedFormRows=kr.rows.filter(row=>isWebsiteFormRow(row)&&row.source_type==='website'&&eligibleEvidence(row,String(tr.rows[0].id)));
+              previewModelRows=kr.rows.filter(row=>!isWebsiteFormRow(row)).map(row=>({...row,approved:true}));
             }
           }
         }
@@ -16847,7 +16852,8 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
         }
       }
     }
-    const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
+    const fullFormHistory=Array.isArray(body.history)?body.history.slice(-90):[];
+    const history = fullFormHistory.slice(-12);
     detectedLang=detectCustomerQuestionLanguage(message,lang,history);
     requestLang=detectedLang;
     const mainioPreviousContextQuestion=mainioConversationContextQuestion(history);
@@ -16885,6 +16891,13 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     );
     if(previewModelTenantId)markPreview();
     const firstPartyRespondoPreview=isRespondoDemoWebsite||previewIsFirstPartyRespondo;
+    if(!firstPartyRespondoPreview&&trustedFormRows.length&&!wantsHuman(message)){
+      let formState=null;
+      for(const entry of fullFormHistory){const prior=importedFormTurn({state:formState,message:String(entry?.question||''),lang:detectedLang,rows:trustedFormRows,newId:'preview-form',preview:true});formState=prior?.state||null;}
+      const formTurn=importedFormTurn({state:formState,message,lang:detectedLang,rows:trustedFormRows,newId:'preview-form',preview:true});
+      if(formTurn?.answer)return res.json({answer:formTurn.answer,handoff:false,confidence:1,intent:'Sales qualification',actions:[],products:[],canLeaveContact:false,language:formTurn.state?.lang||detectedLang});
+    }
+    rows=rows.filter(row=>!isWebsiteFormRow(row));
     const previewFaq=firstPartyRespondoPreview
       ? respondoProductFaqMatch(message,detectedLang,history) : null;
     // Respondo subscriptions must never be treated as Shopify-like products.
@@ -17785,9 +17798,13 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
       return null;
     }
     const previous=locked.rows[0].sales_flow;
-    const knowledge=(knowledgeRows||[]).slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
-    const serviceKnowledge=(knowledgeRows||[]).filter(row=>['services','pricing',''].includes(knowledgeRowTopic(row)));
-    const turn=salesTurn({state:previous,message,lang,context:tenant.name,knowledge,serviceKnowledge,history,newId:uid()});
+    const formRows=(knowledgeRows||[]).filter(row=>isWebsiteFormRow(row)&&row.source_type==='website'&&row.approved===true&&eligibleEvidence(row,String(tenant.id)));
+    const facts=(knowledgeRows||[]).filter(row=>!isWebsiteFormRow(row));
+    const knowledge=facts.slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
+    const serviceKnowledge=facts.filter(row=>['services','pricing',''].includes(knowledgeRowTopic(row)));
+    const existingLegacy=previous&&!previous.importedForm&&previous.expires>Date.now()&&previous.phase!=='done';
+    const formTurn=!existingLegacy&&!wantsHuman(message)?importedFormTurn({state:previous,message,lang,rows:formRows,newId:uid()}):null;
+    const turn=formTurn||(previous?.importedForm&&wantsHuman(message)?null:salesTurn({state:previous?.importedForm?null:previous,message,lang,context:tenant.name,knowledge,serviceKnowledge,history,newId:uid()}));
     const previousField=previous?.phase==='collect'?previous.fields?.[previous.index]:null;
     const mayReplan=turn?.state?.phase==='collect' && previousField &&
       ['scope','size','quantity','specification','detail','windowCount','windowSides','windowAccess','licence','guests'].includes(previousField) &&
@@ -17848,6 +17865,7 @@ app.post('/api/public/:slug/sales-photo', publicChatLimiter, async(req,res)=>{
     const lock=await client.query("SELECT id,sales_flow,mode FROM chat_threads WHERE tenant_id=$1 AND id=$2 FOR UPDATE",[tenant.id,thread.id]);
     if(lock.rows[0]?.mode!=='ai'){await client.query('ROLLBACK');return res.status(409).json({error:'No active assistant'});}
     let state=lock.rows[0]?.sales_flow, started=false, answer='';
+    if(state?.importedForm&&state.expires>Date.now()&&state.phase!=='done'){await client.query('ROLLBACK');return res.status(409).json({error:'Photo upload is unavailable for this imported form'});}
     const active=state&&state.expires>Date.now()&&['offer','collect'].includes(state.phase);
     if(flow&&(!active||state.id!==flow)){await client.query('ROLLBACK');return res.status(409).json({error:'Expired photo request'});}
     if(!active){
@@ -17905,7 +17923,8 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     }
     setWidgetCors(req,res);
 
-    const message = String(body.message || '').trim().slice(0, 1200);
+    const message = String(body.message || '').trim();
+    if(message.length>1200)return res.status(400).json({error:lang==='en'?'Please keep your message within 1200 characters.':lang==='sv'?'Skriv högst 1200 tecken.':'Kirjoita enintään 1200 merkkiä.'});
     if (!message) return res.status(400).json({ error: lang === 'en' ? 'Type a question.' : lang === 'sv' ? 'Skriv en fråga.' : 'Kirjoita kysymys.' });
     const visitorRef = String(body.visitorRef || '').trim().slice(0, 160);
     const thread = visitorRef ? await getOrCreateThread(t.id,'website',visitorRef,visitorRef) : null;
@@ -17985,7 +18004,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
           String(body.pageContext?.title||'').slice(0,300)||null]);
       return res.json({language:detectedLang,answer,conversationId,handoff:false,confidence:1,intent:'Sales qualification',
         verified:false,actions:[],products:[],canLeaveContact:false,
-        salesPhotoFlow:sales.state?.phase==='collect' && sales.state.fields[sales.state.index]==='photos' ? sales.state.id : null});
+        salesPhotoFlow:sales.state?.phase==='collect' && sales.state.fields?.[sales.state.index]==='photos' ? sales.state.id : null});
     }
 
     // A postcode answer is only allowed from the owner's explicit five-digit list.
@@ -18263,7 +18282,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       branchChoices:result.branchChoices||[],
       ...(result.liveInventory?{liveInventory:result.liveInventory}:{}),
       canLeaveContact: handoff && (!sales || sales.pass),
-      salesPhotoFlow:sales?.state?.phase==='collect' && sales.state.fields[sales.state.index]==='photos' ? sales.state.id : null,
+      salesPhotoFlow:sales?.state?.phase==='collect' && sales.state.fields?.[sales.state.index]==='photos' ? sales.state.id : null,
     });
   } catch (e) {
     console.error('Chat failed', e);
