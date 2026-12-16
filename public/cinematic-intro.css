@@ -75,5 +75,7 @@ html.ri-locked,html.ri-locked body{overflow:hidden!important;overscroll-behavior
 #ri-intro .ri-entry-actions .ri-language-login{width:100%;box-sizing:border-box;background:#0b0b0b;color:#fff;border-color:#444}
 #ri-intro .ri-entry-actions .ri-language-login:hover{background:#202020;border-color:#fff}
 #ri-intro .ri-entry-footer{display:flex;flex-direction:column;align-items:center;gap:14px;font-size:13px}
-#ri-intro .ri-entry-footer a{color:#aaa;text-decoration:none}
-#ri-intro .ri-entry-footer a:hover,#ri-intro .ri-entry-footer a:focus-visible{color:#fff;text-decoration:underline}
+#ri-intro .ri-entry-footer a,#ri-intro .ri-entry-footer .ri-cookie-settings{color:#aaa;text-decoration:none}
+#ri-intro .ri-entry-footer .ri-cookie-settings{appearance:none;background:transparent;border:0;padding:0;font:inherit;line-height:inherit;cursor:pointer}
+#ri-intro .ri-entry-footer a:hover,#ri-intro .ri-entry-footer a:focus-visible,#ri-intro .ri-entry-footer .ri-cookie-settings:hover,#ri-intro .ri-entry-footer .ri-cookie-settings:focus-visible{color:#fff;text-decoration:underline}
+#ri-intro .ri-entry-footer .ri-cookie-settings:focus-visible{outline:2px solid #fff;outline-offset:5px}
