@@ -1,3 +1,4 @@
+import {noteGeneration} from './answer-routing-metrics.mjs';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 
 export const localConversationBudgetMs = tier => tier === 'deep' ? 16000 : 12000;
@@ -93,6 +94,7 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
       return null;
     }
     return new Promise(resolve => {
+      noteGeneration();
       const budgetMs = localConversationBudgetMs(tier);
       const job = {id:randomUUID(),kind:'generate',messages,schema,claimed:false,resolve,signal,tier,budgetMs,diagnostics};
       pending = job;
