@@ -7,16 +7,16 @@ const urgent=[
  /\b(?:bradskande|akut|snarast|omedelbart|idag|imorgon)\b/i
 ];
 const notUrgent=[
- /\b(?:not urgent|no rush|not in a hurry)\b/i,
- /\b(?:ei ole kiire|ei kiiretta|ei mikaan kiire)\b/i,
- /\b(?:inte brattom|ingen bradska|inte akut)\b/i
+ /\b(?:not (?:urgent|today|tomorrow|immediately|asap)|no urgency|no rush|not in a hurry)\b/i,
+ /\b(?:ei (?:ole )?(?:kiireellinen|heti|tanaan|huomenna)|ei ole kiire|ei kiiretta|ei mikaan kiire)\b/i,
+ /\b(?:inte (?:bradskande|idag|imorgon|omedelbart)|inte brattom|ingen bradska|inte akut)\b/i
 ];
 const dated=[
  /\b(?:by|before|on|for)\s+(?:mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/i,
  /\b(?:maanan(?:taina|taiksi)|tiis(?:taina|taiksi)|keskiviikkona|torstaina|perjantaina|lauantaina|sunnuntaina)\b/i,
  /\b(?:mandag|tisdag|onsdag|torsdag|fredag|lordag|sondag)\b/i
 ];
-const withAmount=/\b\d[\d\s.,]{0,12}\s*(?:€|eur|euroa|euro|euros|usd|dollars?|kpl|pcs|st|ikkunaa|hours?|tuntia)\b/i;
+const withAmount=/\b\d[\d\s.,]{0,12}\s*(?:€(?![a-z0-9])|(?:eur|euroa|euro|euros|usd|dollars?|kpl|pcs|st|ikkunaa|hours?|tuntia)\b)/i;
 export function classifyRequestPriority({type='',message='',details=''}={}){
   const kind=String(type||'').trim().toLowerCase();
   if(!['quote','booking','callback'].includes(kind))return null;
