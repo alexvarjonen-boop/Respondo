@@ -87,7 +87,7 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
   if(!requestQuote.test(n)&&!requestContact.test(n))return null;
   if(/(?:missa|mista|where|var finns).*(?:lomake|form|formular)/.test(n))return null;
   const forms=completeWebsiteForms(rows),kind=requestQuote.test(n)?'quote':'contact';
-  const schema=forms.find(f=>f[0].kind===kind);
+  const schema=forms.find(f=>f[0].kind===kind) || (kind==='quote'&&forms.filter(f=>f[0].kind==='contact').length===1?forms.find(f=>f[0].kind==='contact'):null);
   if(!schema)return null;
   const s={id:newId,importedForm:true,lang:L,phase:'collect',schema,index:0,values:{},expires:now+86400000};
   return reply(s,tr('Totta kai! ','Absolut! ','Of course! ')+q(schema[0]));
@@ -112,7 +112,9 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  else if(f.type==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw))return retry();
  else if(f.type==='tel'&&(!/^\+?[\d ()-]{7,30}$/.test(raw)||raw.replace(/\D/g,'').length<7))return retry();
  else if(f.type==='number'&&!/^-?\d+(?:[.,]\d+)?$/.test(raw))return retry();
- else if(f.options.length){const match=f.options.find(o=>norm(o)===n)||(/^\d+$/.test(raw)?f.options[Number(raw)-1]:null);if(!match)return retry();value=match;}
+ else if(f.type==='date'&&!/^(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?)$/.test(raw))return retry();
+ else if(f.type==='time'&&!/^(?:[01]?\d|2[0-3])[:.][0-5]\d$/.test(raw))return retry();
+ else if(f.options.length){const match=f.options.find(o=>norm(o)===n);if(!match)return retry();value=match;}
  else if(f.type==='checkbox'){if(!yes&&!no||f.required&&!yes)return retry();}
  else if(raw.endsWith('?'))return {state:s,answer:q(f)};
  s.values[s.index]=value.slice(0,1200);s.index++;
