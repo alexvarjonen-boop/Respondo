@@ -11,6 +11,10 @@ export function noteAccepted(answer){
   const state=routing.getStore();
   if(state)state.accepted=answer;
 }
+export function noteCached(answer){
+  const state=routing.getStore();
+  if(state)state.cached=answer;
+}
 export function markPreview(){
   const state=routing.getStore();
   if(state)state.channel='preview';
@@ -23,7 +27,7 @@ export function observeReplies(req,res,next){
   res.json=function(body){
     if(res.statusCode===200&&typeof body?.answer==='string'&&body.answer.trim()){
       const accepted=state.accepted===body.answer;
-      const engine=accepted?'ollama':state.attempted?'fallback':'bypass';
+      const engine=accepted?'ollama':state.cached===body.answer?'cached':state.attempted?'fallback':'bypass';
       res.once('finish',()=>{
         if(res.statusCode===200&&process.env.NODE_ENV==='production')
           console.info('RESPONDO_REPLY channel='+state.channel+' engine='+engine);

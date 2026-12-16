@@ -273,6 +273,9 @@ export function fitsFocus(answer,plan,lang){
     if(constraints.some(re=>re.test(evidence)&&!re.test(text)))return false;
   }
   if(plan.facet==='overview'&&!/\b(?:vastaa\w*|svar\w*|answers?|respond\w*)\b/.test(text))return false;
+  // Less time spent on a task is different from less time available.
+  if(/\b(?:less time|mindre tid|vahemman aikaa)\b/.test(text)&&
+    !/\b(?:(?:spend\w*|take\w*|use\w*) (?:much )?less time|(?:lagger|anvander|tar|agn\w*) (?:\w+ ){0,3}mindre tid|(?:kuluu|menee|kayt\w*) (?:\w+ ){0,2}vahemman aikaa)\b/.test(text))return false;
   if(plan.facet==='reason'&&!markers.reason.test(text)&&!/\b(?:less|mindre|vahemman|slipper|evenings|iltaisin|kvallar)\b/.test(text))return false;
   if(boilerplate.test(text)||answer.length>245||sentences(answer).length>2||answer.includes('?'))return false;
   if(/^(?:hei|moi|hej|hi|hello|sorry|valitettavasti)\b/.test(text))return false;

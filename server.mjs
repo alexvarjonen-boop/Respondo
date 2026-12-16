@@ -69,7 +69,8 @@ import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenan
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
 import {answerableRow,articlePlan,previousArticle,followupAspect,tenantContinuation,productRecord,evidenceForMedia,compactPublishedReply,fitsFocus} from './conversation-focus.mjs';
-import {observeReplies,noteAccepted,markPreview} from './answer-routing-metrics.mjs';
+import {publicWordingKey,readWording,rememberWording} from './public-article-cache.mjs';
+import {observeReplies,noteAccepted,noteCached,markPreview} from './answer-routing-metrics.mjs';
 import {makePageCheck,checkCatalogLinks} from './public-link-check.mjs';
 import {conversationalWording,currentEvidenceFilter,publishedKnowledgeSql,eligibleEvidence,publicDestination,wantsHuman,resolveRateReference,serviceOffer,previousSubject} from './dialogue-evidence.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
@@ -9155,6 +9156,15 @@ async function generateGroundedAnswer(args={}) {
     const citedPublicRows=groundedLocalRewrite?publicRows.filter(row=>citedIds.has(String(row.id))):[];
     const compositionRows=demoLocalScope?publicRows.filter(row=>citedIds.has(String(row.id))):catalogOverviewRewrite?catalogRows:publicCompositionOnly&&!publicServiceRewrite?serviceRows:groundedLocalRewrite?citedPublicRows:(serviceRows.length?serviceRows:publicRows);
     if(!compositionRows.length){noteHybrid('no_public_evidence');return result;}
+    // A hit must pass today's article selection, consent and evidence checks.
+    // Rebuild all metadata from this request and never replay past action URLs.
+    const wordingKey=args.allowLocalAi===true?publicWordingKey(article,lang,args.tenantId):'';
+    const cachedText=readWording(wordingKey);
+    if(cachedText&&fitsFocus(cachedText,article,lang)){
+      noteHybrid('verified_wording_cache');
+      noteCached(cachedText);
+      return {...result,answer:cachedText,confidence:.72,suppressMedia:true};
+    }
     if(localAiBridge.busy()){noteHybrid('worker_busy');return result;}
     if(demoLocalScope ? !reserveDemoLocalAi(args.demoLocalImportId) : (args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId))){noteHybrid('tenant_rate_limit');return result;}
     noteHybrid('model_requested');
@@ -9177,6 +9187,7 @@ async function generateGroundedAnswer(args={}) {
       const checked=guardCitedNumericFacts(verifyRetailAnswer(semantic,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily),args.rows);
       if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length){
         noteHybrid('ollama_answer');
+        rememberWording(wordingKey,checked.answer);
         noteAccepted(checked.answer);
         if(article||followup)return {...checked,suppressMedia:true};
       }

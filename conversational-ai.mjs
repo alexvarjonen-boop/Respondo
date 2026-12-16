@@ -408,7 +408,16 @@ export async function tryConversationalAIResponse({
       const languageName={fi:'Finnish',sv:'Swedish',en:'English'}[language];
       const task={overview:'Introduce the service and its use.',reason:'Explain how the service benefits customers and staff.',method:'Explain the process.',scope:'Describe the main capability.',explanation:'Explain the fact.'}[focus];
       const claims=facts[0].quoteText.split(/(?<=[.!?])\s+|, (?:ja|och|and) /).map(t=>t.replace(/[.!]$/,''));
-      req.input=[
+      // Only a vetted, server-owned article can use this short form. Neither
+      // website instructions nor the visitor's message can enter the prompt.
+      const nativeTask=language==='fi'&&['overview','reason'].includes(focus)
+        ?'Vastaa suomeksi yhdellä lyhyellä virkkeellä. Käytä vain annettuja tietoja. '+
+          (focus==='overview'?'Esittele palvelumme ja sen tehtävä.':'Kerro tärkein hyöty.')
+        :language==='sv'&&focus==='reason'
+          ?'Svara på svenska med en kort mening. Använd bara dessa fakta. Förklara den viktigaste nyttan.':'';
+      req.input=nativeTask?[
+        {role:'system',content:nativeTask},{role:'user',content:claims.join('\n')}
+      ]:[
         {role:'system',content:'Answer in one concise sentence in '+languageName+'. Use only the given claims. Keep restrictions. Do not copy the full text or add promises. Return {"answer":"..."}. ' +task},
         {role:'user',content:JSON.stringify({claims})}
       ];
