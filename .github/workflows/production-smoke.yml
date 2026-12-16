@@ -32,9 +32,11 @@ jobs:
           RESPONDO_SMOKE_RETRY_MS: '20000'
 
       - name: Verify real widget, public assistant and billing configuration
+        if: always()
         run: node scripts/production-chat-smoke.mjs
 
       - name: Verify the deployed multilingual conversation in Chrome
+        if: always()
         run: |
           set -euo pipefail
           for i in {1..18}; do

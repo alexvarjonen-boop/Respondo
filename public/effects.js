@@ -617,7 +617,7 @@
           body:JSON.stringify({
             message:clean,
             lang:uiLang,
-            history:siteAssistantHistory.slice(-12),
+            history:siteAssistantHistory.slice(-6),
             pageContext:{url:location.href,title:document.title}
           })
         });
