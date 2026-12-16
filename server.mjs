@@ -69,7 +69,7 @@ import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenan
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
 import {makePageCheck,checkCatalogLinks} from './public-link-check.mjs';
-import {currentEvidenceFilter,publishedKnowledgeSql,eligibleEvidence,publicDestination,wantsHuman,resolveRateReference,serviceOffer,previousSubject} from './dialogue-evidence.mjs';
+import {conversationalWording,currentEvidenceFilter,publishedKnowledgeSql,eligibleEvidence,publicDestination,wantsHuman,resolveRateReference,serviceOffer,previousSubject} from './dialogue-evidence.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 import {storeAvailabilityAnswer,catalogStockAnswer} from './store-availability.mjs';
 import {liveInventoryTarget,readLiveInventory} from './live-inventory.mjs';
@@ -7957,6 +7957,7 @@ function conciseKnowledgeAnswer(row, query) {
   const chosen=(best.length?best:ranked.slice(0,website?1:2)).sort((a,b)=>a.index-b.index).map(x=>x.sentence);
   let answer=chosen.join(' ').replace(/\b([A-Za-zÀ-ž]{3,})\s+\1\b/gi,'$1').replace(/\s+/g,' ').trim();
   if(answer.length>340) answer=chosen.find(s=>s.length<=340&&/[.!?]$/.test(s))||'';
+  if(website&&answer)return conversationalWording(answer,query,detectCustomerQuestionLanguage(query))||answer;
   return answer;
 }
 
@@ -8219,8 +8220,10 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
     const lookup='what is the price of '+reference.subject;
     const match=exactLabeledServicePrice(rows,lookup,[],responseLang);
     if(match)return match;
+    if(!rows.some(row=>knowledgeRowTopic(row)==='pricing'&&(' '+normalizeSearchText(row.title+' '+row.answer)+' ').includes(' '+reference.subject+' ')))
+      return {answer:'',handoff:true,confidence:.1,intent:'Hinta',qualityFlag:'missing_service_rate',sourceIds:[],selected:[]};
   }
-  const offer=serviceOffer(rows,originalMessage,responseLang);
+  const offer=serviceOffer(rows,originalMessage,responseLang,history);
   if(offer)return offer;
 
   // Exact labeled rates and conflicts precede specialist service shortcuts.
@@ -9063,7 +9066,7 @@ async function generateGroundedAnswer(args={}) {
   // On the explicitly approved Cloudflare route, use grounded composition
   // for difficult questions and substantial conversational replies.
   // Never rewrite transactional/protected facts or override quality guards.
-  const localContextual=/\b(?:enta|mites|mitenkas|tarkoitin|eikun|what about|how about|i mean|och da|jag menar)\b/.test(normalized);
+  const localContextual=/\b(?:miten se|miten toi|how does it|hur fungerar det|enta|mites|mitenkas|tarkoitin|eikun|what about|how about|i mean|och da|jag menar)\b/.test(normalized);
   const localComplex=localContextual || originalQuestion.trim().split(/\s+/).length>=12;
   // A verified, non-transactional service overview can still sound robotic.
   // Use the local model for its composition as well as for unresolved intents.
@@ -16960,7 +16963,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       ? 'I can’t confirm that yet. Would you like us to contact you?'
       : detectedLang === 'sv'
         ? 'Jag kan inte bekräfta det ännu. Vill du att vi kontaktar dig?'
-        : 'En pysty vielä varmistamaan tätä. Haluatko, että otamme sinuun yhteyttä?';
+        : 'En pysty vielä varmistamaan tätä. Jätä alle nimesi ja puhelinnumerosi tai sähköpostisi, jos haluat yhteydenoton.';
     const translationUnavailable = detectedLang === 'en'
       ? 'I found the relevant company information, but could not translate the answer reliably right now. Please try again in a moment.'
       : detectedLang === 'sv'
@@ -17515,7 +17518,7 @@ app.post('/api/public/respondo-assistant/chat', demoChatLimiter, async (req,res)
 
     // Answer verified first-party FAQs independently of owner account and subscription state.
     // The public marketing assistant must not fail with 404 when an owner tenant is absent.
-    const faqHistory=Array.isArray(body.history)?body.history.slice(-6):[];
+    const faqHistory=Array.isArray(body.history)?body.history.slice(-12):[];
     const detectedFaqLang=detectCustomerQuestionLanguage(message,lang,faqHistory);
     // Explicit "where is login / create an account / try the demo" requests
     // should always work without a tenant DB, including if the FAQ is absent.

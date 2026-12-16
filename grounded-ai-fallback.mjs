@@ -120,6 +120,14 @@ export function verifiedStructuredGroundedAnswer(parsed,facts){
     const quote=String(cite?.quote||'').replace(/\s+/g,' ').trim();
     if(!fact||quote.length<12||quote.length>440||
       !fact.quoteText.includes(quote))return null;
+    // A literal substring may still omit "not", "only" or a condition.
+    const start=fact.quoteText.indexOf(quote);
+    const before=fact.quoteText.slice(0,start).split(/[.!?]\s+|\n/).at(-1);
+    const after=/[.!?]$/.test(quote)?'':fact.quoteText.slice(start+quote.length).split(/[.!?]\s+|\n/)[0];
+    const sentence=before+quote+after;
+    if(polarity(sentence)==='negative'&&polarity(quote)!=='negative')return null;
+    const restricted=/\b(?:only|vain|ainoastaan|endast|enbart|except|unless|paitsi|utom)\b/;
+    if(restricted.test(norm(sentence))&&!restricted.test(norm(quote)))return null;
     if(!selected.some(x=>x===fact.row))selected.push(fact.row);
     quotes.push(quote);
   }

@@ -33,3 +33,16 @@ jobs:
 
       - name: Verify real widget, public assistant and billing configuration
         run: node scripts/production-chat-smoke.mjs
+
+      - name: Verify the deployed multilingual conversation in Chrome
+        run: |
+          set -euo pipefail
+          for i in {1..18}; do
+            if curl --max-time 10 -fsS "https://respondoai.fi/widget.js?release=$GITHUB_SHA" -o "$RUNNER_TEMP/widget.js" && cmp -s public/widget.js "$RUNNER_TEMP/widget.js"; then
+              node scripts/dialogue-browser.mjs --live
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Expected widget revision did not reach production."
+          exit 1

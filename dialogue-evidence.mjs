@@ -97,8 +97,34 @@ export function resolveRateReference(message,history,rows,lang){
   return offer&&labels.has(offer[1])?{subject:offer[1]}:null;
 }
 
-export function serviceOffer(rows,message,lang){
-  const subject=fold(message).match(/^(?:tarjoatteko|teetteko|erbjuder ni|do you offer|do you provide) (.+)$/)?.[1];
+// A controlled transformation keeps the full predicate and its conditions.
+// Don't drop qualifiers, truncate a clause, or translate proper names.
+export function conversationalWording(text,question,lang){
+  const q=fold(question),answer=String(text).trim();
+  if(answer.length>260||/[!?]\s|[.:;]\s+\S/.test(answer))return '';
+  const rules={
+    fi:[/^miten (?:te )?\w+ (.+)$/, /^(Pesemme|Asennamme|Huollamme|Korjaamme|Kuljetamme|Pakkaamme) (.+?) ((?:maasta|käyttäen|käsin|paikan päällä|aina|vain|ilman|tarvittaessa|turvallisesti|suoraan|yleensä)\b.+)$/iu,'ne','sen'],
+    sv:[/^hur (?:\w+ ni|ni \w+) (.+)$/, /^(Vi \p{L}+) (.+?) ((?:med|från|för hand|utan|på plats|bara|endast|direkt)\b.+)$/iu,'dem','den'],
+    en:[/^how do you \w+ (.+)$/, /^(We \p{L}+) (.+?) ((?:using|by|from|with|on site|without|only|directly)\b.+)$/iu,'them','it']
+  };
+  if(!rules[lang])return '';
+  const [pattern,source,plural,singular]=rules[lang];
+  const subject=q.match(pattern)?.[1];
+  const m=answer.match(source);
+  if(!m||!subject||fold(m[2])!==subject||subject.split(' ').length>6)return '';
+  const verb=fold(m[1]).split(' ').at(-1);
+  if(!q.split(' ').some(word=>word.length>=3&&word.startsWith(verb.slice(0,3)))&&
+    !(lang==='en'&&verb==='wash'&&q.startsWith('how do you clean ')))return '';
+  // Only substitute pronouns when number is unambiguous.
+  const pronoun=lang==='fi'?(/t$/.test(subject)?plural:'')
+    :lang==='sv'?(/(?:or|ar|er|fonster)$/.test(subject)?plural:'')
+    :/s$/.test(subject)&&!/(?:ss|us|is|glass|news)$/.test(subject)?plural:/^(?:the|a|an) /.test(subject)?singular:'';
+  return pronoun?m[1]+' '+pronoun+' '+m[3]:'';
+}
+
+export function serviceOffer(rows,message,lang,history=[]){
+  const explain=/^(?:miten (?:se|toi|taa|tama) toimii|kuinka se toimii|how does (?:it|that|this) work|hur fungerar (?:det|den|detta))$/.test(fold(message));
+  const subject=fold(explain?previousSubject(history):message).match(/^(?:tarjoatteko|teetteko|onko teilla|erbjuder ni|har ni|do you offer|do you provide|tell me about|kerro palvelusta|beratta om) (.+)$/)?.[1];
   if(!subject)return null;
   const matches=rows.filter(row=>/^(palvelut|services|tjanster)$/.test(fold(row.category))
     && fold(String(row.title).replace(/^(?:palvelut|services|tjänster)\s*:\s*/i,''))===subject);
@@ -106,12 +132,22 @@ export function serviceOffer(rows,message,lang){
   const row=matches[0];
   const parts=String(row.answer).match(/^([^:]{3,76}):\s*(.+)$/);
   if(!parts||fold(parts[1])!==subject)return null;
-  // Keep the customer group restriction. Other descriptions use the
-  // specialist resolver, including conditions, negatives and service areas.
-  const scope=fold(parts[2]).match(/^(?:tarjoamme tata palvelua (yrityksille|kotitalouksille)|vi erbjuder denna tjanst for (foretag|hushall)|we provide this service for (businesses|households))$/);
-  if(!scope)return null;
-  const business=['yrityksille','foretag','businesses'].includes(scope.slice(1).find(Boolean));
-  const answer=business?localized(lang,'Kyllä, tarjoamme tätä palvelua yrityksille.','Ja, vi erbjuder tjänsten för företag.','Yes, we offer this service to businesses.')
-    :localized(lang,'Kyllä, tarjoamme tätä palvelua kotitalouksille.','Ja, vi erbjuder tjänsten för hushåll.','Yes, we offer this service to households.');
+  const detail=parts[2].trim();
+  if(detail.length>220||/[\d€$@<>:!?]|[.]\s+\S|www\./i.test(detail))return null;
+  const groups={
+    fi:[/^(?:Tarjoamme|Tuotamme) (?:tätä )?palvelua (.+)$/iu,'Palvelu on tarkoitettu '],
+    sv:[/^Vi erbjuder (?:denna tjänst|tjänsten) (?:för|till) (.+)$/iu,'Tjänsten erbjuds för '],
+    en:[/^We (?:offer|provide) this service (?:for|to) (.+)$/i,'We offer this service to ']
+  };
+  const [pattern,intro]=groups[lang]||[];
+  const audience=pattern&&detail.match(pattern)?.[1];
+  const process={
+    fi:[/^Palvelu sisältää (.+)$/iu,'Se sisältää '],
+    sv:[/^Tjänsten omfattar (.+)$/iu,'I tjänsten ingår '],
+    en:[/^The service includes (.+)$/i,'It includes ']
+  }[lang];
+  const includes=process&&detail.match(process[0])?.[1];
+  if(explain?!includes:!audience)return null;
+  const answer=explain?process[1]+includes:localized(lang,'Kyllä. ','Ja. ','Yes. ')+intro+audience;
   return {answer,handoff:false,confidence:.95,intent:'Palvelut',sourceIds:[row.id],selected:[row]};
 }

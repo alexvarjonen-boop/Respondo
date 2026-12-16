@@ -3,7 +3,7 @@
  * This model NEVER executes tools, changes a booking, or treats a previous bot reply
  * as evidence. Disabled by default until paid inference and privacy are approved.
  */
-import {eligibleEvidence,publicDestination} from './dialogue-evidence.mjs';
+import {conversationalWording,eligibleEvidence,publicDestination} from './dialogue-evidence.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 import {verifiedStructuredGroundedAnswer} from './grounded-ai-fallback.mjs';
 import {localAiBridge,localConversationBudgetMs} from './local-ai-bridge.mjs';
@@ -415,9 +415,11 @@ export async function tryConversationalAIResponse({
       result=verifiedStructuredGroundedAnswer(parsed,facts);
       if(local&&result){
         const text=result.answer;
-        const copied=text.length>=90&&facts.some(f=>norm(f.quoteText).includes(norm(text)));
+        const copied=facts.some(f=>norm(f.quoteText).includes(norm(text)));
+        const wording=copied?conversationalWording(text,rankingQuestion||current,language):'';
+        if(wording)result={...result,answer:wording};
         const wrongLanguage={fi:/^(?:we |you |our |vi |du |ja, vi )/i,sv:/^(?:we |you |our |kyllä|tarjoamme|meillä)/i,en:/^(?:vi |du |kyllä|tarjoamme|meillä|ja, vi )/i};
-        if(copied||wrongLanguage[language].test(text)||text.length>420||/(?:^|\n)\s*(?:[-*•#]|F\d+:)|\b(?:F\d+|read more|lue lisää|läs mer)\b/i.test(text)||
+        if((copied&&!wording&&text.length>=60)||wrongLanguage[language].test(text)||text.length>420||/(?:^|\n)\s*(?:[-*•#]|F\d+:)|\b(?:F\d+|read more|lue lisää|läs mer)\b/i.test(text)||
           text.split(/[.!?]\s+/).length>3){
           if(diagnostics)diagnostics.model='model_style_rejected';
           return null;

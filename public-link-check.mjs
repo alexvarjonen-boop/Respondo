@@ -20,7 +20,9 @@ export function makePageCheck(probe,{now=Date.now,maxActive=8,maxEntries=512}={}
     const signal=AbortSignal.timeout(900);
     entry.promise=(async()=>{
       try{
-        const status=await probe(target,signal);
+        const status=await Promise.race([probe(target,signal),new Promise(resolve=>{
+          signal.addEventListener('abort',()=>resolve(0),{once:true});
+        })]);
         const ok=status>=200&&status<300&&status!==204;
         entry.until=now()+(ok?600000:30000);
         return ok;

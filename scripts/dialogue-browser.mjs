@@ -7,9 +7,10 @@ import {readFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
-import {app} from '../server.mjs';
+const live=process.argv.includes('--live');
 
-if(process.env.NODE_ENV!=='test')throw Error('Requires test mode');
+if(!live&&process.env.NODE_ENV!=='test')throw Error('Requires test mode');
+const app=live?null:(await import('../server.mjs')).app;
 const widget=await readFile(new URL('../public/widget.js',import.meta.url));
 const page='<!doctype html><html lang="en"><meta charset="utf-8"><body><div id="preview"></div>'+
  '<script>const historyRows=[];document.querySelector("#preview").respondoPreviewChat=async({message,lang})=>{'+
@@ -23,8 +24,7 @@ const server=createServer((req,res)=>{
  if(req.url==='/api/public/demo-chat')return app(req,res);
  res.writeHead(404).end();
 });
-server.listen(0,'127.0.0.1');
-await once(server,'listening');
+if(!live){server.listen(0,'127.0.0.1');await once(server,'listening');}
 const dir=await mkdtemp(join(tmpdir(),'respondo-chrome-'));
 const chrome=spawn(process.env.CHROME_BIN||'google-chrome',[
  '--headless','--disable-background-networking','--no-first-run','--disable-dev-shm-usage',
@@ -50,8 +50,28 @@ try{
   });
   chrome.stdio[3].write(JSON.stringify({id:key,method,params,sessionId})+'\0');
  });
- const {targetId}=await send('Target.createTarget',{url:'http://127.0.0.1:'+server.address().port+'/app'});
+ const {targetId}=await send('Target.createTarget',{url:live?'https://respondoai.fi/?lang=en':'http://127.0.0.1:'+server.address().port+'/app'});
  const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
+ async function productionTurns(){
+  async function until(fn){
+   for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,50));}
+   throw Error('Public assistant timeout');
+  }
+  await until(()=>document.querySelector('.fx-firstparty-launch'));
+  document.querySelector('.fx-firstparty-launch').click();
+  const form=document.querySelector('.fx-assistant-form');
+  const input=form.querySelector('input[name=message]');
+  const replies=[];
+  for(const question of ['Mitä te myytte?','Miten se toimii?','Mitä toi maksaa?','How much does it cost?','Vad kostar det?']){
+   const count=document.querySelectorAll('.fx-chat-bubble.bot').length;
+   input.value=question;
+   form.requestSubmit();
+   await until(()=>!input.disabled&&document.querySelectorAll('.fx-chat-bubble.bot').length>count);
+   const bubble=Array.from(document.querySelectorAll('.fx-chat-bubble.bot')).at(-1);
+   replies.push([bubble.firstChild.textContent,bubble.querySelector('.fx-assistant-copy')?.textContent]);
+  }
+  return replies;
+ }
  async function turns(){
   async function until(fn){
    for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,40));}
@@ -70,18 +90,18 @@ try{
  }
  let response;
  for(let retry=0;retry<3;retry++){
-  try{response=await send('Runtime.evaluate',{expression:'('+turns.toString()+')()',awaitPromise:true,returnByValue:true},sessionId);break;}
+  try{response=await send('Runtime.evaluate',{expression:'('+(live?productionTurns:turns).toString()+')()',awaitPromise:true,returnByValue:true},sessionId);break;}
   catch(e){if(!/context/i.test(e.message))throw e;}
  }
  if(response?.exceptionDetails)throw Error(response.exceptionDetails.exception?.description);
  const answers=response.result.value;
  console.log(JSON.stringify(answers));
  for(const [index,pattern] of [/asiakaspalvelubotin/i,/hyväksymiesi/i,/250 €\/kk/,/€250\/month/,/250 €\/mån/].entries())assert.match(answers[index][0],pattern);
- assert.match(answers[2][1],/asiakaspalvelijaa/i);
- assert.match(answers[3][1],/person/i);
- assert.match(answers[4][1],/kundtjänsten/i);
+ assert.match(answers[2][1],live?/kopioi/i:/asiakaspalvelijaa/i);
+ assert.match(answers[3][1],live?/copy/i:/person/i);
+ assert.match(answers[4][1],live?/kopiera/i:/kundtjänsten/i);
 }finally{
  if(chrome.pid&&chrome.exitCode===null){chrome.kill();await once(chrome,'exit');}
- server.close();server.closeAllConnections();
+ if(!live){server.close();server.closeAllConnections();}
  await rm(dir,{recursive:true,force:true,maxRetries:3});
 }
