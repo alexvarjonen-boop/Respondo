@@ -4982,7 +4982,7 @@ async function route() {
                 sourceType:x.sourceType
               }))
             },
-            history:demoHistory.slice(-6)
+            history:demoHistory.slice(-90)
           })
         });
         if(bubble){
@@ -4998,7 +4998,7 @@ async function route() {
         }
         if(result.canLeaveContact||result.handoff) showPreviewLeadForm(chat,question);
         demoHistory.push({question,answer:result.answer||''});
-        if(demoHistory.length>8) demoHistory.splice(0,demoHistory.length-8);
+        if(demoHistory.length>90) demoHistory.splice(0,demoHistory.length-90);
       }catch(error){
         if(bubble){bubble.classList.remove('preview-thinking');bubble.textContent=error.message||appText('Vastaaminen epäonnistui.','Det gick inte att svara.','Reply failed.');}
       }
