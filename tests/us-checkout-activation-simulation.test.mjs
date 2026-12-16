@@ -228,15 +228,15 @@ test('Finnish signup retains disabled automatic tax and does not require US stat
   assert.equal(h.activity.taxChecks,0);
 });
 
-test('US optional assisted setup has two visible checkout items and deferred trial marker',async()=>{
-  const h=harness();
-  const result=await h.begin({setupService:true});
-  assert.equal(result.statusCode,200);
-  const p=h.activity.createArgs;
-  assert.equal(p.line_items.length,2);
-  assert.equal(p.line_items[1].price_data.unit_amount,20000);
-  assert.equal(p.subscription_data.metadata.setup_billing_mode,'after_handover');
-  assert.equal(p.subscription_data.trial_period_days,365);
+test('retired assisted setup is rejected before checkout or pending account creation in FI and US',async()=>{
+  for(const options of [{},{country:'FI',state:''}]){
+    const h=harness(options);
+    const result=await h.begin({setupService:true,...(options.country==='FI'?{businessId:'3599437-5'}:{})});
+    assert.equal(result.statusCode,410);
+    assert.equal(h.activity.createArgs,null);
+    assert.equal(h.activity.sql.some(x=>x.sql.includes('INSERT INTO users(')),false);
+    assert.equal(h.activity.taxChecks,0);
+  }
 });
 
 test('a completed checkout cannot be auto-logged in again using the consumed session metadata',async()=>{

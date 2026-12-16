@@ -25,7 +25,7 @@ test('Respondo homepage purchase question answers with current demo request and 
   assert.doesNotMatch(fi.answer,/Kokeile ilmaiseksi|[37] päivän|vähäisen liiketoiminnan|arvonlisävero/i);
   assert.ok(fi.answer.length<210,fi.answer);
   assert.match(fi.answer,/250 €\/kk/);
-  assert.match(fi.answer,/200 €/);
+  assert.doesNotMatch(fi.answer,/200 €|käyttöönotto.*maksaa/i);
   assert.doesNotMatch(fi.answer,/jätä.*yhteystiet|puhelinnumeron tai sähköpostin/i);
 
   const en=respondoProductFaqMatch('How can I buy this?','en',[]);

@@ -53,8 +53,8 @@ for(const requested of [
     assert.ok(html.includes('Laskutus kuukausittain'));
     assert.ok(html.includes('href="/tilaus?plan=respondo_yearly&amp;lang=fi"'));
     assert.doesNotMatch(html,/<footer|<header class="nav"/);
-    assert.match(html,/name="setupService" value="1"/);
-    assert.ok(html.includes('200 €'));
+    assert.doesNotMatch(html,/name="setupService"|name="setupWebsite"|name="setupReferenceImage"/);
+    assert.doesNotMatch(html,/200 €/);
     assert.ok(html.includes('/api/auth/oauth/google/start?flow=signup&plan=respondo_monthly'));
   });
 }
@@ -65,7 +65,7 @@ test('single plan is identical on Swedish and English checkout',()=>{
     assert.ok(html.includes('href="/tilaus?plan=respondo_yearly&amp;lang='+locale+'"'));
     assert.ok(html.includes('250 €'));
     assert.ok(!html.includes('<select name="plan"'));
-    assert.ok(html.includes('200 €'));
+    assert.doesNotMatch(html,/name="setupService"|200 €/);
   }
 });
 

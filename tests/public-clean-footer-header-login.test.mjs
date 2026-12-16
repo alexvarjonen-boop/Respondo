@@ -56,7 +56,7 @@ test('all public pages hide old SEO footer columns and preserve legal links',()=
   assert.match(index,/app\.js\?v=[^"]+-orbit10-v1-mobile-footer-pricing-v1/);
 });
 
-test('general pricing replies show one localized monthly subscription and setup fee',async()=>{
+test('general pricing replies show current plans and self-service setup without a fee',async()=>{
   const {respondoProductFaqMatch}=await import('../server.mjs');
   for (const [question,lang] of [
     ['Mitä paketit maksavat?','fi'],
@@ -69,7 +69,9 @@ test('general pricing replies show one localized monthly subscription and setup 
     assert.ok(result,'missing direct pricing FAQ for '+question);
     assert.equal(result.id,'respondo-faq-pricing','wrong intent for '+question);
     assert.match(result.answer,/250/);
-    assert.match(result.answer,/200/);
+    assert.match(result.answer,/2[ ,]400/);
+    assert.match(result.answer,/ilman erillistä maksua|utan separat avgift|no separate fee/i);
+    assert.doesNotMatch(result.answer,/200\s*€|€200\b/);
     assert.doesNotMatch(result.answer,/Advanced|Premium|Enterprise/);
   }
 });
