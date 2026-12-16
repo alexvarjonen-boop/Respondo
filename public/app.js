@@ -2083,7 +2083,7 @@ function contactSection() {
 }
 
 function footer() {
-  return `<footer class="footer" style="background:#000!important;color:#aaa!important;padding:24px!important;border:0!important"><div class="container" style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:12px"><span>© ${new Date().getFullYear()} Respondo AI · A Movexa Brand</span><span>${uiText('Y-tunnus','FO-nummer','Business ID')} ${esc(cfg.businessId || '3599437-5')}</span></div></footer>`;
+  return `<footer class="footer" style="background:#000!important;color:#aaa!important;padding:24px!important;border:0!important"><div class="container" style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:12px"><span>© ${new Date().getFullYear()} Respondo AI</span><span>${uiText('Y-tunnus','FO-nummer','Business ID')} ${esc(cfg.businessId || '3599437-5')}</span>${cfg.sellerPostalAddress?'<span>'+esc(cfg.sellerPostalAddress)+'</span>':''}</div></footer>`;
 }
 
 function heroVisual() {
@@ -2844,7 +2844,7 @@ function signup() {
           <div id="msg">${oauthErrorMessage() ? `<div class="notice error">${esc(oauthErrorMessage())}</div>` : ''}</div>
         </form>
         <div class="signup-seller-note">
-          <small>${appText('Y-tunnus','FO-nummer','Business ID')} ${esc(cfg.businessId || '3599437-5')} · ${esc(cfg.sellerName || 'Respondo AI')} · ${appText('Suomi','Finland','Finland')}</small>
+          <small>${appText('Y-tunnus','FO-nummer','Business ID')} ${esc(cfg.businessId || '3599437-5')} · ${esc(cfg.sellerName || 'Respondo AI')} · ${appText('Suomi','Finland','Finland')}</small>${cfg.sellerPostalAddress?'<small>'+esc(cfg.sellerPostalAddress)+'</small>':''}
         </div>
       </div>
     </main>

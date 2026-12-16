@@ -11,11 +11,14 @@ test('public seller business postal address requires explicit configuration',()=
   assert.doesNotMatch(server,/sellerPostalAddress:\s*process\.env\.STRIPE_/);
 });
 
-test('configured postal address appears in checkout, legal disclosures and footer',()=>{
-  assert.match(app,/function footer\(\)/);
-  assert.match(app,/function legal\(type\)/);
-  assert.match(app,/sellerPostalAddress\?'<small>'\+esc\(cfg\.sellerPostalAddress\)/);
-  assert.match(app,/sellerPostalAddress\?'<span>'\+esc\(cfg\.sellerPostalAddress\)/);
-  assert.match(app,/sellerPostalAddress\?'<p>'\+esc\(cfg\.sellerPostalAddress\)/);
-  assert.match(app,/sellerName\|\|'Alex Varjonen/);
+test('configured postal address appears in checkout, legal disclosures and minimal footer',()=>{
+  const footer=app.slice(app.indexOf('function footer()'),app.indexOf('function heroVisual()'));
+  const checkout=app.slice(app.indexOf('class="signup-seller-note"'),app.indexOf('function login()'));
+  const legal=app.slice(app.indexOf('function legal(type)'),app.indexOf('function legal(type)')+26000);
+  assert.match(footer,/sellerPostalAddress\?'<span>'\+esc\(cfg\.sellerPostalAddress\)/);
+  assert.match(checkout,/sellerPostalAddress\?'<small>'\+esc\(cfg\.sellerPostalAddress\)/);
+  assert.match(legal,/sellerPostalAddress\?'<small>'\+esc\(cfg\.sellerPostalAddress\)/);
+  assert.match(legal,/sellerPostalAddress\?'<p>'\+esc\(cfg\.sellerPostalAddress\)/);
+  assert.match(checkout,/esc\(cfg\.sellerName\s*\|\|/);
+  assert.match(legal,/esc\(cfg\.sellerName\s*\|\|/);
 });

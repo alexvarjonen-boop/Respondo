@@ -1,3 +1,5 @@
+import { extractWebsiteForms } from './website-form-schema.mjs';
+import { quoteSchemaFromRow } from './imported-quote-flow.mjs';
 // Conservative, dependency-free business fact extraction. Page headings supply
 // context only; they are never stored as answers. No remote code is executed.
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -662,7 +664,7 @@ export function extractBusinessDocument(html, url) {
     if (!/^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(tag) && !/\/\s*>$/.test(token)) stack.push({tag,skip,href,text:'',cells:tag === 'tr' ? [] : undefined});
   }
   flush();
-  return {url, blocks, links, products, structuredFacts:structuredBusinessFacts(html,url), contactForm:hasContactForm(html), text:blocks.map(x=>x.text).join('\n')};
+  return {url, blocks, links, products, structuredFacts:structuredBusinessFacts(html,url), contactForm:hasContactForm(html), formSchemas:extractWebsiteForms(html,url), text:blocks.map(x=>x.text).join('\n')};
 }
 
 export function businessFactKind(text, context = '') {
@@ -769,6 +771,18 @@ export function essentialWebsiteCandidates(bundle) {
     if (!companyInfoDoc && /blog|uutis|news/.test(docPath)) continue;
     if (doc.contactForm && httpUrl(doc.url)) {
       contactLinks.push({url:doc.url,sourceUrl:doc.url,score:30,hasForm:true});
+    }
+    // Persist one unambiguous supported quote schema per scanned page.
+    // Keep structured form data out of ordinary fact retrieval.
+    const quoteForms=(doc.formSchemas||[]).filter(form=>form.kind==='quote');
+    const distinctForms=new Map(quoteForms.map(form=>[JSON.stringify(form.fields),form]));
+    if(distinctForms.size===1&&quoteForms.every(form=>form.complete===true)){
+      const form=[...distinctForms.values()][0];
+      const row={category:'Lomakerakenteet',title:'Tarjouspyynnön kysymysrakenne',answer:JSON.stringify(form),keywords:['tarjouspyyntö','quote','offert'],sourceUrl:doc.url,sourceType:'website'};
+      const key='quote-schema:'+doc.url;
+      if(!seen.has(key)&&quoteSchemaFromRow(row)){
+        seen.add(key);out.push(row);
+      }
     }
     const docProducts=Array.isArray(doc.products)?doc.products:[];
     if(!policyDoc&&!docProducts.length) for(const fact of doc.structuredFacts||[]) structuredFallbacks.push({...fact,sourceUrl:doc.url});
@@ -915,6 +929,7 @@ export function essentialWebsiteProfile(bundle) {
 }
 
 export function usableWebsiteRow(row) {
+  if(row?.category==='Lomakerakenteet') return false;
   if (review.test(norm([row.category,row.title,row.answer].join(' ')))) return false;
   const sourceType=String(row.source_type || row.sourceType || '');
   if (!['website','demo_import'].includes(sourceType)) return true;
