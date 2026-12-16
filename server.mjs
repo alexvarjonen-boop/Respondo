@@ -1,3 +1,4 @@
+import { importedFormTurn, isWebsiteFormRow } from './website-forms.mjs';
 import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsiteProfile, usableWebsiteRow, parseProductKnowledgeRow, decodeHtml, isConcreteServiceLabel, sitemapPageLocations, isCrawlContentUrl } from './website-knowledge.mjs';
 import { buildRespondoFaqRows } from './respondo-faq.mjs';
 import { salesTurn, planLocalSalesFields } from './sales-conversation.mjs';
@@ -4903,7 +4904,7 @@ async function generateGroundedAnswer({ companyName, rows, message, history = []
   const responseLang = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   // Defense in depth: preview and smoke-test callers can supply unfiltered rows.
   // An explicitly unpublished fact must never reach retrieval or a direct answer.
-  rows = (Array.isArray(rows) ? rows : []).filter(row => row && row.approved !== false && usableWebsiteRow(row));
+  rows = (Array.isArray(rows) ? rows : []).filter(row => row && row.approved !== false && !isWebsiteFormRow(row) && usableWebsiteRow(row));
   const originalMessage=String(message||'').trim();
   // Keep the original customer message for social replies; remove polite
   // wrappers only when a substantive question remains.
@@ -9983,7 +9984,15 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
         }
       } catch {}
     }
-    const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
+    const fullHistory = Array.isArray(body.history) ? body.history.slice(-90) : [];
+    let formState=null;
+    for(const entry of fullHistory){
+      const turn=importedFormTurn({state:formState,message:String(entry?.question||'').slice(0,1200),lang:detectedLang,rows,newId:'preview-form',preview:true});
+      formState=turn?.state||null;
+    }
+    const formTurn=importedFormTurn({state:formState,message,lang:detectedLang,rows,newId:'preview-form',preview:true});
+    if(formTurn?.answer) return res.json({answer:formTurn.answer,handoff:false,confidence:1,intent:'Sales qualification',actions:[],products:[],canLeaveContact:false});
+    const history=fullHistory.slice(-6);
     const result = await generateGroundedAnswer({
       companyName: String(profile.companyName || 'yrityksen').slice(0, 120),
       rows,
@@ -10490,7 +10499,7 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
     }
     const previous=locked.rows[0].sales_flow;
     const knowledge=(knowledgeRows||[]).slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
-    const turn=salesTurn({state:previous,message,lang,context:tenant.name,knowledge,newId:uid()});
+    const turn=importedFormTurn({state:previous,message,lang,rows:knowledgeRows,newId:uid()}) || salesTurn({state:previous?.importedForm?null:previous,message,lang,context:tenant.name,knowledge,newId:uid()});
     if(turn?.state?.phase==='offer' && turn.state.id!==previous?.id){
       turn.state=await planLocalSalesFields({state:turn.state,knowledge:knowledge.slice(0,30),endpoint:process.env.SALES_OLLAMA_URL,model:process.env.SALES_OLLAMA_MODEL});
     }
@@ -10665,7 +10674,7 @@ async function handleWidgetChat(req,res,preview=false) {
     if(testSession && !firstPartyRespondo){
       const previous=testSession.sales;
       const knowledge=safeKnowledgeRows.slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
-      sales=salesTurn({state:previous,message,lang:detectedLang,context:t.name,knowledge,newId:uid()});
+      sales=importedFormTurn({state:previous,message,lang:detectedLang,rows:safeKnowledgeRows,newId:uid(),preview:true}) || salesTurn({state:previous?.importedForm?null:previous,message,lang:detectedLang,context:t.name,knowledge,newId:uid()});
       if(sales?.state?.phase==='offer' && sales.state.id!==previous?.id) sales.state=await planLocalSalesFields({state:sales.state,knowledge:knowledge.slice(0,30),endpoint:process.env.SALES_OLLAMA_URL,model:process.env.SALES_OLLAMA_MODEL});
       if(sales || (previous && previous.expires<=Date.now())) testSession.sales=sales?.state||null;
       if(sales?.lead) sales.answer=detectedLang==='sv'?'Test klart – ingen riktig förfrågan skickades.':detectedLang==='en'?'Test complete – no real request was sent.':'Testi valmis – oikeaa yhteydenottopyyntöä ei lähetetty.';
