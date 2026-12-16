@@ -1,4 +1,5 @@
 import { extractWebsiteForms } from './website-form-schema.mjs';
+import { quoteSchemaFromRow } from './imported-quote-flow.mjs';
 // Conservative, dependency-free business fact extraction. Page headings supply
 // context only; they are never stored as answers. No remote code is executed.
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -771,6 +772,18 @@ export function essentialWebsiteCandidates(bundle) {
     if (doc.contactForm && httpUrl(doc.url)) {
       contactLinks.push({url:doc.url,sourceUrl:doc.url,score:30,hasForm:true});
     }
+    // Persist one unambiguous supported quote schema per scanned page.
+    // Keep structured form data out of ordinary fact retrieval.
+    const quoteForms=(doc.formSchemas||[]).filter(form=>form.kind==='quote');
+    const distinctForms=new Map(quoteForms.map(form=>[JSON.stringify(form.fields),form]));
+    if(distinctForms.size===1&&quoteForms.every(form=>form.complete===true)){
+      const form=[...distinctForms.values()][0];
+      const row={category:'Lomakerakenteet',title:'Tarjouspyynnön kysymysrakenne',answer:JSON.stringify(form),keywords:['tarjouspyyntö','quote','offert'],sourceUrl:doc.url,sourceType:'website'};
+      const key='quote-schema:'+doc.url;
+      if(!seen.has(key)&&quoteSchemaFromRow(row)){
+        seen.add(key);out.push(row);
+      }
+    }
     const docProducts=Array.isArray(doc.products)?doc.products:[];
     if(!policyDoc&&!docProducts.length) for(const fact of doc.structuredFacts||[]) structuredFallbacks.push({...fact,sourceUrl:doc.url});
     for (const product of docProducts) addProduct(product,doc.url);
@@ -916,6 +929,7 @@ export function essentialWebsiteProfile(bundle) {
 }
 
 export function usableWebsiteRow(row) {
+  if(row?.category==='Lomakerakenteet') return false;
   if (review.test(norm([row.category,row.title,row.answer].join(' ')))) return false;
   const sourceType=String(row.source_type || row.sourceType || '');
   if (!['website','demo_import'].includes(sourceType)) return true;
