@@ -58,7 +58,7 @@
   // Swedish or English. If the host page does not declare a supported language,
   // fall back to the embed setting / saved browser language instead of silently
   // forcing Finnish.
-  const widgetLang = isPreview ? normalizeLang(requestedLang) : pageLang
+  let widgetLang = isPreview ? normalizeLang(requestedLang) : pageLang
     ? pageLang
     : requestedLang === 'auto'
       ? normalizeLang(storedLang || navigator.language)
@@ -1488,7 +1488,7 @@
           }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'Action failed');
+        if (!res.ok || data.ok!==true) throw new Error(data.error || 'Action failed');
 
         const ok = box.querySelector('.action-ok');
         let resultHtml = '<div class="action-confirmed">✓ ' +
@@ -1548,7 +1548,7 @@
           }
         }
 
-        if (data.booking?.startsAt) {
+        if (data.booking?.startsAt && !data.approvalRequired && Number.isFinite(Date.parse(data.booking.startsAt))) {
           const start = new Date(data.booking.startsAt);
           const locale = widgetLang === 'en' ? 'en-GB-u-hc-h12' : widgetLang === 'sv' ? 'sv-SE' : 'fi-FI';
           const formatted = start.toLocaleString(locale, {
@@ -1630,7 +1630,7 @@
             widgetToken: token, visitorRef, lang: contactLang, pageContext, ...(intakeId ? {intakeId} : {}) }),
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'Lähetys epäonnistui');
+        if (!res.ok || data.ok!==true) throw new Error(data.error || 'Lähetys epäonnistui');
         box.querySelector('.lead-ok').textContent = isPreview ? testResult() : contactText('Kiitos, yhteystiedot on lähetetty.','Tack, kontaktuppgifterna har skickats.','Thank you. Your contact details were sent.');
         box.querySelectorAll('input,button').forEach((el) => el.disabled = true);
         button.textContent = contactText('Lähetetty','Skickat','Sent');
@@ -2138,6 +2138,11 @@
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Chat failed');
+      if (['fi','sv','en'].includes(data.language)){
+        widgetLang=data.language;
+        humanHelp.textContent=experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänsten','Talk to a person');
+        humanHelp.setAttribute('aria-label',humanHelp.textContent);
+      }
       answerReceived = true;
       rememberSessionMessage(message,'user');
       const shownAnswer = data.answer || t('En löytänyt tähän varmaa vastausta.', 'I cannot find a reliable answer to this yet.');

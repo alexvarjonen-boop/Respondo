@@ -5,7 +5,9 @@ import { respondoProductFaqMatch } from '../server.mjs';
 test('Respondo homepage never answers a broad sales question as an ecommerce golf store',()=>{
   const fi=respondoProductFaqMatch('Mitä myytte','fi',[]);
   assert.ok(fi);
-  assert.match(fi.answer,/AI-asiakaspalvelubottipalvelua/i);
+  assert.match(fi.answer,/yrityksille.*verkkosivuille.*AI-asiakaspalvelubotin/i);
+  assert.match(fi.answer,/yrityksen omien tietojen perusteella/i);
+  assert.doesNotMatch(fi.answer,/bottipalvelua/i);
   assert.doesNotMatch(fi.answer,/golf|putter|headcover|pyyhe/i);
 
   const en=respondoProductFaqMatch('What do you sell?','en',[]);

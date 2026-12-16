@@ -681,6 +681,8 @@
         // verified answer returned by the Respondo backend, never from input.
         const replyPresentation=data.presentation && typeof data.presentation==='object'
           ? data.presentation : null;
+        const replyLang=replyPresentation?.language;
+        const label=(fi,sv,en)=>replyLang==='fi'?fi:replyLang==='sv'?sv:replyLang==='en'?en:at(fi,sv,en);
         const pricePresentation=replyPresentation?.cards;
         const trustedPrices=pricePresentation?.kind==='pricing'
           && Array.isArray(pricePresentation.items)
@@ -726,20 +728,20 @@
         }
         siteAssistantHistory.push({question:clean,answer:displayedAnswer});
         if (siteAssistantHistory.length > 12) siteAssistantHistory.splice(0,siteAssistantHistory.length-12);
-        form.message.placeholder=followupPlaceholder;
+        form.message.placeholder=replyLang?label('Kysy jatkokysymys…','Ställ en följdfråga…','Ask a follow-up…'):followupPlaceholder;
         // Copy the verified answer only, not attached navigation links.
         const copy=document.createElement('button');
         copy.type='button';
         copy.className='fx-assistant-copy';
-        copy.textContent=at('Kopioi vastaus','Kopiera svaret','Copy answer');
+        copy.textContent=label('Kopioi vastaus','Kopiera svaret','Copy answer');
         copy.setAttribute('aria-label',copy.textContent);
         copy.addEventListener('click',async()=>{
           try{
             if(!navigator.clipboard?.writeText)throw new Error('Clipboard unavailable');
             await navigator.clipboard.writeText(displayedAnswer);
-            copy.textContent=at('Kopioitu','Kopierat','Copied');
+            copy.textContent=label('Kopioitu','Kopierat','Copied');
           }catch{
-            copy.textContent=at('Kopiointi epäonnistui','Kopieringen misslyckades','Could not copy');
+            copy.textContent=label('Kopiointi epäonnistui','Kopieringen misslyckades','Could not copy');
           }
           copy.setAttribute('aria-label',copy.textContent);
         });
@@ -753,10 +755,10 @@
             const group=document.createElement('div');
             group.className='fx-contextual-followups';
             group.setAttribute('role','group');
-            group.setAttribute('aria-label',at('Jatka keskustelua','Fortsätt samtalet','Continue the conversation'));
+            group.setAttribute('aria-label',label('Jatka keskustelua','Fortsätt samtalet','Continue the conversation'));
             const caption=document.createElement('span');
             caption.className='fx-contextual-heading';
-            caption.textContent=at('Voit kysyä myös','Du kan också fråga','You can also ask');
+            caption.textContent=label('Voit kysyä myös','Du kan också fråga','You can also ask');
             group.appendChild(caption);
             for(const question of questions){
               const button=document.createElement('button');

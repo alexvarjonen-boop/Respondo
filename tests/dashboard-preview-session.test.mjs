@@ -13,7 +13,7 @@ test('dashboard preview loads session cookies using the installed manual cookie 
   const route=backend.slice(start,end);
   assert.match(route,/const token = cookies\(req\)\[COOKIE\]/);
   assert.doesNotMatch(route,/req\.cookies\?\.respondo_session/);
-  assert.match(route,/approved=true ORDER BY updated_at DESC/);
+  assert.match(route,/FROM knowledge WHERE tenant_id=\$1 AND approved=true '\+currentEvidenceFilter\+' ORDER BY updated_at DESC,created_at DESC LIMIT 1000/);
   assert.match(route,/previewIsFirstPartyRespondo=isFirstPartyRespondoTenant/);
   assert.match(route,/body\.dashboardPreview === true/);
 

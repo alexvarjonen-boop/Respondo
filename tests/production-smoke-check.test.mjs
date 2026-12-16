@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSite } from '../scripts/production-smoke.mjs';
+import { checkSite,discoverPublicLinks } from '../scripts/production-smoke.mjs';
 
 const originalFetch = globalThis.fetch;
 const html = (lang = 'fi') =>
@@ -90,4 +90,13 @@ test('production smoke detects a broken embed JavaScript even when the homepage 
   t.after(() => { globalThis.fetch = originalFetch; });
   globalThis.fetch = (url, init) => fakeResponse(url, init, { brokenAsset: true });
   await assert.rejects(checkSite('https://www.respondoai.fi'), /widget.js must be a JavaScript asset/);
+});
+
+test('protected email links need a decoder and bare or malformed paths stay in HTTP checks',()=>{
+  const origin='https://respondoai.fi';
+  const email='<a href="/cdn-cgi/l/email-protection#010203040506">Email</a>';
+  const loader='<script defer src="/cdn-cgi/scripts/123abc/cloudflare-static/email-decode.min.js"></script>';
+  assert.throws(()=>discoverPublicLinks(email,origin),/no email decoder/);
+  assert.deepEqual(discoverPublicLinks(email+loader+'<a href="/contact">Contact</a>',origin),['/contact']);
+  for(const hash of ['','#broken'])assert.deepEqual(discoverPublicLinks('<a href="/cdn-cgi/l/email-protection'+hash+'">Email</a>'+loader,origin),['/cdn-cgi/l/email-protection']);
 });

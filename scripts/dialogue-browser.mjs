@@ -1,0 +1,107 @@
+// Isolated Chrome run against the real widget, public demo route and FAQ.
+// No external website import, production credentials or customer writes.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {spawn} from 'node:child_process';
+import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+const live=process.argv.includes('--live');
+
+if(!live&&process.env.NODE_ENV!=='test')throw Error('Requires test mode');
+const app=live?null:(await import('../server.mjs')).app;
+const widget=await readFile(new URL('../public/widget.js',import.meta.url));
+const page='<!doctype html><html lang="en"><meta charset="utf-8"><body><div id="preview"></div>'+
+ '<script>const historyRows=[];document.querySelector("#preview").respondoPreviewChat=async({message,lang})=>{'+
+ 'const response=await fetch("/api/public/demo-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,lang,profile:{companyName:"Demo company",website:"https://respondoai.fi"},publicDemo:true,history:historyRows})});'+
+ 'const reply=await response.json();historyRows.push({question:message,answer:reply.answer});return reply}</script>'+
+ '<script src="/widget.js" data-company="fixture" data-preview-target="preview" data-lang="en"></script>';
+const server=createServer((req,res)=>{
+ if(req.url==='/app'){res.setHeader('content-type','text/html');return res.end(page);}
+ if(req.url==='/widget.js'){res.setHeader('content-type','text/javascript');return res.end(widget);}
+ if(req.url.startsWith('/api/app/widget-preview/fixture/widget-token'))return res.end('{"token":"fixture"}');
+ if(req.url==='/api/public/demo-chat')return app(req,res);
+ res.writeHead(404).end();
+});
+if(!live){server.listen(0,'127.0.0.1');await once(server,'listening');}
+const dir=await mkdtemp(join(tmpdir(),'respondo-chrome-'));
+const chrome=spawn(process.env.CHROME_BIN||'google-chrome',[
+ '--headless','--disable-background-networking','--no-first-run','--disable-dev-shm-usage',
+ '--user-data-dir='+dir,'--remote-debugging-pipe','about:blank'
+],{stdio:['ignore','ignore','inherit','pipe','pipe']});
+try{
+ await once(chrome,'spawn');
+ const waiting=new Map();
+ let buffer='',id=0;
+ chrome.stdio[4].setEncoding('utf8').on('data',data=>{
+  const frames=(buffer+data).split('\0');buffer=frames.pop();
+  for(const frame of frames){
+   const event=JSON.parse(frame);
+   waiting.get(event.id)?.(event);
+  }
+ });
+ const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{
+  const key=++id;
+  const timer=setTimeout(()=>reject(Error(method+' timeout')),20000);
+  waiting.set(key,msg=>{
+   clearTimeout(timer);waiting.delete(key);
+   if(msg.error)reject(Error(msg.error.message));else resolve(msg.result);
+  });
+  chrome.stdio[3].write(JSON.stringify({id:key,method,params,sessionId})+'\0');
+ });
+ const {targetId}=await send('Target.createTarget',{url:live?'https://respondoai.fi/?lang=en':'http://127.0.0.1:'+server.address().port+'/app'});
+ const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
+ async function productionTurns(){
+  async function until(fn){
+   for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,50));}
+   throw Error('Public assistant timeout');
+  }
+  await until(()=>document.querySelector('.fx-firstparty-launch'));
+  document.querySelector('.fx-firstparty-launch').click();
+  const form=document.querySelector('.fx-assistant-form');
+  const input=form.querySelector('input[name=message]');
+  const replies=[];
+  for(const question of ['Mitä te myytte?','Miten se toimii?','Mitä toi maksaa?','How much does it cost?','Vad kostar det?']){
+   const count=document.querySelectorAll('.fx-chat-bubble.bot').length;
+   input.value=question;
+   form.requestSubmit();
+   await until(()=>!input.disabled&&document.querySelectorAll('.fx-chat-bubble.bot').length>count);
+   const bubble=Array.from(document.querySelectorAll('.fx-chat-bubble.bot')).at(-1);
+   replies.push([bubble.firstChild.textContent,bubble.querySelector('.fx-assistant-copy')?.textContent]);
+  }
+  return replies;
+ }
+ async function turns(){
+  async function until(fn){
+   for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,40));}
+   throw Error('Widget did not become ready');
+  }
+  await until(()=>document.querySelector('#respondo-ai-widget-preview')?.shadowRoot?.querySelector('.is-ready'));
+  const root=document.querySelector('#respondo-ai-widget-preview').shadowRoot;
+  const answers=[];
+  for(const q of ['Mitä te myytte?','Miten se toimii?','Mitä toi maksaa?','How much does it cost?','Vad kostar det?']){
+   const input=root.querySelector('#input');
+   input.value=q;root.querySelector('#form').requestSubmit();
+   await until(()=>!input.disabled);
+   answers.push([root.querySelectorAll('.msg.bot')[root.querySelectorAll('.msg.bot').length-1].textContent,root.querySelector('#humanHelp').textContent]);
+  }
+  return answers;
+ }
+ let response;
+ for(let retry=0;retry<3;retry++){
+  try{response=await send('Runtime.evaluate',{expression:'('+(live?productionTurns:turns).toString()+')()',awaitPromise:true,returnByValue:true},sessionId);break;}
+  catch(e){if(!/context/i.test(e.message))throw e;}
+ }
+ if(response?.exceptionDetails)throw Error(response.exceptionDetails.exception?.description);
+ const answers=response.result.value;
+ console.log(JSON.stringify(answers));
+ for(const [index,pattern] of [/asiakaspalvelubotin/i,/hyväksymiesi/i,/250 €\/kk/,/€250\/month/,/250 €\/mån/].entries())assert.match(answers[index][0],pattern);
+ assert.match(answers[2][1],live?/kopioi/i:/asiakaspalvelijaa/i);
+ assert.match(answers[3][1],live?/copy/i:/person/i);
+ assert.match(answers[4][1],live?/kopiera/i:/kundtjänsten/i);
+}finally{
+ if(chrome.pid&&chrome.exitCode===null){chrome.kill();await once(chrome,'exit');}
+ if(!live){server.close();server.closeAllConnections();}
+ await rm(dir,{recursive:true,force:true,maxRetries:3});
+}

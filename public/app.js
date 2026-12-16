@@ -6516,9 +6516,10 @@ async function route() {
               // server restores the complete catalog using demoImportId.
               customFacts:previewFallbackFacts(question)
             },
-            history:demoHistory.slice(-6)
+            history:demoHistory.slice(-12)
           })
         });
+        const replyLabel=(fi,sv,en)=>result.language==='fi'?fi:result.language==='sv'?sv:result.language==='en'?en:appText(fi,sv,en);
         if(bubble){
           bubble.classList.remove('preview-thinking');
           bubble.textContent=result.answer||appText('En löydä tähän vielä varmaa vastausta.','Jag hittar inget säkert svar på detta ännu.','I cannot find a reliable answer yet.');
@@ -6527,7 +6528,7 @@ async function route() {
             const wrap=document.createElement('div');
             wrap.className='preview-branch-choices';
             wrap.setAttribute('role','group');
-            wrap.setAttribute('aria-label',appText('Valitse toimipiste','Välj butik','Choose a location'));
+            wrap.setAttribute('aria-label',replyLabel('Valitse toimipiste','Välj butik','Choose a location'));
             const list=document.createElement('div');
             list.className='preview-branch-list';
             const draw=(value='')=>{
@@ -6550,14 +6551,14 @@ async function route() {
               }
               if(!filtered.length){
                 const empty=document.createElement('small');
-                empty.textContent=appText('Toimipistettä ei löytynyt','Ingen butik hittades','No matching location');
+                empty.textContent=replyLabel('Toimipistettä ei löytynyt','Ingen butik hittades','No matching location');
                 list.appendChild(empty);
               }
             };
             if(names.length>12){
               const search=document.createElement('input');
               search.type='search';search.autocomplete='off';
-              search.placeholder=appText('Hae toimipistettä','Sök butik','Search locations');
+              search.placeholder=replyLabel('Hae toimipistettä','Sök butik','Search locations');
               search.setAttribute('aria-label',search.placeholder);
               search.addEventListener('input',()=>draw(search.value));
               wrap.appendChild(search);
@@ -6567,16 +6568,16 @@ async function route() {
             bubble.appendChild(wrap);
           }
           const hasProducts=appendPreviewProductCards(bubble,result.products,result.language||currentLang());
-          const actions=previewWithOwnerSubscribe(result.actions,question,currentLang()).filter(action=>action?.url&&/^(?:https?:\/\/|tel:|mailto:)/i.test(action.url)&&(!hasProducts||action.type!=='product'));
+          const actions=(result.firstPartyRespondo===true?previewWithOwnerSubscribe(result.actions,question,currentLang()):(result.actions||[])).filter(action=>action?.url&&/^(?:https?:\/\/|tel:|mailto:)/i.test(action.url)&&(!hasProducts||action.type!=='product'));
           if(actions.length){
             const wrap=document.createElement('div');wrap.className='preview-actions';
-            actions.forEach(action=>{const link=document.createElement('a');link.className='preview-action-link';link.href=action.url;if(/^https?:\/\//i.test(action.url)){link.target='_blank';link.rel='noopener noreferrer';}link.textContent=action.label||appText('Avaa linkki','Öppna länken','Open link');wrap.appendChild(link);});
+            actions.forEach(action=>{const link=document.createElement('a');link.className='preview-action-link';link.href=action.url;if(/^https?:\/\//i.test(action.url)){link.target='_blank';link.rel='noopener noreferrer';}link.textContent=action.label||replyLabel('Avaa linkki','Öppna länken','Open link');wrap.appendChild(link);});
             bubble.appendChild(wrap);
           }
         }
         if(result.canLeaveContact||result.handoff) showPreviewLeadForm(chat,question,result.language||currentLang());
         demoHistory.push({question,answer:result.answer||''});
-        if(demoHistory.length>8) demoHistory.splice(0,demoHistory.length-8);
+        if(demoHistory.length>12) demoHistory.splice(0,demoHistory.length-12);
       }catch(error){
         if(bubble){bubble.classList.remove('preview-thinking');bubble.textContent=error.message||appText('Vastaaminen epäonnistui.','Det gick inte att svara.','Reply failed.');}
       }
@@ -7729,13 +7730,13 @@ async function route() {
               phone:values.phone,email:values.email,services:values.services,serviceArea:values.serviceArea,
               address:values.address,website:values.website,quoteRequestUrl:values.quoteRequestUrl,
               bookingUrl:values.bookingUrl,notes:values.notes},
-            history:previousHistory.slice(-6)
+            history:previousHistory.slice(-12)
           })
         });
         if(result.hybridStatus)document.dispatchEvent(new CustomEvent('respondo:hybrid-runtime',{detail:result.hybridStatus}));
         previousHistory.push({question:message,answer:result.answer||''});
-        if(previousHistory.length>6)previousHistory.shift();
-        return {...result,actions:previewWithOwnerSubscribe(result.actions,message,result.language||lang)};
+        if(previousHistory.length>12)previousHistory.shift();
+        return result.firstPartyRespondo===true?{...result,actions:previewWithOwnerSubscribe(result.actions,message,result.language||lang)}:result;
       };
       const script=document.createElement('script');
       script.src='/widget.js?v=20261208-live-dashboard-imessage-v1';
