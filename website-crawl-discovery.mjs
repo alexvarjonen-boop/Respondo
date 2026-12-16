@@ -43,15 +43,43 @@ export function crawlPageLinks(html,baseUrl){
   const found=new Map();
   // Strip scripts and styles; anchors may have unquoted or mixed-case hrefs.
   const source=String(html||'').replace(/<!--[^]*?-->/g,'').replace(/<(script|style|template)\b[^>]*>[^]*?<\/\1\s*>/gi,'');
-  for(const m of source.matchAll(/<a\b([^>]{0,4000})>([^]*?)<\/a\s*>/gi)){
-    const href=m[1].match(/(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+))/i);
-    if(!href)continue;
-    const url=normalizedCrawlUrl(href[1]??href[2]??href[3],baseUrl);
-    if(!url)continue;
-    const label=decode(m[2].replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim().slice(0,250);
-    const score=Math.max(customerPageScore(new URL(url).pathname),customerPageScore(label));
+  function add(raw,label='',priority=0){
+    if(found.size>=12000)return;
+    const url=normalizedCrawlUrl(raw,baseUrl);
+    if(!url)return;
+    const score=Math.max(priority,customerPageScore(new URL(url).pathname),customerPageScore(label));
     const key=crawlUrlKey(url,baseUrl);
     if(!found.has(key)||found.get(key).score<score)found.set(key,{url,score});
+  }
+  function attributes(tag){
+    const attrs=Object.create(null);
+    for(const m of tag.matchAll(/(?:^|\s)([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+)))?/g)){
+      attrs[m[1].toLowerCase()]=m[2]??m[3]??m[4]??'';
+    }
+    return attrs;
+  }
+  // Discover paginated lists whose only navigation lives in the document head.
+  for(const m of source.matchAll(/<link\b([^>]{0,4000})>/gi)){
+    const a=attributes(m[1]);
+    if(/(?:^|\s)(?:next|prev|previous)(?:\s|$)/i.test(a.rel||''))add(a.href,'',145);
+    if(found.size>=12000)break;
+  }
+  for(const m of source.matchAll(/<a\b([^>]{0,4000})>([^]*?)<\/a\s*>/gi)){
+    const a=attributes(m[1]);
+    const label=decode(m[2].replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim().slice(0,250);
+    add(a.href,label||a['aria-label'],/\b(next|prev|previous)\b/i.test(a.rel||'')?145:0);
+    if(found.size>=12000)break;
+  }
+  // URL-valued navigation selects only. Never infer destinations from form values.
+  const navigation=source.replace(/<form\b[^>]*>[\s\S]*?<\/form\s*>/gi,'');
+  for(const m of navigation.matchAll(/<select\b([^>]{0,4000})>([\s\S]*?)<\/select\s*>/gi)){
+    const attrs=attributes(m[1]);
+    if('disabled' in attrs||'form' in attrs||!/(?:location(?:\.href)?\s*=\s*this\.value|location\.assign\(\s*this\.value\s*\))/.test(attrs.onchange||''))continue;
+    for(const o of m[2].matchAll(/<option\b([^>]{0,4000})>([^<]*)/gi)){
+      const a=attributes(o[1]);
+      if(!('disabled' in a)&&/^(?:https?:\/\/|\/|\.\.?\/|\?)/i.test(a.value||''))add(a.value,decode(o[2]));
+      if(found.size>=12000)break;
+    }
     if(found.size>=12000)break;
   }
   return [...found.values()].sort((a,b)=>b.score-a.score);
