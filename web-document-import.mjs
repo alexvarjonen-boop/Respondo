@@ -5,13 +5,13 @@ const MAX_PDF_BYTES=8_000_000;
 const MAX_IMAGE_BYTES=3_000_000;
 const MAX_TEXT=45_000;
 const useful=/(?:hinnast|price[-_]?list|prices|pricing|menu|ruokalist|esitte|brochure|palvelut|services|aukiolo|opening[-_]?hours|tarjou|offer|toimitus|delivery|returns|palaut|tuote|product|ohje|guide|manual|pdf)/i;
-const imageUseful=/(?:hinnast|price[-_]?list|menu|ruokalist|aukiolo|opening[-_]?hours|timetable|aikataulu|palvelu|service|size[-_]?chart|kokotauluk)/i;
+const imageUseful=/(?:prislista|oppettider|öppettider|storleksguide|tidtabell|meny|hinnast|price[-_]?list|menu|ruokalist|aukiolo|opening[-_]?hours|timetable|aikataulu|palvelu|service|size[-_]?chart|kokotauluk)/i;
 function normalizedURL(value,base){
   try{
     if(typeof value!=='string' || /[<>{}"'\s]/.test(value))return '';
     const url=new URL(value.replace(/&amp;/gi,'&'),base);
     if(!['http:','https:'].includes(url.protocol)||url.username||url.password)return '';
-    if(url.hostname.toLowerCase()!==new URL(base).hostname.toLowerCase())return '';
+    if(url.origin!==new URL(base).origin)return '';
     url.hash='';
     return url.toString();
   }catch{return '';}
@@ -34,15 +34,32 @@ export function mediaCandidates(html,baseURL,{pdfLimit=12,imageLimit=6}={}){
   };
   // Files in same-origin links; do not interpret arbitrary resources or embeds
   // as the company's evidence.
-  for(const m of String(html||'').matchAll(/<a\b([^>]*?)href\s*=\s*["']([^"']+)["']([^>]*)>([\s\S]{0,240}?)<\/a>/gi)){
-    add(m[2],m[4].replace(/<[^>]*>/g,' '));
+  const source=String(html||'').replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,' ');
+  function attrs(tag){
+    const a=Object.create(null);
+    for(const m of tag.matchAll(/\s+([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>]+))/g)){
+      a[m[1].toLowerCase()]=m[2]??m[3]??m[4]??'';
+    }
+    return a;
+  }
+  for(const m of source.matchAll(/<a\b([^>]{0,4000})>([\s\S]{0,500}?)<\/a\s*>/gi)){
+    add(attrs(m[1]).href,m[2].replace(/<[^>]*>/g,' '));
     if(out.length>=18)break;
   }
-  for(const m of String(html||'').matchAll(/<img\b[^>]*>/gi)){
-    const tag=m[0];
-    const src=tag.match(/\b(?:src|data-src)=["']([^"']+)["']/i)?.[1]||'';
-    const alt=tag.match(/\balt=["']([^"']+)["']/i)?.[1]||'';
-    add(src,alt);
+  for(const m of source.matchAll(/<img\b[^>]{0,4000}>/gi)){
+    const a=attrs(m[0]);
+    const label=a.alt||a.title||'';
+    const before=out.length;
+    for(const value of [a['data-src'],a['data-original'],a.src]){
+      add(value,label);
+      if(out.length>before)break;
+    }
+    if(out.length===before){
+      for(const entry of String(a.srcset||'').split(',').slice(0,12)){
+        add(entry.trim().split(/\s+/)[0],label);
+        if(out.length>before)break;
+      }
+    }
     if(out.length>=18)break;
   }
   return out;

@@ -228,7 +228,7 @@ function structuredProductSpecs(node) {
 }
 function productAvailability(value) {
   const n=norm(String(value || '').split('/').pop());
-  if (/outofstock|out of stock|soldout|sold out|ei varastossa|unavailable|discontinued/.test(n)) return 'ei varastossa';
+  if (/outofstock|out of stock|soldout|sold out|ei varastossa|loppuunmyyty|tilapaisesti loppu|utsald|slut i lager|ej i lager|unavailable|discontinued/.test(n)) return 'ei varastossa';
   if (/preorder|pre-order|presale|ennakkotila|backorder/.test(n)) return 'ennakkotilaus';
   if (/^(?:instock|in stock|varastossa|available|limitedavailability)$/.test(n)) return 'varastossa';
   return '';
@@ -566,14 +566,17 @@ export function parseProductKnowledgeRow(row) {
   const priceMatch=answer.match(/Hinta:\s*([0-9]+(?:[.,][0-9]+)?)(?:\s*[–-]\s*([0-9]+(?:[.,][0-9]+)?))?\s*([A-Z]{3}|€|\$|£)?/i);
   const price=priceMatch?productNumber(priceMatch[1]):null;
   const maxPrice=priceMatch&&priceMatch[2]?productNumber(priceMatch[2]):price;
-  const currency=clean(priceMatch?.[3] || '').toUpperCase();
+  const unit=clean(priceMatch?.[3] || '').toUpperCase();
+  const currency=({'€':'EUR','$':'USD','£':'GBP'})[unit]||unit;
   const availability=clean(answer.match(/Saatavuus:\s*([^.]*)/i)?.[1] || '');
   const productType=clean(answer.match(/Tuoteryhmä:\s*([^.]*)/i)?.[1] || '');
   const brand=clean(answer.match(/Brändi:\s*([^.]*)/i)?.[1] || '');
   const list=(label)=>clean(answer.match(new RegExp(label+'\\s*:\\s*([^.]*)','i'))?.[1] || '')
     .split(',').map((item)=>clean(item)).filter(Boolean).slice(0,30);
   const colors=list('Värit');
-  const sizes=list('Koot');
+  // The writer uses comma-space between variants. Preserve decimal shoe sizes.
+  const sizes=clean(answer.match(/\bKoot\s*:\s*((?:[^.]|\.(?=\d))*)/i)?.[1]||'')
+    .replace(/(\d),(\d)(?!\d)/g,'$1.$2').split(',').map(clean).filter(Boolean).slice(0,30);
   const materialsList=list('Materiaalit');
   const optionsText=clean(answer.match(/Vaihtoehdot:\s*([^.]*)/i)?.[1] || '');
   const options=optionsText ? optionsText.split(';').map((part)=>{
