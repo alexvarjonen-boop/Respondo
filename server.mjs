@@ -2455,6 +2455,13 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
   const language = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   const answer = (fi, sv, en) => language === 'sv' ? sv : language === 'en' ? en : fi;
   if(/\b(?:kayttoonottopalvelu\w*|maksullinen kayttoonotto|assisted setup|paid setup|setup fee|setup service|installationstjanst\w*|installationsavgift\w*)\b/.test(q))return {id:'respondo-faq-self-service-setup',answer:answer('Erillistä käyttöönottopalvelua ei enää tarjota. Voit ottaa botin itse käyttöön hallintapaneelin ohjeiden avulla ilman erillistä käyttöönottomaksua.','Vi erbjuder inte längre en separat installationstjänst. Du kan själv installera botten via kontrollpanelen utan separat installationsavgift.','We no longer offer a separate assisted setup service. You can set up the bot yourself in the dashboard without a separate setup fee.')};
+  // A duration question needs the configured term even after a pricing turn.
+  if(/\b(?:kokeilu\w*|trial\w*|provperiod\w*)\b/.test(q)&&
+     /\b(?:pitka\w*|kauan\w*|kesta\w*|montako paivaa|kuinka monta paivaa|how long|how many days|duration|hur lang\w*|hur manga dagar)\b/.test(q)&&
+     !/\b(?:peruu\w*|cancel\w*|avbryt\w*|sag upp)\b/.test(q)){
+    const days=ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS;
+    return {id:'respondo-faq-trial',answer:answer('Maksuton kokeilu kestää '+days+' päivää.','Den kostnadsfria provperioden är '+days+' dagar.','The free trial lasts '+days+' days.')};
+  }
   const followup=previousArticle(message,history,language,respondoProductFaqMatch);
   if(followup?.article)return followup.article;
   if(followup?.id)return followup;
@@ -16907,7 +16914,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       ? respondoCheckoutAction(message,detectedLang,previewFaq?.id||'',SEO_CANONICAL_ORIGIN)
       : null;
     if(directSubscribe){
-      const priceFaq=previewFaq && /^respondo-faq-(?:cheapest-pricing|pricing|monthly-pricing|annual-pricing|basic|advanced|business)$/.test(previewFaq.id);
+      const priceFaq=previewFaq && /^respondo-faq-(?:trial|cheapest-pricing|pricing|monthly-pricing|annual-pricing|basic|advanced|business)$/.test(previewFaq.id);
       const concise=priceFaq && String(previewFaq.answer||'').length<=360
         ? sanitizeUserFacingText(previewFaq.answer)
         : detectedLang==='en'
