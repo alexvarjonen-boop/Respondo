@@ -1,3 +1,4 @@
+import {normalizeDemoWebsite} from './marketing-lead.mjs';
 import {showPortal} from './respondo-universe.mjs?v=20261215-v2-signature';
 
 import {withRenoHat} from './reno-season.mjs';
@@ -58,11 +59,19 @@ export function parseCompanyRows(raw){
   if(quoted)throw Error('Unclosed quote on row '+(i+1));fields.push(value.trim());if(fields.length<2||fields.length>3)throw Error('Use company, phone and optional business ID on row '+(i+1));return {company:fields[0],phone:fields[1],businessId:fields[2]||''};
  }).filter((row,i)=>!(i===0&&/^(company|company name|yritys|yrityksen nimi)$/i.test(row.company)&&/^(phone|phone number|puhelin|puhelinnumero)$/i.test(row.phone)));
 }
+export function companyDemoPreviewLink(value,origin){
+ const website=normalizeDemoWebsite(value);if(!website)return '';
+ const link=new URL('/',origin);
+ link.searchParams.set('demo','1');
+ link.searchParams.set('sales_preview','1');
+ link.searchParams.set('website',new URL(website).origin);
+ return link.href;
+}
 export function createFocusCompanies({container,header,api,notice,getMe}){
  let seq=0,busy=false,dialog=null;
  const hide=()=>{seq++;container.hidden=true;if(dialog?.open&&!busy)dialog.close();};
  async function show(){const token=++seq;container.hidden=false;header.replaceChildren(el('h1','sf-page-title','Companies'));const area=el('div','sf-companies'),toolbar=el('div','sf-company-toolbar'),list=el('div','sf-company-list'),msg=el('p','sf-muted');area.append(toolbar,msg,list);container.replaceChildren(area);
- const upload=button('Import companies',()=>openImport(),'sf-button sf-primary');toolbar.append(upload);
+ const upload=button('Import companies',()=>openImport(),'sf-button sf-primary');const find=el('a','sf-button sf-primary','Find companies');find.href='/sales/find-leads';toolbar.append(find,upload);
  const open=()=>{if(dialog?.open)return null;dialog?.remove();dialog=el('dialog','sf-dialog');document.body.append(dialog);dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});return dialog};
  const close=()=>{dialog?.close();dialog?.remove();dialog=null;};
  const openImport=()=>{const d=open();if(!d)return;const form=el('form','sf-import-form'),text=el('textarea');text.required=true;text.rows=9;text.placeholder='Company; Phone; Business ID (optional)';text.setAttribute('aria-label','Company list');const file=el('input');file.type='file';file.accept='.csv,.tsv,.txt';file.setAttribute('aria-label','Upload company CSV');file.onchange=async()=>{if(file.files[0]){if(file.files[0].size>100000){error.textContent='File too large.';return;}try{text.value=await file.files[0].text();}catch(e){error.textContent=e.message;}}};
@@ -76,8 +85,16 @@ export function createFocusCompanies({container,header,api,notice,getMe}){
  const controls=[];const lock=value=>{for(const b of controls)b.disabled=value;};
  const refresh=async(message)=>{close();notice(message);await show();};
  d.append(title);
- if(valid){const phone=el('a','sf-phone',raw);phone.href='tel:'+(raw.startsWith('+')?'+':'')+digits;d.append(phone);}
- else {
+ const primary=el('div','sf-outcomes'),call=valid?el('a','sf-button sf-primary','Call'):el('button','sf-button','Call');
+ if(valid){call.href='tel:'+(raw.startsWith('+')?'+':'')+digits;call.setAttribute('aria-label','Call '+raw);}else{call.type='button';call.disabled=true;}
+ const build=button('Build demo',()=>{if(!detailsDemo.isConnected)primary.after(detailsDemo);websiteInput.focus();},'sf-button sf-primary');controls.push(build);
+ primary.append(call,build);d.append(primary);
+ const detailsDemo=el('form','sf-import-form');
+ const websiteLabel=el('label','','Company website'),websiteInput=el('input');websiteInput.type='text';websiteInput.required=true;websiteInput.inputMode='url';websiteInput.autocomplete='url';websiteInput.maxLength=255;websiteInput.placeholder='example.com';websiteInput.value=c.website||'';websiteLabel.append(websiteInput);
+ const generate=el('button','sf-button sf-primary','Build preview');generate.type='submit';controls.push(generate);
+ const demoError=el('p','sf-error');demoError.setAttribute('role','alert');detailsDemo.append(websiteLabel,generate,demoError);
+ detailsDemo.onsubmit=e=>{e.preventDefault();if(busy)return;const link=companyDemoPreviewLink(websiteInput.value,location.origin);if(!link){demoError.textContent='Enter a public company website, like example.com.';return;}demoError.textContent='';const a=el('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';d.append(a);a.click();a.remove();};
+ if(!valid){
   d.append(el('p','sf-muted','No phone number found'));
   const details=el('details','sf-phone-edit'),summary=el('summary','sf-button','Add phone number'),input=el('input');input.type='tel';input.placeholder='Phone number';input.setAttribute('aria-label','Phone number');
   const savePhone=button('Save phone number',async()=>{if(busy)return;if(!input.value.trim()){error.textContent='Enter a valid phone number.';return;}busy=true;lock(true);error.textContent='';try{const result=await api('/focus/companies/'+encodeURIComponent(c.id)+'/phone','PATCH',{phone:input.value});if(!result.ok)throw Error('Phone not saved.');await refresh('Phone number saved.');}catch(e){error.textContent=e.message;}finally{busy=false;lock(false);}},'sf-button');
@@ -92,7 +109,7 @@ export function createFocusCompanies({container,header,api,notice,getMe}){
  }catch(e){error.textContent=e.message;}finally{busy=false;lock(false);if(selected)for(const b of actions.children)b.disabled=b.dataset.outcome!==selected;}};
  for(const [key,label] of [['monthly','Closed monthly'],['yearly','Closed annually'],['lost','Lost'],['no_answer','No answer']]){const b=button(label,()=>void save(key),'sf-button'+(key==='monthly'||key==='yearly'?' sf-primary':''));b.dataset.outcome=key;controls.push(b);actions.append(b);}
  const remove=button('Delete',async()=>{if(busy||!confirm('Delete '+c.company+' from your call list?'))return;busy=true;lock(true);error.textContent='';try{const result=await api('/focus/companies/'+encodeURIComponent(c.id),'DELETE',{});if(!result.ok)throw Error('Company not deleted.');await refresh('Company deleted.');}catch(e){error.textContent=e.message;}finally{busy=false;lock(false);}},'sf-button sf-delete');
- controls.push(remove);d.append(actions,remove,error,button('Close',()=>{if(!busy)close();}));d.showModal();};
+ controls.push(remove);d.append(el('h3','','Call outcome'),actions,remove,error,button('Close',()=>{if(!busy)close();}));d.showModal();};
  try{const data=await api('/focus/companies');if(token!==seq)return;msg.textContent=data.companies.length+' companies';for(const c of data.companies){const b=button('',()=>openCompany(c),'sf-company-row');b.append(el('strong','',c.company),el('span','sf-muted',c.phone||'No phone number'));list.append(b);}if(!data.companies.length)list.append(el('p','sf-empty','No companies yet.'));
  if(data.subscriptionLinks?.length){const details=el('details','sf-subscriptions');details.append(el('summary','','Subscription links'));for(const c of data.subscriptionLinks){details.append(button(c.company,async()=>{const link=location.origin+'/sales/ref/'+c.ref_token;try{await navigator.clipboard.writeText(link);notice('Subscription link copied.');}catch{notice(link);}}));}area.append(details);}
  }catch(e){if(token===seq){msg.textContent=e.message;toolbar.append(button('Retry',()=>void show()));}}
