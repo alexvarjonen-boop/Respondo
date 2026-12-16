@@ -106,7 +106,53 @@ export function resolveRateReference(message,history,rows,lang){
 
 // A controlled transformation keeps the full predicate and its conditions.
 // Don't drop qualifiers, truncate a clause, or translate proper names.
+// An admission policy is usable only if the question names the admitted
+// subject and the approved source states its scope in one complete sentence.
+function admissionRequest(question,lang){
+  const rules={
+    fi:[/^(?:voinko|saanko|voiko|saako) (?:ottaa|tuoda) (koiran|kissan|lemmikin|polkupyoran)(?: mukaan)?$/, {koiran:'koirat',kissan:'kissat',lemmikin:'lemmikit',polkupyoran:'polkupyorat'}],
+    sv:[/^(?:kan|far) jag ta med (?:min |en )?(hund|hunden|katt|katten|cykel|cykeln)$/, {hund:'hundar',hunden:'hundar',katt:'katter',katten:'katter',cykel:'cyklar',cykeln:'cyklar'}],
+    en:[/^(?:can|may|could) i bring (?:my |a )?(dog|cat|pet|bike|bicycle)(?: along)?$/, {dog:'dogs',cat:'cats',pet:'pets',bike:'bikes',bicycle:'bicycles'}]
+  }[lang];
+  const subject=rules&&fold(question).match(rules[0])?.[1];
+  return subject?rules[1][subject]:'';
+}
+function admissionWording(text,subject,lang){
+  const rules={
+    fi:[/^(\p{L}+) ovat tervetulleita ((?:vain|ainoastaan) [\p{L} -]+)\.$/iu,'Voit ottaa sen mukaan '],
+    sv:[/^(\p{L}+) är välkomna ((?:endast|bara) [\p{L} -]+)\.$/iu,'Du kan ta med den '],
+    en:[/^(\p{L}+) are welcome (?:only ([a-z -]+)|([a-z -]+) only)\.$/iu,'You can bring your ']
+  }[lang];
+  const parts=rules&&String(text).match(rules[0]);
+  if(!parts||fold(parts[1])!==subject)return '';
+  const condition=(parts[2]||parts[3]).trim();
+  if(lang==='en'&&!/^(?:on|in|at|with|during|outside|inside|after|before|from|when|if|to)\b/i.test(condition))return '';
+  return rules[1]+(lang==='en'?subject.slice(0,-1)+' only ':'')+condition+'.';
+}
+function verifiedFollowup(rows,message,lang,history){
+  const subject=admissionRequest(message,lang);
+  const included=/^(?:mita (?:siihen|tahan|palveluun) sisaltyy|vad ingar(?: i (?:den|det|tjansten))?|what (?:does it include|s included|is included))$/.test(fold(message));
+  if(!subject&&!included)return null;
+  const answers=[];
+  for(const row of rows){
+    if(!['website','demo_import','manual'].includes(row.source_type)||!row.id)continue;
+    const source=String(row.answer||'').trim();
+    if(subject&&!(' '+fold(source)+' ').includes(' '+subject+' '))continue;
+    if(source.length>220||/[\d€$@<>:!?\n]|www\./i.test(source))continue;
+    if(included&&!/^[\p{L} -]+ (?:sisältää|omfattar|includes) [^.]+\.(?: [^.]+\.)?$/u.test(source))continue;
+    const answer=conversationalWording(source,message,lang,history);
+    if(answer)answers.push({answer,row});
+    else if(subject)answers.push({answer:'',row});
+  }
+  if(!answers.some(x=>x.answer))return null;
+  if(new Set(answers.map(x=>fold(x.answer))).size!==1)
+    return {answer:'',handoff:true,confidence:.1,intent:'Tarkennus',qualityFlag:'conflicting_policy',sourceIds:[],selected:[]};
+  const {answer,row}=answers[0];
+  return {answer,handoff:false,confidence:.94,intent:'Palvelut',sourceIds:[row.id],selected:[row]};
+}
 export function conversationalWording(text,question,lang,history=[]){
+  const admitted=admissionRequest(question,lang);
+  if(admitted)return admissionWording(text,admitted,lang);
   // Keep the entire qualification, including a separate exclusion sentence.
   const include={
     fi:[/^mita (?:siihen|tahan|palveluun) sisaltyy$/, /^(?:tarjoatteko|onko teilla) (.+)$/, /^([\p{L} -]+) sisältää ([^.!?]+\.)(?: (.+\.))?$/u, 'Se sisältää '],
@@ -147,6 +193,8 @@ export function conversationalWording(text,question,lang,history=[]){
 }
 
 export function serviceOffer(rows,message,lang,history=[]){
+  const direct=verifiedFollowup(rows,message,lang,history);
+  if(direct)return direct;
   const explain=/^(?:miten (?:se|toi|taa|tama) toimii|kuinka se toimii|how does (?:it|that|this) work|hur fungerar (?:det|den|detta))$/.test(fold(message));
   const subject=fold(explain?previousSubject(history):message).match(/^(?:tarjoatteko|teetteko|onko teilla|erbjuder ni|har ni|do you offer|do you provide|tell me about|kerro palvelusta|beratta om) (.+)$/)?.[1];
   if(!subject)return null;

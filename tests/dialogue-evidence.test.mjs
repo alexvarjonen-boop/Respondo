@@ -107,3 +107,32 @@ test('a local completion reuses the service subject and keeps the separate insta
   assert.equal(result?.answer,expected);
  }
 });
+test('offline service inclusions retain the adjacent exclusion across all three languages',async()=>{
+ for(const [lang,previous,message,title,answer,expected] of [
+  ['fi','Tarjoatteko pihasuunnittelua?', 'Mitä siihen sisältyy?', 'Pihasuunnittelu', 'Pihasuunnittelu sisältää kotikäynnin. Istutukset eivät sisälly hintaan.', 'Se sisältää kotikäynnin. Istutukset eivät sisälly hintaan.'],
+  ['sv','Erbjuder ni köksplanering?', 'Vad ingår i den?', 'Köksplanering', 'Köksplaneringen omfattar ett hembesök och en planritning. Installation ingår inte.', 'I tjänsten ingår ett hembesök och en planritning. Installation ingår inte.'],
+  ['en','Do you offer garden planning?', 'What does it include?', 'Garden planning', 'Garden planning includes a home visit and a floor plan. Planting is not included.', 'It includes a home visit and a floor plan. Planting is not included.']
+ ]){
+  const rows=[{id:'one',source_type:'website',title,answer,approved:true,source_url:'https://demo.example/services'}];
+  const result=await generateGroundedAnswer({lang,message,history:[{question:previous}],disableAIFallback:true,rows});
+  assert.equal(result.answer,expected);
+  assert.deepEqual(result.sourceIds,['one']);
+ }
+});
+test('a policy survives website filtering and a worker failure without expanding permission',async()=>{
+ for(const [lang,message,title,answer,expected] of [
+  ['fi','Voinko ottaa koiran mukaan?', 'Lemmikit', 'Koirat ovat tervetulleita vain ulkoterassille.', 'Voit ottaa sen mukaan vain ulkoterassille.'],
+  ['sv','Kan jag ta med hunden?', 'Husdjur', 'Hundar är välkomna endast på uteserveringen.', 'Du kan ta med den endast på uteserveringen.'],
+  ['en','Can I bring my bike?', 'Bikes', 'Bikes are welcome in the courtyard only.', 'You can bring your bike only in the courtyard.']
+ ]){
+  const rows=[{id:'one',source_type:'website',title,answer,approved:true,source_url:'https://demo.example/visit'}];
+  const result=await generateGroundedAnswer({lang,message,disableAIFallback:true,rows});
+  assert.equal(result.answer,expected);
+  assert.deepEqual(result.sourceIds,['one']);
+ }
+ const dog={id:'a',title:'Pets',answer:'Dogs are welcome on the terrace only.',source_type:'website',source_url:'https://demo.example/visit',approved:true};
+ const rows=[dog,{...dog,id:'b',answer:'Dogs are not allowed on the terrace.'}];
+ const conflict=await generateGroundedAnswer({lang:'en',message:'Can I bring my dog?',disableAIFallback:true,rows});
+ assert.ok(conflict.handoff);
+ assert.equal(conflict.answer,'');
+});

@@ -32,30 +32,49 @@ const chrome=spawn(process.env.CHROME_BIN||'google-chrome',[
 ],{stdio:['ignore','ignore','inherit','pipe','pipe']});
 try{
  await once(chrome,'spawn');
+ let onPageEvent;
  const waiting=new Map();
  let buffer='',id=0;
  chrome.stdio[4].setEncoding('utf8').on('data',data=>{
   const frames=(buffer+data).split('\0');buffer=frames.pop();
   for(const frame of frames){
    const event=JSON.parse(frame);
+   if(event.method)onPageEvent?.(event);
    waiting.get(event.id)?.(event);
   }
  });
  const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{
   const key=++id;
-  const timer=setTimeout(()=>reject(Error(method+' timeout')),20000);
+  const timer=setTimeout(()=>reject(Error(method+' timeout')),live?120000:20000);
   waiting.set(key,msg=>{
    clearTimeout(timer);waiting.delete(key);
    if(msg.error)reject(Error(msg.error.message));else resolve(msg.result);
   });
   chrome.stdio[3].write(JSON.stringify({id:key,method,params,sessionId})+'\0');
  });
- const {targetId}=await send('Target.createTarget',{url:live?'https://respondoai.fi/?lang=en':'http://127.0.0.1:'+server.address().port+'/app'});
+ const {targetId}=await send('Target.createTarget',{url:live?'about:blank':'http://127.0.0.1:'+server.address().port+'/app'});
  const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
+ if(live){
+  await send('Page.enable',{},sessionId);
+  await send('Runtime.enable',{},sessionId);
+  const loaded=Promise.withResolvers();
+  onPageEvent=event=>{
+   if(event.sessionId!==sessionId)return;
+   if(event.method==='Page.domContentEventFired')loaded.resolve();
+   if(event.method==='Runtime.exceptionThrown'){
+    const details=event.params.exceptionDetails;
+    console.error('Page exception',String(details.url||'').split('?')[0],details.lineNumber,details.text);
+   }
+  };
+  const nav=await send('Page.navigate',{url:'https://respondoai.fi/'},sessionId);
+  if(nav.errorText)throw Error(nav.errorText);
+  const deadline=setTimeout(()=>loaded.reject(Error('Page DOM did not load in 60s')),60000);
+  try{await loaded.promise;}finally{clearTimeout(deadline);}
+ }
  async function productionTurns(){
   async function until(fn){
-   for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,50));}
-   throw Error('Public assistant timeout');
+   for(let i=0;i<600;i++){if(fn())return;await new Promise(r=>setTimeout(r,50));}
+   throw Error('Public assistant timeout '+JSON.stringify([location.pathname,document.title,document.readyState,document.scripts.length,!!document.querySelector('#app .apple-home'),!!document.querySelector('.fx-firstparty-launch'),document.querySelectorAll('.fx-chat-bubble.bot').length]));
   }
   await until(()=>document.querySelector('.fx-firstparty-launch'));
   document.querySelector('.fx-firstparty-launch').click();
@@ -64,11 +83,12 @@ try{
   const replies=[];
   for(const question of ['Mitä te myytte?','Miten se toimii?','Mitä toi maksaa?','How much does it cost?','Vad kostar det?']){
    const count=document.querySelectorAll('.fx-chat-bubble.bot').length;
-   input.value=question;
+   const started=performance.now();
+   input.value=question;input.dispatchEvent(new Event('input',{bubbles:true}));
    form.requestSubmit();
    await until(()=>!input.disabled&&document.querySelectorAll('.fx-chat-bubble.bot').length>count);
    const bubble=Array.from(document.querySelectorAll('.fx-chat-bubble.bot')).at(-1);
-   replies.push([bubble.firstChild.textContent,bubble.querySelector('.fx-assistant-copy')?.textContent]);
+   replies.push([bubble.firstChild.textContent,bubble.querySelector('.fx-assistant-copy')?.textContent,Math.round(performance.now()-started)]);
   }
   return replies;
  }

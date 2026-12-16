@@ -158,12 +158,14 @@ export async function checkSite(origin = defaultOrigin) {
   }
 
   for (const lang of ['fi', 'sv', 'en']) {
-    // English is the public default; Finnish and Swedish use explicit ?lang.
+    // Public pages are English-only. Legacy language URLs resolve to the same canonical page.
     const path = '/verkkokauppa-chatbot' + (lang === 'en' ? '' : '?lang=' + lang);
-    const { body } = await request(origin, path);
-    assert.match(body, new RegExp('<html\\s+lang=["\']' + lang + '["\']', 'i'), path + ' must return localized SSR HTML');
+    const { response,body } = await request(origin, path);
+    if(response.url)assert.equal(new URL(response.url).searchParams.has('lang'),false,path+' must remove the retired language parameter');
+    assert.match(body, /<html\s+lang=["']en["']/i, path + ' must return English SSR HTML');
     assert.match(body, /<h1\b/i, path + ' must include crawlable H1');
-    for (const code of ['fi', 'sv', 'en']) {
+    assert.doesNotMatch(body, /<link\b[^>]*\bhreflang=["'](?:fi|sv)["']/i,path+' must not advertise retired public translations');
+    for (const code of ['en','x-default']) {
       assert.match(body, new RegExp('hreflang=["\']' + code + '["\']', 'i'), path + ' missing ' + code + ' hreflang');
     }
   }
@@ -181,7 +183,7 @@ export async function checkSite(origin = defaultOrigin) {
   assert.match(robots, /^Sitemap:\s*https:\/\//im, 'robots.txt must disclose the sitemap URL');
   await request(origin, '/__respondo_smoke_unknown_route_404', { expectedStatus: 404 });
 
-  return { ok: true, checkedPages: publicPages.length + linkedPages.length, checkedLanguages: 3, checkedAssets: 9, protectedCapabilityRoutes: capabilitySmoke.tested, authenticatedWorkflowsVerified: false };
+  return { ok: true, checkedPages: publicPages.length + linkedPages.length, checkedLanguageRoutes: 3, checkedAssets: 9, protectedCapabilityRoutes: capabilitySmoke.tested, authenticatedWorkflowsVerified: false };
 }
 
 async function run() {
@@ -191,7 +193,7 @@ async function run() {
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const result = await checkSite(origin);
-      console.log('Respondo production smoke PASS: ' + result.checkedPages + ' pages, ' + result.checkedLanguages + ' localized SEO variants, health, HEAD and 404.');
+      console.log('Respondo production smoke PASS: ' + result.checkedPages + ' pages, ' + result.checkedLanguageRoutes + ' public language routes, health, HEAD and 404.');
       return;
     } catch (error) {
       console.error('Respondo production smoke ' + attempt + '/' + attempts + ' failed: ' + error.message);
