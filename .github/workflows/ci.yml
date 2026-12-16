@@ -82,3 +82,39 @@ jobs:
           name: answer-quality-before-after
           path: quality-reports/
           if-no-files-found: warn
+
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Record synthetic dialogue on the current deployment
+        run: |
+          node --input-type=module <<'JS'
+          // Release probe, synthetic questions to Respondo's own site and test widget only.
+          import {randomUUID} from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const origin='https://respondoai.fi';
+          const demo='/api/public/aa-790593';
+          const token=(await (await fetch(origin+demo+'/widget-token?lang=fi',{headers:{origin},redirect:'error'})).json()).token;
+          assert.ok(token);
+          for(const client of ['site','widget'])for(const [lang,...questions] of [
+           ['fi','mitä teette','miksi'],['sv','Vad gör ni?','Varför?'],['en','What do you do?','Why?']
+          ]){
+           const history=[],visitorRef='release-'+randomUUID();
+           for(const message of questions){
+            const widget=client==='widget';
+            const start=Date.now();
+            const response=await fetch(origin+(widget?demo:'/api/public/respondo-assistant')+'/chat',{method:'POST',
+              headers:{origin,'content-type':'application/json','user-agent':'Respondo-Release-Verification/1.0'},
+              body:JSON.stringify({message,lang,history,...(widget?{visitorRef,widgetToken:token,pageContext:{url:origin+'/',title:'Respondo automated release smoke'}}:{})}),signal:AbortSignal.timeout(24000)});
+            assert.equal(response.status,200);
+            const {answer,intent,handoff,actions=[],products=[]}=await response.json();
+            assert.ok(answer);
+            console.log('TURN '+JSON.stringify({client,lang,message,answer:answer.slice(0,600),intent,handoff,actions:actions.map(x=>x.type),cards:products.length,ms:Date.now()-start}));
+            history.push({question:message,answer});
+           }
+          }
+          JS
