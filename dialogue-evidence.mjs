@@ -53,11 +53,18 @@ const sensitive=[
   /\b(?:discount\w*|alennu\w*|rabatt\w*)\b/,
   /\b(?:in stock|varastossa|i lager|available now|ledig\w* tider|vapaita aikoja)\b/,
   /\b(?:guarantee\w*|takaamme|garanterar|always|aina|alltid)\b/,
-  /\b(?:tomorrow|huomenna|imorgon)\b/
+  /\b(?:tomorrow|huomenna|imorgon)\b/,
+  /\b(?:must|shall|need to|have to|requir\w+|mandatory|compulsory|please ensure|tulee|taytyy|pitaa|vaadi\w+|edellyt\w+|pakolli\w+|maste|krav\w*|obligatorisk\w*)\b/,
+  /\b(?:supervis\w*|valvonn\w*|valvo\w*|uppsikt|tillsyn)\b/,
+  /\b(?:leash\w*|on a lead|kytkett\w*|kytketty\w*|hihna\w*|talutus\w*|koppel\w*|kopplad\w*)\b/
 ];
 export function modelClaimsSupported(answer,quotes){
   const text=fold(answer),source=fold(quotes.join(' '));
   if(completion.test(text)||sensitive.some(re=>re.test(text)&&!re.test(source)))return false;
+  // A location alone does not preserve the scope of "only" or "except".
+  for(const qualifier of [/\b(?:only|vain|ainoastaan|endast|enbart|bara)\b/,/\b(?:except|unless|paitsi|lukuun ottamatta|utom|forutom)\b/]){
+    if(qualifier.test(source)!==qualifier.test(text))return false;
+  }
   // Links and actions come from the server. No provider supplies destinations.
   if(/@|(?:https?:|www\.|[\p{L}\d-]+\.(?:com|fi|se|org|net|io|ai|eu|co|app|shop|dev|example)\b)|\]\(|[<>]/iu.test(answer))return false;
   if(!supportedIdentifiers(answer,quotes))return false;
@@ -70,7 +77,7 @@ export function wantsHuman(value){
   return /^(?:(?:hei|moi|hej|hi|please) )?(?:(?:haluan|haluaisin|voinko|saisinko) (?:puhua|jutella|keskustella) (?:oikean )?(?:ihmiselle|ihmisen kanssa|asiakaspalvelijan kanssa)|(?:can i|could i|i want to|i d like to) (?:talk|speak|chat) (?:to|with) (?:a |an |a real )?(?:person|human|agent|representative)|(?:jag vill|kan jag|jag skulle vilja) (?:prata|tala|chatta) med (?:en )?(?:manniska|person|kundtjanstmedarbetare)|human agent|asiakaspalvelija|kundtjanst)(?: please| kiitos| tack)?$/.test(fold(value));
 }
 const priceReference=/^(?:(?:no |ja |enta )?(?:mita|paljonko|paljoko|paljo|paljoks) (?:se|taa|toi|tuo|tama|niista|ne) (?:maksaa|maksavat|maaksaa|joutuu maksamaan)|(?:mika on )?(?:sen|ton|tan|tuon|taman|niiden) hinta|(?:och )?(?:vad|hur mycket) kostar (?:den|det|detta|de|de dar)(?: da)?|(?:and )?(?:what does (?:it|that|this) cost|how much (?:is (?:it|that|this)|are (?:they|those)|does (?:it|that|this) cost))(?: then)?)$/;
-const bridgeTurn=/^(?:miten (?:se|toi|taa|tama) toimii|kuinka se toimii|kerro lisaa|mita siihen sisaltyy|how does (?:it|that|this) work|tell me more|what s included|hur fungerar (?:det|den|detta)|beratta mer|vad ingar|kiitos|kiitti|tack|thanks|thank you|ok|okei|selva)$/;
+const bridgeTurn=/^(?:miten (?:se|toi|taa|tama) toimii|kuinka se toimii|kerro lisaa|mita siihen sisaltyy|what does it include|what is included|vad ingar i (?:den|det)|how does (?:it|that|this) work|tell me more|what s included|hur fungerar (?:det|den|detta)|beratta mer|vad ingar|kiitos|kiitti|tack|thanks|thank you|ok|okei|selva)$/;
 export function previousSubject(history){
   if(!Array.isArray(history))return '';
   for(const turn of history.slice(-12).reverse()){
@@ -99,7 +106,24 @@ export function resolveRateReference(message,history,rows,lang){
 
 // A controlled transformation keeps the full predicate and its conditions.
 // Don't drop qualifiers, truncate a clause, or translate proper names.
-export function conversationalWording(text,question,lang){
+export function conversationalWording(text,question,lang,history=[]){
+  // Keep the entire qualification, including a separate exclusion sentence.
+  const include={
+    fi:[/^mita (?:siihen|tahan|palveluun) sisaltyy$/, /^(?:tarjoatteko|onko teilla) (.+)$/, /^([\p{L} -]+) sisältää ([^.!?]+\.)(?: (.+\.))?$/u, 'Se sisältää '],
+    sv:[/^vad ingar(?: i (?:den|det|tjansten))?$/, /^(?:erbjuder ni|har ni) (.+)$/, /^([\p{L} -]+) omfattar ([^.!?]+\.)(?: (.+\.))?$/u, 'I tjänsten ingår '],
+    en:[/^what (?:does it include|s included|is included)$/, /^do you (?:offer|provide) (.+)$/, /^([\p{L} -]+) includes ([^.!?]+\.)(?: (.+\.))?$/u, 'It includes ']
+  }[lang];
+  if(include&&include[0].test(fold(question))&&text.length<220){
+    const subject=fold(previousSubject(history)).match(include[1])?.[1];
+    const parts=String(text).match(include[2]);
+    if(subject&&parts&&subject.length>=4){
+      const name=fold(parts[1]);
+      if(subject===name||(lang==='fi'&&subject===name+'a')||
+         (lang==='sv'&&[subject+'en',subject+'et'].includes(name))){
+        return include[3]+parts[2]+(parts[3]?' '+parts[3]:'');
+      }
+    }
+  }
   const q=fold(question),answer=String(text).trim();
   if(answer.length>260||/[!?]\s|[.:;]\s+\S/.test(answer))return '';
   const rules={

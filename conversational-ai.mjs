@@ -416,7 +416,8 @@ export async function tryConversationalAIResponse({
       if(local&&result){
         const text=result.answer;
         const copied=facts.some(f=>norm(f.quoteText).includes(norm(text)));
-        const wording=copied?conversationalWording(text,rankingQuestion||current,language):'';
+        const wording=copied?(conversationalWording(text,current,language,history)||
+          (rankingQuestion?conversationalWording(text,rankingQuestion,language,history):'')):'';
         if(wording)result={...result,answer:wording};
         const wrongLanguage={fi:/^(?:we |you |our |vi |du |ja, vi )/i,sv:/^(?:we |you |our |kyllä|tarjoamme|meillä)/i,en:/^(?:vi |du |kyllä|tarjoamme|meillä|ja, vi )/i};
         if((copied&&!wording&&text.length>=60)||wrongLanguage[language].test(text)||text.length>420||/(?:^|\n)\s*(?:[-*•#]|F\d+:)|\b(?:F\d+|read more|lue lisää|läs mer)\b/i.test(text)||

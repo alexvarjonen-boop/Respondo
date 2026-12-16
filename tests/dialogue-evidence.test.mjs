@@ -81,3 +81,29 @@ test('service clarification, intervening turn and missing price never select a n
  assert.ok(rate.handoff);
  assert.doesNotMatch(rate.answer,/130/);
 });
+test('a provider cannot add conditions or silently drop only while retaining the correct location',()=>{
+ for(const [quote,valid,extra,missing] of [
+  ['Dogs are welcome on the outdoor terrace only.', 'You can bring your dog only to the outdoor terrace.', 'Please ensure they are supervised and kept on a leash.', 'You can bring your dog to the outdoor terrace.'],
+  ['Koirat ovat tervetulleita vain ulkoterassille.', 'Voit ottaa koiran mukaan vain ulkoterassille.', 'Pidä se hihnassa.', 'Voit ottaa koiran mukaan ulkoterassille.'],
+  ['Hundar är välkomna endast på uteserveringen.', 'Du kan ta med hunden endast på uteserveringen.', 'Håll den i koppel.', 'Ja, du kan ta med hunden på uteserveringen.']
+ ]){
+  const check=answer=>verifiedStructuredGroundedAnswer({answerable:true,answer,evidence:[{source:'F1',quote}]},[{ref:'F1',quoteText:quote,row:{id:'dogs'}}]);
+  assert.equal(check(valid)?.answer,valid);
+  for(const candidate of [valid+' '+extra,missing,missing+' '+extra])assert.equal(check(candidate),null,candidate);
+ }
+});
+test('a local completion reuses the service subject and keeps the separate installation exclusion',async t=>{
+ let answer;
+ t.mock.method(localAiBridge,'modelReady',()=>true);
+ t.mock.method(localAiBridge,'generate',async()=>JSON.stringify({answerable:true,answer,evidence:[{source:'F1',quote:answer}]}));
+ for(const [lang,previous,question,title,source,expected] of [
+  ['fi','Tarjoatteko keittiösuunnittelua?', 'Mitä siihen sisältyy?', 'Keittiösuunnittelu', 'Keittiösuunnittelu sisältää kotikäynnin ja pohjapiirroksen. Asennus ei kuulu palveluun.', 'Se sisältää kotikäynnin ja pohjapiirroksen. Asennus ei kuulu palveluun.'],
+  ['sv','Erbjuder ni köksplanering?', 'Vad ingår i den?', 'Köksplanering', 'Köksplaneringen omfattar ett hembesök och en planritning. Installation ingår inte.', 'I tjänsten ingår ett hembesök och en planritning. Installation ingår inte.'],
+  ['en','Do you offer kitchen planning?', 'What does it include?', 'Kitchen planning', 'Kitchen planning includes a home visit and a floor plan. Installation is not included.', 'It includes a home visit and a floor plan. Installation is not included.']
+ ]){
+  answer=source;
+  const result=await tryConversationalAIResponse({lang,question,history:[{question:previous}],env:{RESPONDO_LOCAL_AI_PROVIDER:'1'},
+    rows:[{id:'one',source_type:'website',title,answer,source_url:'https://demo.example/services'}]});
+  assert.equal(result?.answer,expected);
+ }
+});

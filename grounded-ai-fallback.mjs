@@ -91,11 +91,7 @@ function contradictoryClaim(answer,quotes){
   if(sourcePolarity && answerPolarity && sourcePolarity!==answerPolarity)return true;
   const sourceArea=area(source),answerArea=area(answer);
   if(sourceArea && answerArea && sourceArea!==answerArea)return true;
-  // A quoted restriction ("only on the terrace") must not become a broad
-  // blanket permission that omits the qualification.
-  if(/\b(?:only|vain|ainoastaan|endast|enbart)\b/.test(norm(source)) &&
-     !/\b(?:only|vain|ainoastaan|endast|enbart)\b/.test(norm(answer)) &&
-     !answerArea)return true;
+  // Scope and exceptions are checked in modelClaimsSupported.
   return false;
 }
 function validAnswer(answer,supports){
