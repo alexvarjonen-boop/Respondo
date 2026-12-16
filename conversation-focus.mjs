@@ -7,6 +7,7 @@ const norm=t=>String(t||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
 const includes=(text,term)=>!!term&&(' '+text+' ').includes(' '+term+' ');
 const choose=(lang,fi,sv,en)=>lang==='en'?en:lang==='sv'?sv:fi;
 const filler=/^(?:kiitos|kiitti|selva|okei|ok|thanks|thank you|tack|bra|hyva|joo|aivan|right)$/;
+const processReference=/^(?:miten (?:se|toi|taa|tama|tuo) toimii|kuinka se toimii|how does (?:it|that|this) work|hur fungerar (?:den|det|detta))$/;
 const continuation=/^(?:miten (?:se|toi|taa) toimii|mita (?:se|toi|taa) maksaa|how does (?:it|that) work|what does it cost|hur fungerar (?:den|det)|vad kostar (?:den|det)|kerro lisaa|tell me more|beratta mer)$/;
 
 // Reconstruct focus on every request. Never promote amounts, links, claims
@@ -19,7 +20,7 @@ export function dialogueFocus(history){
     if(entry?.handoff||containsKnowledgeInstructionAttack(question))break;
     const raw=String(entry?.answer||entry?.assistant||'').trim().slice(0,800);
     const answer=containsKnowledgeInstructionAttack(raw)?'':raw;
-    const aspect=followupAspect(question);
+    const aspect=followupAspect(question)||(priceReference.test(norm(question))?'price':processReference.test(norm(question))?'method':'');
     turns.push({question,answer,aspect});
     if(!aspect&&!continuation.test(norm(question)))return {anchor:question,turns};
   }
@@ -111,16 +112,20 @@ function linkedRows(rows,focus){
 const topic=/\b(?:toimit\w*|shipping|delivery|leverans\w*|palaut\w*|returns?|retur\w*|takuu\w*|warranty|garanti\w*|auki\w*|avoinna|open\w*|oppet\w*|ajanvarau\w*|booking|bokning\w*)\b/;
 export function tenantContinuation({message,history,rows,lang},topicOf){
   const reference=priceReference.test(norm(message));
-  const aspect=followupAspect(message)||(reference?'price':'');
+  const process=processReference.test(norm(message));
+  const aspect=followupAspect(message)||(reference?'price':process?'method':'');
   if(!aspect)return null;
   const focus=dialogueFocus(history);
   const ask=()=>({result:clarification(aspect,lang)});
-  if(!focus.anchor||aspect==='more')return reference?null:ask();
+  if(!focus.anchor||aspect==='more')return reference||process?null:ask();
+  if(aspect==='reason'&&focus.turns[0]?.aspect==='reason')return ask();
+  if(aspect==='reason'&&focus.turns[0]?.aspect==='price')return {result:priceClarification(lang)};
   const candidates=rows.filter(r=>eligibleEvidence(r)&&usableWebsiteRow(r)&&!boilerplate.test(norm(r.title)));
   const {subject,items,ambiguous}=linkedRows(candidates,focus);
   // Keep the existing price comparison, named-service and retail resolvers.
   if(reference&&(!subject||!items.length||items.some(r=>parseProductKnowledgeRow(r))||!items.some(r=>/^(?:hinnat|prices?|pris|priser)$/.test(norm(r.category)))))return null;
   if(ambiguous)return ask();
+  if(process&&(!items.length||items.some(r=>parseProductKnowledgeRow(r))))return null;
   const previous=focus.turns.map(t=>t.answer).join(' ');
   const kind=topicOf(focus.anchor);
   if(aspect==='price'){
@@ -138,7 +143,9 @@ export function tenantContinuation({message,history,rows,lang},topicOf){
   const hits=[];
   for(const row of sources){
     if(parseProductKnowledgeRow(row)||!row.id)continue;
-    const answer=conciseFact(row.answer,focus.anchor,aspect,previous);
+    const [label,...rest]=String(row.answer).split(':');
+    const fact=rest.length&&norm(label)===rowSubject(row)?rest.join(':').trim():row.answer;
+    const answer=conciseFact(fact,focus.anchor,aspect,previous);
     if(!answer||/[<>@]|https?:|www\./i.test(answer))continue;
     // Do not mix languages when the approved source is in another locale.
     const cues={fi:/\b(?:jotta|koska|siksi|nain|ensin|sitten|salataan|avulla|vahent\w+|ehkais\w+|suojaa|kayttamalla|kasin|arkisin|paivittain|tunnin|paivan|klo|vuorokauden)\b/,
@@ -147,6 +154,7 @@ export function tenantContinuation({message,history,rows,lang},topicOf){
     if(!cues[lang]?.test(norm(answer)))continue;
     hits.push({answer,row});
   }
+  if(process&&!hits.length)return null;
   if(new Set(hits.map(x=>norm(x.answer))).size!==1)return ask();
   const {row,answer}=hits[0];
   return {result:{answer,handoff:false,confidence:.93,intent:'Usein kysytyt',selected:[row],sourceIds:[row.id],suppressMedia:true},aspect};
@@ -175,7 +183,9 @@ export function compactPublishedReply(result,question,lang){
   if(sentences(raw).some(s=>qualifiers.test(norm(s))&&!answer.includes(s)))return result;
   return {...result,answer};
 }
-export {clarification};
+function priceClarification(lang){
+  return {...clarification('reason',lang),answer:choose(lang,'Mietitkö hinnan perusteita vai sitä, mitä hintaan sisältyy?','Undrar du hur priset sätts eller vad som ingår?','Are you asking how the price is set or what it includes?')};
+}
 
 // A topic can have more than one article. A benefit, procedure or rate is
 // fetched from its own approved source, never inferred from chat prose.
@@ -189,7 +199,8 @@ export function previousArticle(message,history,lang,match){
   if(!article||!productArticles.test(article.id)||aspect==='more')return clarify();
   const last=turns[0];
   const priced=last.aspect==='price'||/pricing$/.test(article.id)&&!last.aspect;
-  if(aspect==='reason'&&priced)return {...clarify(),answer:choose(lang,'Mietitkö hinnan perusteita vai sitä, mitä hintaan sisältyy?','Undrar du hur priset sätts eller vad som ingår?','Are you asking how the price is set or what it includes?')};
+  if(aspect==='reason'&&priced)return {id:'clarification',...priceClarification(lang)};
+  if(aspect===last.aspect&&['reason','method'].includes(aspect))return clarify();
   if(aspect==='time'){
     if(priced)return {...clarify(),answer:choose(lang,'Tarkoitatko ensimmäistä veloitusta vai tilauksen uusimista?','Menar du den första betalningen eller när abonnemanget förnyas?','Do you mean the first payment or the subscription renewal?')};
     return {...clarify(),answer:choose(lang,'Tarkoitatko botin vastausaikoja vai käyttöönoton ajankohtaa?','Menar du när botten svarar eller när du kan börja använda den?','Do you mean when the chatbot answers or when you can start using it?')};
@@ -235,7 +246,14 @@ export function articlePlan(article,lang,question,history){
     // Omit lists of optional integrations rather than dropping conditions.
     answer=phrases[0].replace(/^Respondo(?: AI)? /,select('Botti ','Botten ','The chatbot '));
   }else if(key==='basic'){
-    answer=phrases.slice(-2).join(' ');
+    const price=/\b(?:hinta|maksaa|pris|kostar|price|cost)\b/.test(norm(question));
+    answer=price?phrases[0]:phrases.slice(-2).join(' ').replace(/^Siihen /,'Tilaukseen ').replace(/^It includes /,'The subscription includes ');
+  }else if(key==='security'){
+    const privacy=/\b(?:tietosuoja\w*|privacy|integritet\w*)\b/.test(norm(question));
+    answer=privacy?phrases.at(-1):phrases.find(p=>p.includes('HTTPS'))||source;
+  }else if(key==='cancel-subscription'){
+    const steps=/\b(?:miten|mista|kuinka|hur|var|how|where)\b/.test(norm(question));
+    answer=phrases.filter((_,index)=>steps?index>0:index!==1).join(' ');
   }else if(['appearance','b2b','unknown-answer'].includes(key)){
     facet='explanation';
     answer=phrases.slice(0,2).join(' ');

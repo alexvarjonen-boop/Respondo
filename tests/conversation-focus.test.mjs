@@ -54,7 +54,22 @@ for(const [lang,title,desc,questions,checks,firstParty,price] of sets){
    }
   });
  }
- test(lang+' no topic, no guessing even with a large catalog',async()=>{
+ test(lang+' imported service, process, pronoun, price and its justification',async()=>{
+  const process={fi:'Miten se toimii?',sv:'Hur fungerar det?',en:'How does it work?'}[lang];
+  const clarification={fi:/hinnan perusteita/i,sv:/priset/i,en:/price/i}[lang];
+  const source={...rows[0],source_type:'website',source_url:'https://demo.example/services',title:'Palvelut: '+title,answer:title+': '+desc};
+  const history=[];
+  for(const [message,pattern] of [[questions[0],checks[0]],[process,checks[2]],[price,checks[4]],[questions[1],clarification]]){
+   const r=await generateGroundedAnswer({message,lang,rows:[source,rows[1],form],history,disableAIFallback:true});
+   assert.match(r.answer,pattern);
+   assert.doesNotMatch(r.answer,/kirjoita|700|https?:|@/i);
+   assert.equal(r.handoff,false);
+   if(message===process)assert.ok(!r.answer.includes(title+':'));
+   if(message===questions[1])assert.deepEqual(r.sourceIds,[]);
+   history.push({question:message,answer:r.answer});
+  }
+ });
+ test(lang+' missing topic, no guessing from unrelated facts',async()=>{
   for(const message of questions.slice(1)){
    const r=await generateGroundedAnswer({message,lang,rows,history:[],disableAIFallback:true});
    assert.equal(r.intent,'Tarkennus');
@@ -98,6 +113,15 @@ test('website forms and unrelated actions cannot pass as product evidence',()=>{
  const item={...form,title:'Tuote: Kypärä',answer:'Tuote: Kypärä. Hinta: 59 €.'};
  for(const question of ['Varför?','How?','miks','entä','when?']){
   assert.ok(!chatActions([item],question,false,'fi',[item]).some(a=>a.type==='product'));
+ }
+});
+test('payment instructions and privacy retain their own applicable facts',()=>{
+ for(const [message,pattern] of [['Miten voin perua tilauksen?',/Stripen.*kauden loppuun/],['Is my data secure?',/HTTPS.*not stored/i],['Integritet',/integritetspraxis/i]]){
+  const lang=message.startsWith('Miten')?'fi':message==='Integritet'?'sv':'en';
+  const article=respondoProductFaqMatch(message,lang,[]);
+  const {result}=articlePlan(article,lang,message,[]);
+  assert.match(result.answer,pattern);
+  assert.ok(result.answer.length<article.answer.length);
  }
 });
 test('shortening a published article preserves restrictions',()=>{

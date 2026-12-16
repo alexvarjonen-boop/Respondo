@@ -43,7 +43,7 @@ import { extractBusinessDocument, essentialWebsiteCandidates, essentialWebsitePr
 import {normalizedCrawlUrl,crawlUrlKey,customerPageScore,crawlPageLinks,sitemapEntries,selectSitemapPages} from './website-crawl-discovery.mjs';
 import { firecrawlEnabled, firecrawlMaxPages, maySpendOneFirecrawlCredit, fetchFirecrawlRenderedHtml } from './firecrawl-fallback.mjs';
 import { assistedSetupCheckoutTrial, holdAssistedSetupBilling, releaseAssistedSetupBilling, assistedSetupBillingMode, ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS } from './assisted-setup-billing.mjs';
-import { serviceOverviewQuestion, verifiedServiceOverview, naturalServiceOverview } from './service-overview.mjs';
+import { serviceOverviewQuestion, verifiedServiceOverview, naturalServiceOverview, credibleServiceName } from './service-overview.mjs';
 import { buildRespondoFaqRows } from './respondo-faq.mjs';
 import { salesTurn, planLocalSalesFields, isNamedOnsiteOrder, isLawnAvailabilityRequest } from './sales-conversation.mjs';
 import { isRespondoCapabilityQuestion, isRespondoCustomerValueQuestion } from './respondo-capability-intent.mjs';
@@ -8647,7 +8647,7 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
     const manual=rows.filter(row=>row.approved===true&&row.source_type==='manual'&&
       /^(?:palvelut|services|tjanster)$/.test(normalizeSearchText(row.category))&&
       /^[\p{L}][\p{L} -]{2,52}$/u.test(row.title)&&
-      !/^(?:palvelut|services|tjanster)$/.test(normalizeSearchText(row.title))&&
+      credibleServiceName(row.title)&&
       !importedKnowledgeJunk(row.title+' '+row.answer)&&
       !/^(?:ei |emme |not |no |we do not|vi erbjuder inte)/.test(normalizeSearchText(row.answer))&&
       !/[?!@<>€$]/.test(row.answer)&&row.answer?.length>=20);
@@ -17031,7 +17031,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     // For Mainio, an unsupported factual answer must never appear verified
     // just because a generic demo model inferred it. Source rows are mandatory.
     if((previewMainioTenant||publicMainioDemo) && !mainioConsentPreview && !mainioStatusPreview && !mainioGuardPreview && !mainioRoutePreview && !mainioFactPreview && !mainioOrderPreview && !mainioSemanticPreview &&
-       !mainioIsSmallTalk(message) &&
+       !mainioIsSmallTalk(message) && !(result.suppressMedia&&result.intent==='Tarkennus') &&
        (!Array.isArray(result.sourceIds) || result.sourceIds.length===0)){
       result={answer:'',handoff:true,confidence:0,intent:'Varmennettu lähde puuttuu',sourceIds:[],selected:[]};
     }
@@ -18131,6 +18131,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     // to Mainio customers as a confident answer. Greetings and the verified
     // human-reviewed moving quote flow are intentionally exempt.
     if(mainioTenant && !mainioConsentReply && !mainioBookingReply && !mainioGuardWidget && !mainioRouteReply && !mainioFactReply && !mainioSemanticReply && !mainioQuoteIntent && !mainioIsSmallTalk(message) &&
+      !(result.suppressMedia&&result.intent==='Tarkennus') &&
       (!Array.isArray(result.sourceIds) || result.sourceIds.length===0)){
       result={
         answer:'',handoff:true,confidence:0,
