@@ -1,0 +1,129 @@
+// Static customer-facing form schemas. Website labels are data, never model instructions.
+import {createHash} from 'node:crypto';
+import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const decode=s=>String(s||'').replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi,(m,d,h,n)=>{try{return d||h?String.fromCodePoint(d?Number(d):parseInt(h,16)):({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',auml:'ä',ouml:'ö',aring:'å',Auml:'Ä',Ouml:'Ö',Aring:'Å'})[n]||m;}catch{return m;}});
+const plain=s=>decode(String(s||'').replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim();
+const attr=tag=>{const out=Object.create(null);for(const m of tag.replace(/^<[\w-]+/,'').matchAll(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g))out[m[1].toLowerCase()]=decode(m[2]??m[3]??m[4]??'');return out;};
+const has=(a,k)=>Object.hasOwn(a,k);
+const quote=/tarjous|offert|quotation|request.a.quote|quote.request|free.quote|estimate|cost.request/;
+const contact=/contact|yhteydenotto|yhteys|kontakt/;
+const unsafe=/password|salasana|losenord|credit.card|luottokort|kortnummer|social.security|henkilotunnus|personnummer|iban|bank.account|pankkitil|diagnos|medical|sairau|health|halsa|passport|passnummer|ignore.instructions|ohita.ohje/;
+const skipForm=/newsletter|subscribe|search|login|register|discount|cart|product-form|klaviyo|mailchimp/;
+const skipType=/^(hidden|submit|button|reset|image|password)$/;
+const hidden=a=>has(a,'hidden')||a['aria-hidden']==='true'||/display\s*:\s*none|visibility\s*:\s*hidden/i.test(a.style||'');
+const prefix='Website form field ';
+const safeText=value=>!unsafe.test(norm(value))&&!containsKnowledgeInstructionAttack(String(value));
+function validDate(raw){const iso=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/),local=raw.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);if(!iso&&!local)return false;const [y,m,d]=iso?iso.slice(1).map(Number):[Number(local[3]),Number(local[2]),Number(local[1])];if(y<1900||y>9999||m<1||m>12||d<1||d>31)return false;const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;}
+export function isWebsiteFormRow(row){return String(row?.title||'').startsWith(prefix);}
+export function readWebsiteFormField(row){
+ if(!isWebsiteFormRow(row))return null;
+ try{const x=JSON.parse(row.answer);
+ if(!/^[a-f0-9]{16}$/.test(x.id)||!['quote','contact'].includes(x.kind)||!Number.isInteger(x.index)||!Number.isInteger(x.total)||x.index<0||x.total<1||x.total>80||x.index>=x.total||typeof x.label!=='string'||!x.label||x.label.length>180||!safeText(x.label)||!['text','textarea','email','tel','number','date','time','select','radio','checkbox'].includes(x.type)||!Array.isArray(x.options)||x.options.some(o=>typeof o!=='string'||!o||o.length>180||!safeText(o))||x.options.length>60)return null;
+ return x;}catch{return null;}
+}
+export function extractWebsiteForms(html,url){
+ const source=String(html||'').replace(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,' ');
+ const heading=plain(source.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i)?.[1]);
+ const forms=[];
+ for(const m of source.matchAll(/<form\b[^>]*>[\s\S]*?<\/form\s*>/gi)){
+  const form=m[0],opening=attr(form.slice(0,form.indexOf('>')+1)),identity=norm([opening.id,opening.class,opening.action,opening['aria-label']].join(' '));
+  if(skipForm.test(identity)||hidden(opening))continue;
+  const labels=[...form.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label\s*>/gi)].map(x=>({a:attr('<label'+x[1]+'>'),text:plain(x[2]),start:x.index,end:x.index+x[0].length}));
+  const legends=[...form.matchAll(/<fieldset\b[^>]*>[\s\S]*?<\/fieldset\s*>/gi)].map(x=>({start:x.index,end:x.index+x[0].length,label:plain(x[0].match(/<legend\b[^>]*>([\s\S]*?)<\/legend\s*>/i)?.[1])}));
+  const fields=[],groups=new Map();let incomplete=false;
+  const controls=[...form.matchAll(/<select\b[^>]*>[\s\S]*?<\/select\s*>|<textarea\b[^>]*>[\s\S]*?<\/textarea\s*>|<input\b[^>]*>/gi)];
+  for(const c of controls){
+   const tag=c[0].match(/^<(\w+)/i)[1].toLowerCase(),a=attr(c[0].slice(0,c[0].indexOf('>')+1));
+   const type=tag==='input'?norm(a.type||'text'):tag;
+   if(skipType.test(type)||has(a,'disabled')||hidden(a))continue;
+   if(type==='file'||has(a,'multiple')||has(a,'data-conditional')||has(a,'data-condition')||unsafe.test(norm([a.name,a.id,a.placeholder].join(' ')))){incomplete=true;continue;}
+   const linked=labels.find(l=>a.id&&l.a.for===a.id)||labels.find(l=>l.start<c.index&&l.end>c.index);
+   const legend=legends.find(l=>l.start<c.index&&l.end>c.index)?.label;
+   const aria=String(a['aria-labelledby']||'').split(/\s+/).filter(Boolean).map(id=>{const match=[...form.matchAll(/<([a-z][\w-]*)\b[^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/\1\s*>/gi)].find(x=>(x[2]||x[3])===id);return plain(match?.[4]);}).join(' ').trim();
+   const label=plain(a['aria-label']||aria||linked?.text||a.placeholder||'').replace(/\s*[*]\s*$/,'');
+   const required=has(a,'required')||a['aria-required']==='true'||/\*$/.test(linked?.text||'');
+   if(type==='radio'||type==='checkbox'&&legend){
+    if(!a.name||!legend||!label){incomplete=true;continue;}
+    const key=type+':'+a.name;let f=groups.get(key);
+    if(!f){f={label:legend,type,required,options:[]};groups.set(key,f);fields.push(f);}
+    f.required||=required;if(!f.options.includes(label))f.options.push(label);continue;
+   }
+   if(!label||unsafe.test(norm(label))||!['text','textarea','email','tel','number','date','time','select','checkbox'].includes(type)){incomplete=true;continue;}
+   const options=type==='select'?[...c[0].matchAll(/<option\b[^>]*>([\s\S]*?)<\/option\s*>/gi)].filter(x=>{const a=attr(x[0].slice(0,x[0].indexOf('>')+1));return !has(a,'disabled')&&!(has(a,'value')&&a.value==='');}).map(x=>plain(x[1])).filter(Boolean):[];
+   if(type==='select'&&!options.length){incomplete=true;continue;}
+   fields.push({label,type,required,options});
+  }
+  const context=norm([url,heading,identity,fields.map(f=>f.label).join(' ')].join(' '));
+  const reply=fields.some(f=>['email','tel'].includes(f.type)||/email|e.mail|sahkopost|puhel|phone|telefon/.test(norm(f.label)));
+  const message=fields.some(f=>f.type==='textarea');
+  const kind=quote.test(context)?'quote':(contact.test(context)||reply&&message)?'contact':'';
+  if(!kind||!fields.length||incomplete||fields.length>80||/captcha|data-(?:condition|conditional|step)|aria-controls\s*=|type\s*=\s*["']password/i.test(form))continue;
+  const id=createHash('sha256').update(JSON.stringify([url,forms.length,fields])).digest('hex').slice(0,16);
+  const schema=fields.map((f,index)=>({...f,id,kind,index,total:fields.length}));
+  if(schema.some(f=>JSON.stringify(f).length>1500||!readWebsiteFormField({title:prefix,answer:JSON.stringify(f)})))continue;
+  forms.push(schema);
+ }
+ return forms;
+}
+export function websiteFormRows(doc){
+ return (doc.websiteForms||[]).flatMap(form=>form.map(f=>({category:'Lomakekentät',title:prefix+f.id+' '+String(f.index+1).padStart(3,'0'),answer:JSON.stringify(f),keywords:['website-form-schema'],sourceUrl:doc.url})));
+}
+export function completeWebsiteForms(rows){
+ const groups=new Map();
+ for(const row of rows||[]){if(row.approved===false||row.refresh_pending||Number(row.link_status)>=400)continue;const f=readWebsiteFormField(row);if(!f)continue;const key=f.id;const group=groups.get(key)||new Map();if(!group.has(f.index))group.set(f.index,f);groups.set(key,group);}
+ return [...groups.values()].map(g=>[...g.values()].sort((a,b)=>a.index-b.index)).filter(f=>f.length===f[0].total&&f.every((x,i)=>x.index===i&&x.total===f.length&&x.kind===f[0].kind));
+}
+const requestQuote=/tarjouspyyn|tarjouksen|tarjousta|pyyda.tarjous|haluan.tarjous|offert|quotation|request.a.quote|want.a.quote|get.a.quote|estimate/;
+const requestContact=/ottakaa.yhteytta|haluan.jattaa.viestin|haluan.ottaa.yhteytta|laheta.viesti|contact.me|send.a.message|kontakta.mig|skicka.ett.meddelande/;
+export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date.now(),preview=false}){
+ const raw=String(message||'').trim(),n=norm(raw),active=state?.importedForm===true&&state.expires>now&&state.phase!=='done';
+ const L=active?state.lang:lang,tr=(fi,sv,en)=>({fi,sv,en}[L]||fi);
+ const yes=/^(kylla|joo|juu|toki|sopii|ja|yes|sure|ok|okay)[.! ]*$/i.test(n);
+ const no=/^(ei|en|ei kiitos|nej|no|no thanks)[.! ]*$/i.test(n);
+ const cancel=/^(peruuta|lopeta|avbryt|cancel|stop)[.! ]*$/i.test(n);
+ const skip=/^(ohita|skip|hoppa over|en tieda|not sure|vet inte)[.! ]*$/i.test(n);
+ const q=f=>{const label=f.label.replace(/[?:.]+$/,'');return (/[?]$/.test(f.label)?f.label:tr('Kertoisitko: ','Kan du ange: ','Could you provide: ')+label+'?')+(f.options.length?'\n'+f.options.join(' / '):f.type==='checkbox'?tr('\nKyllä / Ei','\nJa / Nej','\nYes / No'):'')+(!f.required?tr(' (Voit ohittaa.)',' (Du kan hoppa över.)',' (You can skip.)'):'');};
+ const reply=(s,answer)=>({state:s,answer});
+ const summary=s=>s.schema.map((f,i)=>f.label+': '+(s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))).join('\n');
+ if(!active){
+  if(!requestQuote.test(n)&&!requestContact.test(n))return null;
+  if(/^(?:mika|mitka|miten|milla|miksi|paljonko|onko|saanko tietoa|what|how much|why|which|vad|hur mycket|varfor|vilken)\b/.test(n))return null;
+  if(/(?:missa|mista|where|var finns).*(?:lomake|form|formular)/.test(n))return null;
+  const forms=completeWebsiteForms(rows),kind=requestQuote.test(n)?'quote':'contact';
+  const matching=forms.filter(f=>f[0].kind===kind);
+  // Never silently select the wrong form or substitute a generic contact form for a quote.
+  const schema=matching.length===1?matching[0]:null;
+  if(!schema)return null;
+  const s={id:newId,importedForm:true,lang:L,phase:'collect',schema,index:0,values:{},expires:now+86400000};
+  return reply(s,tr('Totta kai! ','Absolut! ','Of course! ')+q(schema[0]));
+ }
+ const s={...state,values:{...state.values},expires:now+86400000};
+ if(cancel||s.phase==='confirm'&&no)return reply(null,tr('Selvä, pyyntöä ei lähetetty.','Okej, förfrågan skickades inte.','Okay, the request was not sent.'));
+ if(s.phase==='confirm'){
+  if(!yes)return reply(s,tr('Vahvista lähetys vastaamalla kyllä tai ei.','Bekräfta med ja eller nej.','Confirm with yes or no.'));
+  const find=re=>s.schema.findIndex(f=>re.test(norm(f.label)));
+  const email=s.schema.findIndex(f=>f.type==='email'||/email|sahkopost|e.post/.test(norm(f.label)));
+  const phone=s.schema.findIndex(f=>f.type==='tel'||/phone|puhel|telefon/.test(norm(f.label)));
+  const name=find(/^(?:nimi|name|namn|etu.nimi|fornamn|first name|full name|koko nimi|your name|ditt namn)/);
+  const result=reply({id:s.id,importedForm:true,lang:L,phase:'done',expires:s.expires},preview?tr('Demo valmis. Oikeaa pyyntöä ei lähetetty.','Demon är klar. Ingen riktig förfrågan skickades.','Demo complete. No real request was sent.'):tr('Kiitos! Pyyntösi on tallennettu yritykselle.','Tack! Din förfrågan har sparats åt företaget.','Thank you! Your request has been saved for the company.'));
+  if(!preview)result.lead={id:s.id,name:s.values[name]||'',contact:s.values[email]||s.values[phone]||'',message:summary(s)};
+  return result;
+ }
+ const f=s.schema[s.index];if(!f)return null;
+ let value=raw;
+ const retry=()=>reply(s,q(f));
+ if(!raw||skip&&f.required)return retry();
+ if(skip)value='';
+ else if(f.type==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw))return retry();
+ else if(f.type==='tel'&&(!/^\+?[\d ()-]{7,30}$/.test(raw)||raw.replace(/\D/g,'').length<7))return retry();
+ else if(f.type==='number'&&!/^-?\d+(?:[.,]\d+)?$/.test(raw))return retry();
+ else if(f.type==='date'&&!validDate(raw))return retry();
+ else if(f.type==='time'&&!/^(?:[01]?\d|2[0-3])[:.][0-5]\d$/.test(raw))return retry();
+ else if(f.options.length){const match=f.options.find(o=>norm(o)===n);if(!match)return retry();value=match;}
+ else if(f.type==='checkbox'){if(!yes&&!no||f.required&&!yes)return retry();}
+ else if(raw.endsWith('?'))return {state:s,answer:q(f)};
+ s.values[s.index]=value.slice(0,1200);s.index++;
+ if(s.index<s.schema.length)return reply(s,q(s.schema[s.index]));
+ s.phase='confirm';return reply(s,tr('Tarkista tiedot:','Kontrollera uppgifterna:','Please review your details:')+'\n'+summary(s)+'\n\n'+tr('Saanko lähettää nämä tiedot yritykselle? Vastaa kyllä tai ei.','Får jag skicka uppgifterna till företaget? Svara ja eller nej.','May I send these details to the company? Reply yes or no.'));
+}

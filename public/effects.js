@@ -438,7 +438,7 @@
         message: text,
         lang,
         profile,
-        history: localAiHistory.slice(-6),
+        history: localAiHistory.slice(-90),
       }),
     });
     const data = await response.json().catch(() => ({}));
@@ -450,7 +450,7 @@
       'I could not find a reliable answer to this in the company information.'
     );
     localAiHistory.push({ question: text, answer });
-    if (localAiHistory.length > 12) localAiHistory.splice(0, localAiHistory.length - 12);
+    if (localAiHistory.length > 90) localAiHistory.splice(0, localAiHistory.length - 90);
     return answer;
   }
 

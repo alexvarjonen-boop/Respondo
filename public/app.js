@@ -6510,7 +6510,7 @@ async function route() {
               // server restores the complete catalog using demoImportId.
               customFacts:previewFallbackFacts(question)
             },
-            history:demoHistory.slice(-12)
+            history:demoHistory.slice(-90)
           })
         });
         const replyLabel=(fi,sv,en)=>result.language==='fi'?fi:result.language==='sv'?sv:result.language==='en'?en:appText(fi,sv,en);
@@ -6571,7 +6571,7 @@ async function route() {
         }
         if(result.canLeaveContact||result.handoff) showPreviewLeadForm(chat,question,result.language||currentLang());
         demoHistory.push({question,answer:result.answer||''});
-        if(demoHistory.length>12) demoHistory.splice(0,demoHistory.length-12);
+        if(demoHistory.length>90) demoHistory.splice(0,demoHistory.length-90);
       }catch(error){
         if(bubble){bubble.classList.remove('preview-thinking');bubble.textContent=error.message||appText('Vastaaminen epäonnistui.','Det gick inte att svara.','Reply failed.');}
       }
@@ -7724,12 +7724,12 @@ async function route() {
               phone:values.phone,email:values.email,services:values.services,serviceArea:values.serviceArea,
               address:values.address,website:values.website,quoteRequestUrl:values.quoteRequestUrl,
               bookingUrl:values.bookingUrl,notes:values.notes},
-            history:previousHistory.slice(-12)
+            history:previousHistory.slice(-90)
           })
         });
         if(result.hybridStatus)document.dispatchEvent(new CustomEvent('respondo:hybrid-runtime',{detail:result.hybridStatus}));
         previousHistory.push({question:message,answer:result.answer||''});
-        if(previousHistory.length>12)previousHistory.shift();
+        if(previousHistory.length>90)previousHistory.shift();
         return result.firstPartyRespondo===true?{...result,actions:previewWithOwnerSubscribe(result.actions,message,result.language||lang)}:result;
       };
       const script=document.createElement('script');
