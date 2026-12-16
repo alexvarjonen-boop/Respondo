@@ -10,6 +10,7 @@
  * This feature requires a privacy/processor assessment and an explicit
  * deployment opt-in before enabling paid external calls.
  */
+import {modelClaimsSupported,eligibleEvidence} from './dialogue-evidence.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 
 const API_URL='https://api.openai.com/v1/responses';
@@ -47,6 +48,7 @@ export function publicFactsForGroundedAI(rows,question){
   for(const row of Array.isArray(rows)?rows:[]){
     // Imported public business site facts only. Never send a tenant owner's
     // private manual knowledge, employee conversations or captured leads.
+    if(!eligibleEvidence(row))continue;
     if(String(row?.source_type||row?.sourceType||'').toLowerCase()!=='website')continue;
     const url=String(row?.source_url||row?.sourceUrl||'');
     if(!/^https:\/\//i.test(url))continue;
@@ -121,7 +123,7 @@ export function verifiedStructuredGroundedAnswer(parsed,facts){
     if(!selected.some(x=>x===fact.row))selected.push(fact.row);
     quotes.push(quote);
   }
-  if(!validAnswer(parsed.answer,quotes) || contradictoryClaim(parsed.answer,quotes))return null;
+  if(!validAnswer(parsed.answer,quotes) || !modelClaimsSupported(parsed.answer,quotes) || contradictoryClaim(parsed.answer,quotes))return null;
   return {
     answer:parsed.answer.trim(),
     handoff:false,

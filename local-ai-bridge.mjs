@@ -105,6 +105,6 @@ export function createLocalAiBridge({ token = process.env.RESPONDO_LOCAL_AI_TOKE
       }
     });
   }
-  return { register, choose, generate, modelReady };
+  return { register, choose, generate, modelReady, busy:()=>Boolean(pending) };
 }
 export const localAiBridge = createLocalAiBridge();

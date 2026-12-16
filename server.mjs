@@ -68,6 +68,7 @@ import {tryConversationalAIResponse,interpretConversationalQuestion,conversation
 import {tenantLocalAiEnabled,localAiConsentRequest,publicTenantLocalAiRows,tenantLocalAiQuestionSafe,tenantLocalAiHistory,reserveTenantLocalAi,tenantPublicHybridEnabled,publicServiceCompositionQuestion,publicServiceBenefitQuestion,LOCAL_AI_DISABLED_VERSION} from './tenant-local-ai-policy.mjs';
 import {reserveHybridCalls,needsHybridReasoning,hybridCacheKey,readHybridCache,writeHybridCache} from './hybrid-ai-usage.mjs';
 import {classifyMainioSemanticIntent,mainioSemanticActions,interpretMainioLocalIntent} from './mainio-semantic-intent.mjs';
+import {publishedKnowledgeSql,eligibleEvidence,publicDestination,wantsHuman,resolveRateReference,serviceOffer,previousSubject} from './dialogue-evidence.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 import {storeAvailabilityAnswer,catalogStockAnswer} from './store-availability.mjs';
 import {liveInventoryTarget,readLiveInventory} from './live-inventory.mjs';
@@ -2449,14 +2450,29 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
   const language = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   const answer = (fi, sv, en) => language === 'sv' ? sv : language === 'en' ? en : fi;
   // Give the current single subscription price for monthly and general pricing questions.
-  const monthlyPlanList = answer("Respondo AI maksaa 250 €/kk kuukausitilauksella tai 2 400 €/vuosi (200 €/kk) vuositilauksella, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot.", "Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån) och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot.", "Respondo AI costs €250/month or €2,400/year (€200/month equivalent) and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot.");
+  const monthly=CURRENT_PRICE_CENTS.respondo_monthly/100;
+  const yearly=CURRENT_PRICE_CENTS.respondo_yearly/100;
+  const annual=yearly.toLocaleString('fi-FI').replace(/\s/g,' ');
+  const setup=SETUP_SERVICE_PRICE_CENTS/100;
+  const trial=ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS;
+  const monthlyPlanList=answer(
+    'Respondo AI maksaa '+monthly+' €/kk tai '+annual+' €/vuosi. Molempiin tilauksiin sisältyy '+trial+' päivän maksuton kokeilu. Valinnainen käyttöönotto maksaa '+setup+' € kertaluonteisesti, ja hinnat sisältävät ALV:n Suomessa.',
+    'Respondo AI kostar '+monthly+' €/mån eller '+annual+' €/år. Båda abonnemangen har en kostnadsfri provperiod på '+trial+' dagar. Valfri installation kostar '+setup+' € som engångsavgift och priserna inkluderar moms i Finland.',
+    'Respondo AI costs €'+monthly+'/month or €'+yearly.toLocaleString('en-US')+'/year. Both plans include a '+trial+'-day free trial. Optional setup costs €'+setup+' once, and prices include VAT in Finland.');
+  if(/^(?:miten (?:se|toi|taa|tama|respondo) toimii|how does (?:it|that|this|respondo) work|hur fungerar (?:det|den|respondo))$/.test(q) &&
+      (!history.length || /(?:myytte|teette|botti|respondo|sell|chatbot|saljer|erbjuder)/.test(normalizeSearchText(previousSubject(history))))) {
+    return {id:'respondo-faq-how-it-works',answer:answer(
+      'Voit tuoda tiedot verkkosivuiltasi ja tarkistaa ne ennen julkaisua. Kun lisäät botin sivuillesi, se vastaa asiakkaiden kysymyksiin hyväksymiesi tietojen perusteella.',
+      'Du kan importera information från din webbplats och granska den före publicering. När du lägger till botten på webbplatsen svarar den på kundernas frågor utifrån de uppgifter du har godkänt.',
+      'You can import information from your website and review it before publishing. Once you add the chatbot to your site, it answers customer questions using the information you approved.')};
+  }
 
   // Superlative price questions need the cheapest plan, not a generic
   // checkout link or an unsorted list of all plans.
   if (/\b(?:cheapest|least expensive|most affordable|lowest (?:price|cost)|halvin|halvimm\w*|edullisin|edullisimm\w*|billigast\w*|for\s*manligast\w*|billigaste)\b/.test(q)) {
     return {
       id:'respondo-faq-cheapest-pricing',
-      answer:answer("Respondo AI maksaa 250 €/kk kuukausitilauksella tai 2 400 €/vuosi (200 €/kk) vuositilauksella, ja valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti. Hinnat sisältävät ALV:n Suomessa. Pyydä maksuton demo osoitteessa respondoai.fi/yhteystiedot.", "Respondo AI kostar 250 €/mån eller 2 400 €/år (200 €/mån) och valfri installation kostar 200 € som engångsavgift. Priserna inkluderar moms i Finland. Boka en kostnadsfri demo på respondoai.fi/yhteystiedot.", "Respondo AI costs €250/month or €2,400/year (€200/month equivalent) and optional assisted setup costs €200 once. Prices include VAT in Finland. Book a free demo at respondoai.fi/yhteystiedot.")
+      answer:monthlyPlanList
     };
   }
 
@@ -2547,7 +2563,7 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
     return {
       id:'respondo-faq-what-we-sell',
       answer:answer(
-        'Respondo myy yrityksille AI-asiakaspalvelubottipalvelua. Botti asennetaan yrityksen verkkosivulle, ja se vastaa asiakkaiden kysymyksiin yrityksen omien tietojen perusteella 24/7.',
+        'Tarjoamme yrityksille verkkosivuille asennettavan AI-asiakaspalvelubotin. Se vastaa asiakkaiden kysymyksiin yrityksen omien tietojen perusteella 24/7 ja voi kerätä yhteydenottopyyntöjä.',
         'Respondo säljer en AI-kundtjänstbot för företag. Botten installeras på företagets webbplats och svarar på kundernas frågor utifrån företagets egna uppgifter dygnet runt.',
         'Respondo sells an AI customer-service chatbot for businesses. It is installed on a company website and answers customer questions from the company’s own information 24/7.'
       )
@@ -2557,7 +2573,9 @@ function respondoProductFaqMatch(message, lang = 'fi', history = []) {
   if (/(?:vuodessa|vuosihinta|vuositilaus|vuodeksi|ent[aä] vuodessa|yearly|annual|per year|a year|arspris|årspris|per ar|per år|arsabonnemang|årsabonnemang)/.test(q)) {
     return {
       id:'respondo-faq-annual-pricing',
-      answer:answer("Vuositilaus maksaa 2 400 € vuodessa (200 €/kk), säästö 600 € vuodessa verrattuna kuukausitilaukseen. Hinta sisältää ALV:n Suomessa.", "Årsabonnemang kostar 2 400 € per år (200 €/mån), en besparing på 600 € per år. Priset inkluderar moms i Finland.", "Annual billing costs €2,400 per year (€200/month), saving €600 annually compared with monthly billing. Includes VAT in Finland.")
+      answer:answer('Vuositilaus maksaa '+annual+' € vuodessa ('+yearly/12+' €/kk), säästö '+(12*monthly-yearly)+' € vuodessa verrattuna kuukausitilaukseen. Hinta sisältää ALV:n Suomessa.',
+        'Årsabonnemanget kostar '+annual+' € per år ('+yearly/12+' €/mån). Du sparar '+(12*monthly-yearly)+' € per år. Priset inkluderar moms i Finland.',
+        'The annual plan costs €'+yearly.toLocaleString('en-US')+' per year (€'+yearly/12+'/month). You save €'+(12*monthly-yearly)+' per year. The price includes VAT in Finland.')
     };
   }
 
@@ -2742,8 +2760,12 @@ function implicitReturnQuestion(value) {
     || /\b(?:vad (?:om|h[aä]nder om)|om)\s+jag\s+(?:inte gillar|inte tycker om|inte ar nojd|angrar mig|andrar mig)\b/.test(q)
     || /\b(?:jag angrar (?:mig|kopet)|jag ar inte nojd med (?:produkten|kopet|varan))\b/.test(q);
 }
+function phoneRepairOffer(q){
+  return /^(?:do you (?:offer|provide)|tarjoatteko|teetteko|erbjuder ni) (?:phone repairs?|mobile phone repairs?|puhelinhuolto[a]?|puhelin(?:ten)?korjaus(?:ta)?|telefonreparation(?:er)?)$/.test(q);
+}
 function queryTopic(query) {
   const q=normalizeSearchText(query);
+  if(phoneRepairOffer(q))return 'services';
   if(implicitReturnQuestion(q))return 'returns';
   const explicitContact=explicitContactQuestion(q);
   if(explicitContact) return 'contact';
@@ -3625,15 +3647,16 @@ function verifiedProductCards(result) {
   if (result?.handoff || result?.intent !== 'Tuotteet') return [];
   const cards=[];const seen=new Set();
   for (const row of Array.isArray(result?.selected)?result.selected:[]) {
+    if(!eligibleEvidence(row)||result.sourceIds?.length&&!result.sourceIds.map(String).includes(String(row.id)))continue;
     const product=parseProductKnowledgeRow(row);
-    if (!product?.name || !product.url) continue;
+    if (!product?.name || !publicDestination(product.url)) continue;
     let url='',imageUrl='';
     try {
       const parsed=new URL(product.url);
       if (!['http:','https:'].includes(parsed.protocol) || parsed.username || parsed.password) continue;
       url=parsed.href;
     } catch {continue;}
-    if (product.imageUrl) {
+    if (product.imageUrl && publicDestination(product.imageUrl)) {
       try {
         const image=new URL(product.imageUrl);
         if (['http:','https:'].includes(image.protocol) && !image.username && !image.password) imageUrl=image.href;
@@ -3680,7 +3703,7 @@ async function verifiedProductCardImage(card) {
     expected=new URL(card.url);
     if (!['https:','http:'].includes(expected.protocol) || expected.username || expected.password) return '';
   } catch { return ''; }
-  const key=expected.origin+expected.pathname;
+  const key=expected.origin+expected.pathname+expected.search;
   const now=Date.now();
   let cached=productCardImageCache.get(key);
   if(cached && cached.expires>now) return cached.promise;
@@ -4037,6 +4060,7 @@ function verifiedContactPage(rows) {
 
 function explicitContactQuestion(message) {
   const q=normalizeSearchText(message);
+  if(phoneRepairOffer(q))return '';
   // Shipping/postage fee questions must never be mistaken for Swedish e-post
   // contact wording or other contact intent aliases.
   if(/\b(?:toimit|postikulu|postitus|shipping|delivery|postage|frakt|leverans)\w*\b/.test(q)
@@ -4414,7 +4438,15 @@ function verifiedBusinessLocationValue(rows) {
 
 
 function exactLabeledServicePrice(rows,message,history,lang) {
-  const q=normalizeSearchText(message);
+  // A polite preamble can precede one complete price question. Do not
+  // discard conditions, other questions or numerical qualifiers.
+  const text=String(message||'').trim();
+  const segments=text.split(/(?<=[.!])\s+/);
+  const intro=segments.slice(0,-1).join(' ');
+  const polite=segments.length>1&&!/[?\d€]/.test(intro)&&
+    /^(?:hei|moi|hej|hi|hello|terve|i am|jag |harkitsen)/i.test(intro)&&
+    !/\b(?:jos|ellei|if|unless|except|om|forutom|vain|only|endast|discount|alennus|rabatt)\b/.test(normalizeSearchText(intro));
+  const q=normalizeSearchText(polite?segments.at(-1):message);
   const direct=q.match(/^(?:(?:paljonko|paljoko|paljo|mita) (.+?) (?:maksaa|maaksaa)(?: tunnilta)?|mika on (?:palvelun )?(.+) hinta|(?:vad|va|hur mycket) (?:kostar|kostarr) (.+?)(?: per timme)?|how much (?:does (.+?) cost(?: per hour)?|is (.+))|what (?:is the (?:price|prcie) of (.+)|does (.+) cost))$/);
   let subject=direct?.slice(1).find(Boolean)||'';
   if (/^(?:se|tama|tuo|det|den|detta|it|that|this)$/.test(subject)) {
@@ -4801,6 +4833,10 @@ function openingHoursRequestedDay(message) {
 // Saturday when the visitor asks about the full weekend.
 function openingHoursRequestedDays(message) {
   const q=normalizeSearchText(message);
+  if(/\b(?:huomenna|tanaan|today|tomorrow|imorgon|idag)\b/.test(q)){
+    const date=exceptionQueryDate(message);
+    if(date)return [OPENING_HOUR_DAYS[(new Date(date+'T12:00Z').getUTCDay()+6)%7]];
+  }
   if(/\b(?:viikonlopp\w*|weekends?|helgen|helger|veckoslut\w*)\b/.test(q)){
     return OPENING_HOUR_DAYS.slice(5);
   }
@@ -4945,6 +4981,8 @@ function directOpeningHoursAnswer(rows,message,lang='fi') {
   const seen=new Set();
   for(const item of parsed){
     if(!item.day || !item.value || seen.has(item.day.key)) continue;
+    if(parsed.some(other=>other.day?.key===item.day.key&&other.value&&other.value!==item.value))
+      return {answer:'',handoff:true,confidence:.1,intent:'Aukioloajat',qualityFlag:'conflicting_hours',sourceIds:[],selected:[]};
     seen.add(item.day.key);
     unique.push(item);
   }
@@ -5713,7 +5751,7 @@ function conversationalClarification(value, lang='fi', history=[]) {
     return say('Minkä tuotteen värejä tarkoitat?','Vilken produkts färger menar du?','Which product’s colors do you mean?');
   }
 
-  const vague=/\b(?:se|sen|sita|siita|sille|siihen|tama|taman|tuo|tuota|tota|toi|ne|niita|niiden|sama|it|that|this|those|them|same|det|den|detta|dem|samma)\b/.test(q);
+  const vague=/\b(?:se|sen|sita|siita|sille|siihen|tama|taa|taman|tuo|tuota|tota|toi|ne|niita|niista|niiden|sama|it|that|this|those|them|same|det|den|detta|dem|samma)\b/.test(q);
   if (vague && !meaningfulConversationTurn(history)) {
     return say('Mitä asiaa tarkoitat?','Vad syftar du på?','What are you referring to?');
   }
@@ -5729,7 +5767,7 @@ function contextualizeConversationQuery(message, history = []) {
   if (!current || !q) return current;
 
   const previousTurn=meaningfulConversationTurn(history);
-  const previous=previousTurn?.question||'';
+  const previous=previousSubject(history)||previousTurn?.question||'';
 
   const correction=q.match(/^(?:ei vaan|eikun|ei kun|tarkoitin|siis tarkoitin|siis ei|actually|no i mean|i mean|i meant|sorry i meant|nej jag menar|jag menade|alltsa jag menar)\s+(.+)$/);
   if (correction) {
@@ -5743,7 +5781,7 @@ function contextualizeConversationQuery(message, history = []) {
   const shortContinuation=q.split(/\s+/).length<=7
     ? q.match(/^(?:ja|and|also|then|och|sen)\s+(.+)$/)
     : null;
-  const pronoun=/\b(?:se|sen|sita|siita|sille|siihen|tama|taman|tuo|tuota|tota|toi|ne|niita|niiden|sama|saman|it|that|this|those|them|same|det|den|detta|dem|samma)\b/.test(q);
+  const pronoun=/\b(?:se|sen|sita|siita|sille|siihen|tama|taa|taman|tuo|tuota|tota|toi|ne|niita|niista|niiden|sama|saman|it|that|this|those|them|same|det|den|detta|dem|samma)\b/.test(q);
   const terseTopic=/^(?:paljonko|mita maksaa|mika hinta|hinta|minkahintainen|kuinka kauan|kauanko|milloin|monelta|mihin aikaan|onko auki|huomenna|tanaan|lauantaina|sunnuntaina|viikonloppuna|saako sen|saako sita|voiko sen|voiko sita|onnistuuko se|onko sita|onko niita|loytyyko sita|varastossa|mita vareja|mita kokoja|entako toimitus|entako palautus|miksi|miksi niin|how much|what price|how long|when|what time|is it open|tomorrow|today|this weekend|can i get it|can you do it|is it available|in stock|what colors|what colours|what sizes|why|why is that|hur mycket|vad kostar|hur lange|nar|vilken tid|oppet|imorgon|idag|i helgen|finns den|i lager|vilka farger|vilka storlekar|varfor)\b/.test(q);
   const currentTopic=conversationTopic(q);
   const likelyFollowUp=Boolean(lead||shortContinuation||pronoun||terseTopic);
@@ -5892,7 +5930,7 @@ function respondoSitePageActions(message, lang='fi', faqId='') {
 }
 
 function chatActions(rows, message, handoff = false, lang = 'fi', selected = []) {
-  rows=(Array.isArray(rows)?rows:[]).filter(row=>row&&row.approved!==false);
+  rows=(Array.isArray(rows)?rows:[]).filter(row=>eligibleEvidence(row));
   const actionLang = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   const q = normalizeSearchText(message);
   const quote = knowledgeValue(rows, 'Tarjouspyyntölomake');
@@ -5912,6 +5950,7 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
       if(/[\r\n]/.test(raw))return;
       try{
         const target=new URL(raw);
+        if(/^https?:$/.test(target.protocol)&&!publicDestination(raw))return;
         if(!['http:','https:','mailto:','tel:'].includes(target.protocol)||target.username||target.password)return;
         if(target.protocol==='tel:'&&!/^\+?[\d ().-]{5,30}$/.test(target.pathname))return;
         if(target.protocol==='mailto:'&&(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(target.pathname)||target.search||target.hash))return;
@@ -5922,6 +5961,9 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
     actions.push(action);
   };
 
+  if(wantsHuman(message)){
+    return [{type:'contact',mode:'contact_form',label:actionLang==='en'?'Request human assistance':actionLang==='sv'?'Be om personlig hjälp':'Pyydä henkilökohtaista apua'}];
+  }
   // Retrieval candidates cannot become recommendations after a handoff or
   // in response to an unrelated order tracking question.
   if (!handoff && !returnIntent && !isOrderTrackingQuestion(message) && !broadProductQuestion(message)) {
@@ -5933,7 +5975,7 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
       if(!product?.url) continue;
       push({
         type:'product',
-        label:actionLang==='en'?'View '+product.name:actionLang==='sv'?'Visa '+product.name:'Katso '+product.name,
+        label:actionLang==='en'?'View product':actionLang==='sv'?'Visa produkt':'Katso tuote',
         url:product.url,
       });
     }
@@ -6002,7 +6044,7 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
     push({ type: 'callback', mode: 'lead', label: actionLang === 'en' ? 'Request a callback' : actionLang === 'sv' ? 'Be om kontakt' : 'Pyydä yhteydenottoa' });
   }
 
-  if (phone && (handoff || /puhelin|soita|soittaa|yhteys|phone|call|telefon|ringa|kontakt/.test(q))) {
+  if (phone && !phoneRepairOffer(q) && (handoff || /puhelin|soita|soittaa|yhteys|phone|call|telefon|ringa|kontakt/.test(q))) {
     push({ type: 'phone', label: actionLang === 'en' ? 'Call' : actionLang === 'sv' ? 'Ring' : 'Soita', url: 'tel:' + phone.replace(/\s+/g, '') });
   }
   if (email && (handoff || /sahkoposti|sähköposti|email|e-mail|meili|yhteys|e-post|contact|kontakt/.test(q))) {
@@ -7887,13 +7929,15 @@ function conciseKnowledgeAnswer(row, query) {
   const ranked=sentences.map((sentence,index)=>{
     const tokens=searchTokens(sentence); let score=0;
     for(const token of tokens) if(qTokens.has(token)) score+=5;
-    if(/[€$£]|\b\d+[,.]?\d*\s*(?:€|eur|%|päiv|day|dag|kk|month|mån|vuosi|year|år)\b/i.test(sentence)) score+=1;
+    if(score>0 && /[€$£]|\b\d+\s*(?:eur|päiv|day|dag|month|vuosi|year)\b/i.test(sentence)) score+=1;
     return {sentence,index,score};
   }).sort((a,b)=>b.score-a.score||a.index-b.index);
   const best=ranked.filter(x=>x.score>0).slice(0,2);
-  const chosen=(best.length?best:ranked.slice(0,2)).sort((a,b)=>a.index-b.index).map(x=>x.sentence);
+  const website=['website','demo_import'].includes(row.source_type);
+  if(website&&!best.length&&!searchTokens(row.title).some(token=>qTokens.has(token)))return '';
+  const chosen=(best.length?best:ranked.slice(0,website?1:2)).sort((a,b)=>a.index-b.index).map(x=>x.sentence);
   let answer=chosen.join(' ').replace(/\b([A-Za-zÀ-ž]{3,})\s+\1\b/gi,'$1').replace(/\s+/g,' ').trim();
-  if(answer.length>340) answer=answer.slice(0,337).replace(/\s+\S*$/,'')+'…';
+  if(answer.length>340) answer=chosen.find(s=>s.length<=340&&/[.!?]$/.test(s))||'';
   return answer;
 }
 
@@ -8150,6 +8194,16 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
     }
   }
 
+  const reference=resolveRateReference(originalMessage,history,rows,responseLang);
+  if(reference?.clarify)return {answer:reference.clarify,handoff:false,confidence:.85,intent:'Tarkennus',sourceIds:[],selected:[]};
+  if(reference?.subject){
+    const lookup='what is the price of '+reference.subject;
+    const match=exactLabeledServicePrice(rows,lookup,[],responseLang);
+    if(match)return match;
+  }
+  const offer=serviceOffer(rows,originalMessage,responseLang);
+  if(offer)return offer;
+
   // Exact labeled rates and conflicts precede specialist service shortcuts.
   const exactServicePrice=exactLabeledServicePrice(rows,originalMessage,history,responseLang)||exactLabeledServicePrice(rows,cleanMessage,history,responseLang);
   if(exactServicePrice)return exactServicePrice;
@@ -8335,11 +8389,18 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
       sourceIds:[],selected:[]};
   }
 
-  const dateException=answerBranchException({rows,message:cleanMessage,history,lang:responseLang});
+  const relativeDay=/^(?:(?:enta|och|and|what about|how about) )?(?:huomenna|tanaan|tomorrow|today|idag|imorgon)$/.test(normalizeSearchText(cleanMessage));
+  const inheritedHours=relativeDay && queryTopic(previousSubject(history))==='hours';
+  if(relativeDay&&!inheritedHours){
+    const answer=responseLang==='en'?'Do you mean opening hours or an appointment?':responseLang==='sv'?'Menar du öppettider eller en bokning?':'Tarkoitatko aukioloaikoja vai ajanvarausta?';
+    return {answer,handoff:false,confidence:.7,intent:'Tarkennus',sourceIds:[],selected:[]};
+  }
+  const hoursMessage=inheritedHours?'opening hours '+cleanMessage:cleanMessage;
+  const dateException=answerBranchException({rows,message:hoursMessage,history,lang:responseLang});
   if(dateException)return dateException;
   const branchHours=resolveBranchOpeningHours({
-    rows,message:cleanMessage,history,lang:responseLang,companyName,
-    isHoursQuestion:queryTopic(cleanMessage)==='hours' ||
+    rows,message:hoursMessage,history,lang:responseLang,companyName,
+    isHoursQuestion:inheritedHours || queryTopic(cleanMessage)==='hours' ||
       /(?:auki|avoinna|sulke|sulj|opening|hours|close|closing|oppettid|öppettid|stanger|stänger)/i.test(cleanMessage),
     parseHours:openingHoursSegments,usableRow:usableWebsiteRow,
   });
@@ -8381,7 +8442,7 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
         : 'Tämän toimipisteen aukioloaikoja ei voitu varmistaa julkaistuista tiedoista.';
     return {answer:branchHours.branch+': '+unavailable,handoff:false,confidence:0.2,intent:'Aukioloajat',sourceIds:[],selected:[]};
   }
-  const openingHoursResult=directOpeningHoursAnswer(rows,cleanMessage,responseLang);
+  const openingHoursResult=directOpeningHoursAnswer(rows,hoursMessage,responseLang);
   if(openingHoursResult) return openingHoursResult;
 
   if (queryTopic(cleanMessage) === 'quote') {
@@ -8872,10 +8933,11 @@ async function generateGroundedAnswer(args={}) {
   // Enforce the approval boundary before *any* local or model-based routing,
   // not just when constructing product cards or checking numeric claims.
   // Legacy public demo rows have no approval field and remain eligible.
-  const eligibleRow=row=>row&&row.approved!==false&&(!args.tenantId||!row.tenant_id||String(row.tenant_id)===String(args.tenantId))&&!containsKnowledgeInstructionAttack([row.title,row.answer,...(Array.isArray(row.keywords)?row.keywords:[])].join('\n'));
+  const eligibleRow=row=>eligibleEvidence(row,args.tenantId);
   args={...args,rows:(Array.isArray(args.rows)?args.rows:[]).filter(eligibleRow),
     ...(Array.isArray(args.modelRows)?{modelRows:args.modelRows.filter(eligibleRow)}:{})};
   const originalQuestion=String(args.message||'');
+  if(wantsHuman(originalQuestion))return {answer:'',handoff:true,confidence:1,intent:'Asiakaspalvelija',sourceIds:[],selected:[]};
   // Preview-only diagnostics: no prompts, credentials, source contents or IDs.
   const trace=args.previewHybridTrace;
   const noteHybrid=reason=>{if(trace)trace.reason=reason;};
@@ -8957,8 +9019,8 @@ async function generateGroundedAnswer(args={}) {
   })) return {answer:'',handoff:true,confidence:0.2,intent:'Hinta',sourceIds:[],selected:[]};
   if(isPriceRequest && servicePriceSources && !rawResult?.handoff &&
       String(rawResult?.answer||'').trim()) {
-    const refersBack=/\b(?:se|sen|sita|siita|tama|tuo|it|that|this|det|den|detta)\b/.test(normalized);
-    const priorQuestion=refersBack?meaningfulConversationTurn(args.history)?.question:'';
+    const refersBack=/\b(?:se|sen|sita|siita|tama|taa|toi|niista|tuo|it|that|this|det|den|detta)\b/.test(normalized);
+    const priorQuestion=refersBack?previousSubject(args.history):'';
     const sourceQuestion=priorQuestion || message;
     const focus=focusMultiPriceAnswer(rawResult.answer,sourceQuestion);
     if(focus.status==='focused') rawResult={...rawResult,answer:focus.answer};
@@ -9023,11 +9085,14 @@ async function generateGroundedAnswer(args={}) {
     const citedPublicRows=groundedLocalRewrite?publicRows.filter(row=>citedIds.has(String(row.id))):[];
     const compositionRows=demoLocalScope?publicRows.filter(row=>citedIds.has(String(row.id))):catalogOverviewRewrite?catalogRows:publicCompositionOnly&&!publicServiceRewrite?serviceRows:groundedLocalRewrite?citedPublicRows:(serviceRows.length?serviceRows:publicRows);
     if(!compositionRows.length){noteHybrid('no_public_evidence');return result;}
+    if(localAiBridge.busy()){noteHybrid('worker_busy');return result;}
     if(demoLocalScope ? !reserveDemoLocalAi(args.demoLocalImportId) : (args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId))){noteHybrid('tenant_rate_limit');return result;}
     noteHybrid('model_requested');
     const semantic=await tryConversationalAIResponse({
       question:demoLocalScope?demoCompositionQuestion(args.lang,serviceOverviewRewrite,catalogOverviewRewrite):publicCompositionOnly?(catalogOverviewRewrite?(args.lang==='en'?'What do you sell?':args.lang==='sv'?'Vad säljer ni?':'Mitä myytte?'):publicServiceCompositionQuestion(args.lang,benefitOverview,publicServiceRewrite)):message,rows:compositionRows,
       rankingQuestion:message,serviceOverview:serviceOverviewRewrite,
+      concepts:multilingualServiceConcepts,
+      requireMatch:!citedIds.size&&!serviceOverviewRewrite&&!catalogOverviewRewrite,
       history:(demoLocalScope||publicCompositionOnly)?[]:args.allowLocalAi===true?args.history:tenantLocalAiHistory(args.history),lang:args.lang,
       plan:catalogOverviewRewrite?{kind:'business',searchQueries:['tuotteet valikoima products sortiment']}:serviceOverviewRewrite?{kind:'business',searchQueries:['palvelut palvelumme services tjänster']}:null,
       diagnostics:trace,
@@ -9036,7 +9101,10 @@ async function generateGroundedAnswer(args={}) {
     if(semantic && semantic.sourceIds?.length) {
       const checked=guardCitedNumericFacts(verifyRetailAnswer(semantic,args.rows,message,args.lang,parseProductKnowledgeRow,requestedProductFamily,productMatchesFamily),args.rows);
       if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length)noteHybrid('ollama_answer');
-      if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length)return checked;
+      if(checked && !checked.handoff && !checked.qualityFlag && checked.answer && checked.sourceIds?.length){
+        if(catalogOverviewRewrite)return {...checked,intent:'Tuotteet'};
+        return checked;
+      }
       noteHybrid('model_fact_guard');
     }else {
       noteHybrid('model_unavailable_or_rejected');
@@ -15898,7 +15966,7 @@ async function processExternalChannelMessage(tenant, channel, contactId, message
   }
 
   const kr = await q(
-    'SELECT * FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC,created_at DESC',
+    publishedKnowledgeSql,
     [tenant.id],
   );
   try{
@@ -15916,6 +15984,7 @@ async function processExternalChannelMessage(tenant, channel, contactId, message
   // Use complete historical pairs only. The new customer message was just
   // appended and must not be fed back into the model as previous history.
   const history=reconstructedConversationHistory(hr.rows.reverse());
+  lang=detectCustomerQuestionLanguage(message,lang,history);
 
   const result = await generateGroundedAnswer({
     tenantId:String(tenant.id),companyName:tenant.name,rows:kr.rows,message,history,lang,pageContext:{},
@@ -16646,10 +16715,10 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
             previewIsFirstPartyRespondo=isFirstPartyRespondoTenant(tr.rows[0]);
             previewMainioTenant=isMainioMovingTenant(tr.rows[0]);
             const kr = await q(
-              'SELECT id,tenant_id,approved,category,title,answer,keywords,source_type,source_url FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC,created_at DESC LIMIT 1000',
+              publishedKnowledgeSql+' LIMIT 1000',
               [tr.rows[0].id],
             );
-            rows = [...kr.rows, ...rows].slice(0, 1100);
+            rows = body.dashboardPreview===true ? kr.rows : [...kr.rows, ...rows].slice(0, 1100);
             // Only a server-resolved owner's workspace may spend model quota.
             // Browser-submitted preview/profile facts are never sent externally.
             if(body.dashboardPreview===true){
@@ -17806,7 +17875,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
         minutes=>configuredServiceSlots(t,minutes),{namedCustomOnly:true})
       : null;
     if(!lawnCapacityReply && thread && (activeNewSales || (!isFirstPartyRespondoTenant(t) && !activeLegacySales && (industryIntakeKind(message)!=='booking' || isNamedOnsiteOrder(message)) && !isPostcodeQuestion(message)))){
-      salesKnowledge=await q('SELECT * FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC, created_at DESC',[t.id]);
+      salesKnowledge=await q(publishedKnowledgeSql,[t.id]);
       sales=await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext,salesKnowledge.rows.filter(usableWebsiteRow),history.filter(row=>Date.now()-new Date(row.created_at).getTime()<45*60*1000));
     }
     if(sales?.answer){
@@ -17851,7 +17920,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     let knowledgeResult=salesKnowledge;
     let industryReply;
     if(!lawnCapacityReply && !sales?.append && thread && (activeIntake || requestedIntake) && !isFirstPartyRespondoTenant(t) && !isMainioMovingTenant(t)){
-      knowledgeResult=await q('SELECT * FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC, created_at DESC',[t.id]);
+      knowledgeResult=await q(publishedKnowledgeSql,[t.id]);
       const serviceRows=knowledgeResult.rows.filter(usableWebsiteRow)
         .filter(row=>['services','products'].includes(knowledgeRowTopic(row)));
       const previous=activeIntake ? await q(`SELECT metadata->'industryIntake' AS state
@@ -17907,7 +17976,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
         verified:false,actions:[],products:[],canLeaveContact:state.stage==='confirmed',
         industryIntake:{status:state.stage,language:detectedLang,...(summary?{confirmationId:stored.id}:{})}});
     }
-    const kr = knowledgeResult || await q('SELECT * FROM knowledge WHERE tenant_id=$1 AND approved=true ORDER BY updated_at DESC, created_at DESC', [t.id]);
+    const kr = knowledgeResult || await q(publishedKnowledgeSql, [t.id]);
     try{
       kr.rows=await qualityAliasesForTenant(pool,t.id,kr.rows);
     }catch(error){
@@ -18036,6 +18105,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
         ? answer : noAnswer;
     }
 
+    if(wantsHuman(message)&&handoff)answer=responseLang==='en'?'How can our team reach you?':responseLang==='sv'?'Hur kan vår kundtjänst nå dig?':'Miten asiakaspalvelijamme tavoittaa sinut?';
     const actionRows = firstPartyRespondo ? safeKnowledgeRows : kr.rows;
     let actions = widgetSubscribe
       ? [widgetSubscribe] : chatActions(actionRows, message, handoff, responseLang, result.selected);
@@ -18094,6 +18164,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
 
     return res.json({
       answer,
+      language:responseLang,
       conversationId,
       handoff,
       confidence: handoff ? Math.min(result.confidence, 0.35) : result.confidence,

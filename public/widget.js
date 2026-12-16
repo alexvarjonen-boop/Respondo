@@ -58,7 +58,7 @@
   // Swedish or English. If the host page does not declare a supported language,
   // fall back to the embed setting / saved browser language instead of silently
   // forcing Finnish.
-  const widgetLang = isPreview ? normalizeLang(requestedLang) : pageLang
+  let widgetLang = isPreview ? normalizeLang(requestedLang) : pageLang
     ? pageLang
     : requestedLang === 'auto'
       ? normalizeLang(storedLang || navigator.language)
@@ -2138,6 +2138,7 @@
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Chat failed');
+      if (['fi','sv','en'].includes(data.language)) widgetLang=data.language;
       answerReceived = true;
       rememberSessionMessage(message,'user');
       const shownAnswer = data.answer || t('En löytänyt tähän varmaa vastausta.', 'I cannot find a reliable answer to this yet.');
