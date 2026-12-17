@@ -129,6 +129,7 @@
 .traffic-menu-toggle:focus-visible,.traffic-navigation button:focus-visible,.traffic-navigation a:focus-visible{outline:3px solid #3478db;outline-offset:3px}
 .traffic-navigation{position:absolute;z-index:30;top:calc(100% + 10px);right:0;width:min(330px,calc(100vw - 36px));padding:10px;border:1px solid #e1e1df;border-radius:20px;background:#fff;box-shadow:0 20px 70px rgba(20,25,35,.16)}
 .traffic-navigation[hidden],.traffic-view[hidden]{display:none!important}
+#ownerCenterLink[hidden]{display:none!important}
 .traffic-navigation-label{margin:7px 11px 9px;font-size:11px;letter-spacing:.10em;text-transform:uppercase;font-weight:850;color:#727780}
 .traffic-navigation button,.traffic-navigation a{font:inherit;text-decoration:none;color:#171a20;width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;background:transparent;border:0;border-radius:12px;padding:14px 13px;text-align:left;font-size:14px;font-weight:700;cursor:pointer}
 .traffic-navigation button:hover,.traffic-navigation a:hover{background:#f3f4f6}
@@ -176,6 +177,7 @@
       <button type="button" data-traffic-view="companies" id="trafficNavCompanies"></button>
       <button type="button" data-traffic-view="setup" id="trafficNavSetup"></button>
       <div class="traffic-navigation-secondary">
+        <a id="ownerCenterLink" href="/owner" hidden>Respondo Owner</a>
         <a id="dashboardLink" href="/app"></a>
         <button type="button" id="refresh"></button>
       </div>
@@ -590,7 +592,7 @@ const SL={
  config:'Muokkaa botin nimeä ja tervehdystä',configTitle:'Botin perustiedot',configName:'Botin nimi',configGreeting:'Aloitustervehdys',configAvatar:'Botin kuvake',configSave:'Tallenna botin asetukset',configSaved:'Botin asetukset tallennettu.',create:'Luo tunnukset',rotate:'Muuta tunnukset',handover:'Merkitse luovutetuksi',import:'Tuo sivuston tiedot bottiin',importing:'Haetaan ja tallennetaan yritystietoja…',imported:'Tiedot tuotu bottiin',due:'Valmis viimeistään',customerLogin:'Avaa asiakkaan kirjautuminen',privateNote:'Tee botin viimeistely erillisessä yksityisessä selausikkunassa, jotta oma omistajaistuntosi säilyy.',extra:'Lisätyötila: asiakkaalla on jo Respondo-tunnukset.',
  dialog:'Yrityksen kirjautumistiedot',login:'Yksilöllinen kirjautumistunnus',password:'Väliaikainen salasana',hint:'Tunnus ja vahva salasana näkyvät yllä valmiina. Paina Tallenna tunnukset ennen kuin kopioit ne asiakkaalle. Lähetä tiedot henkilökohtaisesti esimerkiksi osoitteesta info@respondoai.fi. Asiakas voi vaihtaa salasanan asetuksissa.',
  generate:'Luo vahva salasana',copy:'Kopioi asiakasviesti',save:'Tallenna tunnukset',close:'Sulje',saved:'Tunnukset on tallennettu. Kopioi nyt viesti ja lähetä se henkilökohtaisesti.',copied:'Viesti kopioitu. Lähetä se asiakkaalle henkilökohtaisesti.',copyFail:'Kopiointi epäonnistui. Kopioi tiedot käsin.',
- confirm:'Oletko varmasti viimeistellyt botin ja lähettänyt kirjautumistiedot asiakkaalle itse? Respondo ei lähetä tästä automaattista sähköpostia. Uusissa käyttöönottotilauksissa 3 päivän kokeilu ja sitä seuraava laskutus alkavat vasta tämän vahvistuksen jälkeen.',billingNow:'3 päivän kokeilu käynnistyi. Ensimmäinen tilauspaketin veloitus tehdään kokeilun päätyttyä.',billingFree:'Luovutus vahvistettu. Käyttöönotto ja tilauspaketti ovat henkilökohtaisella koodilla 0 €, eikä maksua veloiteta myöhemminkään.',
+ confirm:'Oletko varmasti viimeistellyt botin ja lähettänyt kirjautumistiedot asiakkaalle itse? Respondo ei lähetä tästä automaattista sähköpostia. Tilaukseen kuuluva kokeilu alkaa tästä vahvistuksesta, ja laskutus alkaa vasta kokeilun jälkeen.',billingNow:'7 päivän kokeilu käynnistyi. Ensimmäinen tilauspaketin veloitus tehdään kokeilun päätyttyä.',billingFree:'Luovutus vahvistettu. Käyttöönotto ja tilauspaketti ovat henkilökohtaisella koodilla 0 €, eikä maksua veloiteta myöhemminkään.',
  confirmed:'Luovutus vahvistettu.',failed:'Toiminto epäonnistui. Yritä uudelleen.',
  mail:(email,password)=>'Hei!\n\nYrityksesi Respondo AI -botti on otettu käyttöön ja valmis tarkistettavaksi.\n\nKirjaudu: https://respondoai.fi/kirjaudu\nKirjautumistunnus: '+email+'\nVäliaikainen salasana: '+password+'\n\nVoit vaihtaa salasanan asetuksissa kirjautumisen jälkeen.\n\nYstävällisin terveisin,\nRespondo AI'
  },
@@ -604,7 +606,7 @@ const SL={
  config:'Ändra bottens namn och hälsning',configTitle:'Bottens grunduppgifter',configName:'Bottens namn',configGreeting:'Välkomsttext',configAvatar:'Bot-ikon',configSave:'Spara botinställningar',configSaved:'Botinställningar sparade.',create:'Skapa inloggning',rotate:'Ändra inloggning',handover:'Bekräfta överlämning',import:'Importera webbplatsdata',importing:'Importerar företagsuppgifter…',imported:'Uppgifter importerade',due:'Leverans senast',customerLogin:'Öppna kundens inloggning',privateNote:'Använd ett separat privat webbläsarfönster för kundkontot så att ägarsessionen behålls.',extra:'Extra arbetsyta: kunden har redan ett Respondo-konto.',
  dialog:'Kundens inloggning',login:'Unikt inloggnings-ID',password:'Tillfälligt lösenord',hint:'Ett unikt inloggnings-ID och ett starkt lösenord visas ovan. Spara uppgifterna innan du kopierar och skickar dem till kunden, till exempel från info@respondoai.fi. Kunden kan ändra lösenordet i inställningarna.',
  generate:'Skapa starkt lösenord',copy:'Kopiera kundmeddelande',save:'Spara inloggning',close:'Stäng',saved:'Uppgifterna är sparade. Kopiera nu meddelandet och skicka det personligen.',copied:'Meddelandet kopierat. Skicka det personligen till kunden.',copyFail:'Kunde inte kopiera. Kopiera uppgifterna manuellt.',
- confirm:'Har du färdigställt botten och personligen mejlat inloggningsuppgifterna? Respondo skickar inget automatiskt mejl. För nya installationsbeställningar startar den tre dagar långa provperioden efter bekräftelsen.',billingNow:'Den tre dagar långa provperioden har börjat. Första abonnemangsdebiteringen sker efter provperioden.',billingFree:'Överlämningen är bekräftad. Både installationen och abonnemanget kostar 0 € med den personliga koden. Ingen avgift debiteras senare.',confirmed:'Överlämningen bekräftad.',failed:'Åtgärden misslyckades. Försök igen.',
+ confirm:'Har du färdigställt botten och personligen mejlat inloggningsuppgifterna? Respondo skickar inget automatiskt mejl. Den avtalade provperioden startar efter bekräftelsen.',billingNow:'Den sju dagar långa provperioden har börjat. Första abonnemangsdebiteringen sker efter provperioden.',billingFree:'Överlämningen är bekräftad. Både installationen och abonnemanget kostar 0 € med den personliga koden. Ingen avgift debiteras senare.',confirmed:'Överlämningen bekräftad.',failed:'Åtgärden misslyckades. Försök igen.',
  mail:(email,password)=>'Hej!\n\nDin Respondo AI-bot är nu klar.\n\nLogga in: https://respondoai.fi/kirjaudu\nInloggnings-ID: '+email+'\nTillfälligt lösenord: '+password+'\n\nDu kan ändra lösenordet i inställningarna.\n\nMed vänliga hälsningar,\nRespondo AI'
  },
  en:{
@@ -617,7 +619,7 @@ const SL={
  config:'Edit bot name and greeting',configTitle:'Bot configuration',configName:'Bot name',configGreeting:'Welcome greeting',configAvatar:'Bot avatar',configSave:'Save bot settings',configSaved:'Bot settings saved.',create:'Create credentials',rotate:'Change credentials',handover:'Confirm handover',import:'Import website data into the bot',importing:'Importing website facts…',imported:'Website facts imported',due:'Delivery by',customerLogin:'Open customer sign-in',privateNote:'Use a separate private browser window for customer setup so your owner session stays active.',extra:'Additional workspace: the customer already has a Respondo login.',
  dialog:'Customer login credentials',login:'Unique login ID',password:'Temporary password',hint:'A unique login ID and strong password are shown above. Save the credentials before copying and personally emailing them to the customer, for example from info@respondoai.fi. The customer can change the password in Settings.',
  generate:'Generate strong password',copy:'Copy customer message',save:'Save credentials',close:'Close',saved:'Credentials saved. Copy the message now and personally send it to your customer.',copied:'Message copied. Personally email it to the customer.',copyFail:'Copy failed. Copy the credentials manually.',
- confirm:'Have you finished the bot and personally emailed the credentials? Respondo will not send an automatic email. For new assisted-setup orders, the three-day free trial starts after confirmation.',billingNow:'The three-day trial has started. The first subscription payment is due after the trial.',billingFree:'Handover confirmed. Your personal code makes setup and the subscription €0, with no later charges.',confirmed:'Handover confirmed.',failed:'Could not complete the action. Please try again.',
+ confirm:'Have you finished the bot and personally emailed the credentials? Respondo will not send an automatic email. The agreed free trial starts after confirmation.',billingNow:'The seven-day trial has started. The first subscription payment is due after the trial.',billingFree:'Handover confirmed. Your personal code makes setup and the subscription €0, with no later charges.',confirmed:'Handover confirmed.',failed:'Could not complete the action. Please try again.',
  mail:(email,password)=>'Hello,\n\nYour Respondo AI bot is ready for review.\n\nSign in: https://respondoai.fi/kirjaudu\nLogin ID: '+email+'\nTemporary password: '+password+'\n\nYou can change your password in Settings.\n\nBest regards,\nRespondo AI'
  }
 };
@@ -921,6 +923,15 @@ function bindTrafficNavigation(){
   });
   window.addEventListener('hashchange',()=>setActiveTrafficView(viewFromHash()));
 }
+function brandRoadmapShell(){return '<section class="company-section" id="brandRoadmap"><h2>Respondo Roadmap</h2><p id="brandRoadmapStatus" role="status">'+e(t('loading'))+'</p><div id="brandRoadmapResults"></div></section>'}
+async function loadBrandRoadmap(){
+ const host=document.getElementById('brandRoadmapResults'),status=document.getElementById('brandRoadmapStatus');if(!host||!status)return;
+ try{const r=await fetch('/api/owner/brand-roadmap',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();if(!host.isConnected)return;const tr=(fi,sv,en)=>lang==='fi'?fi:lang==='sv'?sv:en;const labels={analytics:tr('Analytiikka','Analys','Analytics'),calendar:tr('Kalenteri','Kalender','Calendar'),knowledge:tr('Tietopohja','Kunskap','Knowledge'),commerce:tr('Verkkokauppa','E-handel','Commerce'),accessibility:tr('Saavutettavuus','Tillgänglighet','Accessibility')};
+ const votes=(data.votes||[]).map(row=>'<p>'+e(labels[row.topic]||row.topic)+' · '+e(Number(row.votes)||0)+'</p>').join('');
+ const suggestions=(data.suggestions||[]).map(row=>'<article style="border-top:1px solid #444;padding:12px 0"><strong>'+e(row.name)+'</strong><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+e(row.suggestion)+'</p></article>').join('');
+ host.innerHTML='<h3>'+e(tr('Äänet','Röster','Votes'))+'</h3>'+(votes||'<p>'+e(tr('Ei ääniä','Inga röster','No votes'))+'</p>')+'<h3>'+e(tr('Asiakkaiden ehdotukset','Kundförslag','Customer suggestions'))+'</h3>'+(suggestions||'<p>'+e(tr('Ei ehdotuksia','Inga förslag','No suggestions'))+'</p>');status.textContent=tr('Vain ylläpidolle.','Endast för administratör.','Administrator only.');
+ }catch{if(status.isConnected)status.textContent=t('error')}
+}
 async function load(){
   root.innerHTML='<div class="state">'+t('loading')+'</div>';
   try{
@@ -928,10 +939,11 @@ async function load(){
     const d=await r.json().catch(()=>({}));
     if(r.status===401){root.innerHTML='<div class="state">'+t('login')+' <a href="/kirjaudu">'+t('loginHere')+'</a>.</div>';return;}
     if(!r.ok) throw new Error(d.error||('HTTP '+r.status));
+    document.getElementById('ownerCenterLink').hidden=false;
     root.innerHTML='<section class="traffic-view" id="trafficStatsView" aria-label="'+e(t('navVisitors'))+'">'+
       cards(d.summary||{})+'<div class="grid">'+chart(d.daily||[])+languageList(d.languages||[])+
       list(t('pages'),d.pages||[],'path')+list(t('sources'),d.sources||[],'source')+'</div>'+
-      vaultEntry()+
+      vaultEntry()+brandRoadmapShell()+
       '<div class="note">'+e(d.note||'')+'</div></section>'+
       '<div class="traffic-view" id="companyView" hidden>'+companiesShell()+'</div>'+
       '<div class="traffic-view" id="setupView" hidden>'+setupShell()+'</div>';
@@ -941,6 +953,7 @@ async function load(){
     setActiveTrafficView(viewFromHash());
     loadSetupOrders();
     loadCompanies();
+    loadBrandRoadmap();
   }catch(err){root.innerHTML='<div class="state error">'+e((lang==='fi'&&err.message)||t('error'))+'</div>';}
 }
 document.getElementById('refresh').addEventListener('click',load);

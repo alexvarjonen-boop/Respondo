@@ -21,21 +21,14 @@ test('guides route handles trailing slash and does not collide with the public/g
     ['/guides/ai-customer-service-chatbot?lang=fi','fi','AI-asiakaspalvelubotti']
   ]){
     const response=await fetch(origin+pathname,{redirect:'manual'});
-    assert.equal(response.status,200,'Must not redirect or 404: '+pathname);
-    assert.equal(response.headers.get('location'),null,'Must not redirect to a slash path: '+pathname);
-    const html=await response.text();
-    assert.ok(html.includes('<html lang="'+lang+'">'),pathname);
-    assert.ok(html.includes(title),'Server-rendered guides absent: '+pathname);
-    assert.ok(!html.includes('name="robots" content="noindex,nofollow"'),pathname);
-    if(pathname.startsWith('/guides?')||pathname.startsWith('/guides/?')){
-      assert.match(html,/<link rel="canonical" href="https?:\/\/[^"]+\/guides(?:\?lang=(?:fi|sv))?">/);
-      assert.match(html,/class="global-guide-card"/,'Guide directory cards must be available without JavaScript');
-    }
+    assert.equal(response.status,301,'Retired route must redirect: '+pathname);
+    assert.equal(response.headers.get('location'),'/');
+    assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
   }
 
   const feed=await fetch(origin+'/guides/feed.xml',{redirect:'manual'});
-  assert.equal(feed.status,200,'RSS feed must remain available');
-  assert.match(await feed.text(),/<rss\b|<feed\b/);
+  assert.equal(feed.status,410,'Retired RSS feed must not be discoverable');
+  assert.equal(await feed.text(),'Gone');
 });
 
 test('browser handles trailing slash and metadata without falling into 404',()=>{

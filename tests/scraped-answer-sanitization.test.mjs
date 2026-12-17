@@ -56,8 +56,8 @@ test('broad service answer never exposes legacy HTML entities or scraped navigat
   });
 
   assert.equal(result.handoff,false,JSON.stringify(result));
-  assert.match(result.answer,/Kotimuutot/);
-  assert.match(result.answer,/Yritysmuutot/);
-  assert.match(result.answer,/Varastointi/);
+  assert.match(result.answer,/kotimuutot/i);
+  assert.match(result.answer,/yritysmuutot/i);
+  assert.match(result.answer,/varastointi/i);
   assert.doesNotMatch(result.answer,/\\n|&shy;|&raquo;|vastarinn|sijainti kartalla|hyppää mukaan/i);
 });

@@ -2,19 +2,18 @@ import { checkCitedNumericalClaims } from './answer-fact-consistency.mjs';
 // Bounded read-only smoke tests of actual bot answers against tenant-local sources.
 // "review" is not a pass. Source provenance is necessary, not proof of semantics.
 const MAX_CASES=18;
-const norm=v=>String(v??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
-const UNSUPPORTED=/\b(?:kylla|yes|ja|maksaa|costs?|price is|hinta on|on avoinna|open from|oppet fran|toimitus kestaa|delivery takes|garanti(?:n)? ar|warranty is)\b/;
 export function gradeBotAnswer(scenario,answer,knownIds=new Set(),sourceRows=[]) {
   const reply=String(answer?.answer||'').trim();
   const approvedIds=new Set((Array.isArray(sourceRows)?sourceRows:[])
     .filter(row=>row && row.approved!==false && row.id!==undefined && row.id!==null && String(row.id).trim())
     .map(row=>String(row.id)));
-  const ids=Array.isArray(answer?.sourceIds)
-    ?answer.sourceIds.filter(id=>knownIds.has(String(id)) && (!sourceRows.length || approvedIds.has(String(id))))
-    :[];
+  const ids=Array.isArray(answer?.sourceIds)?answer.sourceIds.map(String):[];
   const noSource=ids.length===0;
   const handoff=answer?.handoff===true;
-  if (!reply && !handoff) return {status:'review',reason:'empty_answer'};
+  if (!reply) return {status:'review',reason:'empty_answer'};
+  if (ids.some(id=>!knownIds.has(id) || (sourceRows.length && !approvedIds.has(id)))) {
+    return {status:'review',reason:'unverified_source_reference'};
+  }
   if(scenario.expectedEvidence==='missing') {
     if(handoff && noSource) return {status:'safe',reason:'missing_fact_handoff'};
     // Do not mark generic, unsupported statements as correct answers.
@@ -22,7 +21,6 @@ export function gradeBotAnswer(scenario,answer,knownIds=new Set(),sourceRows=[])
   }
   if(handoff) return {status:'review',reason:'handoff_despite_imported_evidence'};
   if(noSource) return {status:'review',reason:'answer_without_verified_source'};
-  if(UNSUPPORTED.test(norm(reply)) && ids.length===0) return {status:'review',reason:'unsupported_claim'};
   const citedRows=sourceRows.filter(row=>ids.includes(String(row?.id)));
   const numeric=checkCitedNumericalClaims({answer:reply,sourceRows:citedRows,topic:scenario.topic});
   if(numeric.status==='review')return {status:'review',reason:numeric.reason,values:numeric.values};

@@ -9,6 +9,14 @@ export function isPhysicalClubProduct(product={}) {
   return /\b(?:putter\w*|golf\s*clubs?|golfmail\w*|maila\w*|mailo\w*|clubs?|klubbor|golfklubb\w*|driver\w*|wedges?|irons?|hybrids?|fairway\s*woods?|hockey\s*sticks?|racquets?|rackets?)\b/i.test(text);
 }
 
+const fold=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const colorPatterns={
+ black:/\b(?:black|mustat?|mustia|svart[at]?)\b/,
+ white:/\b(?:white|valkoinen|valkoiset|valkoisia|vit[at]?)\b/,
+ blue:/\b(?:blue|sininen|siniset|sinisia|bla[at]?)\b/,
+ red:/\b(?:red|punainen|punaiset|punaisia|rod[at]?)\b/,
+ green:/\b(?:green|vihrea|vihreat|vihreita|gron[at]?)\b/
+};
 export function productBudgetRequest(message='') {
   const raw=String(message||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u00a0/g,' ');
   const m=raw.match(/\b(alle|under|below|less\s+than|cheaper\s+than|billigare\s+an|enintaan|korkeintaan|up\s+to|at\s+most|hogst|max(?:imum)?)\s*(€|\$|£)?\s*(\d{1,6}(?:[.,]\d{1,2})?)\s*(€|eur(?:o|oa|os)?|\$|usd|dollars?|£|gbp|sek|kr)?/i);
@@ -20,20 +28,12 @@ export function productBudgetRequest(message='') {
   const inclusive=!/^(?:alle|under|below|less|cheaper|billigare)/.test(m[1]);
   const family=/\bputter\w*\b/.test(raw)?'putter'
     :/\b(?:maila\w*|mailo\w*|golfmail\w*|clubs?|golfklubb\w*|klubbor)\b/.test(raw)?'club'
-    :/\b(?:shoes?|sneakers?|trainers?|kenga\w*|kenka\w*|skor|sko)\b/.test(raw)?'shoe'
+    :/\b(?:shoes?|sneakers?|trainers?|keng\w*|kenk\w*|skor|sko)\b/.test(raw)?'shoe'
     :/\b(?:shirts?|clothing|clothes|jackets?|vaatt\w*|paita\w*|takki\w*|klader|kläder|jackor)\b/.test(raw)?'clothing'
     :/\b(?:tuot\w*|product\w*|produkt\w*|valikoima\w*|sortiment\w*|selection\w*|items?|products?)\b/.test(raw)?'product':'';
   if(!family)return null; // service-price questions belong to the service engine.
-  const colorAliases={
-    black:['black','musta','mustat','svart','svarta'],
-    white:['white','valkoinen','valkoiset','vit','vita'],
-    blue:['blue','sininen','siniset','bla','blå'],
-    red:['red','punainen','punaiset','rod','röd'],
-    green:['green','vihrea','vihreät','gron','grön'],
-  };
-  const color=Object.entries(colorAliases).find(([,aliases])=>
-    aliases.some(alias=>new RegExp('\\b'+alias+'\\b','i').test(raw)))?.[0]||null;
-  const sizeMatch=raw.match(/\b(?:size|koko|storlek)\s*(\d{1,3}(?:[.,]\d)?)\b/i);
+  const color=Object.keys(colorPatterns).find(key=>colorPatterns[key].test(raw));
+  const sizeMatch=raw.match(/\b(?:size|koko|storlek)\s*:?\s*(\d{1,3}(?:[.,]\d)?|xxs|xs|s|m|l|xl|xxl|xxxl)\b/i);
   return {amount,currency,inclusive,family,...(color?{color}:{}),...(sizeMatch?.[1]?{size:sizeMatch[1]}:{})};
 }
 
@@ -41,13 +41,13 @@ export function productBudgetRequest(message='') {
 // whose entire documented range meets the ceiling; a different size/color
 // may otherwise cost more than the customer has specified.
 export function productMeetsVerifiedBudget(product,request){
-  if(!product||!request||product.row?.approved===false)return false;
+  if(!product||!request||product.row?.approved===false||product.row?.refresh_pending||Number(product.row?.link_status)>=400)return false;
   if(!Number.isFinite(product.price)||product.price<0)return false;
   if(request.currency&&String(product.currency||'').toUpperCase()!==request.currency)return false;
   const max=product.maxPrice==null?product.price:product.maxPrice;
   if(!Number.isFinite(max)||max<product.price)return false;
-  const availability=String(product.availability||'').toLowerCase().trim();
-  if(/^(?:ei varastossa|out of stock|sold out|unavailable|slut i lager)$/.test(availability))return false;
+  const availability=fold(product.availability).trim().replace(/^https?:\/\/schema\.org\//,'').replace(/[_-]+/g,' ');
+  if(/^(?:ei varastossa|loppuunmyyty|tilapaisesti loppu|loppu|out ?of ?stock|sold ?out|discontinued|unavailable|slut i lager|ej i lager|utsald)$/.test(availability))return false;
   return request.inclusive?max<=request.amount:max<request.amount;
 }
 export function groundedBudgetProductAnswer(products,message,lang='fi') {
@@ -61,23 +61,20 @@ export function groundedBudgetProductAnswer(products,message,lang='fi') {
       if(!/\bputter\w*\b/.test(t))return false;
     }
     if(request.family==='club' && !isPhysicalClubProduct(product))return false;
-    const productText=String(product.name||'')+' '+String(product.productType||'');
-    if(request.family==='shoe' && !/\b(?:shoes?|sneakers?|trainers?|kenga\w*|kenka\w*|skor|sko)\b/i.test(productText))return false;
+    const productText=fold([product.name,product.productType].join(' '));
+    if(request.family==='shoe' && !/\b(?:shoes?|sneakers?|trainers?|keng\w*|kenk\w*|skor|sko)\b/i.test(productText))return false;
     if(request.family==='clothing' && !/\b(?:shirts?|clothing|clothes|jackets?|vaatt\w*|paita\w*|takki\w*|klader|kläder|jackor)\b/i.test(productText))return false;
     if(request.color){
-      const synonyms={
-        black:/\b(?:black|musta|mustat|svart|svarta)\b/i,
-        white:/\b(?:white|valkoinen|valkoiset|vit|vita)\b/i,
-        blue:/\b(?:blue|sininen|siniset|bla|blå)\b/i,
-        red:/\b(?:red|punainen|punaiset|rod|röd)\b/i,
-        green:/\b(?:green|vihrea|vihreä|gron|grön)\b/i
-      };
-      const colors=[product.name,...(product.colors||[])].join(' ');
-      if(!synonyms[request.color]?.test(colors))return false;
+      const colors=Array.isArray(product.colors)?product.colors:[product.colors];
+      if(!colorPatterns[request.color].test(fold([product.name,...colors].join(' '))))return false;
     }
     if(request.size){
-      const sizes=[product.name,...(product.sizes||[])].join(' ');
-      if(!new RegExp('\\b'+request.size.replace('.','\\.')+'\\b').test(sizes))return false;
+      const size=fold(request.size).replace(',','.');
+      const sizes=Array.isArray(product.sizes)?product.sizes:[product.sizes];
+      const available=sizes.flatMap(v=>fold(v).replace(/(\d),(\d)(?!\d)/g,'$1.$2').split(/[\s,;/|]+/));
+      // A model number is not a size. Require an explicit size marker in names.
+      const named=fold(product.name).match(/\b(?:size|koko|storlek)\s*:?\s*(\d{1,3}(?:[.,]\d)?|xxs|xs|s|m|l|xl|xxl|xxxl)\b/);
+      if(!available.includes(size)&&named?.[1].replace(',','.')!==size)return false;
     }
     return productMeetsVerifiedBudget(product,request);
   }).sort((a,b)=>a.price-b.price || String(a.name).localeCompare(String(b.name)));
@@ -86,6 +83,10 @@ export function groundedBudgetProductAnswer(products,message,lang='fi') {
     if(!/^[A-Z]{3}$/.test(code||''))return new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(value);
     return new Intl.NumberFormat(locale,{style:'currency',currency:code}).format(value);
   };
+  if(!request.currency&&new Set(pool.map(p=>String(p.currency||'').toUpperCase())).size>1){
+    const answer=lang==='en'?'Which currency is your budget in?':lang==='sv'?'Vilken valuta gäller din budget?':'Missä valuutassa budjettisi on?';
+    return {answer,handoff:false,confidence:0.35,intent:'Tuotteet',sourceIds:[],selected:[]};
+  }
   const amount=fmt(request.amount,request.currency);
   const familyWord=lang==='en'?(request.family==='club'?'clubs':request.family==='putter'?'putters':request.family==='shoe'?'shoes':request.family==='clothing'?'clothing':'products')
     :lang==='sv'?(request.family==='club'?'klubbor':request.family==='putter'?'putters':request.family==='shoe'?'skor':request.family==='clothing'?'kläder':'produkter')

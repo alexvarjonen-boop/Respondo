@@ -10,6 +10,7 @@
  * This feature requires a privacy/processor assessment and an explicit
  * deployment opt-in before enabling paid external calls.
  */
+import {modelClaimsSupported,eligibleEvidence} from './dialogue-evidence.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 
 const API_URL='https://api.openai.com/v1/responses';
@@ -47,6 +48,7 @@ export function publicFactsForGroundedAI(rows,question){
   for(const row of Array.isArray(rows)?rows:[]){
     // Imported public business site facts only. Never send a tenant owner's
     // private manual knowledge, employee conversations or captured leads.
+    if(!eligibleEvidence(row))continue;
     if(String(row?.source_type||row?.sourceType||'').toLowerCase()!=='website')continue;
     const url=String(row?.source_url||row?.sourceUrl||'');
     if(!/^https:\/\//i.test(url))continue;
@@ -89,11 +91,7 @@ function contradictoryClaim(answer,quotes){
   if(sourcePolarity && answerPolarity && sourcePolarity!==answerPolarity)return true;
   const sourceArea=area(source),answerArea=area(answer);
   if(sourceArea && answerArea && sourceArea!==answerArea)return true;
-  // A quoted restriction ("only on the terrace") must not become a broad
-  // blanket permission that omits the qualification.
-  if(/\b(?:only|vain|ainoastaan|endast|enbart)\b/.test(norm(source)) &&
-     !/\b(?:only|vain|ainoastaan|endast|enbart)\b/.test(norm(answer)) &&
-     !answerArea)return true;
+  // Scope and exceptions are checked in modelClaimsSupported.
   return false;
 }
 function validAnswer(answer,supports){
@@ -118,10 +116,18 @@ export function verifiedStructuredGroundedAnswer(parsed,facts){
     const quote=String(cite?.quote||'').replace(/\s+/g,' ').trim();
     if(!fact||quote.length<12||quote.length>440||
       !fact.quoteText.includes(quote))return null;
+    // A literal substring may still omit "not", "only" or a condition.
+    const start=fact.quoteText.indexOf(quote);
+    const before=fact.quoteText.slice(0,start).split(/[.!?]\s+|\n/).at(-1);
+    const after=/[.!?]$/.test(quote)?'':fact.quoteText.slice(start+quote.length).split(/[.!?]\s+|\n/)[0];
+    const sentence=before+quote+after;
+    if(polarity(sentence)==='negative'&&polarity(quote)!=='negative')return null;
+    const restricted=/\b(?:only|vain|ainoastaan|endast|enbart|except|unless|paitsi|utom)\b/;
+    if(restricted.test(norm(sentence))&&!restricted.test(norm(quote)))return null;
     if(!selected.some(x=>x===fact.row))selected.push(fact.row);
     quotes.push(quote);
   }
-  if(!validAnswer(parsed.answer,quotes) || contradictoryClaim(parsed.answer,quotes))return null;
+  if(!validAnswer(parsed.answer,quotes) || !modelClaimsSupported(parsed.answer,quotes) || contradictoryClaim(parsed.answer,quotes))return null;
   return {
     answer:parsed.answer.trim(),
     handoff:false,

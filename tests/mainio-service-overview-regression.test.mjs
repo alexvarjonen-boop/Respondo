@@ -25,7 +25,7 @@ test('approved business-specific service categories answer Mainio question witho
   assert.ok(overview,'should answer rather than handoff');
   for(const service of ['Muuttopalvelut','Yritysmuutot','Kierrätys','Varastointi','Kalusteasennukset'])
     assert.ok(overview.names.includes(service),service+': '+overview.answer);
-  assert.match(overview.answer,/Palveluihimme kuuluvat:/);
+  assert.match(overview.answer,/^Meiltä onnistuvat/);
   assert.equal(overview.selected.length,5);
 });
 

@@ -77,9 +77,9 @@ test('Try Bot answers catalog questions in the actual question language across p
   }];
   try {
     for(const [page,question,expected,wrong] of [
-      ['en','Vad säljer ni?',/^I vårt sortiment finns bland annat:/,/^Our selection|^Valikoimassamme/],
-      ['sv','What do you sell?',/^Our selection includes, for example:/,/^I vårt sortiment|^Valikoimassamme/],
-      ['en','Mitä myytte?',/^Valikoimastamme/,/^I vårt sortiment|^Our selection/],
+      ['en','Vad säljer ni?',/^Vi säljer /,/^We sell|^Valikoimaamme|^Myymme/],
+      ['sv','What do you sell?',/^We sell /,/^Vi säljer|^Valikoimaamme|^Myymme/],
+      ['en','Mitä myytte?',/^(?:Valikoimaamme|Myymme)/,/^Vi säljer|^We sell/],
     ]){
       const response=await fetch(endpoint,{
         method:'POST',headers:{'content-type':'application/json'},

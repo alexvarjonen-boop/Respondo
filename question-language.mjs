@@ -4,8 +4,8 @@ import { interpretCustomerQuestion } from './query-typos.mjs';
 
 const LANGS=['fi','sv','en'];
 const strong={
-  fi:new Set(('hei moi moikka terve kiitos kiitti onko onks paljonko paljoks paljo maksaa maksa hinta hinnat hinnoittelu mitä mikä mitkä missä mistä milloin miten miksi kuinka kauan kauanko kestää kestaako saako saaks voiko voiks voinko löytyykö loytyyko teillä teilla teettekö teetteko myyttekö myytteko toimitus toimituskulut toimitusaika takuu takuuta takuun takuuaika ajanvaraus varata auki aukioloajat huomenna tänään tanaan sähköposti sahkoposti puhelinnumero palvelut palautus tuotteen tuotteet tarjous tarjouksen tarjousta tarjouspyyntö tarjouspyynnon tarjouspyynnön pyytää pyytääkseni pyytäisin pyydän tarjoo').split(' ')),
-  sv:new Set(('hej hejsan tjena tack vad varför varfor när nar var vilken vilka hur mycket länge lange kostar kosta pris priset priser prissättning har ni är ar inte finns öppet oppet öppettider oppettider leverans leveranstid frakt beställning bestallning beställa bestalla tjänst tjanst tjänster tjanster imorgon imorn idag garantin garantivillkor bokning boka kontaktuppgifter säljer saljer köper koper återbetalning aterbetalning storlekar färger farger flytten flyttlådor flyttlador').split(' ')),
+  fi:new Set(('miks millon entä entäs entäpä tarjoatteko soittakaa minulle ihmiselle niistä tää toi toimii hei moi moikka terve kiitos kiitti onko onks paljonko paljoks paljo maksaa maksa hinta hinnat hinnoittelu mitä mikä mitkä missä mistä milloin miten miksi kuinka kauan kauanko kestää kestaako saako saaks voiko voiks voinko löytyykö loytyyko teillä teilla teettekö teetteko myyttekö myytteko toimitus toimituskulut toimitusaika takuu takuuta takuun takuuaika ajanvaraus varata auki aukioloajat huomenna tänään tanaan sähköposti sahkoposti puhelinnumero palvelut palautus tuotteen tuotteet tarjous tarjouksen tarjousta tarjouspyyntö tarjouspyynnon tarjouspyynnön pyytää pyytääkseni pyytäisin pyydän tarjoo').split(' ')),
+  sv:new Set(('varför då erbjuder människa fungerar hej hejsan tjena tack vad varför varfor när nar var vilken vilka hur mycket länge lange kostar kosta pris priset priser prissättning har ni är ar inte finns öppet oppet öppettider oppettider leverans leveranstid frakt beställning bestallning beställa bestalla tjänst tjanst tjänster tjanster imorgon imorn idag garantin garantivillkor bokning boka kontaktuppgifter säljer saljer köper koper återbetalning aterbetalning storlekar färger farger flytten flyttlådor flyttlador').split(' ')),
   en:new Set(('hello hi hey thanks thank what why when where which how much many long does do did are is can could would should price prices pricing cost costs warranty warranties shipping shipment delivery deliver returns return refund exchange appointment appointments book booking hours open closed tomorrow today available availability products product service services contact email phone address sell buy purchase ordering payment order'.split(' ')))
 };
 const weak={
@@ -56,7 +56,7 @@ export function detectCustomerQuestionLanguage(message,pageLanguage='fi',history
   // For "ok", "ja", a product name, or pronoun-only follow-ups, preserve
   // the last confidently identifiable CUSTOMER language, never bot prose.
   if(Array.isArray(history)){
-    for(const turn of history.slice(-6).reverse()){
+    for(const turn of history.slice(-12).reverse()){
       const prior=String(turn?.question||turn?.user||turn?.message||'').trim();
       if(!prior)continue;
       const previous=classify(prior);

@@ -15,8 +15,8 @@ test('public footer shows localized copyright and all rights reserved on all pag
   assert.match(footer,/<div class="legalbar">/);
 });
 
-test('copyright text does not replace the existing footer links or company identity', () => {
-  for(const value of ['footer-brand-identity','/tietosuoja?lang=','/kayttoehdot?lang=','/evasteet?lang=','/dpa?lang=','mailto:']) {
+test('compact footer preserves copyright, company information and legal links', () => {
+  for(const value of ['compact-legal-footer','/yritystiedot?lang=','/tietosuoja?lang=','/kayttoehdot?lang=','/evasteet?lang=','/dpa?lang=','mailto:']) {
     assert.ok(footer.includes(value),value);
   }
   assert.ok(!footer.includes('© 2026'));

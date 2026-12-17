@@ -48,3 +48,13 @@ test('retest endpoint runs only for approved active tenant job and uses persiste
   assert.match(app,/Retesting approved company facts/);
   assert.match(app,/Results do not prove factual correctness/);
 });
+
+test('omitted cases are visible and repeated cases cannot inflate the comparison',()=>{
+  const question=sample('Hinta?', 'grounded_candidate');
+  const omitted=sample('Price?', 'safe', 'missing_fact_handoff', 'en');
+  const result=compareBotValidationRuns({results:[question,omitted]},{results:[question,question]});
+  assert.equal(result.compared,1);
+  assert.equal(result.unchanged,1);
+  assert.equal(result.missingCases,1);
+  assert.equal(result.regressions,0);
+});

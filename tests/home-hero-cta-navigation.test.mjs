@@ -13,7 +13,9 @@ for (const [lang,index] of [['fi',0],['sv',1],['en',2]]) {
     const home=appleHomeMarkup(t,lang,145);
     assert.doesNotMatch(home,/data-respondo-hero-cta="signup"/);
     assert.doesNotMatch(home,/data-respondo-ask-form|data-respondo-ask-question|rs-chat-entry/);
-    assert.doesNotMatch(home,/data-respondo-hero-cta="demo"/);
+    assert.match(home,/class="rd-demo-trigger" data-rd-open/);
+    assert.match(home,/data-rd-setup/);
+    assert.ok(home.includes("/tilaus?plan=respondo_monthly&amp;lang="+lang));
   });
 }
 test('CTA links sit above noninteractive decorations and retain pointer input',()=>{

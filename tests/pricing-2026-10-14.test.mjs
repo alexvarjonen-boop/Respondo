@@ -41,7 +41,7 @@ test('both new signups and added workspaces accept annual billing, preserving or
   assert.match(server, /await stripeCheckoutLineItem\(normalizedPlan\)/);
   assert.match(server, /await stripeCheckoutLineItem\(plan\)/);
   assert.match(server, /assistedSetupCheckoutTrial\(setupService\)/);
-  assert.match(read('assisted-setup-billing.mjs'), /ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS = 3/);
+  assert.match(read('assisted-setup-billing.mjs'), /ASSISTED_SETUP_CUSTOMER_TRIAL_DAYS = 7/);
   assert.match(server, /basic_yearly/);
   assert.match(server, /advanced_yearly/);
   assert.match(server, /business_yearly/);
@@ -59,10 +59,10 @@ test('Stripe checkout validates the year-long billing interval, exact price and 
 
 test('new public offer has one monthly price and optional assisted setup',()=>{
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(pricing,/250/);assert.match(pricing,/200/);
+  assert.match(pricing,/99/);assert.match(pricing,/79/);
   assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/Vuosittain|Advanced|Premium|Enterprise/);
-  assert.equal((html.match(/"@type":"Offer"/g)||[]).length,1);
-  assert.ok(html.includes('"price":"250.00"'));
+  assert.equal((html.match(/"@type":"Offer"/g)||[]).length,2);
+  assert.ok(html.includes('"price":"99.00"'));assert.ok(html.includes('"price":"948.00"'));
 });
 
 test('configured current Checkout prices are used, but stale IDs cannot charge old amounts', async () => {
@@ -78,6 +78,7 @@ test('configured current Checkout prices are used, but stale IDs cannot charge o
     basic_yearly:'Respondo Advanced', advanced_yearly:'Respondo Premium', business_yearly:'Respondo Enterprise',
   };
   const ctx = {
+    RESPONDO_CATALOG_PRICE_IDS:{},
     stripePriceForPlan:() => 'price_legacy',
     assertCurrentCheckoutPrice:async() => { throw Error('legacy price blocked'); },
     CURRENT_PRICE_CENTS:amounts,

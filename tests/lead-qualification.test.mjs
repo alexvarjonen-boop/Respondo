@@ -51,3 +51,29 @@ test('lead follow-up questions are localized', () => {
   assert.match(nextLeadQuestion('quote','en'),/service/);
   assert.equal(nextLeadQuestion('support','fi'),null);
 });
+
+
+test('phone qualification requires actual digits, not just punctuation',()=>{
+  for(const phone of ['------','12 34','1234567890123456']) {
+    const lead=qualifyLead({message:'I want to buy',name:'Test',phone,consent:true});
+    assert.equal(lead.qualified,false,phone);
+    assert.equal(lead.contact.phone,'');
+  }
+  assert.equal(qualifyLead({message:'I want to buy',name:'Test',phone:'+358 40 123 4567',consent:true}).qualified,true);
+});
+test('existing-order support and typographic negation never qualify as sales',()=>{
+  for(const message of ['Where is my order?','Track my order','Missä tilaukseni on?','Var är min beställning?']) assert.equal(classifyLeadIntent(message).intent,'support',message);
+  assert.equal(classifyLeadIntent('I don’t want to buy').intent,'unknown');
+});
+
+ test('explicit contact refusals do not qualify as sales leads',()=>{
+ for(const message of ["Please don't call me","Do not contact me","Älkää soittako","Kontakta mig inte","Ring mig inte"]){
+ assert.equal(classifyLeadIntent(message).intent,'unknown',message);
+ assert.equal(qualifyLead({message,name:'Test',email:'test@example.com',consent:true}).qualified,false,message);
+ }
+ assert.equal(classifyLeadIntent('Please do not call me, my order is broken').intent,'support');
+});
+ test('missing identity and incidental purchase vocabulary do not qualify',()=>{
+ assert.equal(qualifyLead({message:'I want to buy',name:null,email:'test@example.com',consent:true}).qualified,false);
+ for(const message of ['purchase history','buyer details'])assert.equal(classifyLeadIntent(message).intent,'unknown');
+});
