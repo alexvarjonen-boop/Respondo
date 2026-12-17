@@ -410,7 +410,7 @@ const guides = {
         ],
         [
           "Respondo AI:n julkiset hinnat",
-          "Respondo AI:n kuukausihinta on 250 € (sis. ALV Suomessa). Valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti (sis. ALV Suomessa). Pyydä maksuton demo."
+          "Respondo AI:n kuukausihinta on 99 € (sis. ALV Suomessa). Käyttöönotto sisältyy tilaukseen. Pyydä maksuton demo."
         ],
         [
           "Mitä pakettien välillä kannattaa vertailla?",
@@ -436,7 +436,7 @@ const guides = {
       "faq": [
         [
           "Paljonko Respondo AI maksaa kuukaudessa?",
-          "Respondo AI:n kuukausihinta on 250 € (sis. ALV Suomessa). Valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti (sis. ALV Suomessa). Pyydä maksuton demo."
+          "Respondo AI:n kuukausihinta on 99 € (sis. ALV Suomessa). Käyttöönotto sisältyy tilaukseen. Pyydä maksuton demo."
         ],
         [
           "Voiko asiakaspalvelubottia kokeilla maksutta?",
@@ -462,7 +462,7 @@ const guides = {
         ],
         [
           "Respondo AI:s publicerade priser",
-          "Respondo AI kostar 250 €/mån (inkl. moms i Finland). Valfri installation kostar 200 € som engångsavgift (inkl. moms i Finland). Boka en kostnadsfri demo."
+          "Respondo AI kostar 99 €/mån (inkl. moms i Finland). Självbetjänad installation ingår. Boka en kostnadsfri demo."
         ],
         [
           "Vilka abonnemangsfunktioner är viktiga?",
@@ -488,7 +488,7 @@ const guides = {
       "faq": [
         [
           "Vad kostar Respondo AI per månad?",
-          "Respondo AI kostar 250 €/mån (inkl. moms i Finland). Valfri installation kostar 200 € som engångsavgift (inkl. moms i Finland). Boka en kostnadsfri demo."
+          "Respondo AI kostar 99 €/mån (inkl. moms i Finland). Självbetjänad installation ingår. Boka en kostnadsfri demo."
         ],
         [
           "Finns det en gratis provperiod?",
@@ -514,7 +514,7 @@ const guides = {
         ],
         [
           "Respondo AI monthly pricing",
-          "Respondo AI costs €250/month (includes VAT in Finland). Optional assisted setup is a one-time €200 fee (includes VAT in Finland). Book a free demo."
+          "Respondo AI costs €99/month (includes VAT in Finland). Self-service setup is included. Book a free demo."
         ],
         [
           "Compare plan capabilities rather than price alone",
@@ -540,7 +540,7 @@ const guides = {
       "faq": [
         [
           "How much does Respondo AI cost per month?",
-          "Respondo AI costs €250/month (includes VAT in Finland). Optional assisted setup is a one-time €200 fee (includes VAT in Finland). Book a free demo."
+          "Respondo AI costs €99/month (includes VAT in Finland). Self-service setup is included. Book a free demo."
         ],
         [
           "Is there a free chatbot trial?",
@@ -662,16 +662,16 @@ Object.assign(guides,{
   }
 });
 guides['/guides/ai-chatbot-pricing'].fi.sections.push([
-  'Valinnainen käyttöönottopalvelu ja kokonaiskustannus',
-  'Respondo AI:n valinnainen käyttöönottopalvelu maksaa erikseen 200 € kertaluonteisesti. Se ei sisälly kuukausi- tai vuosipaketin ilmoitettuun hintaan, ellei tilauksessa oleva alennus muuta tätä. Vertaile aina toistuvia maksuja, kertaluonteista käyttöönottoa ja mahdollisia ulkoisten integraatioiden kustannuksia. Seitsemän päivän kokeilun alkaminen riippuu käyttöönottopalvelun valinnasta; tarkista tarkat ehdot ennen tilausta.'
+  'Käyttöönotto ja kokonaiskustannus',
+  'Respondo AI maksaa 99 €/kk tai 948 €/vuosi, joka laskutetaan kokonaan kerran vuodessa (79 €/kk laskennallisesti). Hinnat sisältävät Suomen ALV:n. Kumpikin paketti sisältää itsepalvelukäyttöönoton ja seitsemän päivän maksuttoman kokeilun. Huomioi vertailussa mahdollisten kolmannen osapuolen integraatioiden kustannukset.'
 ]);
 guides['/guides/ai-chatbot-pricing'].sv.sections.push([
-  'Valfri installation och total kostnad',
-  'Respondo AI erbjuder en valfri installationstjänst som kostar 200 € separat som engångsavgift, om inte en godkänd rabatt påverkar priset. Jämför löpande avgifter, installation och eventuella tredjepartskostnader. Starten för den sju dagar långa provperioden beror på installationsvalet; kontrollera gällande villkor vid beställning.'
+  'Installation och total kostnad',
+  'Respondo AI kostar 99 €/mån eller 948 €/år, som faktureras en gång per år (motsvarande 79 €/mån). Priserna inkluderar finsk moms. Självbetjänad installation och sju dagars gratis provperiod ingår i båda abonnemangen. Ta hänsyn till eventuella tredjepartskostnader vid jämförelsen.'
 ]);
 guides['/guides/ai-chatbot-pricing'].en.sections.push([
-  'Optional assisted setup and total cost',
-  'Respondo AI offers optional assisted setup for a separate one-time €200 charge unless an applied discount changes it. Compare recurring fees, setup and any third-party integration costs. The seven-day trial start depends on whether assisted setup is selected; check the current checkout terms before ordering.'
+  'Setup and total cost',
+  'Respondo AI costs €99/month or €948 billed once per year (€79/month equivalent). Prices include Finnish VAT. Self-service setup and a seven-day free trial are included in both plans. Allow for any third-party integration costs when comparing offers.'
 ]);
 
 // Smart Quote Engine: safeguards reflect the verified server-side calculator.

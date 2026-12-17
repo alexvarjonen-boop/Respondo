@@ -66,11 +66,11 @@ test('new test and setup guides exist with full FI SV EN and SEO paths',()=>{
   assert.ok(server.includes('...GLOBAL_GUIDE_PATHS'));
 });
 
-test('existing pricing guide documents optional 200 euro assisted setup in every language',()=>{
+test('pricing guide discloses monthly and annual billing with included setup in all languages',()=>{
   for(const lang of locales){
     const item=globalGuideData('/guides/ai-chatbot-pricing',lang);
     assert.ok(item);
-    assert.ok(item.sections.some(([,body])=>/200\s*€|€200/.test(body)),lang);
+    assert.ok(item.sections.some(([,body])=>/(?:99\s*€|€99).*?(?:948\s*€|€948)/.test(body)),lang);
   }
 });
 

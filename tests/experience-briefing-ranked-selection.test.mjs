@@ -6,8 +6,8 @@ import { rankSalesLeads } from '../public/sales-find-leads.js';
 
 test('editable ROI estimate uses customer assumptions and normal plan prices',()=>{
  const result=estimateDemoRoi(240,5,30,50);
- assert.deepEqual(result,{hours:10,value:300,monthlyNet:50,annualEquivalentNet:100});
- assert.deepEqual(estimateDemoRoi(-1,5,30,50),{hours:0,value:0,monthlyNet:-250,annualEquivalentNet:-200});
+ assert.deepEqual(result,{hours:10,value:300,monthlyNet:201,annualEquivalentNet:221});
+ assert.deepEqual(estimateDemoRoi(-1,5,30,50),{hours:0,value:0,monthlyNet:-99,annualEquivalentNet:-79});
  assert.equal(estimateDemoRoi(60,60,30,200).hours,60);
  assert.equal(estimateDemoRoi('invalid',5,30,100).value,0);
 });

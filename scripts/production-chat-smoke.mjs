@@ -14,7 +14,7 @@ async function request(path,{method='GET',body,status=200,headers={}}={}){
 const health=await request('/api/health');
 assert.equal(health.ok,true);assert.equal(health.database,true);
 const config=await request('/api/public/config');
-assert.equal(config.brand,'RESPONDO AI');assert.equal(config.monthlyNet,250);assert.equal(config.yearlyNet,200);
+assert.equal(config.brand,'RESPONDO AI');assert.equal(config.monthlyNet,99);assert.equal(config.yearlyNet,79);
 const init=await request(base+'/widget-token?lang=fi');
 assert.ok(typeof init.token==='string'&&init.token.length>30);
 await request(base+'/chat',{method:'POST',body:{message:'Paljonko Respondo AI maksaa?',lang:'fi'},status:403});
@@ -23,10 +23,10 @@ for(const [lang,message] of [['fi','Paljonko Respondo AI maksaa kuukaudessa?'],[
   const body={lang,message,widgetToken:init.token,pageContext:{url:origin+'/',title:'Respondo automated release smoke'}};
   const result=await request(base+'/chat',{method:'POST',body});
   assert.equal(result.handoff,false,lang+' chatbot handed off a published price');
-  assert.match(String(result.answer),/\b250\b/,lang+' did not give verified monthly price');
+  assert.match(String(result.answer),/\b99\b/,lang+' did not give verified monthly price');
   const publicResult=await request('/api/public/respondo-assistant/chat',{method:'POST',body:{lang,message}});
   assert.equal(publicResult.handoff,false,lang+' public assistant handed off');
-  assert.match(String(publicResult.answer),/\b250\b/);
+  assert.match(String(publicResult.answer),/\b99\b/);
   checks.push(lang);
 }
 // Only use Respondo's own smoke widget. Its follow-ups must work with

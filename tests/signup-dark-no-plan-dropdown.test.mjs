@@ -33,7 +33,7 @@ function renderSignup(plan,locale='fi',extra='') {
   return signup();
 }
 
-// New public signup has one 250 EUR monthly subscription. Old links must never
+// New public signup has one 99 EUR monthly subscription. Old links must never
 // silently revive legacy prices, annual billing or old tier selectors.
 for(const requested of [
   'respondo_monthly','basic_monthly','basic_yearly',
@@ -49,7 +49,7 @@ for(const requested of [
     assert.ok(!html.includes('<select name="plan"'));
     assert.ok(!html.includes('<optgroup'));
     assert.ok(html.includes('<strong>Respondo AI</strong>'));
-    assert.ok(html.includes('250 €/kk'));
+    assert.ok(html.includes('99 €/kk'));
     assert.ok(html.includes('Laskutus kuukausittain'));
     assert.ok(html.includes('href="/tilaus?plan=respondo_yearly&amp;lang=fi"'));
     assert.doesNotMatch(html,/<footer|<header class="nav"/);
@@ -63,7 +63,7 @@ test('single plan is identical on Swedish and English checkout',()=>{
     const html=renderSignup('business_yearly',locale);
     assert.ok(html.includes('type="hidden" name="plan" value="respondo_monthly"'));
     assert.ok(html.includes('href="/tilaus?plan=respondo_yearly&amp;lang='+locale+'"'));
-    assert.ok(html.includes('250 €'));
+    assert.ok(html.includes('99 €'));
     assert.ok(!html.includes('<select name="plan"'));
     assert.doesNotMatch(html,/name="setupService"|200 €/);
   }
@@ -80,4 +80,4 @@ test('signup-only dark stylesheet loads after old marketing theme and retains re
   assert.match(stylesheet,/@media\(max-width:640px\)/);
 });
 
-test('annual selection keeps annual billing and both plans have no legacy header or footer',()=>{for(const locale of ['fi','sv','en']){const html=renderSignup('respondo_yearly',locale);assert.match(html,/name="plan" value="respondo_yearly"/);assert.match(html,/200 €/);assert.match(html,/2400 €|€2400/);assert.doesNotMatch(html,/<footer|<header class="nav"/);assert.ok(html.includes('href="/tilaus?plan=respondo_monthly&amp;lang='+locale+'"'));}});
+test('annual selection keeps annual billing and both plans have no legacy header or footer',()=>{for(const locale of ['fi','sv','en']){const html=renderSignup('respondo_yearly',locale);assert.match(html,/name="plan" value="respondo_yearly"/);assert.match(html,/79 €/);assert.match(html,/948 €|€948/);assert.doesNotMatch(html,/<footer|<header class="nav"/);assert.ok(html.includes('href="/tilaus?plan=respondo_monthly&amp;lang='+locale+'"'));}});

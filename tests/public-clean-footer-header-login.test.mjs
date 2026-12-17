@@ -68,8 +68,8 @@ test('general pricing replies show current plans and self-service setup without 
     const result=respondoProductFaqMatch(question,lang,[]);
     assert.ok(result,'missing direct pricing FAQ for '+question);
     assert.equal(result.id,'respondo-faq-pricing','wrong intent for '+question);
-    assert.match(result.answer,/250/);
-    assert.match(result.answer,/2[ ,]400/);
+    assert.match(result.answer,/99/);
+    assert.match(result.answer,/948/);
     assert.match(result.answer,/ilman erillistä maksua|utan separat avgift|no separate fee/i);
     assert.doesNotMatch(result.answer,/200\s*€|€200\b/);
     assert.doesNotMatch(result.answer,/Advanced|Premium|Enterprise/);
@@ -80,11 +80,11 @@ test('explicit annual pricing gives the total and equivalent monthly amount',asy
   const {respondoProductFaqMatch}=await import('../server.mjs');
   const monthly=respondoProductFaqMatch('Kuukausihinnat?', 'fi');
   assert.equal(monthly?.id,'respondo-faq-monthly-pricing');
-  assert.match(monthly?.answer||'',/250 €\/kk/);
+  assert.match(monthly?.answer||'',/99 €\/kk/);
   const annual=respondoProductFaqMatch('Paljonko vuositilaus maksaa?', 'fi');
   assert.equal(annual?.id,'respondo-faq-annual-pricing');
-  assert.match(annual?.answer||'',/200 €\/kk/);
-  assert.match(annual?.answer||'',/2 400 €/);
+  assert.match(annual?.answer||'',/79 €\/kk/);
+  assert.match(annual?.answer||'',/948 €/);
   const css=read('effects.css');
   assert.match(css,/#respondo-site-chat \.fx-chat-bubble\.bot \{ white-space: pre-line!important; \}/);
   assert.match(index,/effects\.css\?v=20261109-firstparty-smart-assist-v1/);

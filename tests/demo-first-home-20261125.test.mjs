@@ -25,7 +25,7 @@ for (const [lang,label] of [['fi','Katso demo'],['sv','Se demo'],['en','View dem
     assert.match(html,/rs-studio-orbit-art/);assert.match(html,/class="rd-demo-trigger" data-rd-open/);assert.match(html,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(html,/rs-product-journeys/);
     assert.ok(html.startsWith(demoFirstHero(t,lang)));
     const pricing=seoPricingMarkup(lang);
-    assert.match(pricing,/250/);assert.match(pricing,/200/);
+    assert.match(pricing,/99/);assert.match(pricing,/79/);
     assert.match(pricing,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(pricing,/Advanced|Premium|Enterprise/);
   });
 }
