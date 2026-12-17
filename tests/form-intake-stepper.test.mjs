@@ -42,3 +42,11 @@ test('identical quote schema on two pages does not make quote intent ambiguous',
  const duplicates=websiteFormRows({url:url+'copy/',websiteForms:extractWebsiteForms(html,url+'copy/')});
  assert.match(turn(null,'haluan tarjouksen muutosta',{rows:[...rows,...duplicates]}).answer,/Muuttotyyppi/);
 });
+test('short moving choices retain the canonical values without guessing other words',()=>{
+ for(const [choice,label] of [['koti','Kotimuutto'],['Yritys','Yritysmuutto']]){
+  const t=turn(start().state,choice);
+  assert.equal(t.state.values[0],label);
+  assert.match(t.answer,choice==='koti'?/Mikä on nimesi/:/Yrityksen nimi/);
+ }
+ assert.equal(turn(start().state,'ehkä').state.index,0);
+});

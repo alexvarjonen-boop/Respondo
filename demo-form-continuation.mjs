@@ -25,16 +25,13 @@ function open(token,key,rows,now){
   return schema?{...state,schema}:null;
  }catch{return null;}
 }
-export function demoFormReply({scope,secret,token,message,lang='fi',rows,history=[],now=Date.now()}){
+export function demoFormReply({scope,secret,token,message,lang='fi',rows,previous=null,now=Date.now()}){
  const key=scope&&secret?keyFor(secret,scope):null;
- let state=null;
+ let state=previous;
  const turn=text=>importedFormTurn({state,message:text,lang,rows,newId:'preview-form',preview:true,now});
  if(token){
   state=key&&open(token,key,rows,now);
   if(!state)return {answer:lang==='en'?'The form changed or expired. Please start again. Nothing was sent.':lang==='sv'?'Formuläret har ändrats eller gått ut. Börja om. Inget skickades.':'Lomake muuttui tai vanheni. Aloita pyyntö uudelleen. Mitään ei lähetetty.',formToken:null,language:lang};
- }else if(history.length){
-  // Compatibility with old preview clients and dashboard sessions.
-  for(const entry of history.slice(-90))state=turn(String(entry?.question||'').slice(0,1200))?.state||null;
  }
  const result=turn(message);
  if(!result?.answer)return null;
