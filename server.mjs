@@ -1,3 +1,4 @@
+import {demoFormReply} from './demo-form-continuation.mjs';
 import {importedFormTurn,isWebsiteFormRow} from './website-forms.mjs';
 import {ensureRenoCheckpointSchema,getRenoCheckpoint,saveRenoCheckpoint,renoBusinessSignals} from './reno-business.mjs';
 import {ensureRenoSchema,renoSettings,saveRenoSettings,saveRenoMemory,runRenoInternalTasks,renoConversion} from './reno-autonomy.mjs';
@@ -16898,11 +16899,10 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     );
     if(previewModelTenantId)markPreview();
     const firstPartyRespondoPreview=isRespondoDemoWebsite||previewIsFirstPartyRespondo;
-    if(!firstPartyRespondoPreview&&trustedFormRows.length&&!wantsHuman(message)){
-      let formState=null;
-      for(const entry of fullFormHistory){const prior=importedFormTurn({state:formState,message:String(entry?.question||''),lang:detectedLang,rows:trustedFormRows,newId:'preview-form',preview:true});formState=prior?.state||null;}
-      const formTurn=importedFormTurn({state:formState,message,lang:detectedLang,rows:trustedFormRows,newId:'preview-form',preview:true});
-      if(formTurn?.answer)return res.json({answer:formTurn.answer,handoff:false,confidence:1,intent:'Sales qualification',actions:[],products:[],canLeaveContact:false,language:formTurn.state?.lang||detectedLang});
+    if(!firstPartyRespondoPreview&&(trustedFormRows.length||body.formToken)&&!wantsHuman(message)){
+      const scope=demoImportId&&trustedImportedDemoWebsite?JSON.stringify([demoImportId,trustedImportedDemoWebsite]):'';
+      const formTurn=demoFormReply({scope,secret:JWT,token:body.formToken,message,lang:detectedLang,rows:trustedFormRows,history:fullFormHistory});
+      if(formTurn?.answer)return res.json({...formTurn,handoff:false,confidence:1,intent:'Sales qualification',actions:[],products:[],canLeaveContact:false});
     }
     rows=rows.filter(row=>!isWebsiteFormRow(row));
     const previewFaq=firstPartyRespondoPreview
