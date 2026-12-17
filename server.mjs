@@ -16909,7 +16909,8 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     );
     if(previewModelTenantId)markPreview();
     const firstPartyRespondoPreview=isRespondoDemoWebsite||previewIsFirstPartyRespondo;
-    if(!firstPartyRespondoPreview&&(trustedFormRows.length||body.formToken)&&!wantsHuman(message)){
+    const demoSalesServices=demoLocalModelRows.filter(row=>['services','pricing'].includes(knowledgeRowTopic(row)));
+    if(!firstPartyRespondoPreview&&(trustedFormRows.length||body.formToken||demoSalesServices.length)&&!wantsHuman(message)){
       const scope=demoImportId&&trustedImportedDemoWebsite?JSON.stringify([demoImportId,trustedImportedDemoWebsite]):'';
       let formState=null;
       if(!body.formToken)for(const entry of fullFormHistory){
@@ -16917,7 +16918,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
         const prior=importedFormTurn({state:formState,message:String(entry?.question||''),lang:detectedLang,rows:trustedFormRows,newId:'preview-form',preview:true});
         formState=prior?.state||null;
       }
-      const formTurn=demoFormReply({scope,secret:JWT,token:body.formToken,message,lang:detectedLang,rows:trustedFormRows,previous:formState});
+      const formTurn=demoFormReply({scope,secret:JWT,token:body.formToken,message,lang:detectedLang,rows:trustedFormRows,serviceRows:demoSalesServices,previous:formState});
       if(formTurn?.formToken&&body.formToken&&res.locals)res.locals.demoFormProgress=true;
       if(formTurn?.answer)return res.json({...formTurn,handoff:false,confidence:1,intent:'Sales qualification',actions:[],products:[],canLeaveContact:false});
     }

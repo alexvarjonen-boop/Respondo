@@ -2,7 +2,7 @@ import { isConcreteServiceLabel } from './website-knowledge.mjs';
 
 const foldService = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const namedServices = [
- ['hedge', /\b(?:pensasait\w*|pensasai[dt]\w*|pensasleikk\w*)\s*(?:leikku\w*|leikka\w*|trimma\w*)|\b(?:hackklipp\w*|klipp\w*\s+(?:en\s+)?hack\w*|hedge\s+(?:trim\w*|cut\w*)|trim\w*\s+(?:the\s+|my\s+|a\s+)?hedge\w*)\b/],
+ ['hedge', /\b(?:pensasait\w*|pensasai[dt]\w*|pensasleikk\w*)(?:\s+ja\s+pensaiden)?\s*(?:leikku\w*|leikka\w*|trimma\w*)|\b(?:hackklipp\w*|klipp\w*\s+(?:en\s+)?hack\w*|hedge\s+(?:trim\w*|cut\w*)|trim\w*\s+(?:the\s+|my\s+|a\s+)?hedge\w*)\b/],
  ['windows', /ikkuna\w*pes|ikkunoiden\s+(?:pes|puhdist)|fonsterputs|fonstertvatt|window\s+(?:clean|wash)/],
  ['lawn', /nurmikonleik|nurmen\s+leik|ruohonleik|ruohon\s+leik|grasklipp|lawn\s+(?:mow|cut)|grass\s+cut|\b(?:leik(?:ata|kaisitte|kaatte)|klippa|mow|cut)\b[^.!?;]{0,65}\b(?:nurmik(?:ko|on|koa|koni)|grasmatta\w*|lawn)\b/],
  ['moving', /muuttopalvel|muuttokuljet|muuttoapu|flytt(?:tjanst|hjalp|firma)|moving\s+(?:service|house|company)|\bmovers\b/]
@@ -33,14 +33,21 @@ export function isNamedOnsiteOrder(message) {
 
 function hasNamedService(service, rows) {
  return rows.some(row=>{
-  const label=typeof row==='string' ? row.split(/[:€]/,1)[0].trim() : String(row.title||'').trim();
-  return isConcreteServiceLabel(label) && namedService(label)===service &&
-    !/\b(?:ei|emme|ingen|inte|not|no|utan)\b/.test(foldService(label)) &&
-    !/^(?:emme |ei |vi erbjuder inte|we do not|we don.t|not offered)/.test(foldService(typeof row==='string'?row:row.answer));
+  const label=(typeof row==='string' ? row.split(/[:€]/,1)[0].trim() : String(row.title||'').trim()).replace(/^(?:Palvelut|Services|Tjänster)\s*:\s*/i,'').split(':',1)[0].trim();
+  const answer=typeof row==='string'?row:String(row.answer||'');
+  const evidence=foldService(answer);
+  if(/^(?:emme |ei |vi erbjuder inte|we do not|we don.t|not offered)/.test(evidence)||!isConcreteServiceLabel(label)||/\b(?:ei|emme|ingen|inte|not|no|utan)\b/.test(foldService(label))||
+    /\b(?:emme (?:tee|tarjoa|hoida|leikkaa)|ei (?:tarjota|tehda)|vi erbjuder inte|we do not offer|we don.t offer|not offered)\b/.test(evidence))return false;
+  if(namedService(label)===service)return true;
+  // A concrete, matching service card may describe a more specific service
+  // than its heading (e.g. hedge trimming under bush maintenance).
+  const card=answer.match(/^([^:]{3,80}):\s*(.+)$/s);
+  return Boolean(card&&foldService(card[1].trim())===foldService(label)&&namedService(card[2])===service&&
+    /\b(?:hoidamme|teemme|tarjoamme|suoritamme|we (?:offer|provide|perform|handle)|vi (?:erbjuder|utfor|klipper))\b/.test(foldService(card[2])));
  });
 }
 
-export function salesTurn({state,message,lang='fi',context='',knowledge=[],history=[],serviceKnowledge=knowledge,newId,now=Date.now(),preview=false}){
+export function salesTurn({state,message,lang='fi',context='',knowledge=[],history=[],serviceKnowledge=knowledge,newId,now=Date.now(),preview=false,simulation=false}){
  const raw=String(message||'').trim().normalize('NFC').slice(0,1200), norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const m=norm(raw), active=state&&state.expires>now&&state.phase!=='done';
  const namedOrder=isNamedOnsiteOrder(raw);
@@ -85,8 +92,8 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  guests:tr('Kuinka monta henkilöä majoittuisi? Onko lapsia tai lemmikkejä mukana?','Hur många gäster blir ni? Finns barn eller husdjur med?','How many guests are travelling, including children or pets?'),
  budget:tr('Onko sinulla alustavaa budjettia tai erityisiä toiveita? Voit myös ohittaa tämän.','Har du en ungefärlig budget eller särskilda önskemål? Du kan hoppa över frågan.','Do you have an approximate budget or special preferences? You can skip this.'),
  timing:tr('Milloin toivoisit palvelun alkavan tai toteutuvan?','När önskar du att tjänsten ska börja eller utföras?','When would you like the service to start or take place?'),
- name:tr('Millä nimellä yritys voi ottaa sinuun yhteyttä?','Vilket namn ska företaget använda när de kontaktar dig?','What name should the company use when contacting you?'),
- contact:tr('Mikä on puhelinnumerosi tai sähköpostiosoitteesi?','Vad är ditt telefonnummer eller din e-postadress?','What is your phone number or email address?')
+ name:simulation?tr('Millä nimellä yritys voisi ottaa yhteyttä? Käytä demossa testinimeä.','Vilket namn kunde företaget använda? Använd ett testnamn i demon.','What name could the company use? Use a test name in the demo.'):tr('Millä nimellä yritys voi ottaa sinuun yhteyttä?','Vilket namn ska företaget använda när de kontaktar dig?','What name should the company use when contacting you?'),
+ contact:simulation?tr('Anna demoa varten esimerkkisähköposti tai puhelinnumero.','Ange en exempeladress eller ett telefonnummer för demon.','Enter an example email or phone number for the demo.'):tr('Mikä on puhelinnumerosi tai sähköpostiosoitteesi?','Vad är ditt telefonnummer eller din e-postadress?','What is your phone number or email address?')
  };
  // Infer useful information categories from the business's approved knowledge and the customer's request.
  const evidence=norm([raw,context,...knowledge].join(' ').slice(0,24000));
@@ -106,7 +113,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  const labels={hedgeLength:tr('Pituus','Längd','Length'),hedgeHeight:tr('Korkeus','Höjd','Height'),windowCount:tr('Ikkunoiden määrä','Antal fönster','Window count'),windowSides:tr('Pesupuolet','Putssidor','Cleaning sides'),windowAccess:tr('Ikkunoiden saavutettavuus','Åtkomst till fönster','Window access'),detail:tr('Tarkennukset','Detaljer','Details'),scope:tr('Tarve','Behov','Need'),address:tr('Kohdeosoite','Objektadress','Property address'),from:tr('Lähtöosoite','Från adress','From'),to:tr('Kohdeosoite','Till adress','To'),size:tr('Koko','Storlek','Size'),access:tr('Kerrokset ja hissi','Våningar och hiss','Floors and lifts'),extras:tr('Lisäpalvelut','Tilläggstjänster','Extras'),photos:tr('Kuvat','Bilder','Photos'),quantity:tr('Määrä','Mängd','Quantity'),specification:tr('Vaatimukset','Krav','Requirements'),licence:tr('Kurssi','Kurs','Course'),location:tr('Paikkakunta','Ort','Location'),dates:tr('Majoituspäivät','Datum','Dates'),guests:tr('Majoittujat','Gäster','Guests'),budget:tr('Budjetti ja toiveet','Budget och önskemål','Budget and preferences'),timing:tr('Ajankohta','Tidpunkt','Timing'),name:tr('Nimi','Namn','Name'),contact:tr('Yhteystieto','Kontaktuppgift','Contact')};
  // A customer's actual service takes precedence over a tenant-wide industry.
  // Evidence from unrelated services must not impose their measurement units.
- const planFor=(domain,request,inferred=[])=>{
+ const planForRaw=(domain,request,inferred=[])=>{
    const focus=norm(request);
    if(windowRequest.test(focus))return ['scope','address','windowCount','windowSides','windowAccess','timing','photos'];
    if(areaRequest.test(focus)&&domain!=='renovation'&&domain!=='moving')return ['scope','address','size','timing','photos'];
@@ -114,10 +121,12 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
    if(domain==='generic'){const relevant=inferred.filter(k=>k!=='timing').slice(0,4);return ['scope',...(relevant.length?relevant:['detail']),'timing'];}
    return sequences[domain]||['scope','detail','timing'];
  };
+ const safePlan=list=>simulation?list.filter(k=>k!=='photos'):list;
+ const planFor=(...args)=>safePlan(planForRaw(...args));
  const summary=s=>[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial,...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
  const prompt=(s)=>fields[s.fields[s.index]]||tr('Voisitko tarkentaa: ','Kan du precisera: ','Could you clarify: ')+s.customFields?.[s.fields[s.index]]+'?';
- const confirm=s=>tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+tr('Saanko lähettää nämä tiedot yrityksen myyntitiimille yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till företagets säljteam för kontakt? Svara ja eller nej.','May I send these details to the company’s sales team so they can contact you? Reply yes or no.');
- const done=tr('Kiitos! Pyyntösi ja antamasi tiedot on tallennettu yritykselle. Tämä ei vielä vahvista hintaa tai varausta.','Tack! Din förfrågan och dina uppgifter har sparats åt företaget. Priset eller bokningen är ännu inte bekräftad.','Thank you! Your request and details have been saved for the company. This does not yet confirm a price or booking.');
+ const confirm=s=>tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+(simulation?tr('Viimeistelläänkö demo? Vastaa kyllä tai ei. Tietoja ei lähetetä yritykselle.','Avsluta demon? Svara ja eller nej. Inget skickas till företaget.','Finish the demo? Reply yes or no. Nothing will be sent to the company.'):tr('Saanko lähettää nämä tiedot yrityksen myyntitiimille yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till företagets säljteam för kontakt? Svara ja eller nej.','May I send these details to the company’s sales team so they can contact you? Reply yes or no.'));
+ const done=simulation?tr('Demo valmis. Oikeaa pyyntöä ei lähetetty.','Demon är klar. Ingen riktig förfrågan skickades.','Demo complete. No real request was sent.'):tr('Kiitos! Pyyntösi ja antamasi tiedot on tallennettu yritykselle. Tämä ei vielä vahvista hintaa tai varausta.','Tack! Din förfrågan och dina uppgifter har sparats åt företaget. Priset eller bokningen är ännu inte bekräftad.','Thank you! Your request and details have been saved for the company. This does not yet confirm a price or booking.');
  const stopped=tr('Selvä, en lähetä tarjouspyyntöä. Voit kysyä minulta muutakin.','Okej, jag skickar ingen förfrågan. Du kan fråga mig om något annat.','Understood, I won’t send a request. Feel free to ask anything else.');
  // A short time-only follow-up can refer to the immediately preceding service inquiry.
  // Require matching approved company knowledge; never infer actual availability.
@@ -130,7 +139,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  const companyEvidence=norm(knowledge.join(' ').slice(0,24000));
  const priorService=namedService(priorQuestion);
  const matchedService=priorService ? namedService(priorAnswer)===priorService&&hasNamedService(priorService,serviceKnowledge) : words.some(word=>{const stem=word.slice(0,Math.min(word.length,8));return stem.length>=4&&priorAnswer.includes(stem)&&companyEvidence.includes(stem)&&findDomain(word)===priorDomain;});
- const focusedPlans={hedge:['hedgeLength','hedgeHeight','address','timing','photos'],windows:['windowCount','windowSides','windowAccess','address','timing','photos'],lawn:['size','address','timing','photos']};
+ const focusedPlans={hedge:safePlan(['hedgeLength','hedgeHeight','address','timing','photos']),windows:safePlan(['windowCount','windowSides','windowAccess','address','timing','photos']),lawn:safePlan(['size','address','timing','photos'])};
  const focus=namedService(raw);
  const timingContinuation=timeOnly&&priorQuestion&&!prior?.handoff&&!support.test(norm(priorQuestion))&&['onsite','moving','renovation'].includes(priorDomain)&&matchedService;
  if(preview)return active&&state.phase==='collect'?{state,answer:prompt(state)}:null;
@@ -181,8 +190,8 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
   s.phase='collect';return {state:s,answer:prompt(s)};
  }
  if(s.phase==='confirm'){
-  if(yes){return {state:{id:s.id,lang:L,phase:'done',expires:s.expires},answer:done,lead:{id:s.id,name:s.values.name,contact:s.values.contact,message:summary(s)}};}
-  return {state:s,answer:tr('Vastaa kyllä, jos tiedot voi lähettää, tai ei, jos et halua lähettää niitä.','Svara ja om uppgifterna får skickas, eller nej om du inte vill skicka dem.','Reply yes to send the details, or no to cancel.')};
+  if(yes){return {state:{id:s.id,lang:L,phase:'done',expires:s.expires},answer:done,...(simulation?{}:{lead:{id:s.id,name:s.values.name,contact:s.values.contact,message:summary(s)}})};}
+  return {state:s,answer:simulation?tr('Vastaa kyllä tai ei. Tämä on demo, eikä tietoja lähetetä.','Svara ja eller nej. Det är en demo och inget skickas.','Reply yes or no. This is a demo and nothing will be sent.'):tr('Vastaa kyllä, jos tiedot voi lähettää, tai ei, jos et halua lähettää niitä.','Svara ja om uppgifterna får skickas, eller nej om du inte vill skicka dem.','Reply yes to send the details, or no to cancel.')};
  }
  const k=s.fields[s.index];
  if(s.focusedService && (raw.endsWith('?')||/^(?:kiitos|tack|thanks|moi|hej|hi|hei)[.! ]*$/i.test(m))){
