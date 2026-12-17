@@ -127,7 +127,8 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  const planFor=(domain,request,inferred=[])=>{
    const focus=norm(request);
    const fields=planForRaw(domain,request,inferred).filter(key=>key!=='photos');
-   if(windowRequest.test(focus)||areaRequest.test(focus)||visualWork.test(focus))fields.push('photos');
+   const describesRenovation=domain==='renovation'&&visualWork.test(norm(state?.initial));
+   if(windowRequest.test(focus)||areaRequest.test(focus)||visualWork.test(focus)||describesRenovation)fields.push('photos');
    return fields;
  };
  const summary=s=>[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial,...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
