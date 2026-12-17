@@ -15,6 +15,57 @@ const skipType=/^(hidden|submit|button|reset|image|password)$/;
 const hidden=a=>has(a,'hidden')||a['aria-hidden']==='true'||/display\s*:\s*none|visibility\s*:\s*hidden/i.test(a.style||'');
 const prefix='Website form field ';
 const safeText=value=>!unsafe.test(norm(value))&&!containsKnowledgeInstructionAttack(String(value));
+// A bounded structural view of the static form, not a browser or executable DOM.
+// Only explicitly declared radio-driven branches are understood. No scripts run.
+function formNodes(markup){
+ const nodes=[],stack=[];
+ for(const m of markup.matchAll(/<\/?([a-z][\w-]*)\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)){
+  const tag=m[1].toLowerCase(),closing=m[0][1]==='/';
+  if(closing){
+   const i=stack.findLastIndex(n=>n.tag===tag);
+   if(i<0)continue;
+   for(const n of stack.splice(i)){n.close=m.index;n.end=m.index+m[0].length;}
+  }else{
+   const n={tag,a:attr(m[0]),start:m.index,openEnd:m.index+m[0].length,end:markup.length,close:markup.length,parent:stack.at(-1)};
+   nodes.push(n);
+   if(/^(?:input|br|hr|img|area|base|col|embed|link|meta|param|source|track|wbr)$/.test(tag)||/\/\s*>$/.test(m[0]))n.end=n.close=n.openEnd;
+   else stack.push(n);
+  }
+ }
+ return nodes;
+}
+const ancestors=n=>{const out=[];for(let p=n?.parent;p;p=p.parent)out.push(p);return out;};
+const nodeText=(s,n)=>n?plain(s.slice(n.openEnd,n.close)):'';
+function conditionalVariants(form){
+ const nodes=formNodes(form);
+ const radios=nodes.filter(n=>n.tag==='input'&&norm(n.a.type)==='radio'&&n.a.name&&n.a.value);
+ const first=radios[0];
+ if(!first)return null;
+ const key='data-'+first.a.name.toLowerCase().replace(/_/g,'-');
+ if(!/^data-[a-z][a-z0-9-]{0,60}$/.test(key)||key==='data-step'||key==='data-condition'||key==='data-conditional')return null;
+ const conditions=nodes.filter(n=>has(n.a,key));
+ if(!conditions.length)return null;
+ const options=radios.filter(n=>n.a.name===first.a.name);
+ if(options.length<2||options.length>5||new Set(options.map(n=>n.a.value)).size!==options.length||options.some(n=>!has(n.a,'required')||ancestors(n).some(p=>has(p.a,key)))||conditions.some(n=>!options.some(o=>o.a.value===n.a[key])))return null;
+ // Do not guess branches from CSS or arbitrary data attributes.
+ const controls=nodes.filter(n=>['input','select','textarea'].includes(n.tag)&&!skipType.test(norm(n.a.type)));
+ if(controls[0]!==first||conditions.some(n=>!['div','span','section','fieldset','p','label'].includes(n.tag)))return null;
+ const variants=[];
+ for(const option of options){
+  const changes=[];
+  for(const n of conditions)if(n.a[key]!==option.a.value&&!ancestors(n).some(p=>has(p.a,key)&&p.a[key]!==option.a.value))changes.push([n.start,n.end,'']);
+  for(const [a,b] of changes)if(b<=a||b===form.length)return null;
+  for(const n of controls)if(ancestors(n).some(p=>p.a[key]===option.a.value)&&!ancestors(n).some(p=>has(p.a,key)&&p.a[key]!==option.a.value)&&has(n.a,'disabled')){
+   changes.push([n.start,n.openEnd,form.slice(n.start,n.openEnd).replace(/\sdisabled(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?(?=\s|\/?>)/i,'')]);
+  }
+  let html=form;
+  for(const [a,b,replacement] of changes.sort((a,b)=>b[0]-a[0]))html=html.slice(0,a)+replacement+html.slice(b);
+  const label=nodes.find(n=>n.tag==='label'&&n.a.for===option.a.id);
+  if(!label||!nodeText(form,label))return null;
+  variants.push({html,choice:nodeText(form,label)});
+ }
+ return variants;
+}
 function validDate(raw){const iso=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/),local=raw.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);if(!iso&&!local)return false;const [y,m,d]=iso?iso.slice(1).map(Number):[Number(local[3]),Number(local[2]),Number(local[1])];if(y<1900||y>9999||m<1||m>12||d<1||d>31)return false;const date=new Date(Date.UTC(y,m-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;}
 function dateKey(input){
  const parts=input.split(/[./]/);
@@ -66,7 +117,7 @@ export function readWebsiteFormField(row){
  if(!isWebsiteFormRow(row))return null;
  try{const x=JSON.parse(row.answer);
  if(!/^[a-f0-9]{16}$/.test(x.id)||!['quote','contact'].includes(x.kind)||!Number.isInteger(x.index)||!Number.isInteger(x.total)||x.index<0||x.total<1||x.total>80||x.index>=x.total||typeof x.label!=='string'||!x.label||x.label.length>180||!safeText(x.label)||!['text','textarea','email','tel','number','date','time','select','radio','checkbox'].includes(x.type)||!Array.isArray(x.options)||x.options.some(o=>typeof o!=='string'||!o||o.length>180||!safeText(o))||x.options.length>60)return null;
- if(!validLimits(x)||typeof x.required!=='boolean'||(x.requiredOptions!==undefined&&(x.type!=='checkbox'||!Array.isArray(x.requiredOptions)||x.requiredOptions.some(o=>!x.options.includes(o)))))return null;
+ if(!validLimits(x)||typeof x.required!=='boolean'||(x.requiredOptions!==undefined&&(x.type!=='checkbox'||!Array.isArray(x.requiredOptions)||x.requiredOptions.some(o=>!x.options.includes(o))))||has(x,'when')&&(typeof x.when!=='string'||!x.when||x.when.length>180||!safeText(x.when)))return null;
  return x;}catch{return null;}
 }
 export function extractWebsiteForms(html,url){
@@ -74,8 +125,17 @@ export function extractWebsiteForms(html,url){
  const heading=plain(source.match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i)?.[1]);
  const forms=[];
  for(const m of source.matchAll(/<form\b[^>]*>[\s\S]*?<\/form\s*>/gi)){
-  const form=m[0],opening=attr(form.slice(0,form.indexOf('>')+1)),identity=norm([opening.id,opening.class,opening.action,opening['aria-label']].join(' '));
+  const original=m[0],opening=attr(original.slice(0,original.indexOf('>')+1)),identity=norm([opening.id,opening.class,opening.action,opening['aria-label']].join(' '));
   if(skipForm.test(identity)||hidden(opening))continue;
+  const localHeading=plain([...source.slice(Math.max(0,m.index-6000),m.index).split(/<\/form\s*>/i).at(-1).matchAll(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]\s*>/gi)].at(-1)?.[1]);
+  // All variants must be valid; do not silently import a partially known form.
+  const variants=conditionalVariants(original);
+  if(!variants&&formNodes(original).some((n,_,all)=>n.tag==='input'&&norm(n.a.type)==='radio'&&n.a.name&&all.some(p=>has(p.a,'data-'+n.a.name.toLowerCase().replace(/_/g,'-')))))continue;
+  const parsed=[];
+  for(const variant of variants||[{html:original}]){
+  const form=variant.html;
+  const structure=formNodes(form);
+  const stepper=structure.some(n=>has(n.a,'data-stepper-step'));
   const labels=[...form.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label\s*>/gi)].map(x=>({a:attr('<label'+x[1]+'>'),text:plain(x[2]),start:x.index,end:x.index+x[0].length}));
   const legends=[...form.matchAll(/<fieldset\b[^>]*>[\s\S]*?<\/fieldset\s*>/gi)].map(x=>({start:x.index,end:x.index+x[0].length,label:plain(x[0].match(/<legend\b[^>]*>([\s\S]*?)<\/legend\s*>/i)?.[1])}));
   const hints=formHints(form);
@@ -89,30 +149,52 @@ export function extractWebsiteForms(html,url){
    if(has(a,'readonly')){incomplete=true;continue;}
    if(type==='file'||has(a,'multiple')||has(a,'data-conditional')||has(a,'data-condition')||unsafe.test(norm([a.name,a.id,a.placeholder].join(' ')))){incomplete=true;continue;}
    const linked=labels.find(l=>a.id&&l.a.for===a.id)||labels.find(l=>l.start<c.index&&l.end>c.index);
-   const legend=legends.find(l=>l.start<c.index&&l.end>c.index)?.label;
+   const node=structure.find(n=>n.start===c.index);
+   const parents=ancestors(node);
+   const group=parents.find(p=>p.a.role==='radiogroup'||p.a.role==='group'||type==='checkbox'&&/\bcheckboxes\b/.test(p.a.class||''));
+   const labelledBy=group?.a['aria-labelledby'];
+   const groupLabel=labelledBy?nodeText(form,structure.find(n=>n.a.id===labelledBy)):group?nodeText(form,structure.find(n=>n.parent===group&&/\blabel\b/.test(n.a.class||'')&&n.tag!=='label')):'';
+   const legend=legends.find(l=>l.start<c.index&&l.end>c.index)?.label||groupLabel;
    const aria=String(a['aria-labelledby']||'').split(/\s+/).filter(Boolean).map(id=>{const match=[...form.matchAll(/<([a-z][\w-]*)\b[^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/\1\s*>/gi)].find(x=>(x[2]||x[3])===id);return plain(match?.[4]);}).join(' ').trim();
-   const label=plain(a['aria-label']||aria||linked?.text||a.placeholder||'').replace(/\s*[*]\s*$/,'');
+   let label=plain(a['aria-label']||aria||linked?.text||a.placeholder||'').replace(/\s*[*]\s*$/,'');
+   // Distinguish repeated field labels using the actual preceding section heading.
+   const step=stepper&&parents.find(p=>has(p.a,'data-stepper-step'));
+   const section=step&&structure.findLast(n=>n.parent===step&&/^h[1-6]$/.test(n.tag)&&n.start<c.index);
+   if(section&&label&&!['radio','checkbox'].includes(type))label=nodeText(form,section)+' – '+label;
    const required=has(a,'required')||a['aria-required']==='true'||/\*$/.test(linked?.text||'');
    if(type==='radio'||type==='checkbox'&&legend){
     if(!a.name||!legend||!label){incomplete=true;continue;}
-    const key=type+':'+a.name;let f=groups.get(key);
+    const key=type+':'+(group&&type==='checkbox'?group.start:a.name);let f=groups.get(key);
     if(!f){f={label:legend,type,required,options:[],...(type==='checkbox'?{requiredOptions:[]}: {})};groups.set(key,f);fields.push(f);}
     f.required||=required;if(!f.options.includes(label))f.options.push(label);if(type==='checkbox'&&required&&!f.requiredOptions.includes(label))f.requiredOptions.push(label);continue;
    }
    if(!label||unsafe.test(norm(label))||!['text','textarea','email','tel','number','date','time','select','checkbox'].includes(type)){incomplete=true;continue;}
    const options=type==='select'?[...c[0].matchAll(/<option\b[^>]*>([\s\S]*?)<\/option\s*>/gi)].filter(x=>{const a=attr(x[0].slice(0,x[0].indexOf('>')+1));return !has(a,'disabled')&&!(has(a,'value')&&a.value==='');}).map(x=>plain(x[1])).filter(Boolean):[];
    if(type==='select'&&!options.length){incomplete=true;continue;}
-   const field={label,type,required,options};
+   // Some forms expose semantic email/phone fields as ordinary text inputs.
+   const effectiveType=type==='text'&&/^(?:email|e-mail|sahkoposti|e-post)$/.test(norm(label))?'email':type==='text'&&/^(?:phone|puhelin|telefon)$/.test(norm(label))?'tel':type;
+   const field={label,type:effectiveType,required,options};
    for(const k of ['min','max','minlength','maxlength'])if(a[k])field[k]=a[k];
    const help=String(a['aria-describedby']||'').split(/\s+/).map(key=>hints.get(key)).filter(Boolean).join(' ');
    if(help&&help.length<=240&&safeText(help)&&!/[<>]|https?:\/\/|@/i.test(help))field.help=help;
    fields.push(field);
   }
-  const context=norm([url,heading,identity,fields.map(f=>f.label).join(' ')].join(' '));
+  const context=norm([url,heading,localHeading,identity,fields.map(f=>f.label).join(' ')].join(' '));
   const reply=fields.some(f=>['email','tel'].includes(f.type)||/email|e.mail|sahkopost|puhel|phone|telefon/.test(norm(f.label)));
   const message=fields.some(f=>f.type==='textarea');
   const kind=quote.test(identity)?'quote':contact.test(identity)?'contact':quote.test(context)?'quote':(contact.test(context)||reply&&message)?'contact':'';
-  if(!kind||!fields.length||incomplete||fields.length>80||/captcha|data-(?:condition|conditional|step)|aria-controls\s*=|type\s*=\s*["']password/i.test(form))continue;
+  if(!kind||!fields.length||incomplete||fields.length>80||/captcha|data-(?:condition|conditional|step)\b|aria-controls\s*=|type\s*=\s*["']password/i.test(form)){parsed.length=0;break;}
+  parsed.push({fields,kind,choice:variant.choice});
+  }
+  if(parsed.length!==(variants?.length||1))continue;
+  const kind=parsed[0].kind;
+  let fields=parsed[0].fields;
+  if(variants){
+   const selector=fields[0];
+   if(selector.type!=='radio'||!selector.required||selector.options.length!==parsed.length||!parsed.every(v=>v.kind===kind&&selector.options.includes(v.choice)&&isDeepStrictEqual(v.fields[0],selector)&&v.fields.length>1))continue;
+   fields=[selector,...parsed.flatMap(v=>v.fields.slice(1).map(f=>({...f,when:v.choice})))];
+  }
+  if(fields.length>80)continue;
   const id=createHash('sha256').update(JSON.stringify([url,forms.length,fields])).digest('hex').slice(0,16);
   const schema=fields.map((f,index)=>({...f,id,kind,index,total:fields.length}));
   if(schema.some(f=>JSON.stringify(f).length>1500||!readWebsiteFormField({title:prefix,answer:JSON.stringify(f)})))continue;
@@ -126,7 +208,7 @@ export function websiteFormRows(doc){
 export function completeWebsiteForms(rows){
  const groups=new Map();
  for(const row of rows||[]){if(row.approved===false||row.refresh_pending||Number(row.link_status)>=400)continue;const f=readWebsiteFormField(row);if(!f)continue;const key=f.id;const group=groups.get(key)||new Map();if(!group.has(f.index))group.set(f.index,f);else if(!isDeepStrictEqual(group.get(f.index),f))group.set(f.index,null);groups.set(key,group);}
- return [...groups.values()].filter(g=>[...g.values()].every(Boolean)).map(g=>[...g.values()].sort((a,b)=>a.index-b.index)).filter(f=>f.length===f[0].total&&f.every((x,i)=>x.index===i&&x.total===f.length&&x.kind===f[0].kind));
+ return [...groups.values()].filter(g=>[...g.values()].every(Boolean)).map(g=>[...g.values()].sort((a,b)=>a.index-b.index)).filter(f=>f.length===f[0].total&&f.every((x,i)=>x.index===i&&x.total===f.length&&x.kind===f[0].kind)&&(!f.some(x=>has(x,'when'))||f[0].type==='radio'&&f[0].required&&!has(f[0],'when')&&f.slice(1).every(x=>f[0].options.includes(x.when))&&f[0].options.every(o=>f.slice(1).some(x=>x.when===o))));
 }
 const requestQuote=/tarjouspyyn|tarjouksen|tarjousta|pyyda.tarjous|haluan.tarjous|offert|quotation|request.a.quote|want.a.quote|get.a.quote|estimate/;
 const requestContact=/ottakaa.yhteytta|haluan.jattaa.viestin|haluan.ottaa.yhteytta|laheta.viesti|contact.me|send.a.message|kontakta.mig|skicka.ett.meddelande/;
@@ -144,7 +226,9 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
   return [question(f),...hints].filter(Boolean).join('\n');
  };
  const reply=(s,answer)=>({state:s,answer});
- const summary=s=>s.schema.map((f,i)=>(i+1)+'. '+f.label+': '+(s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))).join('\n');
+ const applicable=(s,f)=>!has(f,'when')||s.values[0]===f.when;
+ const visibleIndices=s=>s.schema.flatMap((f,i)=>applicable(s,f)?[i]:[]);
+ const summary=s=>visibleIndices(s).map((i,n)=>(n+1)+'. '+s.schema[i].label+': '+(s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))).join('\n');
  if(!active){
   if(!requestQuote.test(n)&&!requestContact.test(n))return null;
   // A mention of a quote is not consent to start a collection.
@@ -153,8 +237,9 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
   if(/(?:missa|mista|where|var finns).*(?:lomake|form|formular)/.test(n))return null;
   const forms=completeWebsiteForms(rows),kind=requestQuote.test(n)?'quote':'contact';
   const matching=forms.filter(f=>f[0].kind===kind);
+  const comparableSchema=f=>f.map(({id,...field})=>field);
   // Never silently select the wrong form or substitute a generic contact form for a quote.
-  const schema=matching.length===1?matching[0]:null;
+  const schema=matching.length&&matching.every(f=>isDeepStrictEqual(comparableSchema(f),comparableSchema(matching[0])))?matching[0]:null;
   if(!schema)return null;
   const s={id:newId,importedForm:true,lang:L,phase:'collect',schema,index:0,values:{},expires:now+86400000};
   return reply(s,tr('Totta kai! ','Absolut! ','Of course! ')+q(schema[0]));
@@ -166,12 +251,12 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
 
  if(s.phase==='confirm'){
   const edit=n.match(/^(?:korjaa|muokkaa|andra|redigera|edit|change)\s+(\d+)\.?$/);
-  if(edit){const index=Number(edit[1])-1;if(index>=0&&index<s.schema.length){s.index=index;s.phase='collect';s.editing=true;return reply(s,q(s.schema[index]));}}
+  if(edit){const index=visibleIndices(s)[Number(edit[1])-1];if(index!==undefined){s.index=index;s.phase='collect';s.editing=true;return reply(s,q(s.schema[index]));}}
   if(!yes)return reply(s,tr('Vahvista lähetys vastaamalla kyllä tai ei. Voit myös kirjoittaa esimerkiksi ”korjaa 2”.','Bekräfta med ja eller nej. Du kan också skriva exempelvis ”ändra 2”.','Confirm with yes or no. You can also type “edit 2”.'));
-  const find=re=>s.schema.findIndex(f=>re.test(norm(f.label)));
-  const email=s.schema.findIndex(f=>f.type==='email'||/email|sahkopost|e.post/.test(norm(f.label)));
-  const phone=s.schema.findIndex(f=>f.type==='tel'||/phone|puhel|telefon/.test(norm(f.label)));
-  const name=find(/^(?:nimi|name|namn|etu.nimi|fornamn|first name|full name|koko nimi|your name|ditt namn)/);
+  const find=re=>s.schema.findIndex(f=>applicable(s,f)&&re.test(norm(f.label)));
+  const email=s.schema.findIndex(f=>applicable(s,f)&&(f.type==='email'||/email|sahkopost|e.post/.test(norm(f.label))));
+  const phone=s.schema.findIndex(f=>applicable(s,f)&&(f.type==='tel'||/phone|puhel|telefon/.test(norm(f.label))));
+  const name=find(/^(?:nimi|name|namn|etu.nimi|fornamn|first name|full name|koko nimi|your name|ditt namn|yhteyshenkilo|contact person)/);
   const result=reply({id:s.id,importedForm:true,lang:L,phase:'done',expires:s.expires},preview?tr('Demo valmis. Oikeaa pyyntöä ei lähetetty.','Demon är klar. Ingen riktig förfrågan skickades.','Demo complete. No real request was sent.'):tr('Kiitos! Pyyntösi on tallennettu yritykselle.','Tack! Din förfrågan har sparats åt företaget.','Thank you! Your request has been saved for the company.'));
   if(!preview)result.lead={id:s.id,name:s.values[name]||'',contact:s.values[email]||s.values[phone]||'',message:summary(s)};
   return result;
@@ -183,11 +268,11 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  const lines=raw.split(/\r?\n|;\s*(?=[^:;\n]{1,180}:)/);
  const keyed=lines.map(line=>line.match(/^\s*([^:\n]{1,180}):\s*(.*)$/));
  const key=v=>norm(v).trim().replace(/[?:.]+$/,'').trim();
- const indices=k=>s.schema.flatMap((field,i)=>key(field.label)===key(k)?[i]:[]);
+ const indices=k=>s.schema.flatMap((field,i)=>applicable(s,field)&&key(field.label)===key(k)?[i]:[]);
  const staged=new Map();
  if(lines.length>1&&keyed.some(m=>m&&indices(m[1]).length)){
   const ambiguous=()=>reply(s,tr('Tarkista kenttien nimet tai vastaa yksi kerrallaan.','Kontrollera fältnamnen eller svara ett i taget.','Check the field names or answer one at a time.')+'\n'+q(f));
-  if(s.editing||lines.length>s.schema.length)return ambiguous();
+  if(s.editing||lines.length>s.schema.length||s.schema.some(f=>has(f,'when'))&&!has(s.values,0))return ambiguous();
   for(const m of keyed){
    if(!m)return ambiguous();
    const matches=indices(m[1]);
@@ -203,8 +288,11 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
   if(value===null)return retry();
   staged.set(s.index,value);
  }
- for(const [i,value] of staged)s.values[i]=value;
- const missing=s.schema.findIndex((_,i)=>!has(s.values,i));
+ for(const [i,value] of staged){
+  if(i===0&&s.schema.some(f=>has(f,'when'))&&s.values[0]!==value)for(const k of Object.keys(s.values))if(k!=='0')delete s.values[k];
+  s.values[i]=value;
+ }
+ const missing=s.schema.findIndex((field,i)=>applicable(s,field)&&!has(s.values,i));
  delete s.editing;
  if(missing>=0){s.index=missing;return reply(s,q(s.schema[missing]));}
  s.index=s.schema.length;
@@ -237,3 +325,4 @@ function parseAnswer(f,raw){
  if(f.type==='checkbox'&&(!yes&&!no||f.required&&!yes))return null;
  return raw.endsWith('?')?null:raw;
 }
+
