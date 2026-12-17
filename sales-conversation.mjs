@@ -1,3 +1,4 @@
+import {isIntakeSideQuestion} from './intake-interruption.mjs';
 import { isConcreteServiceLabel } from './website-knowledge.mjs';
 
 const foldService = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -80,7 +81,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  windowCount:tr('Kuinka monta ikkunaa pitäisi pestä? Arvio riittää.','Hur många fönster behöver putsas? En uppskattning räcker.','How many windows need cleaning? An estimate is fine.'),
  windowSides:tr('Pestäänkö ikkunat sisältä, ulkoa vai molemmilta puolilta?','Ska fönstren putsas på insidan, utsidan eller båda sidorna?','Should the windows be cleaned inside, outside or both?'),
  windowAccess:tr('Ovatko kaikki ikkunat helposti saavutettavissa vai onko esimerkiksi korkeita ikkunoita?','Är alla fönster lättåtkomliga eller finns det till exempel höga fönster?','Are all windows easy to reach, or are any high up?'),
- detail:tr('Mitä yrityksen olisi hyvä tietää kohteesta tai tarpeestasi, jotta se voi arvioida työn?','Vad behöver företaget veta om objektet eller ditt behov för att kunna bedöma arbetet?','What should the business know about the job or your needs to assess the request?'),
+ detail:tr('Kertoisitko kohteesta hieman lisää, jotta voimme arvioida työn?','Kan du berätta lite mer om objektet så att vi kan bedöma arbetet?','Could you tell us a little more about the job so we can assess it?'),
  access:tr('Mitkä ovat lähtö- ja kohdeasunnon kerrokset, ja onko niissä hissiä?','Vilka våningar gäller vid båda adresserna, och finns hiss?','Which floors are involved, and are there lifts at both addresses?'),
  extras:tr('Tarvitsetko muuttolaatikoita, pakkausapua tai muuta lisäpalvelua?','Behöver du flyttlådor, packhjälp eller någon tilläggstjänst?','Do you need moving boxes, packing help or other extras?'),
  photos:tr('Voit liittää enintään kolme kuvaa kohteesta. Kuvat tallennetaan väliaikaisesti ja luovutetaan yritykselle vasta, kun hyväksyt pyynnön lähettämisen. Voit myös vastata ohita.','Du kan bifoga upp till tre bilder. De lagras tillfälligt och lämnas till företaget först när du godkänner förfrågan. Du kan också svara hoppa över.','You can attach up to three photos. They are stored temporarily and shared with the company only after you confirm the request. You can also reply skip.'),
@@ -92,7 +93,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  guests:tr('Kuinka monta henkilöä majoittuisi? Onko lapsia tai lemmikkejä mukana?','Hur många gäster blir ni? Finns barn eller husdjur med?','How many guests are travelling, including children or pets?'),
  budget:tr('Onko sinulla alustavaa budjettia tai erityisiä toiveita? Voit myös ohittaa tämän.','Har du en ungefärlig budget eller särskilda önskemål? Du kan hoppa över frågan.','Do you have an approximate budget or special preferences? You can skip this.'),
  timing:tr('Milloin toivoisit palvelun alkavan tai toteutuvan?','När önskar du att tjänsten ska börja eller utföras?','When would you like the service to start or take place?'),
- name:simulation?tr('Millä nimellä yritys voisi ottaa yhteyttä? Käytä demossa testinimeä.','Vilket namn kunde företaget använda? Använd ett testnamn i demon.','What name could the company use? Use a test name in the demo.'):tr('Millä nimellä yritys voi ottaa sinuun yhteyttä?','Vilket namn ska företaget använda när de kontaktar dig?','What name should the company use when contacting you?'),
+ name:simulation?tr('Millä nimellä voimme ottaa sinuun yhteyttä? Käytä demossa testinimeä.','Vilket namn kan vi använda? Använd ett testnamn i demon.','What name should we use? Use a test name in the demo.'):tr('Millä nimellä voimme ottaa sinuun yhteyttä?','Vilket namn ska vi använda när vi kontaktar dig?','What name should we use when contacting you?'),
  contact:simulation?tr('Anna demoa varten esimerkkisähköposti tai puhelinnumero.','Ange en exempeladress eller ett telefonnummer för demon.','Enter an example email or phone number for the demo.'):tr('Mikä on puhelinnumerosi tai sähköpostiosoitteesi?','Vad är ditt telefonnummer eller din e-postadress?','What is your phone number or email address?')
  };
  // Infer useful information categories from the business's approved knowledge and the customer's request.
@@ -125,8 +126,8 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  const planFor=(...args)=>safePlan(planForRaw(...args));
  const summary=s=>[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial,...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
  const prompt=(s)=>fields[s.fields[s.index]]||tr('Voisitko tarkentaa: ','Kan du precisera: ','Could you clarify: ')+s.customFields?.[s.fields[s.index]]+'?';
- const confirm=s=>tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+(simulation?tr('Viimeistelläänkö demo? Vastaa kyllä tai ei. Tietoja ei lähetetä yritykselle.','Avsluta demon? Svara ja eller nej. Inget skickas till företaget.','Finish the demo? Reply yes or no. Nothing will be sent to the company.'):tr('Saanko lähettää nämä tiedot yrityksen myyntitiimille yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till företagets säljteam för kontakt? Svara ja eller nej.','May I send these details to the company’s sales team so they can contact you? Reply yes or no.'));
- const done=simulation?tr('Demo valmis. Oikeaa pyyntöä ei lähetetty.','Demon är klar. Ingen riktig förfrågan skickades.','Demo complete. No real request was sent.'):tr('Kiitos! Pyyntösi ja antamasi tiedot on tallennettu yritykselle. Tämä ei vielä vahvista hintaa tai varausta.','Tack! Din förfrågan och dina uppgifter har sparats åt företaget. Priset eller bokningen är ännu inte bekräftad.','Thank you! Your request and details have been saved for the company. This does not yet confirm a price or booking.');
+ const confirm=s=>tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+(simulation?tr('Viimeistelläänkö demo? Vastaa kyllä tai ei. Tietoja ei lähetetä yritykselle.','Avsluta demon? Svara ja eller nej. Inget skickas till företaget.','Finish the demo? Reply yes or no. Nothing will be sent to the company.'):tr('Saanko lähettää nämä tiedot myyntitiimillemme yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till vårt säljteam för kontakt? Svara ja eller nej.','May I send these details to our sales team so we can contact you? Reply yes or no.'));
+ const done=simulation?tr('Demo valmis. Oikeaa pyyntöä ei lähetetty.','Demon är klar. Ingen riktig förfrågan skickades.','Demo complete. No real request was sent.'):tr('Kiitos! Pyyntösi ja antamasi tiedot on tallennettu meille. Tämä ei vielä vahvista hintaa tai varausta.','Tack! Din förfrågan och dina uppgifter har sparats hos oss. Priset eller bokningen är ännu inte bekräftad.','Thank you! Your request and details have been saved for us. This does not yet confirm a price or booking.');
  const stopped=tr('Selvä, en lähetä tarjouspyyntöä. Voit kysyä minulta muutakin.','Okej, jag skickar ingen förfrågan. Du kan fråga mig om något annat.','Understood, I won’t send a request. Feel free to ask anything else.');
  // A short time-only follow-up can refer to the immediately preceding service inquiry.
  // Require matching approved company knowledge; never infer actual availability.
@@ -143,15 +144,17 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  const focus=namedService(raw);
  const timingContinuation=timeOnly&&priorQuestion&&!prior?.handoff&&!support.test(norm(priorQuestion))&&['onsite','moving','renovation'].includes(priorDomain)&&matchedService;
  if(preview)return active&&state.phase==='collect'?{state,answer:prompt(state)}:null;
+ if(active&&state.phase==='collect'&&isIntakeSideQuestion(raw))return {state,append:prompt(state),sideQuestion:true};
+ if(active&&state.phase==='confirm'&&isIntakeSideQuestion(raw))return {state,append:confirm(state),sideQuestion:true};
  if(timingContinuation&&(!active||state.phase==='offer')){
    const request=priorQuestion;
    const pending=(focusedPlans[priorService]||planFor(priorDomain,request)).filter(key=>!['scope','timing'].includes(key));
    const next={id:active?state.id:newId,lang:L,phase:'collect',domain:priorDomain,fields:['scope','timing',...(['hedge','lawn','windows'].includes(priorService)?['address',...pending.filter(key=>key!=='address')]:pending),'name','contact'],index:2,focusedService:focusedPlans[priorService]?priorService:undefined,values:{...(active?state.values:{}),scope:request,timing:raw.replace(/[?!.]+$/,'')},initial:request,expires:now+24*60*60*1000};
-   return {state:next,answer:tr('En voi vielä vahvistaa vapaita aikoja, mutta voin valmistella kyselyn yritykselle. ','Jag kan inte bekräfta lediga tider ännu, men jag kan förbereda en förfrågan till företaget. ','I can’t confirm availability yet, but I can prepare a request for the company. ')+prompt(next)};
+   return {state:next,answer:tr('En voi vielä vahvistaa vapaita aikoja, mutta voin koota tiedot meille. ','Jag kan inte bekräfta lediga tider ännu, men jag kan förbereda en förfrågan åt oss. ','I can’t confirm availability yet, but I can prepare your request. ')+prompt(next)};
  }
  if((!active||state.phase==='offer'||(state.phase==='collect'&&state.focusedService&&state.focusedService!==focus))&&namedOrder){
   if(!hasNamedService(focus,serviceKnowledge)){
-   return {state:null,answer:tr('En löydä vahvistettua tietoa siitä, että yritys tarjoaa tätä palvelua. Kannattaa varmistaa asia suoraan yritykseltä.','Jag hittar ingen bekräftad uppgift om att företaget erbjuder tjänsten. Kontrollera gärna direkt med företaget.','I can’t verify that the company offers this service. Please check directly with the company.')};
+   return {state:null,answer:tr('En pysty vahvistamaan, tarjoammeko tätä palvelua. Voimme selvittää asian tarkemmin.','Jag kan inte bekräfta om vi erbjuder tjänsten. Vi kan undersöka saken närmare.','I can’t confirm whether we offer this service. We can look into it.')};
   }
   const values={};
   if(focus==='lawn'){
@@ -169,7 +172,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
   const availability=isLawnAvailabilityRequest(raw)||Boolean(values.timing);
   const intro=availability
     ?tr('En voi vielä vahvistaa vapaata aikaa. ','Jag kan inte bekräfta en ledig tid ännu. ','I can’t confirm availability yet. ')
-    :tr('Voin valmistella tarjouspyynnön yritykselle. ','Jag kan förbereda en offertförfrågan till företaget. ','I can prepare a quote request for the company. ');
+    :tr('Totta kai, kootaan tiedot tarjousta varten. ','Absolut, vi samlar uppgifterna för offerten. ','Of course, let’s gather the details for your quote. ');
   return {state:next,answer:intro+(availability&&next.fields[next.index]==='address'
    ?tr('Missä päin leikattava nurmikko sijaitsee?','Var finns gräsmattan som ska klippas?','Where is the lawn you’d like mowed?')
    :prompt(next))};
@@ -181,7 +184,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
   const inferred=dynamicRules.filter(([,pattern])=>pattern.test(evidence)).map(([key])=>key);
   const selected=planFor(domain,raw,inferred);
   const s={id:newId,lang:L,phase:'offer',domain,fields:[...new Set(selected),'name','contact'],index:0,values:{},initial:raw,expires:now+24*60*60*1000};
-  return {state:s,append:tr('Voin myös kartoittaa tarpeesi täällä ja valmistella yhteydenottopyynnön yritykselle. Haluatko, että tehdään se? Vastaa kyllä tai ei.','Jag kan också kartlägga dina behov här och förbereda en kontaktförfrågan till företaget. Vill du det? Svara ja eller nej.','I can also gather your requirements here and prepare a contact request for the company. Would you like that? Reply yes or no.')};
+  return {state:s,append:tr('Voin myös kartoittaa tarpeesi täällä ja valmistella yhteydenottopyyntösi. Haluatko, että tehdään se? Vastaa kyllä tai ei.','Jag kan också kartlägga dina behov här och förbereda en kontaktförfrågan åt oss. Vill du det? Svara ja eller nej.','I can also gather your requirements here and prepare your contact request. Would you like that? Reply yes or no.')};
  }
  const s={...state,values:{...state.values},expires:now+24*60*60*1000};
  if(no&&(s.phase==='offer'||s.phase==='confirm'||/peruuta|lopeta|avbryt|cancel|stop|en halua|ei kiitos|no thanks|nej tack/.test(m)))return {state:null,answer:stopped};
@@ -194,11 +197,10 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
   return {state:s,answer:simulation?tr('Vastaa kyllä tai ei. Tämä on demo, eikä tietoja lähetetä.','Svara ja eller nej. Det är en demo och inget skickas.','Reply yes or no. This is a demo and nothing will be sent.'):tr('Vastaa kyllä, jos tiedot voi lähettää, tai ei, jos et halua lähettää niitä.','Svara ja om uppgifterna får skickas, eller nej om du inte vill skicka dem.','Reply yes to send the details, or no to cancel.')};
  }
  const k=s.fields[s.index];
- if(s.focusedService && (raw.endsWith('?')||/^(?:kiitos|tack|thanks|moi|hej|hi|hei)[.! ]*$/i.test(m))){
+ if(s.focusedService && (/^(?:kiitos|tack|thanks|moi|hej|hi|hei)[.! ]*$/i.test(m))){
   return {state:s,answer:tr('Pyyntöä ei ole vielä lähetetty. Jos haluat jatkaa: ','Förfrågan har inte skickats. Om du vill fortsätta: ','The request hasn’t been sent. If you’d like to continue: ')+prompt(s)};
  }
  if(s.focusedService && ['hedgeLength','hedgeHeight','windowCount','size'].includes(k) && !skip && !/\d/.test(raw))return {state:s,answer:prompt(s)};
- if(raw.endsWith('?')&&k!=='contact')return {state:s,append:prompt(s)};
  if(k==='contact'){
   const email=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw);
   const phone=/^\+?[\d ()-]{7,30}$/.test(raw)&&raw.replace(/\D/g,'').length>=7;
