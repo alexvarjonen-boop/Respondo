@@ -15,3 +15,12 @@ test('capability answer needs affirmative approved source evidence, not merely w
  assert.equal(intakeCapabilityAnswer(q,[{...row,answer:'Emme öljyä terasseja.'}]),null);
  assert.equal(intakeCapabilityAnswer(q,[{...row,approved:false}]),null);
 });
+test('a catalogue preceding a specific service must not produce an unrelated service list',()=>{
+ const catalogue={title:'Palvelut',answer:'Ikkunanpesut\nPuskien siistiminen\nTerassin pesut ja öljyämiset\nPienet maalaustyöt\nMuu / En ole vielä varma',approved:true,source_type:'website'};
+ const card={...catalogue,title:'Palvelut: Terassin pesut ja öljyämiset',answer:'Terassin pesut ja öljyämiset: Pesemme ja öljyämme terassin huolellisesti.'};
+ const question='voitteko myös öljytä pesun jälkeen';
+ for(const rows of [[catalogue],[catalogue,card],[{...catalogue,answer:catalogue.answer.replace(/\n/g,' ')}]]){
+  const answer=intakeCapabilityAnswer(question,rows);assert.match(answer,/öljy/);assert.doesNotMatch(answer,/Ikkunanpesut|maalaustyöt|Puskien/);
+ }
+ assert.match(intakeCapabilityAnswer(question,[catalogue,card]),/Pesemme ja öljyämme/);
+});
