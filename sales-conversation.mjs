@@ -154,7 +154,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  }
  if((!active||state.phase==='offer'||(state.phase==='collect'&&state.focusedService&&state.focusedService!==focus))&&namedOrder){
   if(!hasNamedService(focus,serviceKnowledge)){
-   return {state:null,answer:tr('En pysty vahvistamaan, tarjoammeko tätä palvelua. Voimme selvittää asian tarkemmin.','Jag kan inte bekräfta om vi erbjuder tjänsten. Vi kan undersöka saken närmare.','I can’t confirm whether we offer this service. We can look into it.')};
+   return {state:null,answer:tr('En löydä vahvistettua tietoa siitä, tarjoammeko tätä palvelua. Voimme selvittää asian tarkemmin.','Jag hittar ingen bekräftad uppgift om att vi erbjuder tjänsten. Vi kan undersöka saken närmare.','I can’t verify whether we offer this service. We can look into it.')};
   }
   const values={};
   if(focus==='lawn'){
