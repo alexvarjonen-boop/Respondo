@@ -10690,7 +10690,7 @@ const publicContactLimiter = rateLimit({
 const demoFormLimiter = rateLimit({
   windowMs:10*60*1000,limit:120,
   keyGenerator:req=>publicRateKey(req,'demo-form-turn'),
-  skip:req=>!req.body?.formToken,
+  skip:req=>typeof req.body!=='string'&&!req.body?.formToken,
   standardHeaders:true,legacyHeaders:false,
   message:{error:'Demon viestiraja tuli täyteen. Yritä myöhemmin uudelleen.'},
 });

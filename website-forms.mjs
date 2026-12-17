@@ -8,6 +8,7 @@ const plain=s=>decode(String(s||'').replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ')
 const attr=tag=>{const out=Object.create(null);for(const m of tag.replace(/^<[\w-]+/,'').matchAll(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g))out[m[1].toLowerCase()]=decode(m[2]??m[3]??m[4]??'');return out;};
 const has=(a,k)=>Object.hasOwn(a,k);
 const quote=/\bquote\b|tarjous|offert|quotation|request.a.quote|quote.request|free.quote|estimate|cost.request/;
+const booking=/\b(?:booking|bookings|reservations?|appointments?|ajanvaraus|varaus(?:lomake|pyynto)?|varaa aika|boka tid|bokning(?:sformular)?|tidsbokning)\b/;
 const contact=/contact|yhteydenotto|yhteys|kontakt/;
 const unsafe=/password|salasana|losenord|credit.card|luottokort|kortnummer|social.security|henkilotunnus|personnummer|iban|bank.account|pankkitil|diagnos|medical|sairau|health|halsa|passport|passnummer|ignore.instructions|ohita.ohje/;
 const skipForm=/newsletter|subscribe|search|login|register|discount|cart|product-form|klaviyo|mailchimp/;
@@ -60,7 +61,9 @@ function conditionalVariants(form){
   }
   let html=form;
   for(const [a,b,replacement] of changes.sort((a,b)=>b[0]-a[0]))html=html.slice(0,a)+replacement+html.slice(b);
-  const label=nodes.find(n=>n.tag==='label'&&n.a.for===option.a.id);
+  const explicit=option.a.id?nodes.filter(n=>n.tag==='label'&&n.a.for===option.a.id):[];
+  if(explicit.length>1)return null;
+  const label=explicit[0]||ancestors(option).find(n=>n.tag==='label'&&!has(n.a,'for'));
   if(!label||!nodeText(form,label))return null;
   variants.push({html,choice:nodeText(form,label)});
  }
@@ -116,7 +119,7 @@ export function isWebsiteFormRow(row){return String(row?.title||'').startsWith(p
 export function readWebsiteFormField(row){
  if(!isWebsiteFormRow(row))return null;
  try{const x=JSON.parse(row.answer);
- if(!/^[a-f0-9]{16}$/.test(x.id)||!['quote','contact'].includes(x.kind)||!Number.isInteger(x.index)||!Number.isInteger(x.total)||x.index<0||x.total<1||x.total>80||x.index>=x.total||typeof x.label!=='string'||!x.label||x.label.length>180||!safeText(x.label)||!['text','textarea','email','tel','number','date','time','select','radio','checkbox'].includes(x.type)||!Array.isArray(x.options)||x.options.some(o=>typeof o!=='string'||!o||o.length>180||!safeText(o))||x.options.length>60)return null;
+ if(!/^[a-f0-9]{16}$/.test(x.id)||!['quote','contact','booking'].includes(x.kind)||!Number.isInteger(x.index)||!Number.isInteger(x.total)||x.index<0||x.total<1||x.total>80||x.index>=x.total||typeof x.label!=='string'||!x.label||x.label.length>180||!safeText(x.label)||!['text','textarea','email','tel','number','date','time','select','radio','checkbox'].includes(x.type)||!Array.isArray(x.options)||x.options.some(o=>typeof o!=='string'||!o||o.length>180||!safeText(o))||x.options.length>60)return null;
  if(!validLimits(x)||typeof x.required!=='boolean'||(x.requiredOptions!==undefined&&(x.type!=='checkbox'||!Array.isArray(x.requiredOptions)||x.requiredOptions.some(o=>!x.options.includes(o))))||has(x,'when')&&(typeof x.when!=='string'||!x.when||x.when.length>180||!safeText(x.when)))return null;
  return x;}catch{return null;}
 }
@@ -182,7 +185,10 @@ export function extractWebsiteForms(html,url){
   const context=norm([url,heading,localHeading,identity,fields.map(f=>f.label).join(' ')].join(' '));
   const reply=fields.some(f=>['email','tel'].includes(f.type)||/email|e.mail|sahkopost|puhel|phone|telefon/.test(norm(f.label)));
   const message=fields.some(f=>f.type==='textarea');
-  const kind=quote.test(identity)?'quote':contact.test(identity)?'contact':quote.test(context)?'quote':(contact.test(context)||reply&&message)?'contact':'';
+  // Prefer form-local intent over the URL of a shared contact page.
+  // Booking schemas are reserved for the calendar, never collected as leads here.
+  const localKind=value=>booking.test(value)?'booking':quote.test(value)?'quote':contact.test(value)?'contact':'';
+  const kind=localKind(identity)||localKind(norm(localHeading))||localKind(context)||(reply&&message?'contact':'');
   if(!kind||!fields.length||incomplete||fields.length>80||/captcha|data-(?:condition|conditional|step)\b|aria-controls\s*=|type\s*=\s*["']password/i.test(form)){parsed.length=0;break;}
   parsed.push({fields,kind,choice:variant.choice});
   }
