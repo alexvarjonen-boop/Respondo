@@ -234,13 +234,31 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
     ['sahkoposti','Sähköposti – mihin osoitteeseen voimme vastata?'],
     ['toivottu muuttoajankohta','Milloin haluaisit muuttaa?'],
     ['arvioitu muuttoajankohta','Milloin muutto arviolta tapahtuu?'],
-    ['lisatiedot','Lisätiedot – haluatko kertoa vielä jotain muuta?']
+    ['lisatiedot','Lisätiedot – haluatko kertoa vielä jotain muuta?'],
+    ['lisapalvelut','Mitä lisäpalveluita tarvitset?'],
+    ['tarvittavat palvelut','Mitä palveluita tarvitset?']
    ]);
    if(natural.has(norm(label)))return natural.get(norm(label));
+   const scoped=norm(label).match(/^(mista|mihin)\s*[–—-]\s*(.+)$/);
+   if(scoped){
+    const from=scoped[1]==='mista';
+    const place=from?'lähtöosoitteessa':'uudessa osoitteessa';
+    const phrases={
+     'katuosoite':from?'Mikä on nykyinen katuosoitteesi?':'Mikä on uusi katuosoitteesi?',
+     'postinumero':from?'Mikä on lähtöosoitteen postinumero?':'Mikä on uuden osoitteen postinumero?',
+     'kaupunki':from?'Mistä kaupungista muutat?':'Mihin kaupunkiin muutat?',
+     'asukkaat':from?'Kuinka monta henkilöä asuu nykyisessä asunnossa?':'Kuinka monta henkilöä muuttaa uuteen asuntoon?',
+     'talotyyppi':from?'Millaisesta rakennuksesta muutat?':'Millaiseen rakennukseen muutat?',
+     'hissi':'Onko '+place+' hissi?',
+     'kerros':'Missä kerroksessa asunto on '+place+'?',
+     'pinta-ala (m²)':'Kuinka monta neliömetriä asunnossa on '+place+'?'
+    };
+    if(phrases[scoped[2]])return phrases[scoped[2]];
+   }
   }
   return label+'?';
  };
- const question=f=>{const label=f.label.replace(/[?:.]+$/,'');return (/[?]$/.test(f.label)?f.label:promptFor(label))+(f.options.length?'\n'+f.options.join(' / ')+(f.type==='checkbox'?tr(' (Erota valinnat puolipisteellä.)',' (Separera valen med semikolon.)',' (Separate choices with semicolons.)'):''):f.type==='checkbox'?tr('\nKyllä / Ei','\nJa / Nej','\nYes / No'):'')+(!f.required?tr(' (Voit ohittaa.)',' (Du kan hoppa över.)',' (You can skip.)'):'');};
+ const question=f=>{const label=f.label.replace(/[?:.]+$/,'');return (/[?]$/.test(f.label)?f.label:promptFor(label))+(f.options.length?'\n'+f.options.join(' / ')+(f.type==='checkbox'?tr(' (Voit valita useita.)',' (Du kan välja flera.)',' (You can choose several.)'):''):f.type==='checkbox'?tr('\nKyllä / Ei','\nJa / Nej','\nYes / No'):'')+(!f.required?tr(' (Voit ohittaa.)',' (Du kan hoppa över.)',' (You can skip.)'):'');};
  const q=f=>{
   const hints=[f.help];
   if(f.min||f.max)hints.push([f.min&&tr('Vähintään ','Minst ','Minimum ')+f.min,f.max&&tr('Enintään ','Högst ','Maximum ')+f.max].filter(Boolean).join(' · '));
@@ -284,7 +302,7 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
   return result;
  }
  const f=s.schema[s.index];if(!f)return null;
- const retry=()=>reply(s,q(f));
+ const retry=()=>reply(s,f.options.length?tr('En saanut valinnasta varmuutta. Voit tarkentaa tai käyttää vaihtoehdon nimeä.','Jag kunde inte avgöra valet. Förtydliga gärna eller använd alternativets namn.','I could not identify the choice. Please clarify or use the option name.')+'\n'+q(f):q(f));
  if(!raw||raw.length>1200)return retry();
  // Parse explicit labels only. Stage all changes before committing any of them.
  const lines=raw.split(/\r?\n|;\s*(?=[^:;\n]{1,180}:)/);
@@ -331,21 +349,52 @@ function parseAnswer(f,raw){
  if(f.type==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw))return null;
  if(f.type==='tel'&&(!/^\+?[\d ()-]{7,30}$/.test(raw)||raw.replace(/\D/g,'').length<7))return null;
  if(f.options.length){
+  // The canonical website labels remain the only stored values. Accept a
+  // unique abbreviation or a distinctive phrase from an option, never guess
+  // between multiple matches or interpret negated selections as affirmative.
+  const key=p=>norm(p).trim().replace(/[.!]+$/,'').trim().replace(/\s+/g,' ');
   const choice=p=>{
-   const value=norm(p).trim();
-   const matches=f.options.filter(o=>norm(o)===value);
-   if(!matches.length&&norm(f.label)==='muuttotyyppi'&&/^(koti|yritys)$/.test(value)){
-    const short=f.options.filter(o=>norm(o)===value+'muutto');
+   const value=key(p);
+   if(!value)return null;
+   const exact=f.options.filter(o=>key(o)===value);
+   if(exact.length)return exact.length===1?exact[0]:null;
+   if(/[?]/.test(value))return null;
+   if(/\b(?:ei|en|not|no|inte|nej|ilman|without|utan)\b/.test(value))return null;
+   if(norm(f.label)==='muuttotyyppi'&&/^(koti|yritys)$/.test(value)){
+    const short=f.options.filter(o=>key(o)===value+'muutto');
     if(short.length===1)return short[0];
    }
+   if(!/^[a-z][a-z -]{4,}$/.test(value))return null;
+   const match=o=>{
+    const option=key(o);
+    // Whole-option prefix, or complete distinctive words in a longer
+    // checkbox label (e.g. "kierrätyspalvelu" within an alternative).
+    if(option.startsWith(value)&&value.length>=Math.ceil(option.length*.6))return true;
+    if(f.type!=='checkbox'||value.length<7)return false;
+    const words=option.split(/[^a-z0-9]+/).filter(Boolean);
+    const requested=value.split(/[ -]+/).filter(Boolean);
+    return requested.every(w=>w.length>=3)&&words.some((_,i)=>requested.every((w,j)=>words[i+j]===w));
+   };
+   const matches=f.options.filter(match);
    return matches.length===1?matches[0]:null;
   };
-  if(f.type!=='checkbox'||choice(raw)) {
-   const single=choice(raw);
-   return (f.requiredOptions||[]).every(o=>o===single)?single:null;
+  const single=choice(raw);
+  if(single)return (f.requiredOptions||[]).every(o=>o===single)?single:null;
+  if(f.type!=='checkbox')return null;
+  if(!f.required&&no)return '';
+  // Keep comma-containing literal labels intact via the exact match above.
+  // For a list, treat commas outside parentheses, semicolons and line breaks
+  // as separators; conjunctions are only a fallback for an unmatched part.
+  const chunks=raw.split(/[;\n]+|,(?![^()]*\))/).map(x=>x.trim()).filter(Boolean);
+  const selected=[];
+  for(const chunk of chunks){
+   const direct=choice(chunk);
+   if(direct){selected.push(direct);continue;}
+   const parts=chunk.split(/\s+(?:ja|and|och)\s+/i);
+   if(parts.length<2)return null;
+   for(const part of parts){const option=choice(part);if(!option)return null;selected.push(option);}
   }
-  const selected=raw.split(/[;\n]+/).map(x=>x.trim()).filter(Boolean).map(choice);
-  if(!selected.length||selected.includes(null)||(f.requiredOptions||[]).some(o=>!selected.includes(o)))return null;
+  if(!selected.length||(f.requiredOptions||[]).some(o=>!selected.includes(o)))return null;
   const result=f.options.filter(o=>selected.includes(o)).join('; ');
   return result.length<=1200?result:null;
  }
