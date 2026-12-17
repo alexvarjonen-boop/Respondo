@@ -88,13 +88,13 @@ test('legacy subscribers keep the full old feature set',()=>{
 test('legacy workspace codes remain while public pricing and demo use one subscription',()=>{
   assert.ok(app.includes('value="respondo_monthly"'));
   const p=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(p,/250 €/);assert.match(p,/200 €/);assert.match(p,/\/demo\?lang=/);
+  assert.match(p,/99 €/);assert.match(p,/79 €/);assert.match(p,/\/demo\?lang=/);
   assert.match(p,/\/tilaus\?plan=respondo_monthly/);assert.doesNotMatch(p,/Advanced|Premium|Enterprise/);
-  assert.match(effects,/€250\/month/);
+  assert.match(effects,/€99\/month/);
 });
 
 test('homepage structured data publishes the single monthly subscription',()=>{
-  assert.ok(html.includes('"price":"250.00"'));assert.ok(html.includes('"price":"2400.00"'));
+  assert.ok(html.includes('"price":"99.00"'));assert.ok(html.includes('"price":"948.00"'));
   assert.equal((html.match(/"@type":"Offer"/g)||[]).length,2);
   for(const price of ['49.00','129.00','149.00','468.00','1428.00','1668.00','34.90','44.90','54.90'])assert.ok(!html.includes('"price":"'+price+'"'));
 });

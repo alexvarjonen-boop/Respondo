@@ -31,7 +31,7 @@ export function createGrowthUI({api,getMe,notice,run,formData,action,fillSelect,
   const me=getMe();if(!me?.admin)return;
   const r=await api('/growth/overview');if(!current(me))return;
   const a=r.summary;
-  metrics('growthMetrics',[['Vahvistetut uudet asiakkaat',a.paid_customers],['Kuukausitilaukset',a.monthly],['Vuositilaukset',a.yearly],['Listahintainen kuukausiarvo',money(Number(a.monthly)*25000+Number(a.yearly)*20000)],['Maksettavat provisiot',money(a.pending_cents)],['Maksetut provisiot',money(a.paid_cents)]]);
+  metrics('growthMetrics',[['Vahvistetut uudet asiakkaat',a.paid_customers],['Kuukausitilaukset',a.monthly],['Vuositilaukset',a.yearly],['Listahintainen kuukausiarvo',money(Number(a.monthly)*9900+Number(a.yearly)*7900)],['Maksettavat provisiot',money(a.pending_cents)],['Maksetut provisiot',money(a.paid_cents)]]);
   table('growthSellerRows',r.sellers.map(s=>[s.name+(s.active?'':' (suljettu)'),s.sales,s.trials,money(s.pending_cents)]),4);
  }
  async function tracking(){

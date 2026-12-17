@@ -57,7 +57,7 @@ test('plans and features are synchronized to the server access gates',()=>{
   assert.ok(allFeatures.some(x=>/WC-asennus/.test(x[0])));
   assert.doesNotMatch(FEATURE_GROUPS.find(group=>group.key==='live').intro[2],/multiple channels|across multiple channels/);
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(pricing,/250 €/);assert.match(pricing,/200 €/);assert.match(pricing,/Tiimikäyttö/);
+  assert.match(pricing,/99 €/);assert.match(pricing,/79 €/);assert.match(pricing,/Tiimikäyttö/);
   assert.match(server,/basic_monthly:\{[^}]*agentSeats:2,websiteImport:true,googleCalendar:false/);
   assert.match(server,/advanced_monthly:\{[^}]*agentSeats:10,websiteImport:true,googleCalendar:true/);
   assert.match(server,/business_monthly:\{[^}]*agentSeats:20,websiteImport:true,googleCalendar:true/);
@@ -65,7 +65,7 @@ test('plans and features are synchronized to the server access gates',()=>{
 
 test('terms specify billing and avoid unsupported guarantees',()=>{
   const terms=LEGAL_20261008.kayttoehdot.sections.map(x=>x.body[0]).join(' ');
-  for(const token of ['250 €/kk','200 €','hinta sisältää ALV:n 25,5 %','Seitsemän päivän','Stripe','Google Calendar']){
+  for(const token of ['99 €/kk','948 €/vuosi','hinta sisältää ALV:n 25,5 %','Seitsemän päivän','Stripe','Google Calendar']){
     assert.ok(terms.includes(token),'missing '+token);
   }
   assert.match(terms,/kaikkien tuotteiden|kaikkien.*tietojen/);

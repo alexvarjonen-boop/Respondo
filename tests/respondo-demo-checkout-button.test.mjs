@@ -121,7 +121,7 @@ test('plan contents suggestions give the verified plan details in each language'
   ]){
     const reply=respondoSiteNavigationAnswer(question,lang);
     assert.ok(reply?.answer.includes(feature),question);
-    assert.match(reply.answer,/250/);
+    assert.match(reply.answer,/99/);
     assert.deepEqual(reply.actions.map(action=>action.type),['site_features']);
   }
 });

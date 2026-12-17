@@ -130,7 +130,7 @@ try{
  if(response?.exceptionDetails)throw Error(response.exceptionDetails.exception?.description);
  const answers=response.result.value;
  console.log(JSON.stringify(answers));
- for(const [index,pattern] of [/asiakaspalvelubotin/i,/hyväksymiesi/i,/250 €\/kk/,/€250\/month/,/250 €\/mån/].entries())assert.match(answers[index][0],pattern);
+ for(const [index,pattern] of [/asiakaspalvelubotin/i,/hyväksymiesi/i,/99 €\/kk/,/€99\/month/,/99 €\/mån/].entries())assert.match(answers[index][0],pattern);
  const topics=[/asiakaspalvelubot/i,/samoihin|iltaisin|viikonloppui|vähemmän/i,
     /kundtjänstbot/i,/samma|mindre tid|kvällar|helger/i,/chatbot/i,/less time|same questions|evenings|weekends|repetitive/i];
  assert.equal(answers.length,5+topics.length);

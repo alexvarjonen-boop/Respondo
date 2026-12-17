@@ -12,13 +12,13 @@ const form={id:'form',source_type:'website',category:'Tuotteet',title:'Tuote: Ki
 const sets=[
  ['fi','Pyörähuolto','Tarkistamme ensin jarrut ja ketjut. Huolto ehkäisee vaurioita. Työ valmistuu kahden päivän kuluessa.',
  ['mitä teette','miksi','miten','milloin','paljonko','entä'],[/pyörähuolto/i,/ehkäisee/,/jarrut/,/kahden päivän/,/47 €/,/Mistä.*\?$/],
- [/asiakaspalvelubot/i,/vähemmän/,/hyväksymiesi/,/250 €\/kk/,/veloitusta.*\?$/,/Mistä.*\?$/],'Mitä toi maksaa?'],
+ [/asiakaspalvelubot/i,/vähemmän/,/hyväksymiesi/,/99 €\/kk/,/veloitusta.*\?$/,/Mistä.*\?$/],'Mitä toi maksaa?'],
  ['en','Bike repair','First we check the brakes. Regular maintenance prevents damage. Repairs take two days.',
  ['What do you do?','Why?','How?','When?','How much?','And?'],[/bike repair/i,/prevents/,/brakes/,/two days/,/47 €/,/What.*\?$/],
- [/chatbot/i,/less time/,/approved/,/€250\/month/,/payment.*\?$/,/What.*\?$/],'What does it cost?'],
+ [/chatbot/i,/less time/,/approved/,/€99\/month/,/payment.*\?$/,/What.*\?$/],'What does it cost?'],
  ['sv','Cykelservice','Först kontrollerar vi bromsarna. Servicen minskar risken för skador. Arbetet tar två dagar.',
  ['Vad gör ni?','Varför?','Hur?','När?','Hur mycket?','Och?'],[/cykelservice/i,/minskar/,/bromsarna/,/två dagar/,/47 €/,/Vad.*\?$/],
- [/kundtjänstbot/i,/mindre tid/,/godkänt/,/250 €\/mån/,/betalningen.*\?$/,/Vad.*\?$/],'Vad kostar det?']
+ [/kundtjänstbot/i,/mindre tid/,/godkänt/,/99 €\/mån/,/betalningen.*\?$/,/Vad.*\?$/],'Vad kostar det?']
 ];
 function merchant(title,description){
  return [{id:'one',source_type:'manual',category:'Palvelut',title,answer:description,approved:true},
@@ -155,7 +155,7 @@ test('Ollama receives only the selected facts, with guarded fallback and determi
  assert.doesNotMatch(reason.answer,/699/);
  assert.match(reason.answer,/less time/);
  const rate=await ask('How much?');
- assert.match(rate.answer,/€250/);
+ assert.match(rate.answer,/€99/);
  assert.equal(generate.mock.callCount(),2);
 });
 test('interleaved requests record one final outcome per delivered answer, without content',async t=>{

@@ -510,7 +510,7 @@ export const SEO_SPECIALIST_GUIDES = {
         ],
         [
           "Vertaa hyötyä todellisiin kustannuksiin",
-          "Jos vapautuneen työajan arvo on 35 €/h, kahdeksan tuntia vastaa 280 euroa kuukaudessa ennen ylläpitokuluja. Respondo AI:n kuukausitilaus on 250 € tai vuositilaus 2 400 € (sis. ALV Suomessa). Arvonlisäverovelvollisen yrityksen kannattaa verrata vähennyskelpoisia kustannuksia samalla veroperusteella. Työajan arvo ei automaattisesti tarkoita säästyneitä palkkakuluja."
+          "Jos vapautuneen työajan arvo on 35 €/h, kahdeksan tuntia vastaa 280 euroa kuukaudessa ennen ylläpitokuluja. Respondo AI:n kuukausitilaus on 99 € tai vuositilaus 948 € (sis. ALV Suomessa). Arvonlisäverovelvollisen yrityksen kannattaa verrata vähennyskelpoisia kustannuksia samalla veroperusteella. Työajan arvo ei automaattisesti tarkoita säästyneitä palkkakuluja."
         ],
         [
           "Laske takaisinmaksuaika oikein",
@@ -550,7 +550,7 @@ export const SEO_SPECIALIST_GUIDES = {
         ],
         [
           "Jämför kostnader på samma grund",
-          "Vid ett tidsvärde på 35 €/timme motsvarar åtta timmar 280 euro före underhåll. Respondo AI kostar 250 €/månad eller 2 400 €/år inklusive moms i Finland. Beakta avdragsgill moms konsekvent. Frigjord tid är inte automatiskt lägre lönekostnad."
+          "Vid ett tidsvärde på 35 €/timme motsvarar åtta timmar 280 euro före underhåll. Respondo AI kostar 99 €/månad eller 948 €/år inklusive moms i Finland. Beakta avdragsgill moms konsekvent. Frigjord tid är inte automatiskt lägre lönekostnad."
         ],
         [
           "Räkna återbetalningstid",
@@ -590,7 +590,7 @@ export const SEO_SPECIALIST_GUIDES = {
         ],
         [
           "Compare costs consistently",
-          "At €35 per hour, eight hours represents €280 of time before maintenance costs. Respondo AI costs €250 monthly or €2,400 annually, including VAT in Finland. Compare costs on the same VAT basis where deductions apply. Released time is not automatically a reduction in payroll."
+          "At €35 per hour, eight hours represents €280 of time before maintenance costs. Respondo AI costs €99 monthly or €948 annually, including VAT in Finland. Compare costs on the same VAT basis where deductions apply. Released time is not automatically a reduction in payroll."
         ],
         [
           "Calculate payback",
