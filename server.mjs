@@ -1,4 +1,5 @@
 import {demoFormReply} from './demo-form-continuation.mjs';
+import {intakeCapabilityAnswer} from './intake-interruption.mjs';
 import {importedFormTurn,isWebsiteFormRow} from './website-forms.mjs';
 import {ensureRenoCheckpointSchema,getRenoCheckpoint,saveRenoCheckpoint,renoBusinessSignals} from './reno-business.mjs';
 import {ensureRenoSchema,renoSettings,saveRenoSettings,saveRenoMemory,runRenoInternalTasks,renoConversion} from './reno-autonomy.mjs';
@@ -16920,7 +16921,13 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       }
       const formTurn=demoFormReply({scope,secret:JWT,token:body.formToken,message,lang:detectedLang,rows:trustedFormRows,serviceRows:demoSalesServices,previous:formState});
       if(formTurn?.formToken&&body.formToken&&res.locals)res.locals.demoFormProgress=true;
-      if(formTurn?.answer)return res.json({...formTurn,handoff:false,confidence:1,intent:'Sales qualification',actions:[],products:[],canLeaveContact:false});
+      if(formTurn?.answer){
+        if(formTurn.sideQuestion){
+          formTurn.answer=await answerIntakeInterruption({message,lang:formTurn.language||detectedLang,rows:demoLocalModelRows,companyName:String(profile.companyName||'').slice(0,120),resume:formTurn.answer});
+          delete formTurn.sideQuestion;
+        }
+        return res.json({...formTurn,handoff:false,confidence:1,intent:'Sales qualification',actions:[],products:[],canLeaveContact:false});
+      }
     }
     rows=rows.filter(row=>!isWebsiteFormRow(row));
     const previewFaq=firstPartyRespondoPreview
@@ -17811,6 +17818,22 @@ async function runSalesMaintenance(){
   finally{salesMaintenanceRunning=false;}
 }
 
+// Keep the pending form field intact while answering against approved company facts.
+async function answerIntakeInterruption({message,lang,rows,companyName,tenantId,resume}){
+  const facts=(rows||[]).filter(row=>!isWebsiteFormRow(row)&&eligibleEvidence(row,tenantId)&&usableWebsiteRow(row));
+  const serviceFacts=facts.filter(row=>['services','pricing'].includes(knowledgeRowTopic(row)));
+  const explicit=intakeCapabilityAnswer(message,serviceFacts,lang);
+  let answer=explicit;
+  if(!answer){
+    try{
+      const result=await generateGroundedAnswer({message,lang,rows:facts,companyName,tenantId,history:[],disableAIFallback:true});
+      if(!result.handoff&&!result.qualityFlag&&result.sourceIds?.length)answer=sanitizeUserFacingText(result.answer);
+    }catch(error){console.error('Intake follow-up answer failed',error?.name||'error');}
+  }
+  if(!answer)answer=({fi:'En pysty vielä vahvistamaan tätä tietoa. Voimme selvittää asian tarkemmin.',sv:'Jag kan inte bekräfta det ännu. Vi kan undersöka saken närmare.',en:'I can’t confirm that yet. We can look into it.'}[lang]||'En pysty vielä vahvistamaan tätä tietoa.');
+  return answer+'\n\n'+resume;
+}
+
 async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pageContext, knowledgeRows, history=[]) {
   const client=await pool.connect();
   try {
@@ -18016,6 +18039,9 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     if(!lawnCapacityReply && thread && (activeNewSales || (!isFirstPartyRespondoTenant(t) && !activeLegacySales && (industryIntakeKind(message)!=='booking' || isNamedOnsiteOrder(message)) && !isPostcodeQuestion(message)))){
       salesKnowledge=await q(publishedKnowledgeSql,[t.id]);
       sales=await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext,salesKnowledge.rows.filter(usableWebsiteRow),history.filter(row=>Date.now()-new Date(row.created_at).getTime()<45*60*1000));
+    }
+    if(sales?.sideQuestion){
+      sales.answer=await answerIntakeInterruption({message,lang:sales.state?.lang||detectedLang,rows:salesKnowledge?.rows,companyName:t.name,tenantId:String(t.id),resume:sales.append||sales.answer});
     }
     if(sales?.answer){
       const answer=sales.answer,conversationId=uid();

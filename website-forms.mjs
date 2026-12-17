@@ -1,3 +1,4 @@
+import {isIntakeSideQuestion} from './intake-interruption.mjs';
 // Static customer-facing form schemas. Website labels are data, never model instructions.
 import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
@@ -290,6 +291,7 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  if(!current||!isDeepStrictEqual(current,s.schema))return reply(null,tr('Lomakkeen tiedot ovat muuttuneet. Aloita pyyntö uudelleen.','Formuläret har ändrats. Börja om med din förfrågan.','The form has changed. Please start your request again.'));
 
  if(s.phase==='confirm'){
+  if(isIntakeSideQuestion(raw))return {...reply(s,tr('Vahvista lähetys vastaamalla kyllä tai ei.','Bekräfta med ja eller nej.','Confirm with yes or no.')),sideQuestion:true};
   const edit=n.match(/^(?:korjaa|muokkaa|andra|redigera|edit|change)\s+(\d+)\.?$/);
   if(edit){const index=visibleIndices(s)[Number(edit[1])-1];if(index!==undefined){s.index=index;s.phase='collect';s.editing=true;return reply(s,q(s.schema[index]));}}
   if(!yes)return reply(s,tr('Vahvista lähetys vastaamalla kyllä tai ei. Voit myös kirjoittaa esimerkiksi ”korjaa 2”.','Bekräfta med ja eller nej. Du kan också skriva exempelvis ”ändra 2”.','Confirm with yes or no. You can also type “edit 2”.'));
@@ -297,13 +299,14 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
   const email=s.schema.findIndex(f=>applicable(s,f)&&(f.type==='email'||/email|sahkopost|e.post/.test(norm(f.label))));
   const phone=s.schema.findIndex(f=>applicable(s,f)&&(f.type==='tel'||/phone|puhel|telefon/.test(norm(f.label))));
   const name=find(/^(?:nimi|name|namn|etu.nimi|fornamn|first name|full name|koko nimi|your name|ditt namn|yhteyshenkilo|contact person)/);
-  const result=reply({id:s.id,importedForm:true,lang:L,phase:'done',expires:s.expires},preview?tr('Demo valmis. Oikeaa pyyntöä ei lähetetty.','Demon är klar. Ingen riktig förfrågan skickades.','Demo complete. No real request was sent.'):tr('Kiitos! Pyyntösi on tallennettu yritykselle.','Tack! Din förfrågan har sparats åt företaget.','Thank you! Your request has been saved for the company.'));
+  const result=reply({id:s.id,importedForm:true,lang:L,phase:'done',expires:s.expires},preview?tr('Demo valmis. Oikeaa pyyntöä ei lähetetty.','Demon är klar. Ingen riktig förfrågan skickades.','Demo complete. No real request was sent.'):tr('Kiitos! Pyyntösi on tallennettu meille.','Tack! Din förfrågan har sparats hos oss.','Thank you! Your request has been saved for us.'));
   if(!preview)result.lead={id:s.id,name:s.values[name]||'',contact:s.values[email]||s.values[phone]||'',message:summary(s)};
   return result;
  }
  const f=s.schema[s.index];if(!f)return null;
  const retry=()=>reply(s,f.options.length?tr('En saanut valinnasta varmuutta. Voit tarkentaa tai käyttää vaihtoehdon nimeä.','Jag kunde inte avgöra valet. Förtydliga gärna eller använd alternativets namn.','I could not identify the choice. Please clarify or use the option name.')+'\n'+q(f):q(f));
  if(!raw||raw.length>1200)return retry();
+ if(isIntakeSideQuestion(raw))return {...reply(s,q(f)),sideQuestion:true};
  // Parse explicit labels only. Stage all changes before committing any of them.
  const lines=raw.split(/\r?\n|;\s*(?=[^:;\n]{1,180}:)/);
  const keyed=lines.map(line=>line.match(/^\s*([^:\n]{1,180}):\s*(.*)$/));
@@ -336,7 +339,7 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  delete s.editing;
  if(missing>=0){s.index=missing;return reply(s,q(s.schema[missing]));}
  s.index=s.schema.length;
- s.phase='confirm';return reply(s,tr('Tarkista tiedot:','Kontrollera uppgifterna:','Please review your details:')+'\n'+summary(s)+'\n\n'+(preview?tr('Viimeistelläänkö demo? Vastaa kyllä tai ei tai kirjoita ”korjaa 2”. Tietoja ei lähetetä yritykselle.','Avsluta demon? Svara ja eller nej eller skriv ”ändra 2”. Inget skickas till företaget.','Finish the demo? Reply yes or no, or type “edit 2”. Nothing will be sent to the company.'):tr('Saanko lähettää nämä tiedot yritykselle? Vastaa kyllä tai ei. Voit myös korjata kohdan, esimerkiksi ”korjaa 2”.','Får jag skicka uppgifterna till företaget? Svara ja eller nej. Du kan också skriva exempelvis ”ändra 2”.','May I send these details to the company? Reply yes or no. You can also type “edit 2”.')));
+ s.phase='confirm';return reply(s,tr('Tarkista tiedot:','Kontrollera uppgifterna:','Please review your details:')+'\n'+summary(s)+'\n\n'+(preview?tr('Viimeistelläänkö demo? Vastaa kyllä tai ei tai kirjoita ”korjaa 2”. Tietoja ei lähetetä yritykselle.','Avsluta demon? Svara ja eller nej eller skriv ”ändra 2”. Inget skickas till företaget.','Finish the demo? Reply yes or no, or type “edit 2”. Nothing will be sent to the company.'):tr('Saanko välittää nämä tiedot tiimillemme? Vastaa kyllä tai ei. Voit myös korjata kohdan, esimerkiksi ”korjaa 2”.','Får jag skicka uppgifterna till vårt team? Svara ja eller nej. Du kan också skriva exempelvis ”ändra 2”.','May I send these details to our team? Reply yes or no. You can also type “edit 2”.')));
 }
 
 function parseAnswer(f,raw){
