@@ -160,7 +160,26 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
     const closeMenu=()=>{attachments.hidden=true;plus.setAttribute('aria-expanded','false')};
     const labels={text:tr('Lue teksti kuvasta','Läs text från bild','Read text from image'),objects:tr('Tunnista näkyviä kohteita','Identifiera synliga objekt','Identify visible objects'),windows:tr('Arvioi ikkunoiden määrä','Uppskatta antal fönster','Estimate window count')};
     for(const [key,label] of Object.entries(labels)){const b=button(label,'ri-demo-attach-option');b.addEventListener('click',()=>{mode=key;closeMenu();upload.click()});attachments.append(b)}
-    plus.addEventListener('click',()=>{attachments.hidden=!attachments.hidden;plus.setAttribute('aria-expanded',String(!attachments.hidden))});
+    let requestPhotos=false;
+    const sitePhotos=el('input');sitePhotos.type='file';sitePhotos.accept='image/png,image/jpeg';sitePhotos.multiple=true;sitePhotos.hidden=true;
+    const photoUrls=new Set();let draftPhotos=[];
+    const photoSummary=()=>draftPhotos.length+({fi:' kuvaa liitetty',sv:' bilder bifogade',en:' photos attached'}[replyLang]||' photos attached');
+    sitePhotos.addEventListener('change',()=>{
+      const files=Array.from(sitePhotos.files||[]);sitePhotos.value='';
+      if(!requestPhotos||!files.length||send.disabled)return;
+      if(draftPhotos.length+files.length>3||files.some(file=>!['image/png','image/jpeg'].includes(file.type)||file.size>2_000_000)){
+        status(({fi:'Valitse enintään kolme PNG- tai JPEG-kuvaa, korkeintaan 2 Mt per kuva.',sv:'Välj högst tre PNG- eller JPEG-bilder, högst 2 MB per bild.',en:'Choose up to three PNG or JPEG photos, up to 2 MB each.'})[replyLang]);return;
+      }
+      for(const file of files){
+        const url=URL.createObjectURL(file);photoUrls.add(url);draftPhotos.push(url);
+        const thumb=el('img');thumb.src=url;thumb.alt=file.name;
+        const remove=button('×','ri-demo-image-remove');remove.setAttribute('aria-label',tr('Poista kuva','Ta bort bild','Remove photo'));
+        const item=el('span');item.append(thumb,remove);preview.append(item);
+        remove.onclick=()=>{draftPhotos=draftPhotos.filter(value=>value!==url);URL.revokeObjectURL(url);photoUrls.delete(url);item.remove();preview.hidden=!draftPhotos.length};
+      }
+      preview.hidden=false;status('');focus(input);
+    });
+    plus.addEventListener('click',()=>{if(requestPhotos){closeMenu();sitePhotos.click();return}attachments.hidden=!attachments.hidden;plus.setAttribute('aria-expanded',String(!attachments.hidden))});
     plus.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
     const clearImage=(removeText=false)=>{if(removeText&&insertedText&&input.value.endsWith(insertedText))input.value=input.value.slice(0,-insertedText.length).trim();selectedImage='';insertedText='';preview.replaceChildren();preview.hidden=true};
     const displayImage=(data,extracted)=>{selectedImage=data;insertedText=extracted;preview.replaceChildren();const image=el('img');image.src=data;image.alt=tr('Valittu kuva','Vald bild','Selected image');const remove=button('×','ri-demo-image-remove');remove.setAttribute('aria-label',tr('Poista kuva','Ta bort bild','Remove image'));remove.addEventListener('click',()=>{clearImage(true);status('')});preview.append(image,remove);preview.hidden=false};
@@ -187,8 +206,8 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
       }catch{if(alive&&s.isConnected)status(tr('Kuvaa ei voitu analysoida. Kokeile terävämpää kuvaa tai kirjoita tiedot itse.','Bilden kunde inte analyseras. Prova en skarpare bild eller skriv uppgifterna själv.','Image analysis failed. Try a clearer image or enter the details yourself.'))}
       finally{clearTimeout(timer);if(imageController===c)imageController=null;imageBusy=false;if(alive&&s.isConnected){plus.disabled=false;send.disabled=false;focus(input)}}
     });
-    stopScene=()=>{imageController?.abort();controller?.abort();closeMenu();clearImage();};
-    composer.append(plus,input,send);phone.append(header,log,attachments,preview,imageStatus,upload,composer);
+    stopScene=()=>{imageController?.abort();controller?.abort();closeMenu();clearImage();for(const url of photoUrls)URL.revokeObjectURL(url);photoUrls.clear();};
+    composer.append(plus,input,send);phone.append(header,log,attachments,preview,imageStatus,upload,sitePhotos,composer);
     function renderProducts(cards,language){
       if(!cards.length)return;const grid=el('div','ri-demo-product-cards');grid.setAttribute('aria-label',tr('Tuotteet','Produkter','Products'));
       for(const product of cards){
@@ -199,11 +218,12 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
       }log.append(grid);
     }
     composer.addEventListener('submit',async e=>{
-      e.preventDefault();const question=input.value.trim();if(!question||send.disabled||imageBusy||!alive)return;
-      closeMenu();const user=bubble(question,true);if(selectedImage){const photo=el('img','ri-demo-sent-image');photo.src=selectedImage;photo.alt=tr('Lähetetty kuva','Skickad bild','Sent image');user.prepend(photo)}clearImage();status('');input.value='';
+      e.preventDefault();const question=draftPhotos.length?[photoSummary(),input.value.trim()].filter(Boolean).join(' · '):input.value.trim();if(!question||send.disabled||imageBusy||!alive)return;
+      closeMenu();const user=bubble(question,true);for(const url of draftPhotos){const photo=el('img','ri-demo-sent-image');photo.src=url;photo.alt=tr('Kohdekuva','Bild på objektet','Site photo');user.append(photo)}draftPhotos=[];if(selectedImage){const photo=el('img','ri-demo-sent-image');photo.src=selectedImage;photo.alt=tr('Lähetetty kuva','Skickad bild','Sent image');user.prepend(photo)}clearImage();status('');input.value='';
       plus.disabled=true;send.disabled=true;const pending=bubble('•••');pending.classList.add('ri-demo-typing');const id=++revision;
       try{
         const result=await post('/api/public/demo-chat',{...chatPayload({question,lang:replyLang,website,imported,history:formToken?[]:history}),...(formToken?{formToken}:{})});if(!alive||id!==revision||!s.isConnected)return;
+        requestPhotos=result.requestPhotos===true;
         if(['fi','sv','en'].includes(result.language))replyLang=result.language;
         const cards=demoProductCards(result.products),answer=demoProductAnswer(String(result.answer||t.replyError),cards,replyLang);pending.textContent=answer;if(formToken||Object.hasOwn(result,'formToken')){formToken=result.formToken||null;history=[];}
         else{history.push({question,answer});history=history.slice(-8);}
