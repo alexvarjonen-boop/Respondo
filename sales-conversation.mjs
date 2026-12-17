@@ -84,7 +84,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  detail:tr('Kertoisitko kohteesta hieman lisää, jotta voimme arvioida työn?','Kan du berätta lite mer om objektet så att vi kan bedöma arbetet?','Could you tell us a little more about the job so we can assess it?'),
  access:tr('Mitkä ovat lähtö- ja kohdeasunnon kerrokset, ja onko niissä hissiä?','Vilka våningar gäller vid båda adresserna, och finns hiss?','Which floors are involved, and are there lifts at both addresses?'),
  extras:tr('Tarvitsetko muuttolaatikoita, pakkausapua tai muuta lisäpalvelua?','Behöver du flyttlådor, packhjälp eller någon tilläggstjänst?','Do you need moving boxes, packing help or other extras?'),
- photos:tr('Voit liittää enintään kolme kuvaa kohteesta. Kuvat tallennetaan väliaikaisesti ja luovutetaan yritykselle vasta, kun hyväksyt pyynnön lähettämisen. Voit myös vastata ohita.','Du kan bifoga upp till tre bilder. De lagras tillfälligt och lämnas till företaget först när du godkänner förfrågan. Du kan också svara hoppa över.','You can attach up to three photos. They are stored temporarily and shared with the company only after you confirm the request. You can also reply skip.'),
+ photos:tr('Voisitko liittää pluspainikkeella 1–3 kuvaa kohteesta? Yleiskuva ja lähikuva pinnasta tai työkohdasta auttavat meitä arvioimaan työn.','Kan du bifoga 1–3 bilder med plusknappen? En översiktsbild och en närbild hjälper oss att bedöma arbetet.','Could you attach 1–3 photos using the plus button? A wide shot and a close-up will help us assess the work.')+' '+(simulation?tr('Demossa kuvat näkyvät vain tässä keskustelussa.','I demon visas bilderna bara i denna chatt.','Demo photos appear only in this chat.'):tr('Tiimimme saa kuvat, kun vahvistat pyynnön.','Vårt team får bilderna när du bekräftar förfrågan.','Our team receives the photos when you confirm your request.'))+' '+tr('Voit myös vastata ”ohita”.','Du kan också svara ”hoppa över”.','You can also reply “skip”.'),
  quantity:tr('Minkä määrän tarvitset?','Vilken mängd behöver du?','What quantity do you need?'),
  specification:tr('Onko tuotteelle tai palvelulle erityisiä materiaali-, malli- tai mittavaatimuksia?','Har du särskilda krav på material, modell eller mått?','Do you have any material, model or sizing requirements?'),
  licence:tr('Minkä ajokortin tai kurssin haluaisit suorittaa?','Vilket körkort eller vilken kurs vill du gå?','Which driving licence or course are you interested in?'),
@@ -122,10 +122,18 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
    if(domain==='generic'){const relevant=inferred.filter(k=>k!=='timing').slice(0,4);return ['scope',...(relevant.length?relevant:['detail']),'timing'];}
    return sequences[domain]||['scope','detail','timing'];
  };
- const safePlan=list=>simulation?list.filter(k=>k!=='photos'):list;
- const planFor=(...args)=>safePlan(planForRaw(...args));
+ // Base the photo decision on what this visitor is asking us to assess.
+ const visualWork=/terassi|terrass|deck (?:clean|oil|stain|repair)|patio|pensasai|nurmik|remont|renovat|renover|maala|painting|malning|kattopes|julkisivu|fasad|facade|pintavaurio|vesivahinko|surface damage|vattenskada|korjaustyo|reparationsarbete|repair work/;
+ const planFor=(domain,request,inferred=[])=>{
+   const focus=norm(request);
+   const fields=planForRaw(domain,request,inferred).filter(key=>key!=='photos');
+   if(windowRequest.test(focus)||areaRequest.test(focus)||visualWork.test(focus))fields.push('photos');
+   return fields;
+ };
  const summary=s=>[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial,...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
- const prompt=(s)=>fields[s.fields[s.index]]||tr('Voisitko tarkentaa: ','Kan du precisera: ','Could you clarify: ')+s.customFields?.[s.fields[s.index]]+'?';
+ const prompt=(s)=>s.fields[s.index]==='photos'&&/terassi|terrass|deck|patio/.test(norm(s.values.scope||s.initial))
+   ?fields.photos.replace('kuvaa kohteesta','kuvaa terassista').replace('bilder med plusknappen','bilder på terrassen med plusknappen').replace('photos using','photos of the terrace using')
+   :fields[s.fields[s.index]]||tr('Voisitko tarkentaa: ','Kan du precisera: ','Could you clarify: ')+s.customFields?.[s.fields[s.index]]+'?';
  const confirm=s=>tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+(simulation?tr('Viimeistelläänkö demo? Vastaa kyllä tai ei. Tietoja ei lähetetä yritykselle.','Avsluta demon? Svara ja eller nej. Inget skickas till företaget.','Finish the demo? Reply yes or no. Nothing will be sent to the company.'):tr('Saanko lähettää nämä tiedot myyntitiimillemme yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till vårt säljteam för kontakt? Svara ja eller nej.','May I send these details to our sales team so we can contact you? Reply yes or no.'));
  const done=simulation?tr('Demo valmis. Oikeaa pyyntöä ei lähetetty.','Demon är klar. Ingen riktig förfrågan skickades.','Demo complete. No real request was sent.'):tr('Kiitos! Pyyntösi ja antamasi tiedot on tallennettu meille. Tämä ei vielä vahvista hintaa tai varausta.','Tack! Din förfrågan och dina uppgifter har sparats hos oss. Priset eller bokningen är ännu inte bekräftad.','Thank you! Your request and details have been saved for us. This does not yet confirm a price or booking.');
  const stopped=tr('Selvä, en lähetä tarjouspyyntöä. Voit kysyä minulta muutakin.','Okej, jag skickar ingen förfrågan. Du kan fråga mig om något annat.','Understood, I won’t send a request. Feel free to ask anything else.');
@@ -140,7 +148,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  const companyEvidence=norm(knowledge.join(' ').slice(0,24000));
  const priorService=namedService(priorQuestion);
  const matchedService=priorService ? namedService(priorAnswer)===priorService&&hasNamedService(priorService,serviceKnowledge) : words.some(word=>{const stem=word.slice(0,Math.min(word.length,8));return stem.length>=4&&priorAnswer.includes(stem)&&companyEvidence.includes(stem)&&findDomain(word)===priorDomain;});
- const focusedPlans={hedge:safePlan(['hedgeLength','hedgeHeight','address','timing','photos']),windows:safePlan(['windowCount','windowSides','windowAccess','address','timing','photos']),lawn:safePlan(['size','address','timing','photos'])};
+ const focusedPlans={hedge:['hedgeLength','hedgeHeight','address','timing','photos'],windows:['windowCount','windowSides','windowAccess','address','timing','photos'],lawn:['size','address','timing','photos']};
  const focus=namedService(raw);
  const timingContinuation=timeOnly&&priorQuestion&&!prior?.handoff&&!support.test(norm(priorQuestion))&&['onsite','moving','renovation'].includes(priorDomain)&&matchedService;
  if(preview)return active&&state.phase==='collect'?{state,answer:prompt(state)}:null;
