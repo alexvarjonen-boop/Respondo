@@ -37,3 +37,21 @@ test('token cannot cross imports or survive removal of service evidence',()=>{
 test('other explicit quote requests can start general requirements collection',()=>{
  const r=run(null,'Haluan tarjouksen terassityöstä');assert.ok(r?.formToken);assert.match(r.answer,/palvelua tarvitset/);
 });
+
+test('interruption without question mark never consumes timing or name and resumes same prompt',()=>{
+ const oil={title:'Terassin pesut',answer:'Terassin pesut: Pesemme ja öljyämme terassit huolellisesti.',category:'Palvelut',approved:true,source_type:'website',source_url:url};
+ const serviceRows=[...services,oil];
+ let r=run(null,'Haluan tarjouksen terassin pesusta',{serviceRows});
+ for(const value of ['terassin pesu','Turku, Testikatu 1','50 m2, kolme porrasta']){
+  assert.ok(r.formToken);r=run(r.formToken,value,{serviceRows});
+ }
+ const pending=r.answer;
+ for(const question of ['voitteko myös öljytä pesun jälkeen','voitteko myös öljytä pesun jälkeen?']){
+  r=run(r.formToken,question,{serviceRows});assert.equal(r.sideQuestion,true);assert.equal(r.answer,pending);
+ }
+ r=run(r.formToken,'ensi viikolla',{serviceRows});
+ assert.match(r.answer,/voimme ottaa sinuun yhteyttä/);
+ r=run(r.formToken,'voitteko myös öljytä pesun jälkeen',{serviceRows});
+ assert.equal(r.sideQuestion,true);assert.match(r.answer,/voimme ottaa sinuun yhteyttä/);
+ r=run(r.formToken,'Testi Asiakas',{serviceRows});assert.match(r.answer,/esimerkkisähköposti/);
+});
