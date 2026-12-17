@@ -14,7 +14,7 @@ test('realistic no-form service card starts the hedge quote and completes the de
  assert.ok(services.length,JSON.stringify(rows));
  let r=run(null,question);
  assert.match(r.answer,/Kuinka pitkä pensasaita/);
- const values=['20 metriä','2 metriä','Turku, Testikatu 1','ensi viikolla','Testi Asiakas','test@example.test'];
+ const values=['20 metriä','2 metriä','Turku, Testikatu 1','ensi viikolla','ohita','Testi Asiakas','test@example.test'];
  for(const value of values){assert.ok(r.formToken);r=run(r.formToken,value);assert.equal(r.lead,undefined);}
  assert.match(r.answer,/20 metriä/);assert.match(r.answer,/2 metriä/);
  assert.match(r.answer,/Tietoja ei lähetetä/);assert.doesNotMatch(r.answer,/Voit liittää/);
@@ -50,8 +50,19 @@ test('interruption without question mark never consumes timing or name and resum
   r=run(r.formToken,question,{serviceRows});assert.equal(r.sideQuestion,true);assert.equal(r.answer,pending);
  }
  r=run(r.formToken,'ensi viikolla',{serviceRows});
+ assert.equal(r.requestPhotos,true);assert.match(r.answer,/kuvaa terassista/);
+ r=run(r.formToken,'ohita',{serviceRows});
  assert.match(r.answer,/voimme ottaa sinuun yhteyttä/);
  r=run(r.formToken,'voitteko myös öljytä pesun jälkeen',{serviceRows});
  assert.equal(r.sideQuestion,true);assert.match(r.answer,/voimme ottaa sinuun yhteyttä/);
  r=run(r.formToken,'Testi Asiakas',{serviceRows});assert.match(r.answer,/esimerkkisähköposti/);
+});
+
+test('booking and nonvisual quotes do not acquire a photo prompt from unrelated website services',()=>{
+ for(const scope of ['ajokorttikurssi','hotellimajoitus','kirjanpito']){
+  const start=salesTurn({message:'Haluan tarjouksen',newId:'x',simulation:true});
+  const accepted=salesTurn({state:start.state,message:'kyllä',simulation:true});
+  const next=salesTurn({state:accepted.state,message:scope,knowledge:['Terassin pesu: lähetä kuvia kohteesta'],simulation:true});
+  assert.ok(!next.state.fields.includes('photos'),scope);
+ }
 });
