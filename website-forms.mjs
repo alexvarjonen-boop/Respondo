@@ -218,7 +218,23 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  const yes=/^(kylla|joo|juu|toki|sopii|ja|yes|sure|ok|okay)[.! ]*$/i.test(n);
  const no=/^(ei|en|ei kiitos|nej|no|no thanks)[.! ]*$/i.test(n);
  const cancel=/^(peruuta|lopeta|avbryt|cancel|stop)[.! ]*$/i.test(n);
- const question=f=>{const label=f.label.replace(/[?:.]+$/,'');return (/[?]$/.test(f.label)?f.label:tr('Kertoisitko: ','Kan du ange: ','Could you provide: ')+label+'?')+(f.options.length?'\n'+f.options.join(' / ')+(f.type==='checkbox'?tr(' (Erota valinnat puolipisteellä.)',' (Separera valen med semikolon.)',' (Separate choices with semicolons.)'):''):f.type==='checkbox'?tr('\nKyllä / Ei','\nJa / Nej','\nYes / No'):'')+(!f.required?tr(' (Voit ohittaa.)',' (Du kan hoppa över.)',' (You can skip.)'):'');};
+ const promptFor=label=>{
+  if(L==='fi'){
+   const natural=new Map([
+    ['muuttotyyppi','Muuttotyyppi – minkä muuton haluat?'],
+    ['nimi','Mikä on nimesi?'],['yhteyshenkilo','Kuka on yhteyshenkilö?'],
+    ['yrityksen nimi','Yrityksen nimi – minkä yrityksen puolesta kysyt?'],
+    ['puhelin','Mistä numerosta sinut tavoittaa?'],['puhelinnumero','Mistä numerosta sinut tavoittaa?'],
+    ['sahkoposti','Sähköposti – mihin osoitteeseen voimme vastata?'],
+    ['toivottu muuttoajankohta','Milloin haluaisit muuttaa?'],
+    ['arvioitu muuttoajankohta','Milloin muutto arviolta tapahtuu?'],
+    ['lisatiedot','Lisätiedot – haluatko kertoa vielä jotain muuta?']
+   ]);
+   if(natural.has(norm(label)))return natural.get(norm(label));
+  }
+  return label+'?';
+ };
+ const question=f=>{const label=f.label.replace(/[?:.]+$/,'');return (/[?]$/.test(f.label)?f.label:promptFor(label))+(f.options.length?'\n'+f.options.join(' / ')+(f.type==='checkbox'?tr(' (Erota valinnat puolipisteellä.)',' (Separera valen med semikolon.)',' (Separate choices with semicolons.)'):''):f.type==='checkbox'?tr('\nKyllä / Ei','\nJa / Nej','\nYes / No'):'')+(!f.required?tr(' (Voit ohittaa.)',' (Du kan hoppa över.)',' (You can skip.)'):'');};
  const q=f=>{
   const hints=[f.help];
   if(f.min||f.max)hints.push([f.min&&tr('Vähintään ','Minst ','Minimum ')+f.min,f.max&&tr('Enintään ','Högst ','Maximum ')+f.max].filter(Boolean).join(' · '));
@@ -296,7 +312,7 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  delete s.editing;
  if(missing>=0){s.index=missing;return reply(s,q(s.schema[missing]));}
  s.index=s.schema.length;
- s.phase='confirm';return reply(s,tr('Tarkista tiedot:','Kontrollera uppgifterna:','Please review your details:')+'\n'+summary(s)+'\n\n'+tr('Saanko lähettää nämä tiedot yritykselle? Vastaa kyllä tai ei. Voit myös korjata kohdan, esimerkiksi ”korjaa 2”.','Får jag skicka uppgifterna till företaget? Svara ja eller nej. Du kan också skriva exempelvis ”ändra 2”.','May I send these details to the company? Reply yes or no. You can also type “edit 2”.'));
+ s.phase='confirm';return reply(s,tr('Tarkista tiedot:','Kontrollera uppgifterna:','Please review your details:')+'\n'+summary(s)+'\n\n'+(preview?tr('Viimeistelläänkö demo? Vastaa kyllä tai ei tai kirjoita ”korjaa 2”. Tietoja ei lähetetä yritykselle.','Avsluta demon? Svara ja eller nej eller skriv ”ändra 2”. Inget skickas till företaget.','Finish the demo? Reply yes or no, or type “edit 2”. Nothing will be sent to the company.'):tr('Saanko lähettää nämä tiedot yritykselle? Vastaa kyllä tai ei. Voit myös korjata kohdan, esimerkiksi ”korjaa 2”.','Får jag skicka uppgifterna till företaget? Svara ja eller nej. Du kan också skriva exempelvis ”ändra 2”.','May I send these details to the company? Reply yes or no. You can also type “edit 2”.')));
 }
 
 function parseAnswer(f,raw){
@@ -310,7 +326,12 @@ function parseAnswer(f,raw){
  if(f.type==='tel'&&(!/^\+?[\d ()-]{7,30}$/.test(raw)||raw.replace(/\D/g,'').length<7))return null;
  if(f.options.length){
   const choice=p=>{
-   const matches=f.options.filter(o=>norm(o)===norm(p));
+   const value=norm(p).trim();
+   const matches=f.options.filter(o=>norm(o)===value);
+   if(!matches.length&&norm(f.label)==='muuttotyyppi'&&/^(koti|yritys)$/.test(value)){
+    const short=f.options.filter(o=>norm(o)===value+'muutto');
+    if(short.length===1)return short[0];
+   }
    return matches.length===1?matches[0]:null;
   };
   if(f.type!=='checkbox'||choice(raw)) {

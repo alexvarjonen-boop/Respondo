@@ -1,3 +1,4 @@
+import {demoFormReply} from './demo-form-continuation.mjs';
 import {importedFormTurn,isWebsiteFormRow} from './website-forms.mjs';
 import {ensureRenoCheckpointSchema,getRenoCheckpoint,saveRenoCheckpoint,renoBusinessSignals} from './reno-business.mjs';
 import {ensureRenoSchema,renoSettings,saveRenoSettings,saveRenoMemory,runRenoInternalTasks,renoConversion} from './reno-autonomy.mjs';
@@ -10686,7 +10687,16 @@ const publicContactLimiter = rateLimit({
   keyGenerator:req => publicRateKey(req,'contact'),
   message: { error:'Liian monta yhteydenottoa. Yritä myöhemmin uudelleen.' },
 });
+const demoFormLimiter = rateLimit({
+  windowMs:10*60*1000,limit:120,
+  keyGenerator:req=>publicRateKey(req,'demo-form-turn'),
+  skip:req=>!req.body?.formToken,
+  standardHeaders:true,legacyHeaders:false,
+  message:{error:'Demon viestiraja tuli täyteen. Yritä myöhemmin uudelleen.'},
+});
 const demoChatLimiter = rateLimit({
+  skipSuccessfulRequests:true,
+  requestWasSuccessful:(_req,res)=>res.locals?.demoFormProgress===true,
   windowMs: 10 * 60 * 1000,
   limit: 30,
   keyGenerator:req => publicRateKey(req,'demo-chat'),
@@ -16658,6 +16668,7 @@ app.post('/api/public/demo-import-website', demoImportLimiter, async (req,res)=>
 });
 
 
+app.use('/api/public/demo-chat',demoFormLimiter);
 app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
   let requestLang = 'fi';
   try {
@@ -16898,11 +16909,17 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     );
     if(previewModelTenantId)markPreview();
     const firstPartyRespondoPreview=isRespondoDemoWebsite||previewIsFirstPartyRespondo;
-    if(!firstPartyRespondoPreview&&trustedFormRows.length&&!wantsHuman(message)){
+    if(!firstPartyRespondoPreview&&(trustedFormRows.length||body.formToken)&&!wantsHuman(message)){
+      const scope=demoImportId&&trustedImportedDemoWebsite?JSON.stringify([demoImportId,trustedImportedDemoWebsite]):'';
       let formState=null;
-      for(const entry of fullFormHistory){const prior=importedFormTurn({state:formState,message:String(entry?.question||''),lang:detectedLang,rows:trustedFormRows,newId:'preview-form',preview:true});formState=prior?.state||null;}
-      const formTurn=importedFormTurn({state:formState,message,lang:detectedLang,rows:trustedFormRows,newId:'preview-form',preview:true});
-      if(formTurn?.answer)return res.json({answer:formTurn.answer,handoff:false,confidence:1,intent:'Sales qualification',actions:[],products:[],canLeaveContact:false,language:formTurn.state?.lang||detectedLang});
+      if(!body.formToken)for(const entry of fullFormHistory){
+        if(String(entry?.question||'').length>1200){formState=null;break;}
+        const prior=importedFormTurn({state:formState,message:String(entry?.question||''),lang:detectedLang,rows:trustedFormRows,newId:'preview-form',preview:true});
+        formState=prior?.state||null;
+      }
+      const formTurn=demoFormReply({scope,secret:JWT,token:body.formToken,message,lang:detectedLang,rows:trustedFormRows,previous:formState});
+      if(formTurn?.formToken&&body.formToken&&res.locals)res.locals.demoFormProgress=true;
+      if(formTurn?.answer)return res.json({...formTurn,handoff:false,confidence:1,intent:'Sales qualification',actions:[],products:[],canLeaveContact:false});
     }
     rows=rows.filter(row=>!isWebsiteFormRow(row));
     const previewFaq=firstPartyRespondoPreview
