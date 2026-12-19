@@ -46,7 +46,7 @@ export function demoFormReply({scope,secret,token,message,lang='fi',rows,service
  const imported=state?.salesPreview?null:turn(message);
  if(imported?.answer){
   const active=imported.state?.importedForm&&imported.state.phase!=='done';
-  return {answer:imported.answer,...(imported.sideQuestion?{sideQuestion:true}:{}),formToken:active&&key?seal({...imported.state,expires:now+30*60*1000},key,serviceRows):null,language:imported.state?.lang||lang};
+  return {answer:imported.answer,...(imported.formChoices?{formChoices:imported.formChoices}:{}),...(imported.sideQuestion?{sideQuestion:true}:{}),formToken:active&&key?seal({...imported.state,expires:now+30*60*1000},key,serviceRows):null,language:imported.state?.lang||lang};
  }
  const intentOnly=String(message||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const informational=/^(?:miten|kuinka|mista|missa|mika|mitka|paljonko|onko|what|how|where|which|why|vad|hur|var|vilken)\b/.test(intentOnly);

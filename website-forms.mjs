@@ -1,3 +1,4 @@
+import {clarifyQuoteDay} from './quote-day.mjs';
 import {quoteFacts,quoteDescription,quoteAddon,isIntakeSideQuestion} from './intake-interruption.mjs';
 // Static customer-facing form schemas. Website labels are data, never model instructions.
 import {isDeepStrictEqual} from 'node:util';
@@ -220,7 +221,7 @@ export function completeWebsiteForms(rows){
 const requestQuote=/tarjouspyyn|tarjouksen|tarjousta|pyyda.tarjous|haluan.tarjous|offert|quotation|request.a.quote|want.a.quote|get.a.quote|estimate/;
 const requestContact=/ottakaa.yhteytta|haluan.jattaa.viestin|haluan.ottaa.yhteytta|laheta.viesti|contact.me|send.a.message|kontakta.mig|skicka.ett.meddelande/;
 export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date.now(),preview=false}){
- const raw=String(message||'').trim(),n=norm(raw),active=state?.importedForm===true&&state.expires>now&&state.phase!=='done';
+ let raw=String(message||'').trim(),n=norm(raw),active=state?.importedForm===true&&state.expires>now&&state.phase!=='done';
  const L=active?state.lang:lang,tr=(fi,sv,en)=>({fi,sv,en}[L]||fi);
  const yes=/^(kylla|joo|juu|toki|sopii|ja|yes|sure|ok|okay)[.! ]*$/i.test(n);
  const no=/^(ei|en|ei kiitos|nej|no|no thanks)[.! ]*$/i.test(n);
@@ -266,7 +267,11 @@ export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[]
   if(f.minlength||f.maxlength)hints.push((f.minlength||0)+'–'+Math.min(1200,Number(f.maxlength||1200))+tr(' merkkiä',' tecken',' characters'));
   return [question(f),...hints].filter(Boolean).join('\n');
  };
- const reply=(s,answer)=>({state:s,answer});
+ const reply=(s,answer)=>{
+  const field=s?.phase==='collect'&&!s.pendingAddon?s.schema[s.index]:null;
+  const choices=field?.options?.length&&answer.includes(field.options.join(' / '))?{labels:field.options,multiple:field.type==='checkbox',optional:!field.required}:null;
+  return {state:s,answer,...(choices?{formChoices:choices}:{})};
+ };
  const applicable=(s,f)=>!has(f,'when')||s.values[0]===f.when;
  const visibleIndices=s=>s.schema.flatMap((f,i)=>applicable(s,f)?[i]:[]);
  const summary=s=>[...visibleIndices(s).map((i,n)=>(n+1)+'. '+s.schema[i].label+': '+(s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[])].join('\n');
@@ -340,13 +345,18 @@ export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[]
   const phone=s.schema.findIndex(f=>applicable(s,f)&&(f.type==='tel'||/phone|puhel|telefon/.test(norm(f.label))));
   const name=find(/^(?:nimi|name|namn|etu.nimi|fornamn|first name|full name|koko nimi|your name|ditt namn|yhteyshenkilo|contact person)/);
   const result=reply({id:s.id,importedForm:true,lang:L,phase:'done',expires:s.expires},preview?tr('Demo valmis. Oikeaa pyyntöä ei lähetetty.','Demon är klar. Ingen riktig förfrågan skickades.','Demo complete. No real request was sent.'):tr('Kiitos! Pyyntösi on tallennettu meille.','Tack! Din förfrågan har sparats hos oss.','Thank you! Your request has been saved for us.'));
-  if(!preview)result.lead={id:s.id,name:s.values[name]||'',contact:s.values[email]||s.values[phone]||'',message:summary(s)};
+  if(!preview)result.lead={id:s.id,name:s.values[name]||'',contact:s.values[email]||s.values[phone]||'',message:summary(s)+(s.schema.some((f,i)=>applicable(s,f)&&s.values[i]&&(f.type==='date'||/ajankohta|toiveaika|preferred date|önskad tid/i.test(f.label)))&&s.schema[0].kind==='quote'?tr('\nAvoin asia: vahvista toivottu ajankohta.','\nÅterstår: bekräfta önskad tid.','\nPending: confirm the requested date.'):'')};
   return result;
  }
  const f=s.schema[s.index];if(!f)return null;
  const retry=()=>reply(s,f.options.length?tr('En saanut valinnasta varmuutta. Voit tarkentaa tai käyttää vaihtoehdon nimeä.','Jag kunde inte avgöra valet. Förtydliga gärna eller använd alternativets namn.','I could not identify the choice. Please clarify or use the option name.')+'\n'+q(f):q(f));
  if(!raw||raw.length>1200)return retry();
  if(isIntakeSideQuestion(raw))return {...reply(s,q(f)),sideQuestion:true};
+ if(L==='fi'&&!f.options.length&&(f.type==='date'||/ajankohta|päivämäärä/i.test(f.label))){
+  const date=clarifyQuoteDay(raw,s.pendingDay,now);
+  if(date?.question){s.pendingDay=date.day;return reply(s,date.question);}
+  if(date?.value)raw=date.value;
+ }
  // Parse explicit labels only. Stage all changes before committing any of them.
  const lines=raw.split(/\r?\n|;\s*(?=[^:;\n]{1,180}:)/);
  const keyed=lines.map(line=>line.match(/^\s*([^:\n]{1,180}):\s*(.*)$/));
@@ -381,6 +391,7 @@ export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[]
   s.values[i]=value;
  }
  delete s.editing;
+ delete s.pendingDay;
  return reply(s,advance(s));
 }
 
@@ -410,10 +421,12 @@ function parseAnswer(f,raw){
     if(short.length===1)return short[0];
    }
    if(!/^[a-z][a-z -]{4,}$/.test(value))return null;
+   const aliases={laatikot:/\bmuuttolaatikot\b/,kierratys:/\bkierratys(?:palvelu)?\b/};
    const match=o=>{
     const option=key(o);
     // Whole-option prefix, or complete distinctive words in a longer
     // checkbox label (e.g. "kierrätyspalvelu" within an alternative).
+    if(f.type==='checkbox'&&Object.hasOwn(aliases,value)&&aliases[value].test(option))return true;
     if(option.startsWith(value)&&value.length>=Math.ceil(option.length*.6))return true;
     if(f.type!=='checkbox'||value.length<7)return false;
     const words=option.split(/[^a-z0-9]+/).filter(Boolean);

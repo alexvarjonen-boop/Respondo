@@ -1154,6 +1154,35 @@
     return true;
   }
 
+  function showFormChoices(container,choices,submit,translate){
+    container.querySelector('[data-form-choices]')?.remove();
+    if(!choices?.labels?.length)return;
+    const group=document.createElement('div'),selected=new Set();
+    group.dataset.formChoices='';group.setAttribute('role','group');
+    group.setAttribute('aria-label',translate('Vaihtoehdot','Alternativ','Options'));
+    group.style.cssText='display:flex;flex-wrap:wrap;gap:6px;padding:8px';
+    const control=(label,action)=>{
+      const b=document.createElement('button');b.type='button';b.textContent=label;
+      b.style.cssText='border:1px solid #888;border-radius:16px;background:#fff;color:#111;padding:6px 12px;cursor:pointer';
+      b.addEventListener('click',action);group.append(b);return b;
+    };
+    let done;
+    for(const label of choices.labels){
+      const b=control(label,()=>{
+        if(!choices.multiple){submit(label);return;}
+        if(selected.has(label))selected.delete(label);else selected.add(label);
+        b.setAttribute('aria-pressed',String(selected.has(label)));
+        b.style.background=selected.has(label)?'#d8eaff':'#fff';done.disabled=!selected.size;
+      });
+      if(choices.multiple)b.setAttribute('aria-pressed','false');
+    }
+    if(choices.multiple){
+      done=control(translate('Valmis','Klar','Done'),()=>submit([...selected].join('; ')));
+      done.disabled=true;
+    }
+    if(choices.optional)control(translate('Ohita','Hoppa över','Skip'),()=>submit(translate('Ohita','Hoppa över','Skip')));
+    container.append(group);
+  }
   function renderQuickReplies(items = []) {
     quick.innerHTML = '';
     (Array.isArray(items) ? items : []).slice(0, 3).forEach((label) => {
@@ -2147,6 +2176,8 @@
       rememberSessionMessage(message,'user');
       const shownAnswer = data.answer || t('En löytänyt tähän varmaa vastausta.', 'I cannot find a reliable answer to this yet.');
       pending.innerHTML = linkify(shownAnswer);
+      if(data.formChoices)pending.textContent=shownAnswer.replace(data.formChoices.labels.join(' / '),'').trim();
+      showFormChoices(chat,data.formChoices,sendMessage,experienceText);
       rememberSessionMessage(shownAnswer,'bot');
       // A quick, voluntary answer rating is tied to this actual conversation.
       // It never makes claims about verified customer resolution.
