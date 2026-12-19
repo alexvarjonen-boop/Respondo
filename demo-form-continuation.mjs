@@ -1,6 +1,6 @@
 import {createCipheriv,createDecipheriv,createHash,createHmac,randomBytes} from 'node:crypto';
 import {completeWebsiteForms,importedFormTurn} from './website-forms.mjs';
-import {salesTurn} from './sales-conversation.mjs';
+import {salesTurn,isDetailedQuote} from './sales-conversation.mjs';
 import {industryIntakeKind} from './industry-intake.mjs';
 import {usableWebsiteRow} from './website-knowledge.mjs';
 
@@ -35,7 +35,7 @@ export function demoFormReply({scope,secret,token,message,lang='fi',rows,service
  const key=scope&&secret?keyFor(secret,scope):null;
  let state=previous;
  serviceRows=trustedServices(serviceRows);
- const turn=text=>importedFormTurn({state,message:text,lang,rows,newId:'preview-form',preview:true,now});
+ const turn=text=>importedFormTurn({state,message:text,lang,rows,serviceRows,newId:'preview-form',preview:true,now});
  if(token){
   state=key&&open(token,key,rows,serviceRows,now);
   if(!state)return {answer:lang==='en'?'The form changed or expired. Please start again. Nothing was sent.':lang==='sv'?'Formuläret har ändrats eller gått ut. Börja om. Inget skickades.':'Lomake muuttui tai vanheni. Aloita pyyntö uudelleen. Mitään ei lähetetty.',formToken:null,language:lang};
@@ -50,7 +50,7 @@ export function demoFormReply({scope,secret,token,message,lang='fi',rows,service
  }
  const intentOnly=String(message||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const informational=/^(?:miten|kuinka|mista|missa|mika|mitka|paljonko|onko|what|how|where|which|why|vad|hur|var|vilken)\b/.test(intentOnly);
- if(!key||!serviceRows.length||(!state?.salesPreview&&(informational||industryIntakeKind(message)!=='quote')))return null;
+ if(!key||!serviceRows.length||(!state?.salesPreview&&(informational||(industryIntakeKind(message)!=='quote'&&!isDetailedQuote(message)))))return null;
  const knowledge=serviceRows.map(row=>[row.title,row.answer].join(': '));
  const args={lang,knowledge,serviceKnowledge:serviceRows,newId:'preview-sales',now,simulation:true};
  let result=salesTurn({...args,state:state?.salesPreview?state:null,message});
