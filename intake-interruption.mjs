@@ -53,3 +53,43 @@ export function intakeCapabilityAnswer(message,rows,lang='fi'){
  }
  return null;
 }
+
+export const timingInRequest=/\b(?:(?:tanaan|huome(?:nna|nelle|n|ksi)?|huomis(?:elle|eksi)|ylihuomen(?:na|nelle)|ensi viik(?:olla|olle)|(?:ensi )?(?:maanantai|tiistai|keskiviikko|torstai|perjantai|lauantai|sunnuntai)(?:na|lle|ksi|n)?|tomorrow|today|tonight|next week|(?:next )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|i morgon|imorgon|idag|i dag|ikvall|nasta vecka|(?:nasta )?(?:mandag|tisdag|onsdag|torsdag|fredag|lordag|sondag))(?:\s+(?:aamulla|iltapaivalla|illalla|morning|afternoon|evening|formiddag|eftermiddag|kvall))?(?:\s+(?:klo\.?|kello|kl\.?|at)\s*\d{1,2}(?::\d{2})?)?)(?![a-z0-9])/;
+export const areaInRequest=/(?<![\d.,-])(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:m\s*[²2]|neliometr\w*|nelio(?:ta|n)?|kvadratmetr\w*|square\s+met(?:er|re)s?)(?![\p{L}\d])/u;
+// Extract only values with explicit units, date words, or an address marker.
+export function quoteFacts(raw){
+ const folded=fold(raw);
+ const facts={};
+ const spans=[];
+ const take=(key,match,value)=>{
+   if(!match)return;
+   facts[key]=value??raw.slice(match.index,match.index+match[0].length);
+   spans.push([match.index,match.index+match[0].length]);
+ };
+ const areas=[...folded.matchAll(new RegExp(areaInRequest.source,'gu'))];
+ if(areas.length===1&&Number(areas[0][1].replace(',','.'))>0)take('size',areas[0],areas[0][1]+' m²');
+ const times=[...folded.matchAll(new RegExp(timingInRequest.source,'g'))];
+ if(times.length===1)take('timing',times[0]);
+ const email=raw.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
+ take('contact',email);
+ const street=raw.match(/\b[\p{L}-]+(?:katu|tie|kuja|polku|tori|vägen|gatan)\s+\d+[a-z]?(?:\s+[A-Z]\s*\d+)?\b/iu);
+ take('address',street);
+ const city=raw.match(/(?<!\p{L})(?:Turussa|Raisiossa|Helsingissä|Tampereella|Espoossa|Vantaalla|[A-ZÅÄÖ][\p{Ll}-]{2,}(?:ssa|ssä))(?=[\s,.!?]|$)/u)
+   ||raw.match(/\b(?:turussa|raisiossa|helsingissä|tampereella|espoossa|vantaalla)\b/iu);
+ if(city&&!/kuussa$|viikossa$/iu.test(city[0]))take('city',city);
+ let description=raw;
+ for(const [a,b] of spans.sort((x,y)=>y[0]-x[0]))description=description.slice(0,a)+' '+description.slice(b);
+ description=description.replace(/^[\s,.:–-]+|[\s,.:–-]+$/g,'').replace(/\s+,/g,',').replace(/\s+/g,' ');
+ return {facts,description};
+}
+
+export function quoteDescription(description){
+ return description.replace(/^(?:(?:haluan|haluaisin|tarvitsen)\s+)?(?:tarjouksen|tarjousta|tarjouspyyntö|tarjous)\s+(?:kohteesta\s+)?|^(?:i (?:want|need|would like) (?:a |an )?(?:quote|estimate) for |jag vill ha (?:en )?offert (?:på|för) )/iu,'').trim();
+}
+
+export function quoteAddon(raw,serviceKnowledge,L,state){
+   const answer=intakeCapabilityAnswer(raw,serviceKnowledge,L);
+   const extra=raw.replace(/^(?:voitteko|voisitteko|teettekö|tarjoatteko|onnistuuko|can you|could you|do you|kan ni|erbjuder ni)\s+(?:(?:myös|also|även|också)\s+)?/iu,'').replace(/[?!.]+$/,'').trim().slice(0,120);
+   return answer&&extra&&extra!==raw&&(state.addons?.length||0)<12&&!state.addons?.includes(extra)?{answer,extra}:null;
+
+}
