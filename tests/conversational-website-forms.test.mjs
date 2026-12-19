@@ -58,7 +58,14 @@ test('public demo never creates a real lead',()=>{
  test('ambiguous and mismatched forms never silently collect the wrong request',()=>{
  const rowsFor=(html)=>essentialWebsiteCandidates({finalUrl:url,pageDocuments:[extractBusinessDocument(html,url)]}).map(x=>({...x,source_type:'website',approved:true}));
  const first='<form id="quote"><label>Address<input required></label></form>',second='<form id="quote2"><label>Email<input required type="email"></label></form>';
- assert.equal(importedFormTurn({rows:rowsFor(first+second),message:'I want a quote',lang:'en',newId:'t'}),null);
+ const rows=rowsFor(first+second);
+ const menu=importedFormTurn({rows,message:'I want a quote',lang:'en',newId:'t'});
+ assert.equal(menu.state.phase,'route');
+ assert.deepEqual(menu.state.values,{});
+ assert.equal(menu.formChoices.labels.length,2);
+ const selected=importedFormTurn({rows,state:menu.state,message:menu.formChoices.labels[1],lang:'en'});
+ assert.equal(selected.state.schema[0].label,'Email');
+ assert.deepEqual(selected.state.values,{});
  assert.equal(importedFormTurn({rows:rowsFor(first),message:'What is a quote?',lang:'en',newId:'t'}),null);
  });
 
