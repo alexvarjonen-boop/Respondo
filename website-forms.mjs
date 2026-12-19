@@ -1,4 +1,4 @@
-import {isIntakeSideQuestion} from './intake-interruption.mjs';
+import {quoteFacts,quoteDescription,quoteAddon,isIntakeSideQuestion} from './intake-interruption.mjs';
 // Static customer-facing form schemas. Website labels are data, never model instructions.
 import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
@@ -219,7 +219,7 @@ export function completeWebsiteForms(rows){
 }
 const requestQuote=/tarjouspyyn|tarjouksen|tarjousta|pyyda.tarjous|haluan.tarjous|offert|quotation|request.a.quote|want.a.quote|get.a.quote|estimate/;
 const requestContact=/ottakaa.yhteytta|haluan.jattaa.viestin|haluan.ottaa.yhteytta|laheta.viesti|contact.me|send.a.message|kontakta.mig|skicka.ett.meddelande/;
-export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date.now(),preview=false}){
+export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date.now(),preview=false}){
  const raw=String(message||'').trim(),n=norm(raw),active=state?.importedForm===true&&state.expires>now&&state.phase!=='done';
  const L=active?state.lang:lang,tr=(fi,sv,en)=>({fi,sv,en}[L]||fi);
  const yes=/^(kylla|joo|juu|toki|sopii|ja|yes|sure|ok|okay)[.! ]*$/i.test(n);
@@ -269,7 +269,30 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
  const reply=(s,answer)=>({state:s,answer});
  const applicable=(s,f)=>!has(f,'when')||s.values[0]===f.when;
  const visibleIndices=s=>s.schema.flatMap((f,i)=>applicable(s,f)?[i]:[]);
- const summary=s=>visibleIndices(s).map((i,n)=>(n+1)+'. '+s.schema[i].label+': '+(s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))).join('\n');
+ const summary=s=>[...visibleIndices(s).map((i,n)=>(n+1)+'. '+s.schema[i].label+': '+(s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[])].join('\n');
+ // Only fill unambiguous fields using the original form's validator.
+ const inferredValues=(draft,opening=false)=>{
+  const {facts,description}=quoteFacts(raw);
+  if(opening&&description!==quoteDescription(description))facts.scope=quoteDescription(description);
+  const kinds={size:/^(?:pinta-ala|koko|area|yta)(?:\s*\(m²\))?$/,address:/^(?:katuosoite|kohdeosoite|osoite|address|street address|gatuadress)$/,timing:/^(?:toivottu ajankohta|ajankohta|timing|preferred date|onskad tidpunkt)$/,contact:/^(?:sahkoposti|e-?mail|e-post)$/,scope:/^(?:palvelu|tyon kuvaus|service|tjanst)$/};
+  const mapped=[];
+  for(const [kind,value] of Object.entries(facts)){
+   if(!kinds[kind])continue;
+   const targets=visibleIndices(draft).filter(i=>kinds[kind].test(norm(draft.schema[i].label)));
+   if(targets.length!==1)continue;
+   const index=targets[0],field=draft.schema[index];
+   const valid=parseAnswer(field,kind==='size'&&field.type==='number'?value.split(' ')[0]:value);
+   if(valid!==null)mapped.push([index,valid]);
+  }
+  return mapped;
+ };
+ const review=draft=>tr('Tarkista tiedot:','Kontrollera uppgifterna:','Please review your details:')+'\n'+summary(draft)+'\n\n'+(preview?tr('Viimeistelläänkö demo? Vastaa kyllä tai ei tai kirjoita ”korjaa 2”. Tietoja ei lähetetä yritykselle.','Avsluta demon? Svara ja eller nej eller skriv ”ändra 2”. Inget skickas till företaget.','Finish the demo? Reply yes or no, or type “edit 2”. Nothing will be sent to the company.'):tr('Saanko välittää nämä tiedot tiimillemme? Vastaa kyllä tai ei. Voit myös korjata kohdan, esimerkiksi ”korjaa 2”.','Får jag skicka uppgifterna till vårt team? Svara ja eller nej. Du kan också skriva exempelvis ”ändra 2”.','May I send these details to our team? Reply yes or no. You can also type “edit 2”.'));
+ const advance=draft=>{
+  const missing=visibleIndices(draft).find(i=>!has(draft.values,i));
+  draft.index=missing??draft.schema.length;
+  draft.phase=missing===undefined?'confirm':'collect';
+  return draft.phase==='confirm'?review(draft):q(draft.schema[missing]);
+ };
  if(!active){
   if(!requestQuote.test(n)&&!requestContact.test(n))return null;
   // A mention of a quote is not consent to start a collection.
@@ -283,13 +306,30 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
   const schema=matching.length&&matching.every(f=>isDeepStrictEqual(comparableSchema(f),comparableSchema(matching[0])))?matching[0]:null;
   if(!schema)return null;
   const s={id:newId,importedForm:true,lang:L,phase:'collect',schema,index:0,values:{},expires:now+86400000};
-  return reply(s,tr('Totta kai! ','Absolut! ','Of course! ')+q(schema[0]));
+  for(const [i,v] of inferredValues(s,true))s.values[i]=v;
+  return reply(s,tr('Totta kai! ','Absolut! ','Of course! ')+advance(s));
  }
  const s={...state,values:{...state.values},expires:now+86400000};
- if(cancel||s.phase==='confirm'&&no)return reply(null,tr('Selvä, pyyntöä ei lähetetty.','Okej, förfrågan skickades inte.','Okay, the request was not sent.'));
+ if(cancel||s.phase==='confirm'&&no&&!s.pendingAddon)return reply(null,tr('Selvä, pyyntöä ei lähetetty.','Okej, förfrågan skickades inte.','Okay, the request was not sent.'));
  const current=completeWebsiteForms(rows).find(form=>form[0].id===s.schema?.[0]?.id);
  if(!current||!isDeepStrictEqual(current,s.schema))return reply(null,tr('Lomakkeen tiedot ovat muuttuneet. Aloita pyyntö uudelleen.','Formuläret har ändrats. Börja om med din förfrågan.','The form has changed. Please start your request again.'));
 
+ if(s.pendingAddon&&(yes||no)){
+  if(yes)s.addons=[...new Set([...(s.addons||[]),s.pendingAddon])];
+  delete s.pendingAddon;
+  return reply(s,(yes?tr('Lisäsin työn tarjouspyyntöön. ','Jag lade till arbetet. ','I added the work. '):'')+advance(s));
+ }
+ if(isIntakeSideQuestion(raw)&&s.schema[0].kind==='quote'){
+  const offer=quoteAddon(raw,serviceRows,L,s);
+  if(offer){s.pendingAddon=offer.extra;return reply(s,offer.answer+' '+tr('Lisätäänkö tämä työ tarjouspyyntöön?','Vill du ta med arbetet i offerten?','Would you like this work included in the quote?'));}
+ }
+ if(s.pendingAddon&&!isIntakeSideQuestion(raw))return reply(s,tr('Lisätäänkö työ? Vastaa kyllä tai ei.','Lägg till arbetet? Svara ja eller nej.','Add the work? Reply yes or no.'));
+ if(/\b(?:olikin|sori|tarkoitin|actually|i meant|egentligen|korjaus)\b/.test(n)){
+  const changes=inferredValues(s);
+  for(const [i,v] of changes)s.values[i]=v;
+  if(changes.length)return reply(s,advance(s));
+  return reply(s,tr('Mitä tietoa haluat korjata?','Vilken uppgift vill du ändra?','Which detail would you like to change?'));
+ }
  if(s.phase==='confirm'){
   if(isIntakeSideQuestion(raw))return {...reply(s,tr('Vahvista lähetys vastaamalla kyllä tai ei.','Bekräfta med ja eller nej.','Confirm with yes or no.')),sideQuestion:true};
   const edit=n.match(/^(?:korjaa|muokkaa|andra|redigera|edit|change)\s+(\d+)\.?$/);
@@ -327,19 +367,21 @@ export function importedFormTurn({state,message,lang='fi',rows=[],newId,now=Date
    staged.set(i,value);
   }
  }else{
-  const value=parseAnswer(f,raw);
-  if(value===null)return retry();
-  staged.set(s.index,value);
+  const mapped=inferredValues(s);
+  if(mapped.length>1&&!s.editing){
+   for(const [i,v] of mapped)if(!has(s.values,i))staged.set(i,v);
+  }else{
+   const value=parseAnswer(f,raw);
+   if(value===null)return retry();
+   staged.set(s.index,value);
+  }
  }
  for(const [i,value] of staged){
   if(i===0&&s.schema.some(f=>has(f,'when'))&&s.values[0]!==value)for(const k of Object.keys(s.values))if(k!=='0')delete s.values[k];
   s.values[i]=value;
  }
- const missing=s.schema.findIndex((field,i)=>applicable(s,field)&&!has(s.values,i));
  delete s.editing;
- if(missing>=0){s.index=missing;return reply(s,q(s.schema[missing]));}
- s.index=s.schema.length;
- s.phase='confirm';return reply(s,tr('Tarkista tiedot:','Kontrollera uppgifterna:','Please review your details:')+'\n'+summary(s)+'\n\n'+(preview?tr('Viimeistelläänkö demo? Vastaa kyllä tai ei tai kirjoita ”korjaa 2”. Tietoja ei lähetetä yritykselle.','Avsluta demon? Svara ja eller nej eller skriv ”ändra 2”. Inget skickas till företaget.','Finish the demo? Reply yes or no, or type “edit 2”. Nothing will be sent to the company.'):tr('Saanko välittää nämä tiedot tiimillemme? Vastaa kyllä tai ei. Voit myös korjata kohdan, esimerkiksi ”korjaa 2”.','Får jag skicka uppgifterna till vårt team? Svara ja eller nej. Du kan också skriva exempelvis ”ändra 2”.','May I send these details to our team? Reply yes or no. You can also type “edit 2”.')));
+ return reply(s,advance(s));
 }
 
 function parseAnswer(f,raw){
@@ -404,4 +446,3 @@ function parseAnswer(f,raw){
  if(f.type==='checkbox'&&(!yes&&!no||f.required&&!yes))return null;
  return raw.endsWith('?')?null:raw;
 }
-
