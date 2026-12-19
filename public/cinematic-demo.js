@@ -257,7 +257,7 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
         const cards=demoProductCards(result.products),answer=demoProductAnswer(String(result.answer||t.replyError),cards,replyLang);pending.textContent=answer;if(formToken||Object.hasOwn(result,'formToken')){formToken=result.formToken||null;history=[];}
         else{history.push({question,answer});history=history.slice(-8);}
         if(result.formChoices)pending.textContent=answer.replace(result.formChoices.labels.join(' / '),'').trim();
-        showFormChoices(log,result.formChoices,value=>{if(send.disabled)return;input.value=value;composer.requestSubmit();},tr);
+        showFormChoices(log,result.formChoices,value=>{if(send.disabled)return;input.value=value;composer.requestSubmit(send);},tr);
         renderProducts(cards,replyLang);if(challenge&&result.handoff===true){const mark=el('p','ri-demo-challenge-note',tr('Tässä kysymyksessä botti pyytää ihmisen apua.','Den här frågan behöver mänsklig hjälp.','This question needs human assistance.'));log.append(mark)}const productUrls=new Set(cards.map(card=>card.url));
         for(const action of Array.isArray(result.actions)?result.actions.slice(0,3):[]){const url=demoProductUrl(action?.url);if(!url||productUrls.has(url))continue;const a=el('a','ri-demo-chat-link',String(action.label||new URL(url).hostname).slice(0,120));a.href=url;a.target='_blank';a.rel='noopener noreferrer';log.append(a)}
       }catch(e){if(alive&&id===revision&&s.isConnected)pending.textContent=e.name==='AbortError'?t.timeout:t.replyError}
@@ -265,11 +265,12 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
     });
     s.append(phone);
     phone.setAttribute('aria-description',t.demoNote);
-    if(salesPreview){if(imported.intakeCheck){
+    if(salesPreview&&imported.intakeCheck){
       const check=el('details','ri-demo-fact-list');
       check.open=!imported.intakeCheck.ok;
       check.append(el('summary','',imported.intakeCheck.ok?'Form test passed':'Form needs review'),el('p','',imported.intakeCheck.detail));s.append(check);
-    }const change=button(t.change,'ri-demo-link');change.addEventListener('click',()=>showWebsite());s.append(change);focus(input);return;}
+    }
+    if(salesPreview){const change=button(t.change,'ri-demo-link');change.addEventListener('click',()=>showWebsite());s.append(change);focus(input);return;}
     const decisions=el('div','ri-demo-decisions');
     const forward=button(tr('Jatka','Gå vidare','Move forward')),decline=button(tr('Ei meille','Inte för oss','Not for us'),'ri-demo-decline');
     const trialError=errorNode();
