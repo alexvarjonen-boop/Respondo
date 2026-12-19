@@ -35,18 +35,18 @@ test('token cannot cross imports or survive removal of service evidence',()=>{
  }
 });
 test('other explicit quote requests can start general requirements collection',()=>{
- const r=run(null,'Haluan tarjouksen terassityöstä');assert.ok(r?.formToken);assert.match(r.answer,/palvelua tarvitset/);
+ const r=run(null,'Haluan tarjouksen terassityöstä');assert.ok(r?.formToken);assert.match(r.answer,/kohde sijaitsee/);
 });
 
 test('interruption without question mark never consumes timing or name and resumes same prompt',()=>{
  const oil={title:'Terassin pesut',answer:'Terassin pesut: Pesemme ja öljyämme terassit huolellisesti.',category:'Palvelut',approved:true,source_type:'website',source_url:url};
  const serviceRows=[...services,oil];
  let r=run(null,'Haluan tarjouksen terassin pesusta',{serviceRows});
- for(const value of ['terassin pesu','Turku, Testikatu 1','50 m2, kolme porrasta']){
+ for(const value of ['Turku, Testikatu 1','50 m2, kolme porrasta']){
   assert.ok(r.formToken);r=run(r.formToken,value,{serviceRows});
  }
  const pending=r.answer;
- for(const question of ['voitteko myös öljytä pesun jälkeen','voitteko myös öljytä pesun jälkeen?']){
+ for(const question of ['miten hoidatte pesun','miten hoidatte pesun?']){
   r=run(r.formToken,question,{serviceRows});assert.equal(r.sideQuestion,true);assert.equal(r.answer,pending);
  }
  r=run(r.formToken,'ensi viikolla',{serviceRows});
@@ -54,7 +54,8 @@ test('interruption without question mark never consumes timing or name and resum
  r=run(r.formToken,'ohita',{serviceRows});
  assert.match(r.answer,/voimme ottaa sinuun yhteyttä/);
  r=run(r.formToken,'voitteko myös öljytä pesun jälkeen',{serviceRows});
- assert.equal(r.sideQuestion,true);assert.match(r.answer,/voimme ottaa sinuun yhteyttä/);
+ assert.match(r.answer,/Lisätäänkö/);
+ r=run(r.formToken,'ei',{serviceRows});assert.match(r.answer,/voimme ottaa sinuun yhteyttä/);
  r=run(r.formToken,'Testi Asiakas',{serviceRows});assert.match(r.answer,/esimerkkisähköposti/);
 });
 
@@ -65,4 +66,29 @@ test('booking and nonvisual quotes do not acquire a photo prompt from unrelated 
   const next=salesTurn({state:accepted.state,message:scope,knowledge:['Terassin pesu: lähetä kuvia kohteesta'],simulation:true});
   assert.ok(!next.state.fields.includes('photos'),scope);
  }
+});
+
+test('multifield opening, correction and consented add-on survive the complete quote',()=>{
+ const serviceRows=[...services,{title:'Terassin pesu ja öljyäminen',answer:'Pesemme ja öljyämme terassit.',category:'Palvelut',approved:true,source_type:'website',source_url:url}];
+ let r=run(null,'30 m² terassi Raisiossa, pesu ensi tiistaina',{serviceRows});
+ const say=message=>(r=run(r.formToken,message,{serviceRows}));
+ assert.match(r.answer,/katuosoite.*Raisiossa/);
+ say('Sori, se olikin 50 neliötä');assert.match(r.answer,/katuosoite/);
+ say('voitteko öljytä?');assert.match(r.answer,/Lisätäänkö/);
+ say('kyllä');assert.match(r.answer,/katuosoite/);
+ say('Testikatu 4');assert.equal(r.requestPhotos,true);
+ say('ohita');say('Testi Asiakas');say('test@example.test');
+ assert.match(r.answer,/50 m²/);assert.doesNotMatch(r.answer,/30 m²/);
+ for(const text of ['Raisiossa','Testikatu 4','ensi tiistaina','öljytä','pesu'])assert.ok(r.answer.includes(text),text);
+ assert.equal(r.lead,undefined);
+});
+
+test('addon consent at review does not submit or consume final consent',()=>{
+ const oil={source_type:'website',approved:true,title:'Terassin öljyäminen',answer:'Öljyämme terassit.'};
+ const state={id:'q',lang:'fi',phase:'confirm',initial:'terassin pesu',index:4,fields:['scope','size','name','contact'],values:{scope:'terassin pesu',size:'30 m²',name:'Testi',contact:'test@example.test'},expires:100};
+ const turn=(s,message)=>salesTurn({state:s,message,now:1,serviceKnowledge:[oil]});
+ const offered=turn(state,'voitteko myös öljytä?');
+ const accepted=turn(offered.state,'kyllä');assert.equal(accepted.state.phase,'confirm');assert.equal(accepted.lead,undefined);
+ const changed=turn(accepted.state,'Sori, se olikin 50 neliötä');
+ const finished=turn(changed.state,'kyllä');assert.match(finished.lead.message,/50 m²/);assert.match(finished.lead.message,/Lisätyöt: öljytä/);assert.doesNotMatch(finished.lead.message,/30 m²/);
 });
