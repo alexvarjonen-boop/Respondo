@@ -1,4 +1,4 @@
-import {isIntakeSideQuestion} from './intake-interruption.mjs';
+import {quoteFacts,quoteDescription,quoteAddon,timingInRequest,areaInRequest,isIntakeSideQuestion} from './intake-interruption.mjs';
 import { isConcreteServiceLabel } from './website-knowledge.mjs';
 
 const foldService = value => String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -17,8 +17,24 @@ const otherIntent=/\b(?:tilausnumero|tilaukseni|palautus|reklamaatio|peruutus|la
 
 const lawnAvailability=/\b(?:aikaa|vapaita? aikoja?|vapaata aikaa|ehti[is]\w*|ehdit\w*|ledig\w*|har ni (?:tid|mojlighet)|hinner ni|(?:have|got) (?:any )?time|availab\w*|free (?:today|tomorrow|to)|time (?:to|tomorrow|today))\b/;
 const nonBookingLawn=/\b(?:hinta\w*|maksa\w*|kostar|pris\w*|cost\w*|price\w*|how long|kauanko|kuinka kauan|hur lang tid|saako leikata|is it (?:okay|legal)|can i (?:cut|mow)|hur (?:ofta|klipper)|how (?:often|to))\b/;
-const timingInRequest=/\b(?:(?:tanaan|huome(?:nna|nelle|n|ksi)?|huomis(?:elle|eksi)|ylihuomen(?:na|nelle)|ensi viik(?:olla|olle)|(?:ensi )?(?:maanantai|tiistai|keskiviikko|torstai|perjantai|lauantai|sunnuntai)(?:na|lle|ksi|n)?|tomorrow|today|tonight|next week|(?:next )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|i morgon|imorgon|idag|i dag|ikvall|nasta vecka|(?:nasta )?(?:mandag|tisdag|onsdag|torsdag|fredag|lordag|sondag))(?:\s+(?:aamulla|iltapaivalla|illalla|morning|afternoon|evening|formiddag|eftermiddag|kvall))?(?:\s+(?:klo\.?|kello|kl\.?|at)\s*\d{1,2}(?::\d{2})?)?)(?![a-z0-9])/;
-const areaInRequest=/(?<![\d.,-])(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:m\s*[²2]|neliometr\w*|nelio(?:ta|n)?|kvadratmetr\w*|square\s+met(?:er|re)s?)(?![\p{L}\d])/u;
+const concreteWork=/terassi|terrass|ikkuna|pensasai|nurmik|kylpyhuone|kirjanpit|deck|patio|window clean|hedge trim|fonsterputs/;
+export function isDetailedQuote(message){
+ const raw=String(message||'');const {facts,description}=quoteFacts(raw);
+ return !!(facts.size&&facts.timing&&concreteWork.test(foldService(description))&&!isIntakeSideQuestion(raw)&&!otherIntent.test(foldService(raw)));
+}
+function seedQuote(state,raw){
+ const {facts,description}=quoteFacts(raw);
+ const stripped=quoteDescription(description);
+ if(state.fields.includes('scope')&&stripped&&((stripped!==description&&stripped.length>=4&&!/^(?:kiitos|please|tack|meille|minulle|tasta|siita)$/.test(foldService(stripped)))||isDetailedQuote(raw)))facts.scope=stripped;
+ applyQuoteFacts(state,facts);
+}
+function applyQuoteFacts(state,facts){
+ for(const [key,value] of Object.entries(facts)){
+   if(key==='city'&&state.fields.includes('address'))state.city=value;
+   else if(state.fields.includes(key)&&!Object.hasOwn(state.values,key))state.values[key]=value;
+ }
+ while(state.index<state.fields.length&&Object.hasOwn(state.values,state.fields[state.index]))state.index++;
+}
 export function isLawnAvailabilityRequest(message) {
  const text=foldService(message);
  return namedService(text)==='lawn' && lawnAvailability.test(text) &&
@@ -69,7 +85,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  ];
  const findDomain=s=>domains.find(([,re])=>re.test(s))?.[0];
  const windowRequest=/ikkuna\w*pes|ikkunoiden\s+(?:pes|puhdist)|ikkunapes|ikkunanpes|fonsterputs|fonstertvatt|window\s+(?:clean|wash)/;
- const areaRequest=/nurmi|ruohonleik|terassipes|terassin\s+pes|pihalaat|lawn|grass|grasklipp|terrass|paving|lumenluonti|lumityo|snow removal|snorojning|lattia|floor cleaning|golv|maala|painting|malning/;
+ const areaRequest=/terassi|deck (?:wash|oil|clean)|nurmi|ruohonleik|terassipes|terassin\s+pes|pihalaat|lawn|grass|grasklipp|terrass|paving|lumenluonti|lumityo|snow removal|snorojning|lattia|floor cleaning|golv|maala|painting|malning/;
  const fields={
  hedgeLength:tr('Kuinka pitkä pensasaita on suunnilleen?','Ungefär hur lång är häcken?','Roughly how long is the hedge?'),
  hedgeHeight:tr('Kuinka korkea pensasaita on suunnilleen?','Ungefär hur hög är häcken?','Roughly how tall is the hedge?'),
@@ -131,8 +147,10 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
    if(windowRequest.test(focus)||areaRequest.test(focus)||visualWork.test(focus)||describesRenovation)fields.push('photos');
    return fields;
  };
- const summary=s=>[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial,...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
- const prompt=(s)=>s.fields[s.index]==='photos'&&/terassi|terrass|deck|patio/.test(norm(s.values.scope||s.initial))
+ const summary=s=>[...(!s.corrected?[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial]:[]),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[]),...(s.city?[tr('Paikkakunta','Ort','Location')+': '+s.city]:[]),...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
+ const prompt=(s)=>s.city&&s.fields[s.index]==='address'
+   ?tr('Mikä on kohteen katuosoite ('+s.city+')?','Vad är gatuadressen ('+s.city+')?','What is the street address ('+s.city+')?')
+   :s.fields[s.index]==='photos'&&/terassi|terrass|deck|patio/.test(norm(s.values.scope||s.initial))
    ?fields.photos.replace('kuvaa kohteesta','kuvaa terassista').replace('bilder med plusknappen','bilder på terrassen med plusknappen').replace('photos using','photos of the terrace using')
    :fields[s.fields[s.index]]||tr('Voisitko tarkentaa: ','Kan du precisera: ','Could you clarify: ')+s.customFields?.[s.fields[s.index]]+'?';
  const confirm=s=>tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+(simulation?tr('Viimeistelläänkö demo? Vastaa kyllä tai ei. Tietoja ei lähetetä yritykselle.','Avsluta demon? Svara ja eller nej. Inget skickas till företaget.','Finish the demo? Reply yes or no. Nothing will be sent to the company.'):tr('Saanko lähettää nämä tiedot myyntitiimillemme yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till vårt säljteam för kontakt? Svara ja eller nej.','May I send these details to our sales team so we can contact you? Reply yes or no.'));
@@ -153,6 +171,45 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  const focus=namedService(raw);
  const timingContinuation=timeOnly&&priorQuestion&&!prior?.handoff&&!support.test(norm(priorQuestion))&&['onsite','moving','renovation'].includes(priorDomain)&&matchedService;
  if(preview)return active&&state.phase==='collect'?{state,answer:prompt(state)}:null;
+ if(active&&['collect','confirm'].includes(state.phase)){
+  const resume=draft=>draft.phase==='confirm'?confirm(draft):prompt(draft);
+  if(state.pendingAddon&&(yes||/^(ei|ei kiitos|nej|nej tack|no|no thanks)[.! ]*$/.test(m))){
+   const draft={...state};
+   if(yes)draft.addons=[...new Set([...(draft.addons||[]),draft.pendingAddon])];
+   delete draft.pendingAddon;
+   return {state:draft,answer:(yes?tr('Lisäsin työn tarjouspyyntöön.','Jag lade till arbetet i förfrågan.','I added the work to your quote request.'):tr('Selvä.','Okej.','Okay.'))+' '+resume(draft)};
+  }
+  if(/\b(?:sori|korjaa|vaihda|muuta|korjaus|olikin|tarkoitin|oikeasti|change|update|andra|actually|correction|i meant|egentligen|rattelse|jag menade)\b/.test(m)&&!isIntakeSideQuestion(raw)){
+   const {facts}=quoteFacts(raw);
+   const email=raw.match(/[^\s,;@]+@[^\s,;@]+\.[a-z]{2,}/i);
+   if(email)facts.contact=email[0];
+   const name=raw.match(/(?:nimeni (?:on|olikin)|nimi on|my name is|mitt namn är)\s+([\p{L}'-]+(?: [\p{L}'-]+){0,3})[.!]?$/iu);
+   if(name)facts.name=name[1];
+   const labelled=raw.match(/(?:korjaa|vaihda|muuta|change|update|ändra)\s+([^:\n]{2,36})\s*:\s*(.{1,200})$/iu);
+   if(labelled){
+    const target=state.fields.find(key=>norm(labels[key])===norm(labelled[1].trim()));
+    const value=labelled[2].trim();
+    if(target&&target!=='photos'&&(target!=='contact'||/^[^\s@]+@[^\s@]+\.[^\s@]+$|^\+?[\d ()-]{7,30}$/.test(value)))facts[target]=value;
+   }
+   const patch=Object.fromEntries(Object.entries(facts).filter(([k])=>state.fields.includes(k)||k==='city'&&state.fields.includes('address')));
+   if(Object.keys(patch).length){
+    const draft={...state,values:{...state.values},corrected:true};
+    for(const [key,value] of Object.entries(patch)){if(key==='city')draft.city=value;else draft.values[key]=value;}
+    applyQuoteFacts(draft,{});
+    if(draft.index>=draft.fields.length)draft.phase='confirm';
+    return {state:draft,answer:tr('Korjasin tiedot. ','Uppgifterna är rättade. ','I updated the details. ')+resume(draft)};
+   }
+   return {state,answer:tr('Minkä tiedon haluat korjata? Kerro esimerkiksi uusi koko neliömetreinä tai uusi ajankohta.','Vilken uppgift vill du ändra? Ange till exempel den nya ytan eller tidpunkten.','Which detail should I change? Please give the new area or timing.')};
+  }
+  if(isIntakeSideQuestion(raw)){
+   const offer=quoteAddon(raw,serviceKnowledge,L,state);
+   if(offer){
+    const {answer,extra}=offer;
+    return {state:{...state,pendingAddon:extra},answer:answer+' '+tr('Lisätäänkö tämä työ tarjouspyyntöön?','Vill du ta med arbetet i offerten?','Would you like this work included in the quote?')};
+   }
+  }
+  if(state.pendingAddon&&!isIntakeSideQuestion(raw)&&!no)return {state,answer:tr('Lisätäänkö työ tarjouspyyntöön? Vastaa kyllä tai ei.','Vill du lägga till arbetet? Svara ja eller nej.','Add the work to your quote? Reply yes or no.')};
+ }
  if(active&&state.phase==='collect'&&isIntakeSideQuestion(raw))return {state,append:prompt(state),sideQuestion:true};
  if(active&&state.phase==='confirm'&&isIntakeSideQuestion(raw))return {state,append:confirm(state),sideQuestion:true};
  if(timingContinuation&&(!active||state.phase==='offer')){
@@ -176,8 +233,10 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
     values.timing=chars.slice(start,start+Array.from(time[0]).length).join('').replace(/^huome\b/i,'huomenna');
    }
   }
+  const extracted=quoteFacts(raw).facts;
+  for(const key of focusedPlans[focus]||[])if(extracted[key]&&!values[key])values[key]=extracted[key];
   const supplied=Object.keys(values);
-  const next={id:newId,lang:L,phase:'collect',domain:'onsite',focusedService:focus,fields:[...supplied,...focusedPlans[focus].filter(key=>!supplied.includes(key)),'name','contact'],index:supplied.length,values,initial:raw,expires:now+24*60*60*1000};
+  const next={id:newId,lang:L,phase:'collect',domain:'onsite',focusedService:focus,city:extracted.city,fields:[...supplied,...focusedPlans[focus].filter(key=>!supplied.includes(key)),'name','contact'],index:supplied.length,values,initial:raw,expires:now+24*60*60*1000};
   const availability=isLawnAvailabilityRequest(raw)||Boolean(values.timing);
   const intro=availability
     ?tr('En voi vielä vahvistaa vapaata aikaa. ','Jag kan inte bekräfta en ledig tid ännu. ','I can’t confirm availability yet. ')
@@ -188,11 +247,12 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  }
  if(!active){
   if(state?.phase==='done'&&state.expires>now&&yes)return {answer:done,state};
-  if(!raw||support.test(m)||(!explicit.test(m)&&!(purchase.test(m)&&(findDomain(m)||findDomain(norm(context))||findDomain(evidence)||/\b(tarvitsen|tarvitsisimme|haluaisin|haluan ostaa|etsin|suunnittelen|i need|i want to buy|i would like|looking for|jag behover|vi behover|jag vill)\s+\S/.test(m)))))return null;
+  if(!raw||support.test(m)||(!explicit.test(m)&&!isDetailedQuote(raw)&&!(purchase.test(m)&&(findDomain(m)||findDomain(norm(context))||findDomain(evidence)||/\b(tarvitsen|tarvitsisimme|haluaisin|haluan ostaa|etsin|suunnittelen|i need|i want to buy|i would like|looking for|jag behover|vi behover|jag vill)\s+\S/.test(m)))))return null;
   const domain=windowRequest.test(m)||areaRequest.test(m)?'onsite':findDomain(m)||findDomain(norm(context))||findDomain(evidence)||'generic';
   const inferred=dynamicRules.filter(([,pattern])=>pattern.test(evidence)).map(([key])=>key);
   const selected=planFor(domain,raw,inferred);
   const s={id:newId,lang:L,phase:'offer',domain,fields:[...new Set(selected),'name','contact'],index:0,values:{},initial:raw,expires:now+24*60*60*1000};
+  seedQuote(s,raw);
   return {state:s,append:tr('Voin myös kartoittaa tarpeesi täällä ja valmistella yhteydenottopyyntösi. Haluatko, että tehdään se? Vastaa kyllä tai ei.','Jag kan också kartlägga dina behov här och förbereda en kontaktförfrågan åt oss. Vill du det? Svara ja eller nej.','I can also gather your requirements here and prepare your contact request. Would you like that? Reply yes or no.')};
  }
  const s={...state,values:{...state.values},expires:now+24*60*60*1000};
@@ -206,6 +266,11 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
   return {state:s,answer:simulation?tr('Vastaa kyllä tai ei. Tämä on demo, eikä tietoja lähetetä.','Svara ja eller nej. Det är en demo och inget skickas.','Reply yes or no. This is a demo and nothing will be sent.'):tr('Vastaa kyllä, jos tiedot voi lähettää, tai ei, jos et halua lähettää niitä.','Svara ja om uppgifterna får skickas, eller nej om du inte vill skicka dem.','Reply yes to send the details, or no to cancel.')};
  }
  const k=s.fields[s.index];
+ const incoming=quoteFacts(raw).facts;
+ if((k==='address'||k==='size'||k==='timing')&&!incoming[k]&&Object.entries(incoming).some(([field])=>field==='city'||(field!==k&&s.fields.includes(field)))){
+   applyQuoteFacts(s,incoming);
+   return {state:s,answer:prompt(s)};
+ }
  if(s.focusedService && (/^(?:kiitos|tack|thanks|moi|hej|hi|hei)[.! ]*$/i.test(m))){
   return {state:s,answer:tr('Pyyntöä ei ole vielä lähetetty. Jos haluat jatkaa: ','Förfrågan har inte skickats. Om du vill fortsätta: ','The request hasn’t been sent. If you’d like to continue: ')+prompt(s)};
  }
@@ -240,6 +305,12 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
    s.domain=domain;
    s.customFields=Object.fromEntries(Object.entries(s.customFields||{}).filter(([key])=>completed.includes(key)));
  }
+ if(['scope','size','address','detail','timing'].includes(k)){
+  const {facts}=quoteFacts(raw);
+  
+  if((k==='size'||k==='timing')&&facts[k]&&Object.keys(facts).length>1)s.values[k]=facts[k];
+  applyQuoteFacts(s,facts);
+ }else applyQuoteFacts(s,{});
  if(s.index>=s.fields.length){s.phase='confirm';return {state:s,answer:confirm(s)};}
  return {state:s,answer:prompt(s)};
 }
