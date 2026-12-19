@@ -338,7 +338,10 @@ export function applyDynamicSalesFields(state, candidates, evidence){
 /** Optional self-hosted Ollama; never sends data to a paid external model. */
 export async function planLocalSalesFields({state,knowledge,endpoint,model,fetcher=fetch}){
  if(!endpoint||!model||state?.focusedService||!['offer','collect'].includes(state?.phase))return state;
- const prefix=state.phase==='collect'?state.fields.slice(0,state.index):[];
+ // Preserve facts already filled out of order. Reordering those pending
+ // fields can repeat a question or remove an answer from the final lead.
+ if(state.fields.slice(state.index).some(key=>Object.hasOwn(state.values||{},key)))return state;
+ const prefix=state.fields.slice(0,state.index);
  const pending=state.fields.slice(prefix.length).filter(k=>!['name','contact'].includes(k));
  if(!pending.length)return state;
  const scope=state.values?.scope||state.initial;
