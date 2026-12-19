@@ -2177,7 +2177,8 @@
       const shownAnswer = data.answer || t('En löytänyt tähän varmaa vastausta.', 'I cannot find a reliable answer to this yet.');
       pending.innerHTML = linkify(shownAnswer);
       if(data.formChoices)pending.textContent=shownAnswer.replace(data.formChoices.labels.join(' / '),'').trim();
-      showFormChoices(chat,data.formChoices,sendMessage,experienceText);
+      if(data.formChoices)showFormChoices(chat,data.formChoices,sendMessage,experienceText);
+      else chat.querySelector?.('[data-form-choices]')?.remove();
       rememberSessionMessage(shownAnswer,'bot');
       // A quick, voluntary answer rating is tied to this actual conversation.
       // It never makes claims about verified customer resolution.
