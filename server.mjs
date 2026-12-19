@@ -16875,10 +16875,10 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
             // Only a server-resolved owner's workspace may spend model quota.
             // Browser-submitted preview/profile facts are never sent externally.
             if(body.dashboardPreview===true){
-              previewQuotePolicy=tr.rows[0].sales_quote_policy||{};
               previewModelTenantId=String(tr.rows[0].id);
               previewLocalTenantConsent=tenantLocalAiEnabled(tr.rows[0]);
               previewPublicHybrid=tenantPublicHybridEnabled(tr.rows[0]);
+              previewQuotePolicy=tr.rows[0].sales_quote_policy||{};
               trustedFormRows=kr.rows.filter(row=>isWebsiteFormRow(row)&&row.source_type==='website'&&eligibleEvidence(row,String(tr.rows[0].id)));
               previewModelRows=kr.rows.filter(row=>!isWebsiteFormRow(row)).map(row=>({...row,approved:true}));
             }
@@ -16934,13 +16934,13 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     if(previewModelTenantId)markPreview();
     const firstPartyRespondoPreview=isRespondoDemoWebsite||previewIsFirstPartyRespondo;
     const demoSalesServices=demoLocalModelRows.filter(row=>['services','pricing'].includes(knowledgeRowTopic(row)));
-    if(!firstPartyRespondoPreview&&!body.formToken&&(priceQuestion(message)||schedulingQuestion(message))){
+    if(!firstPartyRespondoPreview&&(priceQuestion(message)||schedulingQuestion(message))){
       if(!previewModelTenantId&&trustedImportedDemoWebsite){
         const matched=await q("SELECT sales_quote_policy FROM tenants WHERE active=true AND lower(split_part(regexp_replace(website,'^https?://(www\\.)?','','i'),'/',1))=$1 AND sales_quote_policy<>'{}'::jsonb LIMIT 2",[normalizeHost(trustedImportedDemoWebsite)]);
         if(matched.rowCount===1)previewQuotePolicy=matched.rows[0].sales_quote_policy;
       }
       const price=promiseReply(message,previewQuotePolicy,detectedLang)||servicePriceReply(message,previewModelTenantId?previewModelRows:demoLocalModelRows,previewQuotePolicy,detectedLang);
-      if(price)return res.json({...price,language:detectedLang,intent:'Service pricing',handoff:false,actions:[],products:[]});
+      if(price&&!body.formToken)return res.json({...price,language:detectedLang,intent:'Service pricing',handoff:false,actions:[],products:[]});
     }
     if(!firstPartyRespondoPreview&&(trustedFormRows.length||body.formToken||demoSalesServices.length)&&!wantsHuman(message)){
       const scope=demoImportId&&trustedImportedDemoWebsite?JSON.stringify([demoImportId,trustedImportedDemoWebsite]):'';
@@ -16955,7 +16955,8 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       if(formTurn?.formToken&&body.formToken&&res.locals)res.locals.demoFormProgress=true;
       if(formTurn?.answer){
         if(formTurn.sideQuestion){
-          formTurn.answer=await answerIntakeInterruption({message,lang:formTurn.language||detectedLang,rows:demoLocalModelRows,companyName:String(profile.companyName||'').slice(0,120),resume:formTurn.answer,onSource:(row,excerpt)=>{if(row.source_url)formTurn.answerSource={url:row.source_url,excerpt};}});
+          const governed=promiseReply(message,previewQuotePolicy,detectedLang)||servicePriceReply(message,demoLocalModelRows,previewQuotePolicy,detectedLang);
+          formTurn.answer=governed?governed.answer+'\n\n'+formTurn.answer:await answerIntakeInterruption({message,lang:formTurn.language||detectedLang,rows:demoLocalModelRows,companyName:String(profile.companyName||'').slice(0,120),resume:formTurn.answer,onSource:(row,excerpt)=>{if(row.source_url)formTurn.answerSource={url:row.source_url,excerpt};}});
           delete formTurn.sideQuestion;
         }
         return res.json({...formTurn,handoff:false,confidence:1,intent:'Sales qualification',actions:[],products:[],canLeaveContact:false});
