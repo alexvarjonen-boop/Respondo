@@ -16929,7 +16929,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       let formState=null;
       if(!body.formToken)for(const entry of fullFormHistory){
         if(String(entry?.question||'').length>1200){formState=null;break;}
-        const prior=importedFormTurn({state:formState,message:String(entry?.question||''),lang:detectedLang,rows:trustedFormRows,newId:'preview-form',preview:true});
+        const prior=importedFormTurn({state:formState,message:String(entry?.question||''),lang:detectedLang,rows:trustedFormRows,serviceRows:demoSalesServices,newId:'preview-form',preview:true});
         formState=prior?.state||null;
       }
       const formTurn=demoFormReply({scope,secret:JWT,token:body.formToken,message,lang:detectedLang,rows:trustedFormRows,serviceRows:demoSalesServices,previous:formState});
@@ -17864,7 +17864,7 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
     const knowledge=facts.slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
     const serviceKnowledge=facts.filter(row=>['services','pricing',''].includes(knowledgeRowTopic(row)));
     const existingLegacy=previous&&!previous.importedForm&&previous.expires>Date.now()&&previous.phase!=='done';
-    const formTurn=!existingLegacy&&!wantsHuman(message)?importedFormTurn({state:previous,message,lang,rows:formRows,newId:uid()}):null;
+    const formTurn=!existingLegacy&&!wantsHuman(message)?importedFormTurn({state:previous,message,lang,rows:formRows,serviceRows:serviceKnowledge,newId:uid()}):null;
     const turn=formTurn||(previous?.importedForm&&wantsHuman(message)?null:salesTurn({state:previous?.importedForm?null:previous,message,lang,context:tenant.name,knowledge,serviceKnowledge,history,newId:uid()}));
     const previousField=previous?.phase==='collect'?previous.fields?.[previous.index]:null;
     const mayReplan=turn?.state?.phase==='collect' && previousField &&
