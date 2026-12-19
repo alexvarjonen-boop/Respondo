@@ -17,23 +17,23 @@ export function servicePriceReply(message,rows,policy={},lang='fi'){
  if(isMin&&policy.prices!=='review'&&policy.minimum!=null&&Number.isFinite(policy.minimum))return {answer:t('Vahvistettu minimiveloituksemme on ','Vår bekräftade minimidebitering är ','Our confirmed minimum charge is ')+policy.minimum+' €.'};
  if(isMin&&new Set(fees.map(f=>f.amount)).size>1)return {answer:t('Tarkistamme minimiveloituksen ennen hinnan vahvistamista.','Vi kontrollerar minimidebiteringen innan priset bekräftas.','We will verify the minimum charge before confirming a price.')+' '+ask};
  if(isMin&&fees.length&&new Set(fees.map(f=>f.amount)).size===1&&policy.prices!=='review')return {answer:fees[0].excerpt+' '+ask,answerSource:{url:fees[0].url,excerpt:fees[0].excerpt}};
- const terms=(fold(message).match(/[a-z]{4,}/g)||[]).filter(w=>!['much','does','cost','price','paljonko','maksaa','hinta','kostar','mycket','minimum','charge'].includes(w)).map(w=>w.slice(0,4));
+ const terms=(fold(message).match(/[a-z]{4,}/g)||[]).filter(w=>!['much','does','cost','price','paljonko','maksaa','hinta','kostar','mycket','minimum','charge','what','your','does','would','miten','mika','kuinka','myos','taman','this','that','from','with'].includes(w)).map(w=>w.slice(0,4));
  const services=(rows||[]).filter(r=>r.approved!==false&&!r.refresh_pending&&/palvel|service|tjanst|hinna|pric|pris/.test(fold([r.title,r.category].join(' ')))&&terms.some(w=>fold([r.title,r.answer].join(' ')).includes(w)));
  if(!services.length&&!isMin&&policy.prices!=='review')return null;
- const lines=services.flatMap(r=>String(r.answer||'').split(/[\n;]/).filter(s=>s.length<=380&&/\d\s*(?:€|eur)/i.test(s)&&terms.some(w=>fold(s+' '+r.title).includes(w))).map(s=>({s,r})));
+ const lines=services.flatMap(r=>String(r.answer||'').split(/[\n;]/).filter(s=>s.length<=380&&/\d\s*(?:€|eur)/i.test(s)&&terms.length>0&&terms.every(w=>fold(s+' '+r.title).includes(w))).map(s=>({s,r})));
  if(policy.prices!=='review'&&lines.length&&new Set(lines.map(x=>x.s.trim())).size===1&&!(new Set(fees.map(f=>f.amount)).size>1&&fee.test(fold(lines[0].s))))return {answer:lines[0].s.trim()+' '+ask,answerSource:{url:lines[0].r.source_url,excerpt:lines[0].s}};
  return {answer:t('Vahvistamme hinnan kohteen tietojen perusteella.','Vi bekräftar priset utifrån uppgifterna om objektet.','We confirm the price after reviewing the job details.')+' '+ask};
 }
 export function datedPreference(raw,now=Date.now()){
- const weekdays=['sunnuntai','maanantai','tiistai','keskiviikko','torstai','perjantai','lauantai'];
+ const weekdays=['sunnuntai sunday söndag','maanantai monday måndag','tiistai tuesday tisdag','keskiviikko wednesday onsdag','torstai thursday torsdag','perjantai friday fredag','lauantai saturday lördag'];
  const today=new Date(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Helsinki',year:'numeric',month:'2-digit',day:'2-digit'}).format(now)+'T12:00:00Z');
  const tomorrow=new Date(today);tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
  const withDay=String(raw||'').replace(/\b(tänään|huomenna|tomorrow|today|idag|i dag|imorgon|i morgon)\b(?!\s*\()/gi,word=>{
   const d=/huomenna|tomorrow|morgon/i.test(word)?tomorrow:today;
   return word+' ('+d.getUTCDate()+'.'+(d.getUTCMonth()+1)+'.'+d.getUTCFullYear()+')';
  });
- return withDay.replace(/\b(ensi\s+)?(sunnuntai|maanantai|tiistai|keskiviikko|torstai|perjantai|lauantai)(na|lle)?\b(?!\s*\()/gi,(match,next,day)=>{
-  const d=new Date(today),offset=(weekdays.indexOf(day.toLowerCase())-today.getUTCDay()+7)%7;
+ return withDay.replace(/\b(?:(ensi|next|nästa)\s+)?(sunnuntai|maanantai|tiistai|keskiviikko|torstai|perjantai|lauantai|sunday|monday|tuesday|wednesday|thursday|friday|saturday|söndag|måndag|tisdag|onsdag|torsdag|fredag|lördag)(na|lle)?\b(?!\s*\()/gi,(match,next,day)=>{
+  const d=new Date(today),offset=(weekdays.findIndex(days=>days.split(' ').includes(day.toLowerCase()))-today.getUTCDay()+7)%7;
   d.setUTCDate(d.getUTCDate()+(offset||7));return match+' ('+d.getUTCDate()+'.'+(d.getUTCMonth()+1)+'.'+d.getUTCFullYear()+')';
  });
 }
@@ -81,7 +81,7 @@ export function coordinatedQuote(args,core){
  return result;
 }
 export function amendedScope(text,removed){
- return String(text||'').split(/\s+(?:ja|and|och)\s+|[,;]/i).map(s=>s.trim()).filter(s=>s&&!sameWork(s,removed)).join(', ');
+ return String(text||'').split(/\s+(?:ja|and|och)\s+|[,;]/i).map(s=>s.trim()).filter(s=>s&&!s.split(/\s+/).some(word=>sameWork(word,removed))).join(', ');
 }
 export function schedulingQuestion(message){
  return /(?:voinko varata|haluan (?:varata|ajan)|onko .*?(?:aikaa|vapaata)|varaa aika|book (?:a |an )?(?:appointment|visit)|is .*available|boka (?:en )?tid)/i.test(fold(message));

@@ -14802,7 +14802,7 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       gaps: dashboardGaps,
       leads: leads.rows,
       quoteFees: minimumFees(k.rows.filter(row=>row.approved===true)),
-      quoteFunnel:(await q("SELECT count(*)::int AS requests,count(quoted_at)::int AS quoted,count(won_at)::int AS won FROM leads WHERE tenant_id=$1 AND (quote_stage IS NOT NULL OR notification_status<>'not_applicable')",[tenant.id])).rows[0],
+      quoteFunnel:(await q("SELECT count(*)::int AS requests,count(quoted_at)::int AS quoted,count(won_at)::int AS won FROM leads WHERE tenant_id=$1 AND quote_stage IS NOT NULL",[tenant.id])).rows[0],
       actionStats: actionStats.rows,
       actionRequests: actionRequests.rows,
       liveThreads: liveThreads.rows.map(t=>({...t,brief:handoffBrief(t.messages)})),
@@ -17872,7 +17872,7 @@ async function answerIntakeInterruption({message,lang,rows,companyName,tenantId,
   return answer+'\n\n'+resume;
 }
 
-async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pageContext, knowledgeRows, history=[]) {
+async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pageContext, knowledgeRows, history=[], submissionId='') {
   const client=await pool.connect();
   try {
     await client.query('BEGIN');
@@ -17884,6 +17884,9 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
       return null;
     }
     const previous=locked.rows[0].sales_flow;
+    if(submissionId&&previous?.lastSubmission?.id===submissionId&&previous.expires>Date.now()){
+      await client.query('COMMIT');return {state:previous,answer:previous.lastSubmission.answer};
+    }
     if(previous?.receipt&&previous.phase==='done'&&previous.expires>Date.now()&&/^(kyllä|joo|yes|ja)[.!]?$/i.test(message.trim())){
       await client.query('COMMIT');return {state:previous,answer:previous.receipt};
     }
@@ -17922,11 +17925,12 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
       const receipt=localized(lang,'Pyyntö tallennettu','Förfrågan sparad','Request saved')+' · '+lead.id+'\n'+lead.message+(responseWindow?'\n'+localized(lang,'Vastausaika','Svarstid','Response time')+': '+responseWindow:'');
       turn.answer=turn.state?.phase==='done'?receipt:receipt+'\n\n'+turn.answer;
       if(turn.state?.phase==='done')turn.state.receipt=receipt;
+      if(turn.state&&submissionId)turn.state.lastSubmission={id:submissionId,answer:turn.answer};
       const email=lead.contact.includes('@')?cleanEmail(lead.contact):null;
       const phone=email?null:lead.contact;
       await client.query(
-        "INSERT INTO leads(id,tenant_id,visitor_ref,name,email,phone,message,status,notification_status,quote_stage) VALUES($1,$2,$3,$4,$5,$6,$7,'new','pending','requested') ON CONFLICT(id) DO NOTHING",
-        [lead.id,tenant.id,thread.visitor_ref||null,lead.name,email,phone,lead.message]);
+        "INSERT INTO leads(id,tenant_id,visitor_ref,name,email,phone,message,status,notification_status,quote_stage) VALUES($1,$2,$3,$4,$5,$6,$7,'new','pending',$8) ON CONFLICT(id) DO NOTHING",
+        [lead.id,tenant.id,thread.visitor_ref||null,lead.name,email,phone,lead.message,previous?.importedForm&&previous.schema?.[0]?.kind!=='quote'?null:'requested']);
       await client.query('UPDATE sales_photos SET lead_id=$1 WHERE tenant_id=$2 AND flow_id=$1 AND thread_id=$3',[lead.id,tenant.id,thread.id]);
     }
     if(turn || (previous && previous.expires<=Date.now())){
@@ -17998,7 +18002,7 @@ app.patch('/api/app/leads/:leadId/stage',auth,ownerOnly,subscribed,async(req,res
   if(!['quoted','won'].includes(stage)||!/^[a-f0-9-]{36}$/i.test(req.params.leadId))return res.sendStatus(400);
   const updated=await q(`UPDATE leads SET quote_stage=CASE WHEN won_at IS NOT NULL THEN 'won' ELSE $1 END,
     quoted_at=COALESCE(quoted_at,NOW()),won_at=CASE WHEN $1='won' THEN COALESCE(won_at,NOW()) ELSE won_at END
-    WHERE id=$2 AND tenant_id=active_tenant_for_user($3) AND (quote_stage IS NOT NULL OR notification_status<>'not_applicable') RETURNING quote_stage`,[stage,req.params.leadId,req.user.sub]);
+    WHERE id=$2 AND tenant_id=active_tenant_for_user($3) AND quote_stage IS NOT NULL RETURNING quote_stage`,[stage,req.params.leadId,req.user.sub]);
   return updated.rowCount?res.json(updated.rows[0]):res.sendStatus(404);
 });
 app.get('/api/app/leads/:leadId/photos/:photoId',auth,ownerOnly,subscribed,async(req,res)=>{
@@ -18102,7 +18106,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       : null;
     if(!lawnCapacityReply && thread && (activeNewSales || (!isFirstPartyRespondoTenant(t) && !activeLegacySales && (industryIntakeKind(message)!=='booking' || isNamedOnsiteOrder(message)) && !isPostcodeQuestion(message)))){
       salesKnowledge=await q(publishedKnowledgeSql,[t.id]);
-      sales=await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext,salesKnowledge.rows.filter(usableWebsiteRow),history.filter(row=>Date.now()-new Date(row.created_at).getTime()<45*60*1000));
+      sales=await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext,salesKnowledge.rows.filter(usableWebsiteRow),history.filter(row=>Date.now()-new Date(row.created_at).getTime()<45*60*1000),/^[a-f0-9-]{36}$/i.test(body.submissionId||'')?body.submissionId:'');
     }
     if(sales?.sideQuestion){
       const governed=promiseReply(message,t.sales_quote_policy,detectedLang)||servicePriceReply(message,salesKnowledge?.rows||[],t.sales_quote_policy,detectedLang);

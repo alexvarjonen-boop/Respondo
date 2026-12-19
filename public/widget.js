@@ -2167,6 +2167,7 @@
     showVoiceNote('');
     if (!voiceButton.hidden) voiceButton.disabled = true;
 
+    const submissionId=input.dataset.retryMessage===message?input.dataset.retrySubmission:globalThis.crypto?.randomUUID?.();
     const outgoing = addMessage(message, 'user', false);
     let answerReceived = false;
     input.value = '';
@@ -2186,7 +2187,7 @@
           mode: 'cors',
           credentials: 'omit',
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-          body: JSON.stringify({ message, widgetToken: token, visitorRef, lang: voiceMessageLang, pageContext }),
+          body: JSON.stringify({ message, widgetToken: token, visitorRef, lang: voiceMessageLang, pageContext,submissionId }),
         }
       );
       const data = await res.json().catch(() => ({}));
@@ -2196,7 +2197,7 @@
         humanHelp.textContent=experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänsten','Talk to a person');
         humanHelp.setAttribute('aria-label',humanHelp.textContent);
       }
-      answerReceived = true;
+      answerReceived = true;delete input.dataset.retryMessage;delete input.dataset.retrySubmission;
       rememberSessionMessage(message,'user');
       const shownAnswer = data.answer || t('En löytänyt tähän varmaa vastausta.', 'I cannot find a reliable answer to this yet.');
       pending.innerHTML = linkify(shownAnswer);
@@ -2263,6 +2264,7 @@
       // A network or server error is NOT a successful answer or a confirmed
       // lead. Give a retry path plus an optional consent-based contact form.
       if (!answerReceived) {
+        if(submissionId){input.dataset.retryMessage=message;input.dataset.retrySubmission=submissionId;}
         outgoing.remove();
         if (!input.value) {
           input.value = draft;
