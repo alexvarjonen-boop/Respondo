@@ -1,3 +1,4 @@
+import {unknownSize,measurementLabel,measuredArea,dimensionPrompt} from './intake-measurements.mjs';
 import {clarifyQuoteDay} from './quote-day.mjs';
 import {quoteFacts,quoteDescription,quoteAddon,timingInRequest,areaInRequest,isIntakeSideQuestion} from './intake-interruption.mjs';
 import { isConcreteServiceLabel } from './website-knowledge.mjs';
@@ -154,7 +155,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
    :s.fields[s.index]==='photos'&&/terassi|terrass|deck|patio/.test(norm(s.values.scope||s.initial))
    ?fields.photos.replace('kuvaa kohteesta','kuvaa terassista').replace('bilder med plusknappen','bilder på terrassen med plusknappen').replace('photos using','photos of the terrace using')
    :fields[s.fields[s.index]]||tr('Voisitko tarkentaa: ','Kan du precisera: ','Could you clarify: ')+s.customFields?.[s.fields[s.index]]+'?';
- const confirm=s=>tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+(simulation?tr('Viimeistelläänkö demo? Vastaa kyllä tai ei. Tietoja ei lähetetä yritykselle.','Avsluta demon? Svara ja eller nej. Inget skickas till företaget.','Finish the demo? Reply yes or no. Nothing will be sent to the company.'):tr('Saanko lähettää nämä tiedot myyntitiimillemme yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till vårt säljteam för kontakt? Svara ja eller nej.','May I send these details to our sales team so we can contact you? Reply yes or no.'));
+ const confirm=s=>{s.editChoices=s.fields.flatMap((k,i)=>k==='photos'?[]:[{label:labels[k]||s.customFields?.[k]||k,value:'edit '+(i+1)}]);return tr('Tässä yhteenveto:', 'Här är sammanfattningen:', 'Here is the summary:')+'\n'+summary(s)+'\n\n'+(simulation?tr('Viimeistelläänkö demo? Vastaa kyllä tai ei. Tietoja ei lähetetä yritykselle.','Avsluta demon? Svara ja eller nej. Inget skickas till företaget.','Finish the demo? Reply yes or no. Nothing will be sent to the company.'):tr('Saanko lähettää nämä tiedot myyntitiimillemme yhteydenottoa varten? Vastaa kyllä tai ei.','Får jag skicka dessa uppgifter till vårt säljteam för kontakt? Svara ja eller nej.','May I send these details to our sales team so we can contact you? Reply yes or no.'));};
  const done=simulation?tr('Demo valmis. Oikeaa pyyntöä ei lähetetty.','Demon är klar. Ingen riktig förfrågan skickades.','Demo complete. No real request was sent.'):tr('Kiitos! Pyyntösi ja antamasi tiedot on tallennettu meille. Tämä ei vielä vahvista hintaa tai varausta.','Tack! Din förfrågan och dina uppgifter har sparats hos oss. Priset eller bokningen är ännu inte bekräftad.','Thank you! Your request and details have been saved for us. This does not yet confirm a price or booking.');
  const stopped=tr('Selvä, en lähetä tarjouspyyntöä. Voit kysyä minulta muutakin.','Okej, jag skickar ingen förfrågan. Du kan fråga mig om något annat.','Understood, I won’t send a request. Feel free to ask anything else.');
  // A short time-only follow-up can refer to the immediately preceding service inquiry.
@@ -206,7 +207,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
    const offer=quoteAddon(raw,serviceKnowledge,L,state);
    if(offer){
     const {answer,extra}=offer;
-    return {state:{...state,pendingAddon:extra},answer:answer+' '+tr('Lisätäänkö tämä työ tarjouspyyntöön?','Vill du ta med arbetet i offerten?','Would you like this work included in the quote?')};
+    return {...(offer.source?{answerSource:offer.source}:{}),state:{...state,pendingAddon:extra},answer:answer+' '+tr('Lisätäänkö tämä työ tarjouspyyntöön?','Vill du ta med arbetet i offerten?','Would you like this work included in the quote?')};
    }
   }
   if(state.pendingAddon&&!isIntakeSideQuestion(raw)&&!no)return {state,answer:tr('Lisätäänkö työ tarjouspyyntöön? Vastaa kyllä tai ei.','Vill du lägga till arbetet? Svara ja eller nej.','Add the work to your quote? Reply yes or no.')};
@@ -263,10 +264,21 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
   s.phase='collect';return {state:s,answer:prompt(s)};
  }
  if(s.phase==='confirm'){
+  const edit=m.match(/^edit (\d+)$/);
+  if(edit&&s.fields[Number(edit[1])-1]&&s.fields[Number(edit[1])-1]!=='photos'){
+   s.index=Number(edit[1])-1;s.phase='collect';s.reviewEdit=true;return {state:s,answer:prompt(s)};
+  }
   if(yes){return {state:{id:s.id,lang:L,phase:'done',expires:s.expires},answer:done,...(simulation?{}:{lead:{id:s.id,name:s.values.name,contact:s.values.contact,message:summary(s)+(s.values.timing?tr('\nAvoin asia: vahvista ajankohta.','\nÅterstår: bekräfta tidpunkten.','\nPending: confirm the requested time.'):'')}})};}
   return {state:s,answer:simulation?tr('Vastaa kyllä tai ei. Tämä on demo, eikä tietoja lähetetä.','Svara ja eller nej. Det är en demo och inget skickas.','Reply yes or no. This is a demo and nothing will be sent.'):tr('Vastaa kyllä, jos tiedot voi lähettää, tai ei, jos et halua lähettää niitä.','Svara ja om uppgifterna får skickas, eller nej om du inte vill skicka dem.','Reply yes to send the details, or no to cancel.')};
  }
  const k=s.fields[s.index];
+ if(k==='size'){
+  if(unknownSize.test(raw)&&!s.awaitDimensions){s.awaitDimensions=true;return {state:s,answer:dimensionPrompt(tr)+(s.fields.includes('photos')?tr(' Jos et tiedä mittoja, voit jatkaa ja liittää kuvan.','Om måtten saknas kan du fortsätta och bifoga en bild.','If you don’t know, continue and attach a photo.'):'')};}
+  const area=measuredArea(raw);
+  if(area)raw=area+' m²';
+  if(s.awaitDimensions&&skip)s.values.size=tr('Pinta-ala arvioitava','Ytan behöver uppskattas','Area to be estimated');
+  delete s.awaitDimensions;
+ }
  if(k==='timing'&&L==='fi'){
   const date=clarifyQuoteDay(raw,s.pendingDay,now);
   if(date?.question){s.pendingDay=date.day;return {state:s,answer:date.question};}
@@ -288,8 +300,12 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
   if(!email&&!phone)return {state:s,answer:tr('Anna toimiva sähköpostiosoite tai puhelinnumero. Voit myös peruuttaa pyynnön.','Ange en giltig e-postadress eller ett telefonnummer. Du kan också avbryta.','Please enter a valid email address or phone number. You can also cancel.')};
  }
  if(k==='name'&&(skip||yes||no||raw.length<2||raw.length>120||!/\p{L}/u.test(raw)))return {state:s,answer:fields.name};
- if(k!=='photos'||!s.values.photos)s.values[k]=skip?'':raw.slice(0,k==='name'?120:k==='contact'?220:300);
+ if((k!=='photos'||!s.values.photos)&&!(k==='size'&&skip&&s.values.size))s.values[k]=skip?'':raw.slice(0,k==='name'?120:k==='contact'?220:300);
  s.index++;
+ if(s.reviewEdit){
+  delete s.reviewEdit;s.corrected=true;s.phase='confirm';s.index=s.fields.length;
+  return {state:s,answer:confirm(s)};
+ }
  if(k==='scope'&&!skip&&!yes&&!no){
    const focus=norm(raw);
    const chosen=namedService(raw);

@@ -1,3 +1,4 @@
+import {unknownSize,measurementLabel,measuredArea,dimensionPrompt} from './intake-measurements.mjs';
 import {clarifyQuoteDay} from './quote-day.mjs';
 import {quoteFacts,quoteDescription,quoteAddon,isIntakeSideQuestion} from './intake-interruption.mjs';
 // Static customer-facing form schemas. Website labels are data, never model instructions.
@@ -270,11 +271,12 @@ export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[]
  const reply=(s,answer)=>{
   const field=s?.phase==='collect'&&!s.pendingAddon?s.schema[s.index]:null;
   const choices=field?.options?.length&&answer.includes(field.options.join(' / '))?{labels:field.options,multiple:field.type==='checkbox',optional:!field.required}:null;
-  return {state:s,answer,...(choices?{formChoices:choices}:{})};
+  const editChoices=s?.phase==='confirm'&&!s.pendingAddon?visibleIndices(s).map((i,n)=>({label:s.schema[i].label,value:'edit '+(n+1)})):null;
+  return {state:s,answer,...(editChoices?{editChoices}:{}),...(choices?{formChoices:choices}:{})};
  };
  const applicable=(s,f)=>!has(f,'when')||s.values[0]===f.when;
  const visibleIndices=s=>s.schema.flatMap((f,i)=>applicable(s,f)?[i]:[]);
- const summary=s=>[...visibleIndices(s).map((i,n)=>(n+1)+'. '+s.schema[i].label+': '+(s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[])].join('\n');
+ const summary=s=>[...visibleIndices(s).map((i,n)=>(n+1)+'. '+s.schema[i].label+': '+(s.estimateFields?.[i]?tr('Pinta-ala arvioitava','Ytan behöver uppskattas','Area to be estimated'):s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[])].join('\n');
  // Only fill unambiguous fields using the original form's validator.
  const inferredValues=(draft,opening=false)=>{
   const {facts,description}=quoteFacts(raw);
@@ -298,21 +300,43 @@ export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[]
   draft.phase=missing===undefined?'confirm':'collect';
   return draft.phase==='confirm'?review(draft):q(draft.schema[missing]);
  };
- if(!active){
-  if(!requestQuote.test(n)&&!requestContact.test(n))return null;
+ const booking=/\b(?:varaa(?:n)? (?:aika|ajan|kaynti)|varata (?:ajan|kaynnin)|ajanvaraus|varauspyynto|sopia kaynnin|book (?:a |an )?(?:appointment|visit|time)|boka (?:en )?tid)\b/;
+ const kindFor=n=>requestQuote.test(n)||n==='tarjouspyynto'?'quote':booking.test(n)?'booking':requestContact.test(n)||n==='yhteydenotto'?'contact':null;
+ const routeLabel={quote:tr('Tarjouspyyntö','Offert','Quote'),booking:tr('Ajanvaraus','Tidsbokning','Booking'),contact:tr('Yhteydenotto','Kontakt','Contact')};
+ const begin=(schema,opening)=>{
+  const s={id:active?state.id:newId,importedForm:true,lang:L,phase:'collect',schema,index:0,values:{},expires:now+86400000};
+  raw=opening;
+  for(const [i,v] of inferredValues(s,true))s.values[i]=v;
+  return reply(s,tr('Totta kai! ','Absolut! ','Of course! ')+advance(s));
+ };
+ if(!active||state.phase==='route'){
+  if(active&&(cancel||no))return reply(null,tr('Selvä, peruutettu.','Avbrutet.','Cancelled.'));
+  const kind=kindFor(n);
+  const vague=/^(?:tarvitsen |haluaisin apua |i need |jag behöver )/i.test(raw)&&!isIntakeSideQuestion(raw);
+  if(!active&&!kind&&!vague)return null;
   // A mention of a quote is not consent to start a collection.
   if(/\b(?:en halua|emme halua|ei tarvita|ei tarvitse|ei kiitos|do not want|don't want|dont want|no need|not interested|vill inte|behover inte|nej tack)\b/.test(n))return null;
   if(/^(?:mika|mitka|miten|milla|miksi|paljonko|onko|saanko tietoa|what|how much|why|which|vad|hur mycket|varfor|vilken)\b/.test(n))return null;
   if(/(?:missa|mista|where|var finns).*(?:lomake|form|formular)/.test(n))return null;
-  const forms=completeWebsiteForms(rows),kind=requestQuote.test(n)?'quote':'contact';
-  const matching=forms.filter(f=>f[0].kind===kind);
-  const comparableSchema=f=>f.map(({id,...field})=>field);
-  // Never silently select the wrong form or substitute a generic contact form for a quote.
-  const schema=matching.length&&matching.every(f=>isDeepStrictEqual(comparableSchema(f),comparableSchema(matching[0])))?matching[0]:null;
-  if(!schema)return null;
-  const s={id:newId,importedForm:true,lang:L,phase:'collect',schema,index:0,values:{},expires:now+86400000};
-  for(const [i,v] of inferredValues(s,true))s.values[i]=v;
-  return reply(s,tr('Totta kai! ','Absolut! ','Of course! ')+advance(s));
+  const forms=completeWebsiteForms(rows);
+  const candidates=active?forms.filter(f=>state.routeIds.includes(f[0].id)):forms.filter(f=>!kind||f[0].kind===kind);
+  if(!candidates.length||!active&&!kind&&new Set(candidates.map(f=>f[0].kind)).size<2)return null;
+  const unique=candidates.filter((f,i)=>!candidates.slice(0,i).some(g=>isDeepStrictEqual(f.map(({id,...v})=>v),g.map(({id,...v})=>v))));
+  const label=f=>{
+   const title=routeLabel[f[0].kind];
+   if(unique.filter(g=>g[0].kind===f[0].kind).length===1)return title;
+   const source=rows.find(r=>readWebsiteFormField(r)?.id===f[0].id);
+   let path='';try{path=new URL(source.sourceUrl||source.source_url).pathname;}catch{}
+   return title+' '+(unique.indexOf(f)+1)+' · '+(path==='/'?'':path+' · ')+f[0].label;
+  };
+  if(active){
+   const selected=unique.find(f=>norm(label(f))===n)||((kind&&unique.filter(f=>f[0].kind===kind).length===1)?unique.find(f=>f[0].kind===kind):null);
+   if(selected)return begin(selected,state.opening);
+  }else if(unique.length===1)return begin(unique[0],raw);
+  const choices=unique.map(label);
+  const s={id:active?state.id:newId,importedForm:true,lang:L,phase:'route',schema:unique[0],routeIds:unique.map(f=>f[0].id),opening:active?state.opening:raw,values:{},expires:now+86400000};
+  return {state:s,answer:tr('Miten haluaisit edetä?','Hur vill du gå vidare?','How would you like to proceed?')+'\n'+choices.join(' / '),formChoices:{labels:choices,multiple:false}};
+
  }
  const s={...state,values:{...state.values},expires:now+86400000};
  if(cancel||s.phase==='confirm'&&no&&!s.pendingAddon)return reply(null,tr('Selvä, pyyntöä ei lähetetty.','Okej, förfrågan skickades inte.','Okay, the request was not sent.'));
@@ -326,7 +350,7 @@ export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[]
  }
  if(isIntakeSideQuestion(raw)&&s.schema[0].kind==='quote'){
   const offer=quoteAddon(raw,serviceRows,L,s);
-  if(offer){s.pendingAddon=offer.extra;return reply(s,offer.answer+' '+tr('Lisätäänkö tämä työ tarjouspyyntöön?','Vill du ta med arbetet i offerten?','Would you like this work included in the quote?'));}
+  if(offer){s.pendingAddon=offer.extra;return {...(offer.source?{answerSource:offer.source}:{}),...reply(s,offer.answer+' '+tr('Lisätäänkö tämä työ tarjouspyyntöön?','Vill du ta med arbetet i offerten?','Would you like this work included in the quote?'))};}
  }
  if(s.pendingAddon&&!isIntakeSideQuestion(raw))return reply(s,tr('Lisätäänkö työ? Vastaa kyllä tai ei.','Lägg till arbetet? Svara ja eller nej.','Add the work? Reply yes or no.'));
  if(/\b(?:olikin|sori|tarkoitin|actually|i meant|egentligen|korjaus)\b/.test(n)){
@@ -345,7 +369,7 @@ export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[]
   const phone=s.schema.findIndex(f=>applicable(s,f)&&(f.type==='tel'||/phone|puhel|telefon/.test(norm(f.label))));
   const name=find(/^(?:nimi|name|namn|etu.nimi|fornamn|first name|full name|koko nimi|your name|ditt namn|yhteyshenkilo|contact person)/);
   const result=reply({id:s.id,importedForm:true,lang:L,phase:'done',expires:s.expires},preview?tr('Demo valmis. Oikeaa pyyntöä ei lähetetty.','Demon är klar. Ingen riktig förfrågan skickades.','Demo complete. No real request was sent.'):tr('Kiitos! Pyyntösi on tallennettu meille.','Tack! Din förfrågan har sparats hos oss.','Thank you! Your request has been saved for us.'));
-  if(!preview)result.lead={id:s.id,name:s.values[name]||'',contact:s.values[email]||s.values[phone]||'',message:summary(s)+(s.schema.some((f,i)=>applicable(s,f)&&s.values[i]&&(f.type==='date'||/ajankohta|toiveaika|preferred date|önskad tid/i.test(f.label)))&&s.schema[0].kind==='quote'?tr('\nAvoin asia: vahvista toivottu ajankohta.','\nÅterstår: bekräfta önskad tid.','\nPending: confirm the requested date.'):'')};
+  if(!preview)result.lead={id:s.id,name:s.values[name]||'',contact:s.values[email]||s.values[phone]||'',message:(s.schema[0].kind==='booking'?tr('Varauspyyntö – aika vahvistettava','Bokningsförfrågan – tid ska bekräftas','Booking request – time to be confirmed')+'\n':'')+summary(s)+(s.schema.some((f,i)=>applicable(s,f)&&s.values[i]&&(f.type==='date'||/ajankohta|toiveaika|preferred date|önskad tid/i.test(f.label)))&&s.schema[0].kind==='quote'?tr('\nAvoin asia: vahvista toivottu ajankohta.','\nÅterstår: bekräfta önskad tid.','\nPending: confirm the requested date.'):'')};
   return result;
  }
  const f=s.schema[s.index];if(!f)return null;
@@ -356,6 +380,17 @@ export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[]
   const date=clarifyQuoteDay(raw,s.pendingDay,now);
   if(date?.question){s.pendingDay=date.day;return reply(s,date.question);}
   if(date?.value)raw=date.value;
+ }
+ if(measurementLabel.test(f.label)&&!f.options.length&&['text','number','textarea'].includes(f.type)){
+  if(unknownSize.test(raw)&&!s.awaitDimensions){s.awaitDimensions=true;return reply(s,dimensionPrompt(tr));}
+  const area=measuredArea(raw);
+  if(area)raw=f.type==='number'?area:area+' m²';
+  if(s.awaitDimensions&&unknownSize.test(raw)){
+   // The chat records a request for a human estimate, never a fabricated measurement.
+   s.values[s.index]='';s.estimateFields={...s.estimateFields,[s.index]:true};
+   delete s.awaitDimensions;delete s.editing;
+   return reply(s,advance(s));
+  }
  }
  // Parse explicit labels only. Stage all changes before committing any of them.
  const lines=raw.split(/\r?\n|;\s*(?=[^:;\n]{1,180}:)/);
@@ -388,10 +423,12 @@ export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[]
  }
  for(const [i,value] of staged){
   if(i===0&&s.schema.some(f=>has(f,'when'))&&s.values[0]!==value)for(const k of Object.keys(s.values))if(k!=='0')delete s.values[k];
+  if(s.estimateFields)s.estimateFields=Object.fromEntries(Object.entries(s.estimateFields).filter(([index])=>Number(index)!==i));
   s.values[i]=value;
  }
  delete s.editing;
  delete s.pendingDay;
+ delete s.awaitDimensions;
  return reply(s,advance(s));
 }
 

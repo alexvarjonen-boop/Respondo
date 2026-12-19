@@ -11,7 +11,7 @@ export function isIntakeSideQuestion(message){
 // Narrow capability questions can be grounded in the actual service card.
 // Match the requested action, not incidental terms like "after washing".
 // Otherwise let the ordinary answer engine handle the interruption.
-export function intakeCapabilityAnswer(message,rows,lang='fi'){
+export function intakeCapabilityAnswer(message,rows,lang='fi',onSource){
  const q=fold(message).replace(prefix,'');
  const m=q.match(/^(?:voitteko|voisitteko|pystyttek[oö]|onnistuuko|onnistuisiko|teetteko|tarjoatteko|hoidatteko|can you|could you|do you|kan ni|skulle ni|erbjuder ni|gor ni)\s+(?:(?:myos|viel[aä]|also|too|aven|ocksa)\s+)*(\p{L}{4,})/u);
  if(!m)return null;
@@ -34,20 +34,25 @@ export function intakeCapabilityAnswer(message,rows,lang='fi'){
   // A full catalogue is not a service description. Prefer a verified
   // sentence in the company's own voice over any service list or label.
   for(const sentence of sentences){
-   if(match.test(fold(sentence))&&/\b(?:teemme|tarjoamme|hoidamme|suoritamme|pesemme|oljyamme|maalaamme|we (?:offer|provide|perform|clean|wash|oil)|vi (?:erbjuder|utfor|tvattar|oljar))\b/.test(fold(sentence))&&sentence.length<=360&&hasTerms(title+' '+sentence))descriptions.push(sentence);
+   if(match.test(fold(sentence))&&/\b(?:teemme|tarjoamme|hoidamme|suoritamme|pesemme|oljyamme|maalaamme|we (?:offer|provide|perform|clean|wash|oil)|vi (?:erbjuder|utfor|tvattar|oljar))\b/.test(fold(sentence))&&sentence.length<=360&&hasTerms(title+' '+sentence))descriptions.push({text:sentence,row});
   }
   const lines=answer.split(/\r?\n|;|[•|]/).map(v=>v.trim()).filter(Boolean);
   // Some website builders flatten a menu into a single string. A run
   // of capitalized headings with a choice footer remains a list, not prose.
   const joined=lines.length===1&&/(?:en ole viela varma|not sure|inte saker)/.test(fold(answer))?answer.split(/(?<=[\p{Ll}])\s+(?=[\p{Lu}])/u):[];
   for(const label of [title,...lines,...(joined.length>=3?joined:[])].map(v=>v.replace(/^[-*•\d.) ]+/,'').replace(/^(?:Palvelut|Services|Tjänster)\s*:\s*/i,'').trim())){
-   if(isSpecificLabel(label)&&match.test(fold(label))&&hasTerms(label))labels.push(label);
+   if(isSpecificLabel(label)&&match.test(fold(label))&&hasTerms(label))labels.push({text:label,row});
   }
  }
  const yes=({fi:'Kyllä! ',sv:'Ja! ',en:'Yes! '}[lang]||'Kyllä! ');
- if(descriptions.length)return yes+descriptions.sort((a,b)=>a.length-b.length)[0];
+ const choose=items=>{
+  const best=items.sort((a,b)=>a.text.length-b.text.length)[0];
+  onSource?.(best.row,best.text);
+  return best.text;
+ };
+ if(descriptions.length)return yes+choose(descriptions);
  if(labels.length){
-  const label=labels.sort((a,b)=>a.length-b.length)[0];
+  const label=choose(labels);
   const localized=label.charAt(0).toLowerCase()+label.slice(1);
   return ({fi:'Kyllä, meiltä saa myös ',sv:'Ja, vi erbjuder även ',en:'Yes, we also offer '}[lang]||'Kyllä, meiltä saa myös ')+localized+'.';
  }
@@ -88,8 +93,9 @@ export function quoteDescription(description){
 }
 
 export function quoteAddon(raw,serviceKnowledge,L,state){
-   const answer=intakeCapabilityAnswer(raw,serviceKnowledge,L);
+   let source;
+   const answer=intakeCapabilityAnswer(raw,serviceKnowledge,L,(row,excerpt)=>{if(row.source_url)source={url:row.source_url,excerpt};});
    const extra=raw.replace(/^(?:voitteko|voisitteko|teettekö|tarjoatteko|onnistuuko|can you|could you|do you|kan ni|erbjuder ni)\s+(?:(?:myös|also|även|också)\s+)?/iu,'').replace(/[?!.]+$/,'').trim().slice(0,120);
-   return answer&&extra&&extra!==raw&&(state.addons?.length||0)<12&&!state.addons?.includes(extra)?{answer,extra}:null;
+   return answer&&extra&&extra!==raw&&(state.addons?.length||0)<12&&!state.addons?.includes(extra)?{answer,extra,...(source?{source}:{})}:null;
 
 }

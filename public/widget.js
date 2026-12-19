@@ -1156,7 +1156,8 @@
 
   function showFormChoices(container,choices,submit,translate){
     container.querySelector('[data-form-choices]')?.remove();
-    if(!choices?.labels?.length)return;
+    const edits=choices?.edits;
+    if(!choices?.labels?.length&&!edits?.length)return;
     const group=document.createElement('div'),selected=new Set();
     group.dataset.formChoices='';group.setAttribute('role','group');
     group.setAttribute('aria-label',translate('Vaihtoehdot','Alternativ','Options'));
@@ -1166,6 +1167,12 @@
       b.style.cssText='border:1px solid #888;border-radius:16px;background:#fff;color:#111;padding:6px 12px;cursor:pointer';
       b.addEventListener('click',action);group.append(b);return b;
     };
+    if(edits?.length){
+      const section=document.createElement('details'),toggle=document.createElement('summary');
+      toggle.textContent=translate('Muokkaa tietoa','Ändra en uppgift','Edit a detail');section.append(toggle);
+      for(const edit of edits)section.append(control(edit.label,()=>submit(edit.value)));
+      group.append(section);container.append(group);return;
+    }
     let done;
     for(const label of choices.labels){
       const b=control(label,()=>{
@@ -2177,7 +2184,7 @@
       const shownAnswer = data.answer || t('En löytänyt tähän varmaa vastausta.', 'I cannot find a reliable answer to this yet.');
       pending.innerHTML = linkify(shownAnswer);
       if(data.formChoices)pending.textContent=shownAnswer.replace(data.formChoices.labels.join(' / '),'').trim();
-      if(data.formChoices)showFormChoices(chat,data.formChoices,sendMessage,experienceText);
+      if(data.formChoices||data.editChoices)showFormChoices(chat,data.formChoices||{edits:data.editChoices},sendMessage,experienceText);
       else chat.querySelector?.('[data-form-choices]')?.remove();
       rememberSessionMessage(shownAnswer,'bot');
       // A quick, voluntary answer rating is tied to this actual conversation.

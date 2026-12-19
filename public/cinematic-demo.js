@@ -147,7 +147,8 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
   function showDecline(chatStage){const s=step('decline');guide(s,tr('Selvä. Minä olisin ollut valmis myös maanantaiaamuna.','Okej. Jag hade varit redo även på måndag morgon.','Fair enough. I would have been ready on Monday morning, too.'),true);title(s,tr('Takaisin vastaamaan samoihin kysymyksiin?','Tillbaka till samma frågor igen?','Back to answering the same questions?'));const actions=el('div','ri-demo-decisions');const reconsider=button(tr('Ehkä sittenkin','Kanske ändå','On second thought'));reconsider.addEventListener('click',()=>{root.dataset.step='chat';root.replaceChildren(chatStage);root.scrollTop=0});const finish=button(tr('Ei kiitos','Nej tack','Still not for us'),'ri-demo-decline');finish.addEventListener('click',()=>{clearTrialDraft(sessionStorage);const goodbye=step('goodbye');const departing=guide(goodbye,'',true);const art=departing.querySelector('.ri-demo-mascot');art.append(el('span','','▣'));if(!matchMedia('(prefers-reduced-motion: reduce)').matches)art.animate([{transform:'translateX(0)'},{transform:'translateX(160px)',opacity:0}],{duration:900,fill:'forwards'});title(goodbye,"See you when you're tired of answering the same questions.");const restart=button(tr('Aloita alusta','Börja om','Start over'),'ri-demo-link');restart.addEventListener('click',showWebsite);goodbye.append(restart);focus(restart)});actions.append(reconsider,finish);s.append(actions);focus(finish)}
   function showFormChoices(container,choices,submit,translate){
     container.querySelector('[data-form-choices]')?.remove();
-    if(!choices?.labels?.length)return;
+    const edits=choices?.edits;
+    if(!choices?.labels?.length&&!edits?.length)return;
     const group=document.createElement('div'),selected=new Set();
     group.dataset.formChoices='';group.setAttribute('role','group');
     group.setAttribute('aria-label',translate('Vaihtoehdot','Alternativ','Options'));
@@ -157,6 +158,12 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
       b.style.cssText='border:1px solid #888;border-radius:16px;background:#fff;color:#111;padding:6px 12px;cursor:pointer';
       b.addEventListener('click',action);group.append(b);return b;
     };
+    if(edits?.length){
+      const section=document.createElement('details'),toggle=document.createElement('summary');
+      toggle.textContent=translate('Muokkaa tietoa','Ändra en uppgift','Edit a detail');section.append(toggle);
+      for(const edit of edits)section.append(control(edit.label,()=>submit(edit.value)));
+      group.append(section);container.append(group);return;
+    }
     let done;
     for(const label of choices.labels){
       const b=control(label,()=>{
@@ -257,7 +264,17 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
         const cards=demoProductCards(result.products),answer=demoProductAnswer(String(result.answer||t.replyError),cards,replyLang);pending.textContent=answer;if(formToken||Object.hasOwn(result,'formToken')){formToken=result.formToken||null;history=[];}
         else{history.push({question,answer});history=history.slice(-8);}
         if(result.formChoices)pending.textContent=answer.replace(result.formChoices.labels.join(' / '),'').trim();
-        showFormChoices(log,result.formChoices,value=>{if(send.disabled)return;input.value=value;composer.requestSubmit(send);},tr);
+        showFormChoices(log,result.formChoices||{edits:result.editChoices},value=>{if(send.disabled)return;input.value=value;composer.requestSubmit(send);},tr);
+        if(salesPreview){
+          const source=result.answerSource,href=demoProductUrl(source?.url);
+          if(href&&source?.excerpt){
+            const details=el('details','ri-demo-fact-list'),link=el('a','ri-demo-chat-link',new URL(href).hostname);
+            const target=new URL(href);target.hash=':~:text='+encodeURIComponent(source.excerpt);link.href=target.href;link.target='_blank';link.rel='noopener noreferrer';
+            details.append(el('summary','','Website source'),el('p','',source.excerpt),link);log.append(details);
+          }else if(result.handoff||result.intent!=='Sales qualification'||/vahvistamaan tätä|can’t confirm|inte bekräfta/.test(answer)){
+            log.append(el('small','ri-demo-challenge-note','No verified website source for this answer.'));
+          }
+        }
         renderProducts(cards,replyLang);if(challenge&&result.handoff===true){const mark=el('p','ri-demo-challenge-note',tr('Tässä kysymyksessä botti pyytää ihmisen apua.','Den här frågan behöver mänsklig hjälp.','This question needs human assistance.'));log.append(mark)}const productUrls=new Set(cards.map(card=>card.url));
         for(const action of Array.isArray(result.actions)?result.actions.slice(0,3):[]){const url=demoProductUrl(action?.url);if(!url||productUrls.has(url))continue;const a=el('a','ri-demo-chat-link',String(action.label||new URL(url).hostname).slice(0,120));a.href=url;a.target='_blank';a.rel='noopener noreferrer';log.append(a)}
       }catch(e){if(alive&&id===revision&&s.isConnected)pending.textContent=e.name==='AbortError'?t.timeout:t.replyError}
@@ -268,7 +285,10 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
     if(salesPreview&&imported.intakeCheck){
       const check=el('details','ri-demo-fact-list');
       check.open=!imported.intakeCheck.ok;
-      check.append(el('summary','',imported.intakeCheck.ok?'Form test passed':'Form needs review'),el('p','',imported.intakeCheck.detail));s.append(check);
+      check.append(el('summary','',imported.intakeCheck.ok?'Form test passed':'Form needs review'),el('p','',imported.intakeCheck.detail));for(const report of imported.intakeCheck.forms||[]){
+        check.append(el('p','',(report.ok?'✓ ':'⚠ ')+report.kind+' · '+report.firstField+' · '+report.url+' — '+report.detail));
+      }
+      s.append(check);
     }
     if(salesPreview){const change=button(t.change,'ri-demo-link');change.addEventListener('click',()=>showWebsite());s.append(change);focus(input);return;}
     const decisions=el('div','ri-demo-decisions');

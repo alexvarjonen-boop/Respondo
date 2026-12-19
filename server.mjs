@@ -16938,7 +16938,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
       if(formTurn?.formToken&&body.formToken&&res.locals)res.locals.demoFormProgress=true;
       if(formTurn?.answer){
         if(formTurn.sideQuestion){
-          formTurn.answer=await answerIntakeInterruption({message,lang:formTurn.language||detectedLang,rows:demoLocalModelRows,companyName:String(profile.companyName||'').slice(0,120),resume:formTurn.answer});
+          formTurn.answer=await answerIntakeInterruption({message,lang:formTurn.language||detectedLang,rows:demoLocalModelRows,companyName:String(profile.companyName||'').slice(0,120),resume:formTurn.answer,onSource:(row,excerpt)=>{if(row.source_url)formTurn.answerSource={url:row.source_url,excerpt};}});
           delete formTurn.sideQuestion;
         }
         return res.json({...formTurn,handoff:false,confidence:1,intent:'Sales qualification',actions:[],products:[],canLeaveContact:false});
@@ -17181,9 +17181,11 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     if(wantsHuman(message)&&handoff)answer=detectedLang==='en'?'How can our team reach you?':detectedLang==='sv'?'Hur kan vår kundtjänst nå dig?':'Miten asiakaspalvelijamme tavoittaa sinut?';
     if(previewMainioTenant||publicMainioDemo)answer=mainioCustomerVoice(answer,detectedLang);
 
+    const citedRow=!handoff&&demoLocalModelRows.find(row=>row.source_url&&result.sourceIds?.includes(row.id));
     return res.json({
       answer,
       handoff,
+      ...(citedRow?{answerSource:{url:citedRow.source_url,excerpt:String(citedRow.answer).slice(0,320)}}:{}),
       confidence: handoff ? Math.min(result.confidence, 0.35) : result.confidence,
       intent: result.intent,
       ...await publicChatMedia(result,actions,trustedImportedDemoWebsite),
@@ -17834,15 +17836,19 @@ async function runSalesMaintenance(){
 }
 
 // Keep the pending form field intact while answering against approved company facts.
-async function answerIntakeInterruption({message,lang,rows,companyName,tenantId,resume}){
+async function answerIntakeInterruption({message,lang,rows,companyName,tenantId,resume,onSource}){
   const facts=(rows||[]).filter(row=>!isWebsiteFormRow(row)&&eligibleEvidence(row,tenantId)&&usableWebsiteRow(row));
   const serviceFacts=facts.filter(row=>['services','pricing'].includes(knowledgeRowTopic(row)));
-  const explicit=intakeCapabilityAnswer(message,serviceFacts,lang);
+  const explicit=intakeCapabilityAnswer(message,serviceFacts,lang,onSource);
   let answer=explicit;
   if(!answer){
     try{
       const result=await generateGroundedAnswer({message,lang,rows:facts,companyName,tenantId,history:[],disableAIFallback:true});
-      if(!result.handoff&&!result.qualityFlag&&result.sourceIds?.length)answer=sanitizeUserFacingText(result.answer);
+      if(!result.handoff&&!result.qualityFlag&&result.sourceIds?.length){
+        answer=sanitizeUserFacingText(result.answer);
+        const row=facts.find(r=>r.source_url&&result.sourceIds.includes(r.id));
+        if(row)onSource?.(row,String(row.answer).slice(0,320));
+      }
     }catch(error){console.error('Intake follow-up answer failed',error?.name||'error');}
   }
   if(!answer)answer=({fi:'En pysty vielä vahvistamaan tätä tietoa. Voimme selvittää asian tarkemmin.',sv:'Jag kan inte bekräfta det ännu. Vi kan undersöka saken närmare.',en:'I can’t confirm that yet. We can look into it.'}[lang]||'En pysty vielä vahvistamaan tätä tietoa.');
@@ -18070,6 +18076,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
           String(body.pageContext?.title||'').slice(0,300)||null]);
       return res.json({language:detectedLang,answer,conversationId,handoff:false,confidence:1,intent:'Sales qualification',
         verified:false,actions:[],products:[],canLeaveContact:false,
+        ...(sales.state?.phase==='confirm'&&!sales.state.pendingAddon?{editChoices:sales.editChoices||sales.state.editChoices}:{}),
         ...(sales.formChoices?{formChoices:sales.formChoices}:{}),
         salesPhotoFlow:sales.state?.phase==='collect' && sales.state.fields?.[sales.state.index]==='photos' ? sales.state.id : null});
     }
