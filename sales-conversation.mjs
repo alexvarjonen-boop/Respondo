@@ -1,3 +1,4 @@
+import {coordinatedQuote,scopeChange,sameWork,amendedScope,datedPreference,priceQuestion} from './quote-quality.mjs';
 import {unknownSize,measurementLabel,measuredArea,dimensionPrompt} from './intake-measurements.mjs';
 import {clarifyQuoteDay} from './quote-day.mjs';
 import {quoteFacts,quoteDescription,quoteAddon,timingInRequest,areaInRequest,isIntakeSideQuestion} from './intake-interruption.mjs';
@@ -66,9 +67,11 @@ function hasNamedService(service, rows) {
  });
 }
 
-export function salesTurn({state,message,lang='fi',context='',knowledge=[],history=[],serviceKnowledge=knowledge,newId,now=Date.now(),preview=false,simulation=false}){
+export function salesTurn(args){return coordinatedQuote(args,coreTurn);}
+function coreTurn({state,message,lang='fi',context='',knowledge=[],history=[],serviceKnowledge=knowledge,newId,now=Date.now(),preview=false,simulation=false}){
  let raw=String(message||'').trim().normalize('NFC').slice(0,1200), norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const m=norm(raw), active=state&&state.expires>now&&state.phase!=='done';
+ if(!active&&priceQuestion(raw))return null;
  const namedOrder=isNamedOnsiteOrder(raw);
  const L=active?state.lang:(['fi','sv','en'].includes(lang)?lang:'fi');
  const tr=(fi,sv,en)=>({fi,sv,en}[L]||fi);
@@ -149,7 +152,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
    if(windowRequest.test(focus)||areaRequest.test(focus)||visualWork.test(focus)||describesRenovation)fields.push('photos');
    return fields;
  };
- const summary=s=>[...(!s.corrected?[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial]:[]),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[]),...(s.city?[tr('Paikkakunta','Ort','Location')+': '+s.city]:[]),...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+(s.values[k]||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
+ const summary=s=>[...(!s.corrected?[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial]:[]),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[]),...(s.exclusions?.length?[tr('Rajattu pois','Ingår inte','Excluded')+': '+s.exclusions.join(', ')]:[]),...(s.city?[tr('Paikkakunta','Ort','Location')+': '+s.city]:[]),...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+((k==='timing'?datedPreference(s.values[k],s.timeEntered||now):s.values[k])||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
  const prompt=(s)=>s.city&&s.fields[s.index]==='address'
    ?tr('Mikä on kohteen katuosoite ('+s.city+')?','Vad är gatuadressen ('+s.city+')?','What is the street address ('+s.city+')?')
    :s.fields[s.index]==='photos'&&/terassi|terrass|deck|patio/.test(norm(s.values.scope||s.initial))
@@ -175,6 +178,12 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
  if(preview)return active&&state.phase==='collect'?{state,answer:prompt(state)}:null;
  if(active&&['collect','confirm'].includes(state.phase)){
   const resume=draft=>draft.phase==='confirm'?confirm(draft):prompt(draft);
+  const removed=scopeChange(raw);
+  if(removed){
+   const draft={...state,values:{...state.values},addons:(state.addons||[]).filter(s=>!sameWork(s,removed)),exclusions:[...new Set([...(state.exclusions||[]),removed])],corrected:true};
+   if(draft.values.scope)draft.values.scope=amendedScope(draft.values.scope,removed);
+   delete draft.pendingAddon;return {state:draft,answer:resume(draft)};
+  }
   if(state.pendingAddon&&(yes||/^(ei|ei kiitos|nej|nej tack|no|no thanks)[.! ]*$/.test(m))){
    const draft={...state};
    if(yes)draft.addons=[...new Set([...(draft.addons||[]),draft.pendingAddon])];
@@ -194,6 +203,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
     if(target&&target!=='photos'&&(target!=='contact'||/^[^\s@]+@[^\s@]+\.[^\s@]+$|^\+?[\d ()-]{7,30}$/.test(value)))facts[target]=value;
    }
    const patch=Object.fromEntries(Object.entries(facts).filter(([k])=>state.fields.includes(k)||k==='city'&&state.fields.includes('address')));
+   if(patch.timing)patch.timing=datedPreference(patch.timing,now);
    if(Object.keys(patch).length){
     const draft={...state,values:{...state.values},corrected:true};
     for(const [key,value] of Object.entries(patch)){if(key==='city')draft.city=value;else draft.values[key]=value;}
@@ -254,7 +264,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
   const inferred=dynamicRules.filter(([,pattern])=>pattern.test(evidence)).map(([key])=>key);
   const selected=planFor(domain,raw,inferred);
   const s={id:newId,lang:L,phase:'offer',domain,fields:[...new Set(selected),'name','contact'],index:0,values:{},initial:raw,expires:now+24*60*60*1000};
-  seedQuote(s,raw);
+  seedQuote(s,raw);s.timeEntered=now;
   return {state:s,append:tr('Voin myös kartoittaa tarpeesi täällä ja valmistella yhteydenottopyyntösi. Haluatko, että tehdään se? Vastaa kyllä tai ei.','Jag kan också kartlägga dina behov här och förbereda en kontaktförfrågan åt oss. Vill du det? Svara ja eller nej.','I can also gather your requirements here and prepare your contact request. Would you like that? Reply yes or no.')};
  }
  const s={...state,values:{...state.values},expires:now+24*60*60*1000};
@@ -285,6 +295,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
   if(date?.value)raw=date.value;
   delete s.pendingDay;
  }
+ if(k==='timing')s.timeEntered=now;
  const incoming=quoteFacts(raw).facts;
  if((k==='address'||k==='size'||k==='timing')&&!incoming[k]&&Object.entries(incoming).some(([field])=>field==='city'||(field!==k&&s.fields.includes(field)))){
    applyQuoteFacts(s,incoming);

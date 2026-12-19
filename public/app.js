@@ -4806,6 +4806,14 @@ async function dashboard(options = {}) {
               <small class="field-hint">${appText('Uudet liidit ilmoitetaan tähän osoitteeseen. Tyhjä kenttä käyttää tilin omistajan sähköpostia.','Nya leads aviseras till denna adress. Om fältet är tomt används kontoägarens adress.','New leads are announced here. Leave empty to use the account owner’s email.')}</small>
             </div>
             <div class="field">
+              <label>Tarjouspyyntöjen hinnat / Quote pricing
+                <select name="quotePriceMode"><option value="published">Julkaistut hinnat / Published rates</option><option value="review" ${t.sales_quote_policy?.prices==='review'?'selected':''}>Tiimi vahvistaa hinnan / Team confirms pricing</option></select>
+              </label>
+              <label>Ajankohdan vahvistus / Scheduling<select name="quoteDates"><option value="standard">Nykyiset ajanvarausasetukset / Booking settings</option><option value="review" ${t.sales_quote_policy?.dates==='review'?'selected':''}>Tiimi vahvistaa / Team confirmation</option></select></label>
+              <label>Vahvistettu minimiveloitus (€) / Confirmed minimum charge<input type="number" step=".01" min="0" max="1000000" name="quoteMinimum" value="${esc(String(t.sales_quote_policy?.minimum??''))}"></label>
+              <label>Vastausaika / Response time<input maxlength="100" name="quoteReplyWindow" value="${esc(t.sales_quote_policy?.replyWindow||'')}"></label>
+              ${new Set((data.quoteFees||[]).map(f=>f.amount)).size>1?`<p>Conflicting published minimum charges</p>${data.quoteFees.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.excerpt)}</a>`).join('<br>')}`:''}
+            </div><div class="field">
               <label>Yhden liidin arvioitu arvo (€)</label>
               <input name="averageLeadValue" inputmode="decimal" value="${esc(t.average_lead_value || '')}" placeholder="Esim. 250">
               <small class="field-hint">Hallintapaneeli arvioi yhteydenottojen arvon tämän perusteella.</small>
@@ -5011,12 +5019,14 @@ async function dashboard(options = {}) {
           <div><small>${appText('YHTEYDENOTOT','KONTAKTFÖRFRÅGNINGAR','CONTACT REQUESTS')}</small><h2>${appText('Asiakkaat, jotka haluavat yhteydenoton','Kunder som vill bli kontaktade','Customers requesting contact')}</h2><p>${appText('Jos vastaus puuttuu, asiakas voi jättää numeronsa tai sähköpostinsa, jotta voit ottaa yhteyttä.','Om ett svar saknas kan kunden lämna sitt nummer eller sin e-postadress så att du kan kontakta dem.','If an answer is missing, the customer can leave a phone number or email so you can follow up.')}</p></div>
           <span>${leads.length}</span>
         </div>
+        ${data.quoteFunnel?`<p>${data.quoteFunnel.requests} ${appText('pyyntöä','förfrågningar','requests')} → ${data.quoteFunnel.quoted} ${appText('tarjousta','offerter','quotes')} → ${data.quoteFunnel.won} ${appText('kauppaa','affärer','sales')}</p>`:''}
         <div class="lead-list">
           ${leads.length ? leads.map((x) => `
             <article class="lead-item">
               <div class="lead-main">
                 <div><small>${new Date(x.created_at).toLocaleString(appLocale(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small><h3>${esc(x.name || appText('Asiakas','Kund','Customer'))}</h3></div>
-                <span class="lead-status">${appText('Uusi','Ny','New')}</span>
+                <span class="lead-status">${esc(x.quote_stage||appText('Uusi','Ny','New'))}</span>
+                ${x.quote_stage&&x.quote_stage!=='won'?`<button type="button" class="btn" data-lead-stage="${x.quote_stage==='quoted'?'won':'quoted'}" data-lead="${esc(x.id)}">${x.quote_stage==='quoted'?appText('Merkitse kaupaksi','Markera som vunnen','Mark as won'):appText('Tarjous lähetetty','Offert skickad','Mark as quoted')}</button>`:''}
               </div>
               ${x.message ? `<p style="white-space:pre-wrap">${esc(x.message)}</p>` : ''}
               ${x.notification_status&&x.notification_status!=='not_applicable'? `<small>${appText('Liidi-ilmoitus','Leadavisering','Lead notification')}: ${x.notification_status==='sent'?appText('Lähetetty','Skickad','Sent'):['failed','not_configured'].includes(x.notification_status)?appText('Lähetys ei onnistunut','Kunde inte skickas','Delivery failed'):appText('Odottaa lähetystä','Väntar på utskick','Pending')}</small>`:''}
@@ -8359,6 +8369,11 @@ async function route() {
       }
     });
 
+    for(const button of document.querySelectorAll('[data-lead-stage]'))button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try{await api('/api/app/leads/'+encodeURIComponent(button.dataset.lead)+'/stage',{method:'PATCH',body:JSON.stringify({stage:button.dataset.leadStage})});await dashboard();}
+      catch(error){button.disabled=false;button.title=error.message;}
+    });
     bindBotColorPicker($('#businessProfileForm'));
     document.querySelectorAll('.bot-avatar-option').forEach((button) => {
       button.addEventListener('click', () => {
@@ -8465,6 +8480,7 @@ async function route() {
             website: form.get('website'),
             quoteRequestUrl: form.get('quoteRequestUrl'),
             bookingUrl: form.get('bookingUrl'),
+            quotePolicy:{prices:form.get('quotePriceMode'),dates:form.get('quoteDates'),replyWindow:form.get('quoteReplyWindow')||'',minimum:form.get('quoteMinimum')?Number(form.get('quoteMinimum')):null},
             averageLeadValue: form.get('averageLeadValue'),
             salesNotificationEmail: form.get('salesNotificationEmail'),
             notes: form.get('notes'),

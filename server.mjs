@@ -1,3 +1,4 @@
+import {priceQuestion,schedulingQuestion,promiseReply,servicePriceReply,minimumFees,staffSummary,localized} from './quote-quality.mjs';
 import {checkDemoIntake} from './demo-intake-check.mjs';
 import {demoFormReply} from './demo-form-continuation.mjs';
 import {intakeCapabilityAnswer} from './intake-interruption.mjs';
@@ -14650,7 +14651,7 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       [tenant.id],
     );
     const leads = await q(
-      `SELECT id, visitor_ref, name, email, phone, message, status, created_at, notification_status,
+      `SELECT id, visitor_ref, name, email, phone, message, status, created_at, notification_status, quote_stage,
               COALESCE((SELECT json_agg(p.id ORDER BY p.created_at) FROM sales_photos p WHERE p.lead_id=leads.id AND p.tenant_id=leads.tenant_id),'[]'::json) AS photos
          FROM leads
         WHERE tenant_id=$1
@@ -14800,6 +14801,8 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       daily: daily.rows,
       gaps: dashboardGaps,
       leads: leads.rows,
+      quoteFees: minimumFees(k.rows.filter(row=>row.approved===true)),
+      quoteFunnel:(await q("SELECT count(*)::int AS requests,count(quoted_at)::int AS quoted,count(won_at)::int AS won FROM leads WHERE tenant_id=$1 AND (quote_stage IS NOT NULL OR notification_status<>'not_applicable')",[tenant.id])).rows[0],
       actionStats: actionStats.rows,
       actionRequests: actionRequests.rows,
       liveThreads: liveThreads.rows.map(t=>({...t,brief:handoffBrief(t.messages)})),
@@ -14949,9 +14952,12 @@ app.post('/api/app/business-profile', auth, ownerOnly, subscribed, async (req, r
       ['Vastaustyyli', req.body.tone, ['tyyli']]
     ];
 
+    const policy=req.body.quotePolicy;
+    if(policy!==undefined&&(!policy||!['published','review'].includes(policy.prices)||typeof policy.replyWindow!=='string'||policy.replyWindow.length>100||policy.minimum!=null&&(!Number.isFinite(policy.minimum)||policy.minimum<0||policy.minimum>1000000)))return res.status(400).json({error:'Invalid quote settings'});
     const notificationEmail=String(req.body.salesNotificationEmail||'').trim();
     if(notificationEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail))return res.status(400).json({error:'Tarkista liidi-ilmoitusten sähköpostiosoite.'});
     await client.query('BEGIN');
+    if(policy!==undefined)await client.query('UPDATE tenants SET sales_quote_policy=$1::jsonb WHERE id=$2',[JSON.stringify({prices:policy.prices,dates:policy.dates==='review'?'review':'standard',replyWindow:policy.replyWindow.trim(),minimum:policy.minimum??null}),tenantId]);
     if(Object.hasOwn(req.body,'salesNotificationEmail'))await client.query('UPDATE tenants SET sales_notification_email=$1 WHERE id=$2',[cleanEmail(notificationEmail)||null,tenantId]);
     await retireOldImportedEmails(client,tenantId,currentEmail);
     await client.query(
@@ -16709,6 +16715,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     requestLang=detectedLang;
     let rows = buildProfileKnowledge(profile).slice(0, 160);
     const demoImportId=String(body.demoImportId||'').trim().slice(0,80);
+    let previewQuotePolicy={};
     let trustedImportedDemoWebsite='';
     let demoLocalModelRows=[];
     let trustedFormRows=[];
@@ -16851,7 +16858,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
         if (token) {
           const session = jwt.verify(token, JWT, {algorithms:['HS256']});
           const tr = await q(
-            'SELECT id,name,slug,website,local_ai_consent_version,local_ai_accepted_at FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',
+            'SELECT id,name,slug,website,sales_quote_policy,local_ai_consent_version,local_ai_accepted_at FROM tenants WHERE owner_user_id=$1 AND id=active_tenant_for_user($1)',
             [session.sub],
           );
           if (!tr.rowCount && body.dashboardPreview === true) {
@@ -16868,6 +16875,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
             // Only a server-resolved owner's workspace may spend model quota.
             // Browser-submitted preview/profile facts are never sent externally.
             if(body.dashboardPreview===true){
+              previewQuotePolicy=tr.rows[0].sales_quote_policy||{};
               previewModelTenantId=String(tr.rows[0].id);
               previewLocalTenantConsent=tenantLocalAiEnabled(tr.rows[0]);
               previewPublicHybrid=tenantPublicHybridEnabled(tr.rows[0]);
@@ -16926,6 +16934,14 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     if(previewModelTenantId)markPreview();
     const firstPartyRespondoPreview=isRespondoDemoWebsite||previewIsFirstPartyRespondo;
     const demoSalesServices=demoLocalModelRows.filter(row=>['services','pricing'].includes(knowledgeRowTopic(row)));
+    if(!firstPartyRespondoPreview&&!body.formToken&&(priceQuestion(message)||schedulingQuestion(message))){
+      if(!previewModelTenantId&&trustedImportedDemoWebsite){
+        const matched=await q("SELECT sales_quote_policy FROM tenants WHERE active=true AND lower(split_part(regexp_replace(website,'^https?://(www\\.)?','','i'),'/',1))=$1 AND sales_quote_policy<>'{}'::jsonb LIMIT 2",[normalizeHost(trustedImportedDemoWebsite)]);
+        if(matched.rowCount===1)previewQuotePolicy=matched.rows[0].sales_quote_policy;
+      }
+      const price=promiseReply(message,previewQuotePolicy,detectedLang)||servicePriceReply(message,previewModelTenantId?previewModelRows:demoLocalModelRows,previewQuotePolicy,detectedLang);
+      if(price)return res.json({...price,language:detectedLang,intent:'Service pricing',handoff:false,actions:[],products:[]});
+    }
     if(!firstPartyRespondoPreview&&(trustedFormRows.length||body.formToken||demoSalesServices.length)&&!wantsHuman(message)){
       const scope=demoImportId&&trustedImportedDemoWebsite?JSON.stringify([demoImportId,trustedImportedDemoWebsite]):'';
       let formState=null;
@@ -16934,7 +16950,8 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
         const prior=importedFormTurn({state:formState,message:String(entry?.question||''),lang:detectedLang,rows:trustedFormRows,serviceRows:demoSalesServices,newId:'preview-form',preview:true});
         formState=prior?.state||null;
       }
-      const formTurn=demoFormReply({scope,secret:JWT,token:body.formToken,message,lang:detectedLang,rows:trustedFormRows,serviceRows:demoSalesServices,previous:formState});
+      const acceptedPriceOffer=!body.formToken&&/^(kyllä|joo|yes|ja)$/i.test(message.trim())&&/Haluatko, että teemme tarjouksen|Vill du be om en offert|Would you like us to prepare a quote/.test(history.at(-1)?.answer||'');
+      const formTurn=demoFormReply({scope,secret:JWT,token:body.formToken,message:acceptedPriceOffer?localized(detectedLang,'Haluan tarjouksen','Jag vill ha en offert','I want a quote')+' · '+history.at(-1).question:message,lang:detectedLang,rows:trustedFormRows,serviceRows:demoSalesServices,previous:formState});
       if(formTurn?.formToken&&body.formToken&&res.locals)res.locals.demoFormProgress=true;
       if(formTurn?.answer){
         if(formTurn.sideQuestion){
@@ -17538,7 +17555,7 @@ app.post('/api/public/:slug/handoff', publicChatLimiter, async (req,res) => {
     if(!seen)await appendChatMessage({
       tenantId:tenant.id,threadId:thread.id,sourceChannel:'website',
       externalContactId:visitorRef,visitorRef,role:'system',
-      text:'Visitor requested a human agent. Review the conversation history before replying.',
+      text:['Visitor requested a human agent. Review the conversation history before replying.',staffSummary(thread.sales_flow)].filter(Boolean).join('\n'),
       metadata:{kind:'handoff_requested',language:requestedLang}
     });
     return res.json({requested:true,availableNow:agentRows.rowCount>0,
@@ -17867,10 +17884,20 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
       return null;
     }
     const previous=locked.rows[0].sales_flow;
+    if(previous?.receipt&&previous.phase==='done'&&previous.expires>Date.now()&&/^(kyllä|joo|yes|ja)[.!]?$/i.test(message.trim())){
+      await client.query('COMMIT');return {state:previous,answer:previous.receipt};
+    }
     const formRows=(knowledgeRows||[]).filter(row=>isWebsiteFormRow(row)&&row.source_type==='website'&&row.approved===true&&eligibleEvidence(row,String(tenant.id)));
     const facts=(knowledgeRows||[]).filter(row=>!isWebsiteFormRow(row));
     const knowledge=facts.slice(0,100).map(row=>[row.title,row.answer].filter(Boolean).join(' ').slice(0,600));
     const serviceKnowledge=facts.filter(row=>['services','pricing',''].includes(knowledgeRowTopic(row)));
+    if((!previous||previous.phase==='done'||previous.expires<=Date.now())&&/^(kyllä|joo|yes|ja)$/i.test(message.trim())&&/Haluatko, että teemme tarjouksen|Vill du be om en offert|Would you like us to prepare a quote/.test(history.at(-1)?.answer||'')){
+      message=localized(lang,'Haluan tarjouksen','Jag vill ha en offert','I want a quote')+' · '+history.at(-1).question;
+    }
+    if((!previous||previous.phase==='done'||previous.expires<=Date.now())&&priceQuestion(message)){
+      const price=servicePriceReply(message,facts,tenant.sales_quote_policy,lang);
+      if(price){await client.query('COMMIT');return price;}
+    }
     const existingLegacy=previous&&!previous.importedForm&&previous.expires>Date.now()&&previous.phase!=='done';
     const formTurn=!existingLegacy&&!wantsHuman(message)?importedFormTurn({state:previous,message,lang,rows:formRows,serviceRows:serviceKnowledge,newId:uid()}):null;
     const turn=formTurn||(previous?.importedForm&&wantsHuman(message)?null:salesTurn({state:previous?.importedForm?null:previous,message,lang,context:tenant.name,knowledge,serviceKnowledge,history,newId:uid()}));
@@ -17891,10 +17918,14 @@ async function advanceWebsiteSalesConversation(tenant, thread, message, lang, pa
     }
     if(turn?.lead){
       const lead=turn.lead;
+      const responseWindow=tenant.sales_quote_policy?.replyWindow;
+      const receipt=localized(lang,'Pyyntö tallennettu','Förfrågan sparad','Request saved')+' · '+lead.id+'\n'+lead.message+(responseWindow?'\n'+localized(lang,'Vastausaika','Svarstid','Response time')+': '+responseWindow:'');
+      turn.answer=turn.state?.phase==='done'?receipt:receipt+'\n\n'+turn.answer;
+      if(turn.state?.phase==='done')turn.state.receipt=receipt;
       const email=lead.contact.includes('@')?cleanEmail(lead.contact):null;
       const phone=email?null:lead.contact;
       await client.query(
-        "INSERT INTO leads(id,tenant_id,visitor_ref,name,email,phone,message,status,notification_status) VALUES($1,$2,$3,$4,$5,$6,$7,'new','pending') ON CONFLICT(id) DO NOTHING",
+        "INSERT INTO leads(id,tenant_id,visitor_ref,name,email,phone,message,status,notification_status,quote_stage) VALUES($1,$2,$3,$4,$5,$6,$7,'new','pending','requested') ON CONFLICT(id) DO NOTHING",
         [lead.id,tenant.id,thread.visitor_ref||null,lead.name,email,phone,lead.message]);
       await client.query('UPDATE sales_photos SET lead_id=$1 WHERE tenant_id=$2 AND flow_id=$1 AND thread_id=$3',[lead.id,tenant.id,thread.id]);
     }
@@ -17962,6 +17993,14 @@ app.post('/api/public/:slug/sales-photo', publicChatLimiter, async(req,res)=>{
   finally{client?.release();}
 });
 
+app.patch('/api/app/leads/:leadId/stage',auth,ownerOnly,subscribed,async(req,res)=>{
+  const stage=req.body?.stage;
+  if(!['quoted','won'].includes(stage)||!/^[a-f0-9-]{36}$/i.test(req.params.leadId))return res.sendStatus(400);
+  const updated=await q(`UPDATE leads SET quote_stage=CASE WHEN won_at IS NOT NULL THEN 'won' ELSE $1 END,
+    quoted_at=COALESCE(quoted_at,NOW()),won_at=CASE WHEN $1='won' THEN COALESCE(won_at,NOW()) ELSE won_at END
+    WHERE id=$2 AND tenant_id=active_tenant_for_user($3) AND (quote_stage IS NOT NULL OR notification_status<>'not_applicable') RETURNING quote_stage`,[stage,req.params.leadId,req.user.sub]);
+  return updated.rowCount?res.json(updated.rows[0]):res.sendStatus(404);
+});
 app.get('/api/app/leads/:leadId/photos/:photoId',auth,ownerOnly,subscribed,async(req,res)=>{
   try{
     if(![req.params.leadId,req.params.photoId].every(v=>/^[a-f0-9-]{36}$/i.test(v)))return res.sendStatus(404);
@@ -18047,6 +18086,10 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     // Preserve in-progress legacy intake and genuine booking workflows.
     const activeNewSales=Boolean(thread?.sales_flow && thread.sales_flow.expires>Date.now() && thread.sales_flow.phase!=='done');
     const activeLegacySales=history.at(-1)?.intent===INDUSTRY_INTAKE_INTENT;
+    if(!activeNewSales&&!activeLegacySales){
+      const schedule=promiseReply(message,t.sales_quote_policy,detectedLang);
+      if(schedule)return res.json({...schedule,language:detectedLang,intent:'Scheduling enquiry',actions:[],products:[],handoff:false});
+    }
     let sales=null;
     let salesKnowledge=null;
     // A configured rule for this actual service may answer availability first.
@@ -18062,7 +18105,8 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       sales=await advanceWebsiteSalesConversation(t,thread,message,detectedLang,body.pageContext,salesKnowledge.rows.filter(usableWebsiteRow),history.filter(row=>Date.now()-new Date(row.created_at).getTime()<45*60*1000));
     }
     if(sales?.sideQuestion){
-      sales.answer=await answerIntakeInterruption({message,lang:sales.state?.lang||detectedLang,rows:salesKnowledge?.rows,companyName:t.name,tenantId:String(t.id),resume:sales.append||sales.answer});
+      const governed=promiseReply(message,t.sales_quote_policy,detectedLang)||servicePriceReply(message,salesKnowledge?.rows||[],t.sales_quote_policy,detectedLang);
+      sales.answer=governed?(governed.answer+'\n\n'+(sales.append||sales.answer)):await answerIntakeInterruption({message,lang:sales.state?.lang||detectedLang,rows:salesKnowledge?.rows,companyName:t.name,tenantId:String(t.id),resume:sales.append||sales.answer});
     }
     if(sales?.answer){
       const answer=sales.answer,conversationId=uid();
@@ -20260,6 +20304,8 @@ async function ensureRuntimeSchema() {
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_roadmap_vote TEXT NOT NULL DEFAULT ''");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_roadmap_suggestion TEXT NOT NULL DEFAULT ''");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_labs_enabled BOOLEAN NOT NULL DEFAULT FALSE");
+  await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sales_quote_policy JSONB NOT NULL DEFAULT '{}'::jsonb");
+  await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS quote_stage TEXT, ADD COLUMN IF NOT EXISTS quoted_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS won_at TIMESTAMPTZ");
   await q('ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sales_notification_email TEXT');
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS average_lead_value NUMERIC(12,2) NOT NULL DEFAULT 0");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS local_ai_consent_version TEXT");

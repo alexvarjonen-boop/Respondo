@@ -1,3 +1,4 @@
+import {coordinatedQuote,scopeChange,sameWork,amendedScope,datedPreference,priceQuestion} from './quote-quality.mjs';
 import {unknownSize,measurementLabel,measuredArea,dimensionPrompt} from './intake-measurements.mjs';
 import {clarifyQuoteDay} from './quote-day.mjs';
 import {quoteFacts,quoteDescription,quoteAddon,isIntakeSideQuestion} from './intake-interruption.mjs';
@@ -221,7 +222,8 @@ export function completeWebsiteForms(rows){
 }
 const requestQuote=/tarjouspyyn|tarjouksen|tarjousta|pyyda.tarjous|haluan.tarjous|offert|quotation|request.a.quote|want.a.quote|get.a.quote|estimate/;
 const requestContact=/ottakaa.yhteytta|haluan.jattaa.viestin|haluan.ottaa.yhteytta|laheta.viesti|contact.me|send.a.message|kontakta.mig|skicka.ett.meddelande/;
-export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date.now(),preview=false}){
+export function importedFormTurn(args){return coordinatedQuote(args,coreTurn);}
+function coreTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date.now(),preview=false}){
  let raw=String(message||'').trim(),n=norm(raw),active=state?.importedForm===true&&state.expires>now&&state.phase!=='done';
  const L=active?state.lang:lang,tr=(fi,sv,en)=>({fi,sv,en}[L]||fi);
  const yes=/^(kylla|joo|juu|toki|sopii|ja|yes|sure|ok|okay)[.! ]*$/i.test(n);
@@ -276,7 +278,7 @@ export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[]
  };
  const applicable=(s,f)=>!has(f,'when')||s.values[0]===f.when;
  const visibleIndices=s=>s.schema.flatMap((f,i)=>applicable(s,f)?[i]:[]);
- const summary=s=>[...visibleIndices(s).map((i,n)=>(n+1)+'. '+s.schema[i].label+': '+(s.estimateFields?.[i]?tr('Pinta-ala arvioitava','Ytan behöver uppskattas','Area to be estimated'):s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[])].join('\n');
+ const summary=s=>[...visibleIndices(s).map((i,n)=>(n+1)+'. '+s.schema[i].label+': '+(s.estimateFields?.[i]?tr('Pinta-ala arvioitava','Ytan behöver uppskattas','Area to be estimated'):s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))),...(s.exclusions?.length?[tr('Rajattu pois','Ingår inte','Excluded')+': '+s.exclusions.join(', ')]:[]),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[])].join('\n');
  // Only fill unambiguous fields using the original form's validator.
  const inferredValues=(draft,opening=false)=>{
   const {facts,description}=quoteFacts(raw);
@@ -343,6 +345,13 @@ export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[]
  const current=completeWebsiteForms(rows).find(form=>form[0].id===s.schema?.[0]?.id);
  if(!current||!isDeepStrictEqual(current,s.schema))return reply(null,tr('Lomakkeen tiedot ovat muuttuneet. Aloita pyyntö uudelleen.','Formuläret har ändrats. Börja om med din förfrågan.','The form has changed. Please start your request again.'));
 
+ const removed=s.schema[0].kind==='quote'&&scopeChange(raw);
+ if(removed){
+  s.addons=(s.addons||[]).filter(v=>!sameWork(v,removed));
+  s.exclusions=[...new Set([...(s.exclusions||[]),removed])];
+  for(const [i,v] of Object.entries(s.values))if(/palvelu|service|työn kuvaus|tjänst/i.test(s.schema[i].label)&&!s.schema[i].options.length)s.values[i]=amendedScope(v,removed);
+  delete s.pendingAddon;return reply(s,advance(s));
+ }
  if(s.pendingAddon&&(yes||no)){
   if(yes)s.addons=[...new Set([...(s.addons||[]),s.pendingAddon])];
   delete s.pendingAddon;
@@ -424,7 +433,7 @@ export function importedFormTurn({state,message,lang='fi',rows=[],serviceRows=[]
  for(const [i,value] of staged){
   if(i===0&&s.schema.some(f=>has(f,'when'))&&s.values[0]!==value)for(const k of Object.keys(s.values))if(k!=='0')delete s.values[k];
   if(s.estimateFields)s.estimateFields=Object.fromEntries(Object.entries(s.estimateFields).filter(([index])=>Number(index)!==i));
-  s.values[i]=value;
+  s.values[i]=/ajankohta|toiveaika|toivottu aika|preferred date|önskad tid/i.test(s.schema[i].label)?datedPreference(value,now):value;
  }
  delete s.editing;
  delete s.pendingDay;

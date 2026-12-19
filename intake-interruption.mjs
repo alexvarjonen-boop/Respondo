@@ -75,6 +75,9 @@ export function quoteFacts(raw){
  if(areas.length===1&&Number(areas[0][1].replace(',','.'))>0)take('size',areas[0],areas[0][1]+' m²');
  const times=[...folded.matchAll(new RegExp(timingInRequest.source,'g'))];
  if(times.length===1)take('timing',times[0]);
+ if(times.length===2&&/^\s*(?:tai|or|eller|vaihtoehtoisesti)\s*$/i.test(folded.slice(times[0].index+times[0][0].length,times[1].index))){
+  const end=times[1].index+times[1][0].length;facts.timing=raw.slice(times[0].index,end);spans.push([times[0].index,end]);
+ }
  const email=raw.match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i);
  take('contact',email);
  const street=raw.match(/\b[\p{L}-]+(?:katu|tie|kuja|polku|tori|vägen|gatan)\s+\d+[a-z]?(?:\s+[A-Z]\s*\d+)?\b/iu);
