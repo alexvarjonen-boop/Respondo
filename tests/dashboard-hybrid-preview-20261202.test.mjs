@@ -6,7 +6,7 @@ const source=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
 const preview=source.slice(source.indexOf("app.post('/api/public/demo-chat'"),source.indexOf('const orderRecovery=',source.indexOf("app.post('/api/public/demo-chat'")));
 const engine=source.slice(source.indexOf('async function generateGroundedAnswer(args='),source.indexOf('function cookies(req)'));
 test('authenticated preview resolves local consent and tenant-scoped evidence from the server',()=>{
-  assert.match(preview,/SELECT id,name,slug,website,local_ai_consent_version,local_ai_accepted_at FROM tenants WHERE owner_user_id=\$1 AND id=active_tenant_for_user/);
+  assert.match(preview,/SELECT id,name,slug,website,sales_quote_policy,local_ai_consent_version,local_ai_accepted_at FROM tenants WHERE owner_user_id=\$1 AND id=active_tenant_for_user/);
   assert.match(preview,/SELECT id,tenant_id,approved,category,title,answer,keywords,source_type,source_url FROM knowledge WHERE tenant_id=\$1 AND approved=true/);
   assert.match(preview,/if\(body.dashboardPreview===true\)\{\s*previewModelTenantId=String\(tr.rows\[0\].id\);\s*previewLocalTenantConsent=tenantLocalAiEnabled\(tr.rows\[0\]\)/);
   assert.match(preview,/localTenantConsent:previewLocalTenantConsent/);

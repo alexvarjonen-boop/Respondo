@@ -1,5 +1,6 @@
 import {createCipheriv,createDecipheriv,createHash,createHmac,randomBytes} from 'node:crypto';
 import {completeWebsiteForms,importedFormTurn} from './website-forms.mjs';
+import {sitePair} from './quote-quality.mjs';
 import {salesTurn,isDetailedQuote} from './sales-conversation.mjs';
 import {industryIntakeKind} from './industry-intake.mjs';
 import {usableWebsiteRow} from './website-knowledge.mjs';
@@ -50,11 +51,11 @@ export function demoFormReply({scope,secret,token,message,lang='fi',rows,service
  }
  const intentOnly=String(message||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const informational=/^(?:miten|kuinka|mista|missa|mika|mitka|paljonko|onko|what|how|where|which|why|vad|hur|var|vilken)\b/.test(intentOnly);
- if(!key||!serviceRows.length||(!state?.salesPreview&&(informational||(industryIntakeKind(message)!=='quote'&&!isDetailedQuote(message)))))return null;
+ if(!key||!serviceRows.length||(!state?.salesPreview&&(informational||(industryIntakeKind(message)!=='quote'&&!isDetailedQuote(message)&&!sitePair(message)))))return null;
  const knowledge=serviceRows.map(row=>[row.title,row.answer].join(': '));
  const args={lang,knowledge,serviceKnowledge:serviceRows,newId:'preview-sales',now,simulation:true};
  let result=salesTurn({...args,state:state?.salesPreview?state:null,message});
- if(result?.state?.phase==='offer'&&!state?.salesPreview){
+ if(result?.state?.phase==='offer'&&!result.state.chooseSites&&!state?.salesPreview){
   // The visitor already explicitly requested a quote. No extra opt-in to
   // gathering details is needed; actual submission remains impossible.
   const offer=result.state;

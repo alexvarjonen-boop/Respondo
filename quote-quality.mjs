@@ -1,0 +1,93 @@
+const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+export const localized=(lang,fi,sv,en)=>({fi,sv,en}[lang]||fi);
+export function priceQuestion(text){return /^(?:(?:hei|moi|hi|hej)[ ,!]+)?(?:paljonko|mita maksaa|mika on (?:.*hinta|minimiveloitus|vahimmaisveloitus)|how much|what(?:'s| is) (?:the |your )?(?:price|minimum charge|minimum fee)|vad kostar|hur mycket)\b/i.test(fold(text));}
+const fee=/\b(?:minimiveloitus|vahimmaisveloitus|minimum (?:fee|charge)|minimidebitering)\s*(?::|on|is|ar)?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)/i;
+export function minimumFees(rows){
+ return (rows||[]).flatMap(r=>{
+  if(r.approved===false||r.refresh_pending||Number(r.link_status)>=400||!/^https?:\/\//i.test(r.source_url||''))return [];
+  const text=[r.title,r.answer].join(': '),m=fold(text).match(fee);
+  return m?[{amount:Number(m[1].replace(',','.')),url:r.source_url,excerpt:text.slice(Math.max(0,m.index-30),m.index+m[0].length+90)}]:[];
+ });
+}
+export function servicePriceReply(message,rows,policy={},lang='fi'){
+ if(!priceQuestion(message))return null;
+ const t=(fi,sv,en)=>localized(lang,fi,sv,en);
+ const ask=t('Haluatko, että teemme tarjouksen?','Vill du be om en offert?','Would you like us to prepare a quote?');
+ const fees=minimumFees(rows),isMin=/minimiveloitus|vahimmaisveloitus|minimum (?:fee|charge)|minimidebitering/.test(fold(message));
+ if(isMin&&policy.prices!=='review'&&policy.minimum!=null&&Number.isFinite(policy.minimum))return {answer:t('Vahvistettu minimiveloituksemme on ','Vår bekräftade minimidebitering är ','Our confirmed minimum charge is ')+policy.minimum+' €.'};
+ if(isMin&&new Set(fees.map(f=>f.amount)).size>1)return {answer:t('Tarkistamme minimiveloituksen ennen hinnan vahvistamista.','Vi kontrollerar minimidebiteringen innan priset bekräftas.','We will verify the minimum charge before confirming a price.')+' '+ask};
+ if(isMin&&fees.length&&new Set(fees.map(f=>f.amount)).size===1&&policy.prices!=='review')return {answer:fees[0].excerpt+' '+ask,answerSource:{url:fees[0].url,excerpt:fees[0].excerpt}};
+ const terms=(fold(message).match(/[a-z]{4,}/g)||[]).filter(w=>!['much','does','cost','price','paljonko','maksaa','hinta','kostar','mycket','minimum','charge','what','your','does','would','miten','mika','kuinka','myos','taman','this','that','from','with'].includes(w)).map(w=>w.slice(0,4));
+ const services=(rows||[]).filter(r=>r.approved!==false&&!r.refresh_pending&&/palvel|service|tjanst|hinna|pric|pris/.test(fold([r.title,r.category].join(' ')))&&terms.some(w=>fold([r.title,r.answer].join(' ')).includes(w)));
+ if(!services.length&&!isMin&&policy.prices!=='review')return null;
+ const lines=services.flatMap(r=>String(r.answer||'').split(/[\n;]/).filter(s=>s.length<=380&&/\d\s*(?:€|eur)/i.test(s)&&terms.length>0&&terms.every(w=>fold(s+' '+r.title).includes(w))).map(s=>({s,r})));
+ if(policy.prices!=='review'&&lines.length&&new Set(lines.map(x=>x.s.trim())).size===1&&!(new Set(fees.map(f=>f.amount)).size>1&&fee.test(fold(lines[0].s))))return {answer:lines[0].s.trim()+' '+ask,answerSource:{url:lines[0].r.source_url,excerpt:lines[0].s}};
+ return {answer:t('Vahvistamme hinnan kohteen tietojen perusteella.','Vi bekräftar priset utifrån uppgifterna om objektet.','We confirm the price after reviewing the job details.')+' '+ask};
+}
+export function datedPreference(raw,now=Date.now()){
+ const weekdays=['sunnuntai sunday söndag','maanantai monday måndag','tiistai tuesday tisdag','keskiviikko wednesday onsdag','torstai thursday torsdag','perjantai friday fredag','lauantai saturday lördag'];
+ const today=new Date(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Helsinki',year:'numeric',month:'2-digit',day:'2-digit'}).format(now)+'T12:00:00Z');
+ const tomorrow=new Date(today);tomorrow.setUTCDate(tomorrow.getUTCDate()+1);
+ const withDay=String(raw||'').replace(/\b(tänään|huomenna|tomorrow|today|idag|i dag|imorgon|i morgon)\b(?!\s*\()/gi,word=>{
+  const d=/huomenna|tomorrow|morgon/i.test(word)?tomorrow:today;
+  return word+' ('+d.getUTCDate()+'.'+(d.getUTCMonth()+1)+'.'+d.getUTCFullYear()+')';
+ });
+ return withDay.replace(/\b(?:(ensi|next|nästa)\s+)?(sunnuntai|maanantai|tiistai|keskiviikko|torstai|perjantai|lauantai|sunday|monday|tuesday|wednesday|thursday|friday|saturday|söndag|måndag|tisdag|onsdag|torsdag|fredag|lördag)(na|lle)?\b(?!\s*\()/gi,(match,next,day)=>{
+  const d=new Date(today),offset=(weekdays.findIndex(days=>days.split(' ').includes(day.toLowerCase()))-today.getUTCDay()+7)%7;
+  d.setUTCDate(d.getUTCDate()+(offset||7));return match+' ('+d.getUTCDate()+'.'+(d.getUTCMonth()+1)+'.'+d.getUTCFullYear()+')';
+ });
+}
+export function scopeChange(raw){
+ const m=String(raw).trim().match(/^(?:jätetään|jätä|poista|remove|ta bort)\s+(.+?)(?:\s+(?:sittenkin\s+)?pois)?[.!]?$/iu);
+ return m?m[1].trim():null;
+}
+export function sameWork(a,b){
+ const stem=v=>fold(v).replace(/^(?:myos|also|aven)\s+/,'').split(/\s/)[0]?.slice(0,4);
+ return !!stem(a)&&stem(a).length===4&&stem(a)===stem(b);
+}
+export function sitePair(raw){
+ const parts=String(raw).trim().split(/\s+(?:ja|and|och)\s+(?=(?:mokille|mökille|kotiin|toiseen kohteeseen|at (?:the |our )?(?:cottage|other site)|till stugan)\b)/i);
+ return parts.length===2&&parts.every(x=>x.length>=6)?parts:null;
+}
+export function staffSummary(s){
+ if(!s||s.phase==='done')return '';
+ const pairs=Object.entries(s.values||{}).filter(([,v])=>v).map(([k,v])=>[s.schema?.[k]?.label||s.customFields?.[k]||k,v].join(': '));
+ return [s.initial||s.opening,...pairs,...(s.addons||[]),...(s.exclusions||[]).map(v=>'Excluded: '+v),s.phase==='collect'?'Pending: '+(s.schema?.[s.index]?.label||s.fields?.[s.index]||''):null].filter(Boolean).join('\n').slice(0,1800);
+}
+export function coordinatedQuote(args,core){
+ const {state,message,lang='fi',now=Date.now()}=args;
+ const t=(fi,sv,en)=>localized(state?.lang||lang,fi,sv,en);
+ const ask=t('Haluatko erilliset tarjoukset näille kahdelle kohteelle? Vastaa kyllä tai ei.','Vill du ha separata offerter för de två objekten? Svara ja eller nej.','Would you like separate quotes for these two sites? Reply yes or no.');
+ const prefix=t('Haluan tarjouksen ','Jag vill ha en offert för ','I want a quote for ');
+ const sites=!priceQuestion(message)&&(!state||state.phase==='done'||state.expires<=now)&&sitePair(message);
+ if(sites){
+  const first=core({...args,state:null,message:prefix+sites[0]});
+  if(!first?.state)return first;
+  return {state:{...first.state,chooseSites:sites},answer:ask+'\n1. '+sites[0]+'\n2. '+sites[1]};
+ }
+ if(state?.chooseSites&&state.expires>now){
+  if(/^(?:peruuta|cancel|avbryt)$/i.test(message))return {state:null,answer:t('Peruutettu.','Avbrutet.','Cancelled.')};
+  const separate=/^(kyllä|joo|erikseen|yes|ja)$/i.test(message);
+  if(!separate&&!/^(ei|yhdessä|no|nej)$/i.test(message))return {state,answer:ask};
+  const next=core({...args,state:null,message:prefix+(separate?state.chooseSites[0]:state.chooseSites.join(' / '))});
+  if(next?.state&&separate)next.state.nextSite=state.chooseSites[1];
+  return next;
+ }
+ const result=core(args);
+ if(state?.nextSite&&state.expires>now&&result?.state?.phase==='done'){
+  const next=core({...args,state:null,message:prefix+state.nextSite});
+  if(next?.state)return {...result,state:next.state,answer:result.answer+'\n\n'+t('Seuraava kohde: ','Nästa objekt: ','Next site: ')+state.nextSite+'\n'+(next.answer||next.append)};
+ }
+ return result;
+}
+export function amendedScope(text,removed){
+ return String(text||'').split(/\s+(?:ja|and|och)\s+|[,;]/i).map(s=>s.trim()).filter(s=>s&&!s.split(/\s+/).some(word=>sameWork(word,removed))).join(', ');
+}
+export function schedulingQuestion(message){
+ return /(?:voinko varata|haluan (?:varata|ajan)|onko .*?(?:aikaa|vapaata)|varaa aika|book (?:a |an )?(?:appointment|visit)|is .*available|boka (?:en )?tid)/i.test(fold(message));
+}
+export function promiseReply(message,policy,lang){
+ if(policy?.dates==='review'&&schedulingQuestion(message))
+  return {answer:localized(lang,'Tiimimme vahvistaa ajan. Voit jättää tarjouspyynnön ja kertoa toivomasi päivän.','Vårt team bekräftar tiden. Lämna gärna en förfrågan med önskad dag.','Our team confirms scheduling. You can request a quote and include your preferred date.')};
+ return null;
+}

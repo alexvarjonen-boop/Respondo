@@ -2093,12 +2093,26 @@
       const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=url;
     });}finally{URL.revokeObjectURL(url);}
   }
+  function needsDetailPhoto(canvas){
+    if(Math.min(canvas.width,canvas.height)<240)return true;
+    const sample=document.createElement('canvas');sample.width=96;sample.height=96;
+    const ctx=sample.getContext('2d');ctx.drawImage(canvas,0,0,96,96);
+    const pixels=ctx.getImageData(0,0,96,96).data;
+    let sum=0,edges=0;
+    for(let i=4;i<pixels.length;i+=4){
+      const light=(pixels[i]+pixels[i+1]+pixels[i+2])/3;
+      sum+=light;
+      if(Math.abs(light-(pixels[i-4]+pixels[i-3]+pixels[i-2])/3)>16)edges++;
+    }
+    const mean=sum/(96*96);
+    return mean<25||mean>239||edges<35;
+  }
   async function uploadAttachments(files){
     if(!ready||input.disabled||attachmentBusy||!files.length)return;
     attachmentBusy=true;input.disabled=true;attachmentButton.disabled=true;
     attachmentStatus.hidden=false;toggleAttachmentMenu(false);
     if(!voiceButton.hidden)voiceButton.disabled=true;
-    let uploaded=0,advancePhoto=false,hadError=false;
+    let uploaded=0,advancePhoto=false,hadError=false,clearPhoto=false,lastPhotoCount=0;
     try{
       for(const file of files.slice(0,3)){
         if(file.size>15*1024*1024)throw Error('size');
@@ -2112,7 +2126,7 @@
         if(!jpeg||jpeg.length>666000)throw Error('size');
         const response=await fetch(serviceOrigin+'/api/public/'+encodeURIComponent(company)+'/sales-photo',{method:'POST',mode:'cors',credentials:'omit',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({jpeg,flowId:photoStepFlow||'',visitorRef,widgetToken:token,lang:widgetLang})});
         const data=await response.json().catch(()=>({}));if(!response.ok||!data.ok)throw Error(data.error||'upload');
-        uploaded++;photoStepFlow=data.atPhotoStep?data.flowId:null;advancePhoto=Boolean(data.atPhotoStep);
+        lastPhotoCount=data.count;clearPhoto=clearPhoto||!needsDetailPhoto(canvas);uploaded++;photoStepFlow=data.atPhotoStep?data.flowId:null;advancePhoto=Boolean(data.atPhotoStep);
         experienceConversationStarted=true;experienceHome.hidden=true;
         const line=addMessage(experienceText('Kuva liitetty','Bild bifogad','Photo attached'),'user');
         const preview=document.createElement('img');preview.alt=experienceText('Liitetty kuva','Bifogad bild','Attached photo');preview.src='data:image/jpeg;base64,'+jpeg;
@@ -2123,6 +2137,9 @@
       }
     }catch{hadError=true;attachmentStatus.textContent=experienceText('Kuvan lisääminen epäonnistui. Voit yrittää uudelleen. Enintään kolme kuvaa per pyyntö.','Bilden kunde inte bifogas. Försök igen. Högst tre bilder per förfrågan.','Could not attach the photo. Try again. Up to three photos per request.');}
     finally{attachmentBusy=false;input.disabled=false;attachmentButton.disabled=false;if(!voiceButton.hidden)voiceButton.disabled=false;}
+    if(uploaded&&advancePhoto&&!hadError&&!clearPhoto&&files.length===1&&Number.isFinite(lastPhotoCount)&&lastPhotoCount<3){
+      addMessage(experienceText('Kuvasta erottuu vähän yksityiskohtia. Voitko liittää valoisamman lähikuvan pinnasta? Voit myös kirjoittaa ”jatka”.','Få detaljer syns. Kan du bifoga en ljusare närbild? Du kan också skriva ”fortsätt”.','Few details are visible. Could you attach a brighter close-up of the surface? You can also type “continue”.'));return;
+    }
     if(uploaded&&advancePhoto&&!hadError)await sendMessage(experienceText('Kuvat liitetty','Bilder bifogade','Photos attached'));
   }
   for(const picker of [attachmentFile,cameraFile])picker.addEventListener('change',()=>{
@@ -2150,6 +2167,7 @@
     showVoiceNote('');
     if (!voiceButton.hidden) voiceButton.disabled = true;
 
+    const submissionId=input.dataset.retryMessage===message?input.dataset.retrySubmission:globalThis.crypto?.randomUUID?.();
     const outgoing = addMessage(message, 'user', false);
     let answerReceived = false;
     input.value = '';
@@ -2169,7 +2187,7 @@
           mode: 'cors',
           credentials: 'omit',
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-          body: JSON.stringify({ message, widgetToken: token, visitorRef, lang: voiceMessageLang, pageContext }),
+          body: JSON.stringify({ message, widgetToken: token, visitorRef, lang: voiceMessageLang, pageContext,submissionId }),
         }
       );
       const data = await res.json().catch(() => ({}));
@@ -2179,7 +2197,7 @@
         humanHelp.textContent=experienceText('Pyydä asiakaspalvelijaa','Prata med kundtjänsten','Talk to a person');
         humanHelp.setAttribute('aria-label',humanHelp.textContent);
       }
-      answerReceived = true;
+      answerReceived = true;delete input.dataset.retryMessage;delete input.dataset.retrySubmission;
       rememberSessionMessage(message,'user');
       const shownAnswer = data.answer || t('En löytänyt tähän varmaa vastausta.', 'I cannot find a reliable answer to this yet.');
       pending.innerHTML = linkify(shownAnswer);
@@ -2246,6 +2264,7 @@
       // A network or server error is NOT a successful answer or a confirmed
       // lead. Give a retry path plus an optional consent-based contact form.
       if (!answerReceived) {
+        if(submissionId){input.dataset.retryMessage=message;input.dataset.retrySubmission=submissionId;}
         outgoing.remove();
         if (!input.value) {
           input.value = draft;
