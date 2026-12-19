@@ -1,3 +1,4 @@
+import {clarifyQuoteDay} from './quote-day.mjs';
 import {quoteFacts,quoteDescription,quoteAddon,timingInRequest,areaInRequest,isIntakeSideQuestion} from './intake-interruption.mjs';
 import { isConcreteServiceLabel } from './website-knowledge.mjs';
 
@@ -65,7 +66,7 @@ function hasNamedService(service, rows) {
 }
 
 export function salesTurn({state,message,lang='fi',context='',knowledge=[],history=[],serviceKnowledge=knowledge,newId,now=Date.now(),preview=false,simulation=false}){
- const raw=String(message||'').trim().normalize('NFC').slice(0,1200), norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ let raw=String(message||'').trim().normalize('NFC').slice(0,1200), norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const m=norm(raw), active=state&&state.expires>now&&state.phase!=='done';
  const namedOrder=isNamedOnsiteOrder(raw);
  const L=active?state.lang:(['fi','sv','en'].includes(lang)?lang:'fi');
@@ -127,7 +128,7 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
   ['timing',/toivottu aika|toimitusaika|aloitusajankohta|lead time|delivery date|leveranstid/]
  ];
  const sequences={moving:['from','to','size','access','extras','timing'],renovation:['scope','address','size','timing','photos'],driving:['licence','location','timing'],lodging:['dates','guests','budget'],onsite:['scope','address','detail','timing','photos'],generic:['scope','timing']};
- const labels={hedgeLength:tr('Pituus','Längd','Length'),hedgeHeight:tr('Korkeus','Höjd','Height'),windowCount:tr('Ikkunoiden määrä','Antal fönster','Window count'),windowSides:tr('Pesupuolet','Putssidor','Cleaning sides'),windowAccess:tr('Ikkunoiden saavutettavuus','Åtkomst till fönster','Window access'),detail:tr('Tarkennukset','Detaljer','Details'),scope:tr('Tarve','Behov','Need'),address:tr('Kohdeosoite','Objektadress','Property address'),from:tr('Lähtöosoite','Från adress','From'),to:tr('Kohdeosoite','Till adress','To'),size:tr('Koko','Storlek','Size'),access:tr('Kerrokset ja hissi','Våningar och hiss','Floors and lifts'),extras:tr('Lisäpalvelut','Tilläggstjänster','Extras'),photos:tr('Kuvat','Bilder','Photos'),quantity:tr('Määrä','Mängd','Quantity'),specification:tr('Vaatimukset','Krav','Requirements'),licence:tr('Kurssi','Kurs','Course'),location:tr('Paikkakunta','Ort','Location'),dates:tr('Majoituspäivät','Datum','Dates'),guests:tr('Majoittujat','Gäster','Guests'),budget:tr('Budjetti ja toiveet','Budget och önskemål','Budget and preferences'),timing:tr('Ajankohta','Tidpunkt','Timing'),name:tr('Nimi','Namn','Name'),contact:tr('Yhteystieto','Kontaktuppgift','Contact')};
+ const labels={hedgeLength:tr('Pituus','Längd','Length'),hedgeHeight:tr('Korkeus','Höjd','Height'),windowCount:tr('Ikkunoiden määrä','Antal fönster','Window count'),windowSides:tr('Pesupuolet','Putssidor','Cleaning sides'),windowAccess:tr('Ikkunoiden saavutettavuus','Åtkomst till fönster','Window access'),detail:tr('Tarkennukset','Detaljer','Details'),scope:tr('Tarve','Behov','Need'),address:tr('Kohdeosoite','Objektadress','Property address'),from:tr('Lähtöosoite','Från adress','From'),to:tr('Kohdeosoite','Till adress','To'),size:tr('Koko','Storlek','Size'),access:tr('Kerrokset ja hissi','Våningar och hiss','Floors and lifts'),extras:tr('Lisäpalvelut','Tilläggstjänster','Extras'),photos:tr('Kuvat','Bilder','Photos'),quantity:tr('Määrä','Mängd','Quantity'),specification:tr('Vaatimukset','Krav','Requirements'),licence:tr('Kurssi','Kurs','Course'),location:tr('Paikkakunta','Ort','Location'),dates:tr('Majoituspäivät','Datum','Dates'),guests:tr('Majoittujat','Gäster','Guests'),budget:tr('Budjetti ja toiveet','Budget och önskemål','Budget and preferences'),timing:tr('Toivottu ajankohta','Önskad tidpunkt','Preferred timing'),name:tr('Nimi','Namn','Name'),contact:tr('Yhteystieto','Kontaktuppgift','Contact')};
  // A customer's actual service takes precedence over a tenant-wide industry.
  // Evidence from unrelated services must not impose their measurement units.
  const planForRaw=(domain,request,inferred=[])=>{
@@ -262,10 +263,16 @@ export function salesTurn({state,message,lang='fi',context='',knowledge=[],histo
   s.phase='collect';return {state:s,answer:prompt(s)};
  }
  if(s.phase==='confirm'){
-  if(yes){return {state:{id:s.id,lang:L,phase:'done',expires:s.expires},answer:done,...(simulation?{}:{lead:{id:s.id,name:s.values.name,contact:s.values.contact,message:summary(s)}})};}
+  if(yes){return {state:{id:s.id,lang:L,phase:'done',expires:s.expires},answer:done,...(simulation?{}:{lead:{id:s.id,name:s.values.name,contact:s.values.contact,message:summary(s)+(s.values.timing?tr('\nAvoin asia: vahvista ajankohta.','\nÅterstår: bekräfta tidpunkten.','\nPending: confirm the requested time.'):'')}})};}
   return {state:s,answer:simulation?tr('Vastaa kyllä tai ei. Tämä on demo, eikä tietoja lähetetä.','Svara ja eller nej. Det är en demo och inget skickas.','Reply yes or no. This is a demo and nothing will be sent.'):tr('Vastaa kyllä, jos tiedot voi lähettää, tai ei, jos et halua lähettää niitä.','Svara ja om uppgifterna får skickas, eller nej om du inte vill skicka dem.','Reply yes to send the details, or no to cancel.')};
  }
  const k=s.fields[s.index];
+ if(k==='timing'&&L==='fi'){
+  const date=clarifyQuoteDay(raw,s.pendingDay,now);
+  if(date?.question){s.pendingDay=date.day;return {state:s,answer:date.question};}
+  if(date?.value)raw=date.value;
+  delete s.pendingDay;
+ }
  const incoming=quoteFacts(raw).facts;
  if((k==='address'||k==='size'||k==='timing')&&!incoming[k]&&Object.entries(incoming).some(([field])=>field==='city'||(field!==k&&s.fields.includes(field)))){
    applyQuoteFacts(s,incoming);

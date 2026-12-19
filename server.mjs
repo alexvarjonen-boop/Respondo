@@ -1,3 +1,4 @@
+import {checkDemoIntake} from './demo-intake-check.mjs';
 import {demoFormReply} from './demo-form-continuation.mjs';
 import {intakeCapabilityAnswer} from './intake-interruption.mjs';
 import {importedFormTurn,isWebsiteFormRow} from './website-forms.mjs';
@@ -16656,6 +16657,7 @@ app.post('/api/public/demo-import-website', demoImportLimiter, async (req,res)=>
       candidates,
       coverage:websiteImportCoverage(bundle,allCandidates),
       truncated:allCandidates.length>candidates.length,
+      intakeCheck:checkDemoIntake(candidates,website),
       extraction:'local-demo',
     };
     if(streaming){emit({type:'result',data:result});return res.end()}
@@ -18068,6 +18070,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
           String(body.pageContext?.title||'').slice(0,300)||null]);
       return res.json({language:detectedLang,answer,conversationId,handoff:false,confidence:1,intent:'Sales qualification',
         verified:false,actions:[],products:[],canLeaveContact:false,
+        ...(sales.formChoices?{formChoices:sales.formChoices}:{}),
         salesPhotoFlow:sales.state?.phase==='collect' && sales.state.fields?.[sales.state.index]==='photos' ? sales.state.id : null});
     }
 
