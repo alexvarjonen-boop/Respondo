@@ -46,7 +46,7 @@ export function demoFormReply({scope,secret,token,message,lang='fi',rows,service
  const imported=state?.salesPreview?null:turn(message);
  if(imported?.answer){
   const active=imported.state?.importedForm&&imported.state.phase!=='done';
-  return {answer:imported.answer,...(imported.formChoices?{formChoices:imported.formChoices}:{}),...(imported.sideQuestion?{sideQuestion:true}:{}),formToken:active&&key?seal({...imported.state,expires:now+30*60*1000},key,serviceRows):null,language:imported.state?.lang||lang};
+  return {answer:imported.answer,...(imported.editChoices?{editChoices:imported.editChoices}:{}),...(imported.answerSource?{answerSource:imported.answerSource}:{}),...(imported.formChoices?{formChoices:imported.formChoices}:{}),...(imported.sideQuestion?{sideQuestion:true}:{}),formToken:active&&key?seal({...imported.state,expires:now+30*60*1000},key,serviceRows):null,language:imported.state?.lang||lang};
  }
  const intentOnly=String(message||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const informational=/^(?:miten|kuinka|mista|missa|mika|mitka|paljonko|onko|what|how|where|which|why|vad|hur|var|vilken)\b/.test(intentOnly);
@@ -62,5 +62,5 @@ export function demoFormReply({scope,secret,token,message,lang='fi',rows,service
  }
  if(!result?.answer&&!result?.append)return null;
  const active=result.state&&result.state.phase!=='done';
- return {answer:result.answer||result.append,...(active&&result.state.phase==='collect'&&result.state.fields[result.state.index]==='photos'?{requestPhotos:true}:{}),...(result.sideQuestion?{sideQuestion:true}:{}),formToken:active?seal({...result.state,salesPreview:true,expires:now+30*60*1000},key,serviceRows):null,language:result.state?.lang||lang};
+ return {answer:result.answer||result.append,...(result.state?.phase==='confirm'&&!result.state.pendingAddon?{editChoices:result.state.editChoices}:{}),...(result.answerSource?{answerSource:result.answerSource}:{}),...(active&&result.state.phase==='collect'&&result.state.fields[result.state.index]==='photos'?{requestPhotos:true}:{}),...(result.sideQuestion?{sideQuestion:true}:{}),formToken:active?seal({...result.state,salesPreview:true,expires:now+30*60*1000},key,serviceRows):null,language:result.state?.lang||lang};
 }

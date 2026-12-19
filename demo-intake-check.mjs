@@ -1,4 +1,4 @@
-import {completeWebsiteForms,importedFormTurn,isWebsiteFormRow} from './website-forms.mjs';
+import {completeWebsiteForms,importedFormTurn,isWebsiteFormRow,readWebsiteFormField} from './website-forms.mjs';
 
 function example(field,revision=false){
  if(field.options.length)return field.requiredOptions?.length?field.requiredOptions.join('; '):field.options[revision&&field.options.length>1?1:0];
@@ -22,12 +22,20 @@ export function checkDemoIntake(candidates,website){
   try{return new URL(r.sourceUrl||r.source_url).hostname.replace(/^www\./,'')===host;}catch{return false;}
  });
  const forms=completeWebsiteForms(rows);
- const kind=['quote','contact'].find(k=>forms.some(s=>s[0].kind===k));
- if(!kind)return {ok:false,detail:'No complete quote or contact form was found to test.'};
+ if(!forms.length)return {ok:false,detail:'No complete forms were found.',forms:[]};
+ const reports=forms.map(schema=>{
+  const id=schema[0].id,formRows=rows.filter(r=>readWebsiteFormField(r)?.id===id);
+  const result=testPath(formRows,schema[0].kind);
+  return {...result,kind:schema[0].kind,url:formRows[0].sourceUrl||formRows[0].source_url,firstField:schema[0].label};
+ });
+ const passed=reports.filter(r=>r.ok).length;
+ return {ok:passed===reports.length,detail:passed+' / '+reports.length+' form paths passed.',forms:reports};
+}
+function testPath(rows,kind){
  let state;
  const send=message=>{const result=importedFormTurn({state,message,rows,newId:'demo-check',preview:true});state=result?.state;return result;};
  const fail=detail=>({ok:false,detail});
- send(kind==='quote'?'Haluan tarjouksen':'Ottakaa yhteyttä');
+ send({quote:'Haluan tarjouksen',contact:'Ottakaa yhteyttä',booking:'Haluan varata ajan'}[kind]);
  if(!state)return fail('The request could not select a single matching form.');
  const expected=new Map();
  let grouped=false,interrupted=false;
