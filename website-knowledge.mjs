@@ -1735,6 +1735,10 @@ export function usableWebsiteRow(row) {
       (supplementalCompanyDetail({heading:row.title,text:row.answer},source) ||
        (labeled && verifiedDefinitionSpecification(row.title,labeled,source))));
   }
+  if(row.approved===true&&httpUrl(row.source_url||row.sourceUrl)
+    && /^(?:sisäänkäynti|entrance|ingång|pysäköinti|parking|parkering)$/i.test(String(row.title||'').trim())
+    && /sisäänkäynti|entrance|ingång|pysäköi|parking|parkering/i.test(String(row.answer||''))
+    && String(row.answer||'').length>=15&&String(row.answer||'').length<=480)return true;
   const serviceTitle=String(row.title||'').match(/^Palvelut\s*:\s*(.+)$/i);
   if (
     serviceTitle &&

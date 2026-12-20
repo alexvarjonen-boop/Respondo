@@ -8054,7 +8054,14 @@ function splitIndependentCustomerQuestions(message) {
     // "What does it cost?" after "Do you sell this?" is dependent.
     // Apply the pronoun guard to EACH later question, not just the second.
     if(cleaned.slice(1).some(x=>dependent.test(x))) continue;
-    const topics=parts.map(part=>queryTopic(part)||
+    const visitTopic=part=>{
+      const q=normalizeSearchText(part);
+      if(/^(?:missa te oo(?:tte|lette)|where are you located|var finns ni)/.test(q))return 'location';
+      if(/paaseeko autolla|pysakoi|parkkipai|where can i park/.test(q))return 'parking';
+      if(/tarviiko varata aika|tarvitseeko varata aika/.test(q))return 'booking';
+      return '';
+    };
+    const topics=parts.map(part=>visitTopic(part)||queryTopic(part)||
       (/^(?:when do you deliver|when will you deliver|nar levererar ni|nar levererar du)\b/.test(normalizeSearchText(part))?'delivery':
       /^(?:kan jag betala|kan man betala)\b/.test(normalizeSearchText(part))?'payment':''));
     if(topics.every(topic=>topic && topic!=='faq') &&
