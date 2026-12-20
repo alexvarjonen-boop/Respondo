@@ -11,7 +11,7 @@ export function customerNotes(text){
 }
 export function scopedMove(text){
  const result={};let side;
- for(const clause of fold(text).split(/[,;.]|\s+(?=(?:uudessa|uudelle|lahto|nykyisessa|kohteessa|perilla))/)){
+ for(const clause of fold(text).replace(/(\d)\.\s*(?=kerro)/g,'$1 ').split(/[,;.]|\s+(?=(?:uudessa|uudelle|lahto|nykyisessa|kohteessa|perilla))/)){
   if(/\b(?:lahto\w*|nykyisessa|vanhassa)/.test(clause))side='mista';
   else if(/\b(?:uudessa|uudelle|kohteessa|perilla)/.test(clause))side='mihin';
   if(!side)continue;

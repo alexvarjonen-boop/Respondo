@@ -16940,7 +16940,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
     if(previewModelTenantId)markPreview();
     const firstPartyRespondoPreview=isRespondoDemoWebsite||previewIsFirstPartyRespondo;
     const demoSalesServices=demoLocalModelRows.filter(row=>['services','pricing'].includes(knowledgeRowTopic(row)));
-    if(!firstPartyRespondoPreview&&!previewModelTenantId&&trustedImportedDemoWebsite){
+    if(pool&&!firstPartyRespondoPreview&&!previewModelTenantId&&trustedImportedDemoWebsite){
         const matched=await q("SELECT sales_quote_policy FROM tenants WHERE active=true AND lower(split_part(regexp_replace(website,'^https?://(www\\.)?','','i'),'/',1))=$1 AND sales_quote_policy<>'{}'::jsonb LIMIT 2",[normalizeHost(trustedImportedDemoWebsite)]);
         if(matched.rowCount===1)previewQuotePolicy=matched.rows[0].sales_quote_policy;
       }

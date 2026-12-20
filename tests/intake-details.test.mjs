@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {importedFormTurn,websiteFormRows} from '../website-forms.mjs';
 import {unreadForm,changedFormFields} from '../form-review.mjs';
-import {customerNotes,conflictingArea} from '../intake-details.mjs';
+import {customerNotes,conflictingArea,scopedMove} from '../intake-details.mjs';
 const url='https://demo.test/muutto';
 const rows=labels=>websiteFormRows({url,websiteForms:[labels.map((label,index)=>({id:'aaaaaaaaaaaaaaaa',index,total:labels.length,label,kind:'quote',options:[],required:true,type:'text'}))]});
 test('moving facts are scoped to each address; owner question precedes confirmation',()=>{
@@ -15,6 +15,7 @@ test('moving facts are scoped to each address; owner question precedes confirmat
  r=send('15 metriä');assert.match(r.answer,/15 metriä/);assert.match(send('kyllä').lead.message,/kantomatka on\? 15 metriä/);
 });
 test('customer role, preference, discrepancy, unread and changed fields',()=>{
+ assert.equal(scopedMove('Uudessa talossa 3. kerros')['mihin floor'],'3');
  assert.ok(customerNotes('Öljyn ostan itse').supplied);assert.ok(customerNotes('laittakaa mieluummin tekstari neljän jälkeen').contact);
  assert.deepEqual(conflictingArea('Mitat ovat 5 × 8 m','30 m²'),['30','40']);
  assert.equal(unreadForm('<iframe src="https://tally.so/embed/example"></iframe>',url,[]).url,url);
