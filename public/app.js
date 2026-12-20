@@ -4765,6 +4765,7 @@ async function dashboard(options = {}) {
               <label>${appText('Vastaustyyli','Svarsstil','Response style')}</label>
               <select name="tone">
                 <option value="Luonteva ja ystävällinen" ${profileValue('Vastaustyyli').includes('Luonteva') || !profileValue('Vastaustyyli') ? 'selected' : ''}>Luonteva ja ystävällinen</option>
+                <option value="Teitittelevä ja kohtelias" ${profileValue('Vastaustyyli').includes('Teitittelevä') ? 'selected' : ''}>${appText('Teitittelevä ja kohtelias','Formellt och artigt tilltal','Formal and polite address')}</option>
                 <option value="Lyhyt ja suora" ${profileValue('Vastaustyyli').includes('Lyhyt') ? 'selected' : ''}>Lyhyt ja suora</option>
                 <option value="Asiallinen ja ammattimainen" ${profileValue('Vastaustyyli').includes('Asiallinen') ? 'selected' : ''}>Asiallinen ja ammattimainen</option>
               </select>

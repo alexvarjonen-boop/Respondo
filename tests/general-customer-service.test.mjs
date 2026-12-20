@@ -42,3 +42,9 @@ test('resolution votes stay distinct from helpfulness, scoped and idempotent',as
  assert.deepEqual(await saveConversationFeedback(db,id,'visitor-123',{conversationId:id,resolved:false}),{recorded:true});
  await assert.rejects(saveConversationFeedback(db,id,'visitor-123',{conversationId:id,resolved:'yes'}),TypeError);
 });
+import {groundedBudgetProductAnswer} from '../product-budget.mjs';
+test('rain shoes under a hundred require published waterproofing and an in-budget price',()=>{
+ const shoe=(name,price)=>({name,price,productType:'kengät',currency:'EUR',row:{id:name,approved:true}});
+ const reply=groundedBudgetProductAnswer([shoe('Sandaali',60),shoe('Vedenpitävä kenkä',89),shoe('Sadekenkä',110)],'Tarvitsen sateeseen sopivat kengät alle satasella','fi');
+ assert.deepEqual(reply.sourceIds,['Vedenpitävä kenkä']);
+});
