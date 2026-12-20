@@ -1,3 +1,4 @@
+import {serviceQuestion,asksPetPolicy,unconfirmedPetPolicy,durationFollowup,publishedSupportInstruction,serviceAdvice} from './support-routing.mjs';
 import {changedFormFields} from './form-review.mjs';
 import {priceQuestion,schedulingQuestion,promiseReply,servicePriceReply,minimumFees,staffSummary,localized} from './quote-quality.mjs';
 import {checkDemoIntake} from './demo-intake-check.mjs';
@@ -8010,14 +8011,14 @@ function conciseKnowledgeAnswer(row, query) {
 function splitIndependentCustomerQuestions(message) {
   const raw=String(message||'').trim();
   if(raw.length<20 || raw.length>500 || /https?:\/\/|[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(raw)) return null;
-  const questionStart=/^(?:paljonko|mita|mika|mitka|miten|milloin|monelta|mihin aikaan|miss[aa]|kuinka|kauanko|onko|voiko|voinko|saako|saanko|miksi|missapa|kerro|enta|entapa|what|when|where|how|which|who|can|could|do|does|is|are|why|will|what about|vad|hur|nar|var|vilken|vilka|kan|har|finns|ar|varfor)\b/;
+  const questionStart=/^(?:paljonko|mita|mika|mitka|miten|milloin|monelta|mihin aikaan|miss[aa]|kuinka|kauanko|onko|voiko|voinko|saako|saanko|miksi|missapa|paaseeko|tarviiko|tarvitseeko|ootteko|kerro|enta|entapa|what|when|where|how|which|who|can|could|do|does|is|are|why|will|what about|vad|hur|nar|var|vilken|vilka|kan|har|finns|ar|varfor)\b/;
   const dependent=/\b(?:se|sen|sita|siita|sille|tama|tuo|toi|niita|it|its|that|this|them|those|they|det|den|detta|dem|samma)\b/;
   // Split only two or three COMPLETE questions. Each answer traverses the
   // same tenant-scoped engine independently and incomplete parts cannot
   // borrow another part's source evidence.
   // Determine clause starts after normalization, so Finnish/Swedish
   // accented final letters do not interact with ASCII regex word boundaries.
-  const chunks=raw.split(/\?\s*(?=[\p{L}])|\s+(?:ja|and|och)\s+/iu);
+  const chunks=raw.split(/\?\s*(?=[\p{L}])|,\s+(?=(?:pääseekö|tarviiko|tarvitseeko|saako|onko|can|is|finns)\s)|\s+(?:ja|and|och)\s+/iu);
   const merged=[];
   for(const chunk of chunks){
     const part=chunk.replace(/^\s*(?:ja|and|och)\s+/iu,'').trim();
@@ -8255,6 +8256,20 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
     }
   }
 
+  const instruction=publishedSupportInstruction(originalMessage,rows,responseLang);
+  if(instruction)return instruction;
+  const advice=serviceAdvice(originalMessage,rows.filter(r=>knowledgeRowTopic(r)==='services'),responseLang);
+  if(advice)return advice;
+  const duration=durationFollowup(originalMessage,history,rows);
+  if(duration)return duration;
+  if(asksPetPolicy(originalMessage)&&!rows.some(r=>/\b(?:koir|lemmik|dogs?\b|pets?\b|hund|husdjur)/i.test(normalizeSearchText(r.title+' '+r.answer)))){
+    return {answer:unconfirmedPetPolicy(responseLang),handoff:true,confidence:.2,intent:'Asiakaskysymys',sourceIds:[],selected:[]};
+  }
+  if(serviceQuestion(originalMessage)!==originalMessage){
+    let source;
+    const direct=intakeCapabilityAnswer(originalMessage,rows.filter(row=>knowledgeRowTopic(row)==='services'),responseLang,row=>{source=row});
+    if(direct&&source)return {answer:direct,handoff:false,confidence:.92,intent:'Palvelut',sourceIds:[source.id].filter(Boolean),selected:[source]};
+  }
   const reference=resolveRateReference(originalMessage,history,rows,responseLang);
   if(reference?.clarify)return {answer:reference.clarify,handoff:false,confidence:.85,intent:'Tarkennus',sourceIds:[],selected:[]};
   if(reference?.subject){
@@ -14799,6 +14814,7 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       knowledge: k.rows,
       unanswered: dashboardUnanswered,
       recentConversations: recent.rows,
+      reportedResolutions:(await q("SELECT count(*) FILTER(WHERE customer_resolved)::int AS yes,count(*) FILTER(WHERE customer_resolved=false)::int AS no FROM conversations WHERE tenant_id=$1 AND customer_resolved IS NOT NULL AND created_at>=NOW()-INTERVAL '30 days'",[tenant.id])).rows[0],
       savedReplays:(await q('SELECT id,question,created_at FROM conversations WHERE tenant_id=$1 AND saved_replay=true ORDER BY created_at DESC LIMIT 100',[tenant.id])).rows,
       businessIntelligence: summarizeBusinessSignals({conversations:recent.rows,stats:a,knowledgeStats:truthStats.rows[0]}),
       daily: daily.rows,
@@ -20344,6 +20360,7 @@ async function ensureRuntimeSchema() {
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_roadmap_suggestion TEXT NOT NULL DEFAULT ''");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_labs_enabled BOOLEAN NOT NULL DEFAULT FALSE");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sales_quote_policy JSONB NOT NULL DEFAULT '{}'::jsonb");
+  await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS customer_resolved BOOLEAN");
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS saved_replay BOOLEAN NOT NULL DEFAULT FALSE");
   await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS quote_stage TEXT, ADD COLUMN IF NOT EXISTS quoted_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS won_at TIMESTAMPTZ");
   await q('ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sales_notification_email TEXT');

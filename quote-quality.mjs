@@ -1,3 +1,5 @@
+import {supportPurpose} from './support-routing.mjs';
+import {isIntakeSideQuestion} from './intake-interruption.mjs';
 import {ruleFor,noteLines} from './intake-details.mjs';
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export const localized=(lang,fi,sv,en)=>({fi,sv,en}[lang]||fi);
@@ -58,6 +60,14 @@ export function staffSummary(s){
 export function coordinatedQuote(args,core){
  const {state,message,lang='fi',now=Date.now()}=args;
  const t=(fi,sv,en)=>localized(state?.lang||lang,fi,sv,en);
+ const active=state&&state.expires>now&&state.phase!=='done';
+ const purpose=supportPurpose(message);
+ if(!active&&purpose&&!/haluan tarjouksen|pyydän tarjousta|i want a quote|jag vill ha en offert/i.test(message))return null;
+ const interrupt=isIntakeSideQuestion(message)||purpose;
+ if(active&&interrupt&&(state.waitingPreference||state.waitingRule||state.chooseSites)){
+  const resume=state.waitingRule||(state.waitingPreference?t('Miten haluaisit, että otamme yhteyttä?','Hur vill du bli kontaktad?','How would you like us to contact you?'):t('Haluatko kohteille erilliset tarjoukset?','Vill du ha separata offerter?','Would you like separate quotes?'));
+  return {state,answer:resume,append:resume,sideQuestion:true};
+ }
  const ask=t('Haluatko erilliset tarjoukset näille kahdelle kohteelle? Vastaa kyllä tai ei.','Vill du ha separata offerter för de två objekten? Svara ja eller nej.','Would you like separate quotes for these two sites? Reply yes or no.');
  const prefix=t('Haluan tarjouksen ','Jag vill ha en offert för ','I want a quote for ');
  const sites=!priceQuestion(message)&&(!state||state.phase==='done'||state.expires<=now)&&sitePair(message);

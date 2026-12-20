@@ -2214,6 +2214,7 @@
         const label=document.createElement('span');
         label.textContent=experienceText('Oliko tästä apua?','Var detta till hjälp?','Was this helpful?');
         box.appendChild(label);
+        let askingResolution=false;
         for(const [helpful,caption] of [
           [true,experienceText('Kyllä','Ja','Yes')],
           [false,experienceText('Ei','Nej','No')]
@@ -2228,9 +2229,16 @@
                 method:'POST',mode:'cors',credentials:'omit',
                 headers:{'Content-Type':'text/plain;charset=UTF-8'},
                 body:JSON.stringify({widgetToken:token,visitorRef,
-                  conversationId:data.conversationId,helpful})
+                  conversationId:data.conversationId,...(askingResolution?{resolved:helpful}:{helpful})})
               });
               if(!response.ok)throw Error('Feedback not saved');
+              if(!askingResolution){
+                askingResolution=true;
+                label.textContent=experienceText('Ratkesiko asiasi?','Fick du ditt ärende löst?','Was your issue resolved?');
+                box.setAttribute('aria-label',label.textContent);
+                for(const button of box.querySelectorAll('button'))button.disabled=false;
+                return;
+              }
               box.replaceChildren(document.createTextNode(
                 experienceText('Kiitos palautteesta!','Tack för din feedback!','Thanks for your feedback!')
               ));
