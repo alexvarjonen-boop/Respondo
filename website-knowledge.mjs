@@ -1,3 +1,4 @@
+import {unreadForm} from './form-review.mjs';
 import {extractWebsiteForms,websiteFormRows,isWebsiteFormRow,readWebsiteFormField} from './website-forms.mjs';
 import {extractBranchWeeklyHours} from './branch-hours-import.mjs';
 import {structuredBusinessFacts} from './structured-business-facts.mjs';
@@ -848,7 +849,8 @@ export function extractBusinessDocument(html, url) {
     if (!/^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(tag) && !/\/\s*>$/.test(token)) stack.push({tag,skip,href,text:'',cells:tag === 'tr' ? [] : undefined,span:Math.max(Number(a.colspan||1),Number(a.rowspan||1)),priceHeaders:null,outerHeading:heading,outerSuppressed:suppressedHeading});
   }
   flush();
-  return {url, blocks, links, products, faqPairs, servicePairs, specPairs, structuredFacts, storeAvailabilityFacts, shippingThresholdFacts, contactForm:hasContactForm(html), websiteForms:extractWebsiteForms(html,url), text:blocks.map(x=>x.text).join('\n')};
+  const websiteForms=extractWebsiteForms(html,url);
+  return {url, blocks, links, products, faqPairs, servicePairs, specPairs, structuredFacts, storeAvailabilityFacts, shippingThresholdFacts, contactForm:hasContactForm(html),websiteForms,unreadForm:unreadForm(html,url,websiteForms), text:blocks.map(x=>x.text).join('\n')};
 }
 
 export function businessFactKind(text, context = '') {

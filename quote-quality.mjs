@@ -1,3 +1,4 @@
+import {ruleFor,noteLines} from './intake-details.mjs';
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export const localized=(lang,fi,sv,en)=>({fi,sv,en}[lang]||fi);
 export function priceQuestion(text){return /^(?:(?:hei|moi|hi|hej)[ ,!]+)?(?:paljonko|mita maksaa|mika on (?:.*hinta|minimiveloitus|vahimmaisveloitus)|how much|what(?:'s| is) (?:the |your )?(?:price|minimum charge|minimum fee)|vad kostar|hur mycket)\b/i.test(fold(text));}
@@ -73,7 +74,39 @@ export function coordinatedQuote(args,core){
   if(next?.state&&separate)next.state.nextSite=state.chooseSites[1];
   return next;
  }
+ if(state?.waitingRule&&state.expires>now){
+  if(/^(?:peruuta|cancel|avbryt)$/i.test(message))return {state:null,answer:t('Peruutettu.','Avbrutet.','Cancelled.')};
+  if(!message||message.length>500||/\?$/.test(message))return {state,answer:state.waitingRule};
+  const draft={...state,ruleAnswer:{question:state.waitingRule,value:message}};
+  const review=draft.savedReview;delete draft.waitingRule;delete draft.savedReview;
+  return {state:draft,answer:noteLines(draft,draft.lang).slice(-1)[0]+'\n'+review,editChoices:draft.editChoices};
+ }
+ if(state?.phase==='confirm'&&state.expires>now&&!state.waitingRule){
+  if(message==='edit contact preference')return {state:{...state,waitingPreference:true},answer:t('Miten ja milloin haluaisit, että otamme yhteyttä?','Hur och när vill du bli kontaktad?','How and when would you like us to contact you?')};
+  if(state.waitingPreference&&!/^(?:peruuta|cancel|avbryt)$/i.test(message)){
+   const draft={...state,notes:{...state.notes,contact:String(message).slice(0,200)}};delete draft.waitingPreference;
+   const review=state.preferenceReview||'';
+   return {state:draft,answer:review.replace(/(?:Yhteydenottotoive|Preferred contact|Önskad kontakt):[^\n]*\n?/g,'')+'\n'+noteLines(draft,draft.lang)[0],editChoices:state.editChoices};
+  }
+ }
  const result=core(args);
+ if(result?.state&&args.ownerRule&&!result.state.ruleAnswer){
+  const known=ruleFor(args.ownerRule,result.state,message);
+  if(known?.value)result.state.ruleAnswer=known;
+ }
+ if(result?.state?.phase==='confirm'&&result.answer&&!result.sideQuestion&&!result.state.pendingAddon){
+  const edits=(result.editChoices||result.state.editChoices||[]).filter(e=>e.value!=='edit contact preference');
+  result.editChoices=[...edits,{label:t('Yhteydenottotoive','Kontaktönskemål','Contact preference'),value:'edit contact preference'}];
+  result.state.editChoices=result.editChoices;result.state.preferenceReview=result.answer;
+ }
+ if(result?.state?.phase==='confirm'&&!result.sideQuestion&&!result.state.pendingAddon&&!result.state.ruleAnswer&&args.ownerRule&&(!result.state.importedForm||result.state.schema[0].kind==='quote')){
+  const rule=ruleFor(args.ownerRule,result.state,message);
+  if(rule){
+   if(rule.value){result.state.ruleAnswer=rule;result.answer=rule.question+' '+rule.value+'\n'+result.answer;}
+   else{result.state.waitingRule=rule.question;result.state.savedReview=result.answer;result.state.editChoices=result.editChoices||result.state.editChoices;result.answer=rule.question;delete result.editChoices;}
+  }
+ }
+
  if(state?.nextSite&&state.expires>now&&result?.state?.phase==='done'){
   const next=core({...args,state:null,message:prefix+state.nextSite});
   if(next?.state)return {...result,state:next.state,answer:result.answer+'\n\n'+t('Seuraava kohde: ','Nästa objekt: ','Next site: ')+state.nextSite+'\n'+(next.answer||next.append)};

@@ -51,6 +51,8 @@ jobs:
       - name: Check multilingual widget in Chrome
         if: always()
         run: NODE_ENV=test node --import ./scripts/test-network-guard.mjs scripts/dialogue-browser.mjs
+      - name: Test quote demo on a touch viewport
+        run: NODE_ENV=test node --import ./scripts/test-network-guard.mjs scripts/dialogue-browser.mjs --mobile
       - name: Compare both answer benchmarks against release branch
         if: always() && github.event_name == 'pull_request' && github.base_ref == 'feature/ollama-stable-release'
         shell: bash

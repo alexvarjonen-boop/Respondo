@@ -1,3 +1,4 @@
+import {customerNotes,conflictingArea,noteLines,scopedMove} from './intake-details.mjs';
 import {coordinatedQuote,scopeChange,sameWork,amendedScope,datedPreference,priceQuestion} from './quote-quality.mjs';
 import {unknownSize,measurementLabel,measuredArea,dimensionPrompt} from './intake-measurements.mjs';
 import {clarifyQuoteDay} from './quote-day.mjs';
@@ -278,13 +279,20 @@ function coreTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date
  };
  const applicable=(s,f)=>!has(f,'when')||s.values[0]===f.when;
  const visibleIndices=s=>s.schema.flatMap((f,i)=>applicable(s,f)?[i]:[]);
- const summary=s=>[...visibleIndices(s).map((i,n)=>(n+1)+'. '+s.schema[i].label+': '+(s.estimateFields?.[i]?tr('Pinta-ala arvioitava','Ytan behöver uppskattas','Area to be estimated'):s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))),...(s.exclusions?.length?[tr('Rajattu pois','Ingår inte','Excluded')+': '+s.exclusions.join(', ')]:[]),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[])].join('\n');
+ const summary=s=>[...visibleIndices(s).map((i,n)=>(n+1)+'. '+s.schema[i].label+': '+(s.estimateFields?.[i]?tr('Pinta-ala arvioitava','Ytan behöver uppskattas','Area to be estimated'):s.values[i]||tr('Ei ilmoitettu','Ej angivet','Not provided'))),...noteLines(s,L),...(s.exclusions?.length?[tr('Rajattu pois','Ingår inte','Excluded')+': '+s.exclusions.join(', ')]:[]),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[])].join('\n');
  // Only fill unambiguous fields using the original form's validator.
  const inferredValues=(draft,opening=false)=>{
   const {facts,description}=quoteFacts(raw);
   if(opening&&description!==quoteDescription(description))facts.scope=quoteDescription(description);
   const kinds={size:/^(?:pinta-ala|koko|area|yta)(?:\s*\(m²\))?$/,address:/^(?:katuosoite|kohdeosoite|osoite|address|street address|gatuadress)$/,timing:/^(?:toivottu ajankohta|ajankohta|timing|preferred date|onskad tidpunkt)$/,contact:/^(?:sahkoposti|e-?mail|e-post)$/,scope:/^(?:palvelu|tyon kuvaus|service|tjanst)$/};
   const mapped=[];
+  const move=scopedMove(raw);
+  for(const i of visibleIndices(draft)){
+   const field=draft.schema[i],key=norm(field.label).match(/^(mista|mihin)\s*[–—-]\s*(kerros|hissi)$/);
+   if(!key)continue;
+   const val=move[key[1]+' '+(key[2]==='hissi'?'lift':'floor')];
+   if(val&&parseAnswer(field,val)!==null)mapped.push([i,val]);
+  }
   for(const [kind,value] of Object.entries(facts)){
    if(!kinds[kind])continue;
    const targets=visibleIndices(draft).filter(i=>kinds[kind].test(norm(draft.schema[i].label)));
@@ -307,7 +315,7 @@ function coreTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date
  const routeLabel={quote:tr('Tarjouspyyntö','Offert','Quote'),booking:tr('Ajanvaraus','Tidsbokning','Booking'),contact:tr('Yhteydenotto','Kontakt','Contact')};
  const begin=(schema,opening)=>{
   const s={id:active?state.id:newId,importedForm:true,lang:L,phase:'collect',schema,index:0,values:{},expires:now+86400000};
-  raw=opening;
+  s.opening=opening;s.notes=customerNotes(opening);raw=opening;
   for(const [i,v] of inferredValues(s,true))s.values[i]=v;
   return reply(s,tr('Totta kai! ','Absolut! ','Of course! ')+advance(s));
  };
@@ -345,6 +353,26 @@ function coreTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date
  const current=completeWebsiteForms(rows).find(form=>form[0].id===s.schema?.[0]?.id);
  if(!current||!isDeepStrictEqual(current,s.schema))return reply(null,tr('Lomakkeen tiedot ovat muuttuneet. Aloita pyyntö uudelleen.','Formuläret har ändrats. Börja om med din förfrågan.','The form has changed. Please start your request again.'));
 
+ const areaFields=visibleIndices(s).filter(i=>measurementLabel.test(s.schema[i].label)&&!s.schema[i].options.length);
+ if(s.areaChoice&&!cancel){
+  const value=raw.match(/^(\d+(?:[.,]\d+)?)(?:\s*m[²2])?$/i)?.[1]?.replace(',','.');
+  if(value&&s.areaChoice.values.includes(value)&&parseAnswer(s.schema[s.areaChoice.index],value)!==null){
+   s.values[s.areaChoice.index]=value;delete s.areaChoice;return reply(s,advance(s));
+  }
+  return reply(s,s.areaChoice.values.join(' / ')+' m²?');
+ }
+ if(areaFields.length===1){
+  const i=areaFields[0],v=conflictingArea(raw,s.values[i]);
+  if(v&&parseAnswer(s.schema[i],v[1])!==null){s.areaChoice={index:i,values:v};return reply(s,tr('Mitoista tulee ','Måtten ger ','The dimensions give ')+v[1]+' m². '+tr('Kumpi pinta-ala kuuluu työhön?','Vilken yta gäller arbetet?','Which area is included in the work?')+' '+v.join(' / ')+' m²?');}
+ }
+ const notes=customerNotes(raw);
+ if(Object.keys(notes).length&&!isIntakeSideQuestion(raw)){
+  s.notes={...s.notes,...notes};
+  const contact=raw.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\+?\d[\d -]{6,}\d/i)?.[0];
+  const f=s.schema[s.index];
+  if(contact&&f&&['email','tel'].includes(f.type)&&parseAnswer(f,contact)!==null){s.values[s.index]=contact;}
+  return reply(s,tr('Kirjasin tämän. ','Noterat. ','Noted. ')+advance(s));
+ }
  const removed=s.schema[0].kind==='quote'&&scopeChange(raw);
  if(removed){
   s.addons=(s.addons||[]).filter(v=>!sameWork(v,removed));
@@ -378,6 +406,7 @@ function coreTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date
   const phone=s.schema.findIndex(f=>applicable(s,f)&&(f.type==='tel'||/phone|puhel|telefon/.test(norm(f.label))));
   const name=find(/^(?:nimi|name|namn|etu.nimi|fornamn|first name|full name|koko nimi|your name|ditt namn|yhteyshenkilo|contact person)/);
   const result=reply({id:s.id,importedForm:true,lang:L,phase:'done',expires:s.expires},preview?tr('Demo valmis. Oikeaa pyyntöä ei lähetetty.','Demon är klar. Ingen riktig förfrågan skickades.','Demo complete. No real request was sent.'):tr('Kiitos! Pyyntösi on tallennettu meille.','Tack! Din förfrågan har sparats hos oss.','Thank you! Your request has been saved for us.'));
+  if(preview)result.teamPreview=summary(s);
   if(!preview)result.lead={id:s.id,name:s.values[name]||'',contact:s.values[email]||s.values[phone]||'',message:(s.schema[0].kind==='booking'?tr('Varauspyyntö – aika vahvistettava','Bokningsförfrågan – tid ska bekräftas','Booking request – time to be confirmed')+'\n':'')+summary(s)+(s.schema.some((f,i)=>applicable(s,f)&&s.values[i]&&(f.type==='date'||/ajankohta|toiveaika|preferred date|önskad tid/i.test(f.label)))&&s.schema[0].kind==='quote'?tr('\nAvoin asia: vahvista toivottu ajankohta.','\nÅterstår: bekräfta önskad tid.','\nPending: confirm the requested date.'):'')};
   return result;
  }
@@ -422,7 +451,7 @@ function coreTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date
   }
  }else{
   const mapped=inferredValues(s);
-  if(mapped.length>1&&!s.editing){
+  if((mapped.length>1||mapped.length&&Object.keys(scopedMove(raw)).length)&&!s.editing){
    for(const [i,v] of mapped)if(!has(s.values,i))staged.set(i,v);
   }else{
    const value=parseAnswer(f,raw);

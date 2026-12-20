@@ -7,10 +7,11 @@ import {readFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {once} from 'node:events';
-const live=process.argv.includes('--live');
+import {mobileFixture,mobileTurns} from './mobile-quote-fixture.mjs';
+const live=process.argv.includes('--live'),mobile=process.argv.includes('--mobile');
 
 if(!live&&process.env.NODE_ENV!=='test')throw Error('Requires test mode');
-const app=live?null:(await import('../server.mjs')).app;
+const app=live||mobile?null:(await import('../server.mjs')).app;
 const widget=await readFile(new URL('../public/widget.js',import.meta.url));
 const page='<!doctype html><html lang="en"><meta charset="utf-8"><body><div id="preview"></div>'+
  '<script>const historyRows=[];document.querySelector("#preview").respondoPreviewChat=async({message,lang})=>{'+
@@ -18,6 +19,7 @@ const page='<!doctype html><html lang="en"><meta charset="utf-8"><body><div id="
  'const reply=await response.json();historyRows.push({question:message,answer:reply.answer});return reply}</script>'+
  '<script src="/widget.js" data-company="fixture" data-preview-target="preview" data-lang="en"></script>';
 const server=createServer((req,res)=>{
+ if(mobile){void mobileFixture(req,res);return;}
  if(req.url==='/app'){res.setHeader('content-type','text/html');return res.end(page);}
  if(req.url==='/widget.js'){res.setHeader('content-type','text/javascript');return res.end(widget);}
  if(req.url.startsWith('/api/app/widget-preview/fixture/widget-token'))return res.end('{"token":"fixture"}');
@@ -56,7 +58,7 @@ try{
  const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
  await send('Page.enable',{},sessionId);
  await send('Runtime.enable',{},sessionId);
- const pageUrl=live?'https://respondoai.fi/':'http://127.0.0.1:'+server.address().port+'/app';
+ const pageUrl=live?'https://respondoai.fi/':'http://127.0.0.1:'+server.address().port+(mobile?'/mobile?sales_preview=1&website=https://example.test':'/app');
  async function navigate(){
   const loaded=Promise.withResolvers();
   onPageEvent=event=>{
@@ -72,7 +74,9 @@ try{
   const deadline=setTimeout(()=>loaded.reject(Error('Chrome page did not load in 15s')),15000);
   try{await loaded.promise;}finally{clearTimeout(deadline);}
  }
+ if(mobile)await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true},sessionId);
  await navigate();
+ if(mobile){await send('Emulation.setTouchEmulationEnabled',{enabled:true},sessionId);await mobileTurns(send,sessionId);}else{
  async function productionTurns(){
   async function until(fn){
    for(let i=0;i<600;i++){if(fn())return;await new Promise(r=>setTimeout(r,50));}
@@ -143,6 +147,7 @@ try{
  assert.match(answers[2][1],live?/kopioi/i:/asiakaspalvelijaa/i);
  assert.match(answers[3][1],live?/copy/i:/person/i);
  assert.match(answers[4][1],live?/kopiera/i:/kundtjänsten/i);
+ }
 }finally{
  if(chrome.pid&&chrome.exitCode===null){chrome.kill();await once(chrome,'exit');}
  if(!live){server.close();server.closeAllConnections();}
