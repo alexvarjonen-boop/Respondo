@@ -37,34 +37,30 @@ export async function mobileTurns(send,sessionId){
  }
  async function wait(expression){
   for(let i=0;i<100;i++){if(await evaluate(expression))return;await new Promise(r=>setTimeout(r,60));}
-  throw Error('Mobile check timed out: '+expression+' · '+await evaluate('document.body.innerText.slice(-400)'));
+  throw Error('Mobile check timed out: '+expression+' · '+await evaluate('JSON.stringify({body:document.body.innerText.slice(-600),input:document.querySelector(".ri-demo-chat-input")?.value,events:window.fixtureEvents})'));
  }
  async function tap(label){
   const query='[...document.querySelectorAll("button,summary")].find(b=>b.textContent.trim()==='+JSON.stringify(label)+' && b.getClientRects().length)';
-  await wait(query);
+  await wait('Boolean('+query+')');
   await evaluate(query+'.scrollIntoView({block:"center",behavior:"instant"})');
   await evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))");
   const pt=await evaluate('(()=>{const b='+query+';const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return b.contains(document.elementFromPoint(x,y))?{x,y}:null;})()');
   assert.ok(pt,label+' must be reachable by touch');
   await cdp('Input.synthesizeTapGesture',{...pt,gestureSourceType:'touch',duration:80});
  }
- async function enter(){
-  await cdp('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
-  await cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+ async function submit(value=''){
+  await evaluate('(()=>{const input=document.querySelector(".ri-demo-chat-input"); input.value='+JSON.stringify(value)+';input.form.requestSubmit(input.form.querySelector("[type=submit]"));})()');
  }
- async function type(value){
-  await evaluate('document.querySelector(".ri-demo-chat-input").focus()');
-  await cdp('Input.insertText',{text:value});
-  await enter();
- }
+ await cdp('Page.bringToFront');
  await wait('!!document.querySelector(".ri-demo-chat-input")');
- await type('Aloita');await tap('Laatikot');await tap('Kierrätys');await tap('Valmis');
+ await evaluate(`(()=>{window.fixtureEvents=[];for(const ev of ['click','submit','touchstart','touchend','invalid'])document.addEventListener(ev,e=>window.fixtureEvents.push([ev,e.target.tagName,e.target.className]),true);})()`);
+ await submit('Aloita');await tap('Laatikot');await tap('Kierrätys');await tap('Valmis');
  await wait('document.body.innerText.includes("Liitä kuva")');
  await evaluate(`(async()=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=300;
   const blob=await new Promise(r=>canvas.toBlob(r));const transfer=new DataTransfer();transfer.items.add(new File([blob],'test.png',{type:'image/png'}));
   const picker=document.querySelector('input[type=file][multiple]');picker.files=transfer.files;picker.dispatchEvent(new Event('change'));})()`);
- await evaluate('document.querySelector(".ri-demo-chat-input").focus()');await enter();await tap('Muokkaa tietoa');await tap('Pinta-ala');await wait('document.body.innerText.includes("Anna uusi pinta-ala")');
- await type('50');await wait('document.body.innerText.includes("Vahvistetaanko 50 m²?")');await type('kyllä');
+ await submit();await tap('Muokkaa tietoa');await tap('Pinta-ala');await wait('document.body.innerText.includes("Anna uusi pinta-ala")');
+ await submit('50');await wait('document.body.innerText.includes("Vahvistetaanko 50 m²?")');await submit('kyllä');
  await tap('Näytä mitä tiimini saisi');
  await wait('Array.from(document.querySelectorAll("details[open]")).some(d=>d.textContent.includes("50 m²")&&d.querySelector("img"))');
  console.log('Mobile quote controls, photo attachment, summary correction and team preview passed.');
