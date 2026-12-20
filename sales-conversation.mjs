@@ -1,3 +1,4 @@
+import {customerNotes,conflictingArea,noteLines,scopedMove} from './intake-details.mjs';
 import {coordinatedQuote,scopeChange,sameWork,amendedScope,datedPreference,priceQuestion} from './quote-quality.mjs';
 import {unknownSize,measurementLabel,measuredArea,dimensionPrompt} from './intake-measurements.mjs';
 import {clarifyQuoteDay} from './quote-day.mjs';
@@ -152,7 +153,7 @@ function coreTurn({state,message,lang='fi',context='',knowledge=[],history=[],se
    if(windowRequest.test(focus)||areaRequest.test(focus)||visualWork.test(focus)||describesRenovation)fields.push('photos');
    return fields;
  };
- const summary=s=>[...(!s.corrected?[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial]:[]),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[]),...(s.exclusions?.length?[tr('Rajattu pois','Ingår inte','Excluded')+': '+s.exclusions.join(', ')]:[]),...(s.city?[tr('Paikkakunta','Ort','Location')+': '+s.city]:[]),...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+((k==='timing'?datedPreference(s.values[k],s.timeEntered||now):k==='scope'?s.values[k]?.replace(/,?\s+mutta\s+/i,'\nRajaus: '):s.values[k])||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
+ const summary=s=>[...noteLines(s,L),...(!s.corrected?[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial]:[]),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[]),...(s.exclusions?.length?[tr('Rajattu pois','Ingår inte','Excluded')+': '+s.exclusions.join(', ')]:[]),...(s.city?[tr('Paikkakunta','Ort','Location')+': '+s.city]:[]),...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+((k==='timing'?datedPreference(s.values[k],s.timeEntered||now):k==='scope'?s.values[k]?.replace(/,?\s+mutta\s+/i,'\nRajaus: '):s.values[k])||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
  const prompt=(s)=>s.city&&s.fields[s.index]==='address'
    ?tr('Mikä on kohteen katuosoite ('+s.city+')?','Vad är gatuadressen ('+s.city+')?','What is the street address ('+s.city+')?')
    :s.fields[s.index]==='photos'&&/terassi|terrass|deck|patio/.test(norm(s.values.scope||s.initial))
@@ -178,6 +179,23 @@ function coreTurn({state,message,lang='fi',context='',knowledge=[],history=[],se
  if(preview)return active&&state.phase==='collect'?{state,answer:prompt(state)}:null;
  if(active&&['collect','confirm'].includes(state.phase)){
   const resume=draft=>draft.phase==='confirm'?confirm(draft):prompt(draft);
+  if(state.areaChoice){
+   const value=raw.match(/^(\d+(?:[.,]\d+)?)(?:\s*m[²2])?$/i)?.[1]?.replace(',','.');
+   if(value&&state.areaChoice.includes(value)){
+    const draft={...state,values:{...state.values,size:value+' m²'},corrected:true};delete draft.areaChoice;
+    return {state:draft,answer:resume(draft)};
+   }
+   if(!no)return {state,answer:state.areaChoice.join(' / ')+' m²?'};
+  }
+  const conflict=conflictingArea(raw,state.values?.size);
+  if(conflict&&!state.areaChoice)return {state:{...state,areaChoice:conflict},answer:tr('Mitoista tulee ','Måtten ger ','The dimensions give ')+conflict[1]+' m². '+tr('Käytetäänkö aiempaa pinta-alaa vai koko alaa?','Vilken yta gäller?','Which area should we use?')+' '+conflict.join(' / ')+' m²?'};
+  const notes=customerNotes(raw);
+  if(Object.keys(notes).length&&!isIntakeSideQuestion(raw)&&state.fields?.[state.index]!=='scope'){
+   const draft={...state,notes:{...state.notes,...notes}};
+   const contact=raw.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\+?\d[\d -]{6,}\d/i)?.[0];
+   if(contact&&state.fields?.[state.index]==='contact'){state=draft;raw=contact;}
+   else return {state:draft,answer:tr('Kirjasin tämän. ','Noterat. ','Noted. ')+resume(draft)};
+  }
   const removed=scopeChange(raw);
   if(removed){
    const draft={...state,values:{...state.values},addons:(state.addons||[]).filter(s=>!sameWork(s,removed)),exclusions:[...new Set([...(state.exclusions||[]),removed])],corrected:true};
@@ -264,7 +282,7 @@ function coreTurn({state,message,lang='fi',context='',knowledge=[],history=[],se
   const inferred=dynamicRules.filter(([,pattern])=>pattern.test(evidence)).map(([key])=>key);
   const selected=planFor(domain,raw,inferred);
   const s={id:newId,lang:L,phase:'offer',domain,fields:[...new Set(selected),'name','contact'],index:0,values:{},initial:raw,expires:now+24*60*60*1000};
-  seedQuote(s,raw);s.timeEntered=now;
+  s.notes=customerNotes(raw);seedQuote(s,raw);s.timeEntered=now;
   return {state:s,append:tr('Voin myös kartoittaa tarpeesi täällä ja valmistella yhteydenottopyyntösi. Haluatko, että tehdään se? Vastaa kyllä tai ei.','Jag kan också kartlägga dina behov här och förbereda en kontaktförfrågan åt oss. Vill du det? Svara ja eller nej.','I can also gather your requirements here and prepare your contact request. Would you like that? Reply yes or no.')};
  }
  const s={...state,values:{...state.values},expires:now+24*60*60*1000};
@@ -278,7 +296,7 @@ function coreTurn({state,message,lang='fi',context='',knowledge=[],history=[],se
   if(edit&&s.fields[Number(edit[1])-1]&&s.fields[Number(edit[1])-1]!=='photos'){
    s.index=Number(edit[1])-1;s.phase='collect';s.reviewEdit=true;return {state:s,answer:prompt(s)};
   }
-  if(yes){return {state:{id:s.id,lang:L,phase:'done',expires:s.expires},answer:done,...(simulation?{}:{lead:{id:s.id,name:s.values.name,contact:s.values.contact,message:summary(s)+(s.values.timing?tr('\nAvoin asia: vahvista ajankohta.','\nÅterstår: bekräfta tidpunkten.','\nPending: confirm the requested time.'):'')}})};}
+  if(yes){return {state:{id:s.id,lang:L,phase:'done',expires:s.expires},answer:done,...(simulation?{teamPreview:summary(s)}:{lead:{id:s.id,name:s.values.name,contact:s.values.contact,message:summary(s)+(s.values.timing?tr('\nAvoin asia: vahvista ajankohta.','\nÅterstår: bekräfta tidpunkten.','\nPending: confirm the requested time.'):'')}})};}
   return {state:s,answer:simulation?tr('Vastaa kyllä tai ei. Tämä on demo, eikä tietoja lähetetä.','Svara ja eller nej. Det är en demo och inget skickas.','Reply yes or no. This is a demo and nothing will be sent.'):tr('Vastaa kyllä, jos tiedot voi lähettää, tai ei, jos et halua lähettää niitä.','Svara ja om uppgifterna får skickas, eller nej om du inte vill skicka dem.','Reply yes to send the details, or no to cancel.')};
  }
  const k=s.fields[s.index];

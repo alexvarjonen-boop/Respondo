@@ -32,11 +32,11 @@ function open(token,key,rows,serviceRows,now){
   return schema?{...state,schema}:null;
  }catch{return null;}
 }
-export function demoFormReply({scope,secret,token,message,lang='fi',rows,serviceRows=[],previous=null,now=Date.now()}){
+export function demoFormReply({scope,secret,token,message,lang='fi',rows,serviceRows=[],previous=null,ownerRule=null,now=Date.now()}){
  const key=scope&&secret?keyFor(secret,scope):null;
  let state=previous;
  serviceRows=trustedServices(serviceRows);
- const turn=text=>importedFormTurn({state,message:text,lang,rows,serviceRows,newId:'preview-form',preview:true,now});
+ const turn=text=>importedFormTurn({state,message:text,lang,rows,serviceRows,ownerRule,newId:'preview-form',preview:true,now});
  if(token){
   state=key&&open(token,key,rows,serviceRows,now);
   if(!state)return {answer:lang==='en'?'The form changed or expired. Please start again. Nothing was sent.':lang==='sv'?'Formuläret har ändrats eller gått ut. Börja om. Inget skickades.':'Lomake muuttui tai vanheni. Aloita pyyntö uudelleen. Mitään ei lähetetty.',formToken:null,language:lang};
@@ -47,13 +47,13 @@ export function demoFormReply({scope,secret,token,message,lang='fi',rows,service
  const imported=state?.salesPreview?null:turn(message);
  if(imported?.answer){
   const active=imported.state?.importedForm&&imported.state.phase!=='done';
-  return {answer:imported.answer,...(imported.editChoices?{editChoices:imported.editChoices}:{}),...(imported.answerSource?{answerSource:imported.answerSource}:{}),...(imported.formChoices?{formChoices:imported.formChoices}:{}),...(imported.sideQuestion?{sideQuestion:true}:{}),formToken:active&&key?seal({...imported.state,expires:now+30*60*1000},key,serviceRows):null,language:imported.state?.lang||lang};
+  return {answer:imported.answer,...(imported.teamPreview?{teamPreview:imported.teamPreview}:{}),...(imported.editChoices?{editChoices:imported.editChoices}:{}),...(imported.answerSource?{answerSource:imported.answerSource}:{}),...(imported.formChoices?{formChoices:imported.formChoices}:{}),...(imported.sideQuestion?{sideQuestion:true}:{}),formToken:active&&key?seal({...imported.state,expires:now+30*60*1000},key,serviceRows):null,language:imported.state?.lang||lang};
  }
  const intentOnly=String(message||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const informational=/^(?:miten|kuinka|mista|missa|mika|mitka|paljonko|onko|what|how|where|which|why|vad|hur|var|vilken)\b/.test(intentOnly);
  if(!key||!serviceRows.length||(!state?.salesPreview&&(informational||(industryIntakeKind(message)!=='quote'&&!isDetailedQuote(message)&&!sitePair(message)))))return null;
  const knowledge=serviceRows.map(row=>[row.title,row.answer].join(': '));
- const args={lang,knowledge,serviceKnowledge:serviceRows,newId:'preview-sales',now,simulation:true};
+ const args={lang,ownerRule,knowledge,serviceKnowledge:serviceRows,newId:'preview-sales',now,simulation:true};
  let result=salesTurn({...args,state:state?.salesPreview?state:null,message});
  if(result?.state?.phase==='offer'&&!result.state.chooseSites&&!state?.salesPreview){
   // The visitor already explicitly requested a quote. No extra opt-in to
@@ -63,5 +63,5 @@ export function demoFormReply({scope,secret,token,message,lang='fi',rows,service
  }
  if(!result?.answer&&!result?.append)return null;
  const active=result.state&&result.state.phase!=='done';
- return {answer:result.answer||result.append,...(result.state?.phase==='confirm'&&!result.state.pendingAddon?{editChoices:result.state.editChoices}:{}),...(result.answerSource?{answerSource:result.answerSource}:{}),...(active&&result.state.phase==='collect'&&result.state.fields[result.state.index]==='photos'?{requestPhotos:true}:{}),...(result.sideQuestion?{sideQuestion:true}:{}),formToken:active?seal({...result.state,salesPreview:true,expires:now+30*60*1000},key,serviceRows):null,language:result.state?.lang||lang};
+ return {answer:result.answer||result.append,...(result.teamPreview?{teamPreview:result.teamPreview}:{}),...(result.state?.phase==='confirm'&&!result.state.waitingRule&&!result.state.pendingAddon?{editChoices:result.state.editChoices}:{}),...(result.answerSource?{answerSource:result.answerSource}:{}),...(active&&result.state.phase==='collect'&&result.state.fields[result.state.index]==='photos'?{requestPhotos:true}:{}),...(result.sideQuestion?{sideQuestion:true}:{}),formToken:active?seal({...result.state,salesPreview:true,expires:now+30*60*1000},key,serviceRows):null,language:result.state?.lang||lang};
 }

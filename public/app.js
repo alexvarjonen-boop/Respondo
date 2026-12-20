@@ -4809,6 +4809,8 @@ async function dashboard(options = {}) {
               <label>Tarjouspyyntöjen hinnat / Quote pricing
                 <select name="quotePriceMode"><option value="published">Julkaistut hinnat / Published rates</option><option value="review" ${t.sales_quote_policy?.prices==='review'?'selected':''}>Tiimi vahvistaa hinnan / Team confirms pricing</option></select>
               </label>
+              <label>${appText('Lisäkysymyksen palvelu','Tjänst för följdfrågan','Service for a follow-up question')}<input maxlength="80" name="extraService" value="${esc(t.sales_quote_policy?.rule?.service||'')}" placeholder="muutto"></label>
+              <label>${appText('Lisäkysymys ennen yhteenvetoa','Följdfråga före sammanfattningen','Question before review')}<input maxlength="200" name="extraQuestion" value="${esc(t.sales_quote_policy?.rule?.question||'')}"></label>
               <label>Ajankohdan vahvistus / Scheduling<select name="quoteDates"><option value="standard">Nykyiset ajanvarausasetukset / Booking settings</option><option value="review" ${t.sales_quote_policy?.dates==='review'?'selected':''}>Tiimi vahvistaa / Team confirmation</option></select></label>
               <label>Vahvistettu minimiveloitus (€) / Confirmed minimum charge<input type="number" step=".01" min="0" max="1000000" name="quoteMinimum" value="${esc(String(t.sales_quote_policy?.minimum??''))}"></label>
               <label>Vastausaika / Response time<input maxlength="100" name="quoteReplyWindow" value="${esc(t.sales_quote_policy?.replyWindow||'')}"></label>
@@ -5003,6 +5005,7 @@ async function dashboard(options = {}) {
           <div><small>${appText('VIIMEISIMMÄT KESKUSTELUT','SENASTE KONVERSATIONER','RECENT CONVERSATIONS')}</small><h2>${appText('Mitä asiakkaasi ovat kysyneet?','Vad har dina kunder frågat?','What have your customers asked?')}</h2><p>${appText('Näet kysymyksen, Respondon vastauksen ja sen, pitikö asiakas ohjata sinulle.','Du ser frågan, Respondos svar och om kunden behövde hänvisas till dig.','See the question, Respondos answer, and whether the customer needed human help.')}</p></div>
           <span>${recentConversations.length}</span>
         </div>
+        ${data.savedReplays?.length?`<details><summary>${appText('Tallennetut testit','Sparade test','Saved tests')}</summary>${data.savedReplays.map(r=>`<div><button type="button" class="btn" data-replay="${esc(r.id)}">${esc(r.question)}</button> <button type="button" data-remove-replay="${esc(r.id)}">${appText('Poista testi','Ta bort test','Remove test')}</button></div>`).join('')}</details>`:''}
         <div class="conversation-log">
           ${recentConversations.length ? recentConversations.map((x) => `
             <article class="conversation-log-item ${x.handoff ? 'needs-human' : ''}">
@@ -5010,6 +5013,7 @@ async function dashboard(options = {}) {
               ${x.page_title ? `<div class="conversation-page">${appText('Sivulla','På sidan','Page')}: ${esc(x.page_title)}</div>` : ''}
               <h3>${esc(x.question)}</h3>
               <p>${esc(x.answer)}</p>
+              <button type="button" class="btn" data-replay="${esc(x.id)}">${appText('Testaa tämä korjauksen jälkeen','Testa igen efter ändringen','Replay after a correction')}</button>
             </article>`).join('') : '<div class="empty-state"><b>' + appText('Keskusteluja ei ole vielä.','Inga konversationer ännu.','No conversations yet.') + '</b><p>' + appText('Kun asiakkaat alkavat kysyä, keskustelut näkyvät tässä.','När kunder börjar fråga visas konversationerna här.','When customers start asking questions, conversations appear here.') + '</p></div>'}
         </div>
       </section>
@@ -5039,6 +5043,7 @@ async function dashboard(options = {}) {
         </div>
       </section>
 
+      ${t.last_refresh_coverage?.formChanges?.length?`<section class="panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers"><h2>${appText('Lomakkeiden muutokset','Formulärändringar','Form changes')}</h2>${t.last_refresh_coverage.formChanges.map(c=>`<p>${esc(c.status)} · ${esc(c.field)} · ${esc(c.url)}</p>`).join('')}<p>${esc(t.last_refresh_coverage.formTest?.detail||'')}</p></section>`:''}
       <section class="panel unanswered-panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers" id="unanswered">
         <div class="panel-head unanswered-head">
           <div>
@@ -8369,6 +8374,23 @@ async function route() {
       }
     });
 
+    for(const button of document.querySelectorAll('[data-replay],[data-remove-replay]'))button.addEventListener('click',async()=>{
+      button.disabled=true;
+      const remove=Boolean(button.dataset.removeReplay);
+      const output=button.nextElementSibling?.classList.contains('replay-result')?button.nextElementSibling:document.createElement('div');
+      output.className='replay-result';output.setAttribute('role','status');
+      try{
+        const result=await api('/api/app/conversations/'+encodeURIComponent(button.dataset.replay||button.dataset.removeReplay)+'/replay',{method:'POST',body:JSON.stringify({remove})});
+        if(remove){button.parentElement.remove();return;}
+        output.replaceChildren();
+        for(const turn of result.turns){
+          const title=document.createElement('strong');title.textContent=turn.message;
+          const before=document.createElement('p'),after=document.createElement('p');
+          before.textContent=appText('Aiemmin · ','Tidigare · ','Before · ')+turn.previous;after.textContent=appText('Nyt · ','Nu · ','Now · ')+turn.current;
+          output.append(title,before,after);
+        }
+      }catch(error){output.textContent=error.message;}finally{button.disabled=false;if(button.isConnected)button.after(output);}
+    });
     for(const button of document.querySelectorAll('[data-lead-stage]'))button.addEventListener('click',async()=>{
       button.disabled=true;
       try{await api('/api/app/leads/'+encodeURIComponent(button.dataset.lead)+'/stage',{method:'PATCH',body:JSON.stringify({stage:button.dataset.leadStage})});await dashboard();}
@@ -8480,7 +8502,7 @@ async function route() {
             website: form.get('website'),
             quoteRequestUrl: form.get('quoteRequestUrl'),
             bookingUrl: form.get('bookingUrl'),
-            quotePolicy:{prices:form.get('quotePriceMode'),dates:form.get('quoteDates'),replyWindow:form.get('quoteReplyWindow')||'',minimum:form.get('quoteMinimum')?Number(form.get('quoteMinimum')):null},
+            quotePolicy:{rule:form.get('extraService')||form.get('extraQuestion')?{service:form.get('extraService'),question:form.get('extraQuestion')}:null,prices:form.get('quotePriceMode'),dates:form.get('quoteDates'),replyWindow:form.get('quoteReplyWindow')||'',minimum:form.get('quoteMinimum')?Number(form.get('quoteMinimum')):null},
             averageLeadValue: form.get('averageLeadValue'),
             salesNotificationEmail: form.get('salesNotificationEmail'),
             notes: form.get('notes'),

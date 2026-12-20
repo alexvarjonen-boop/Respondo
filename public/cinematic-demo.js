@@ -212,7 +212,7 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
     for(const [key,label] of Object.entries(labels)){const b=button(label,'ri-demo-attach-option');b.addEventListener('click',()=>{mode=key;closeMenu();upload.click()});attachments.append(b)}
     let requestPhotos=false;
     const sitePhotos=el('input');sitePhotos.type='file';sitePhotos.accept='image/png,image/jpeg';sitePhotos.multiple=true;sitePhotos.hidden=true;
-    const photoUrls=new Set();let draftPhotos=[];
+    const photoUrls=new Set();let draftPhotos=[],sentPhotos=[];
     const photoSummary=()=>draftPhotos.length+({fi:' kuvaa liitetty',sv:' bilder bifogade',en:' photos attached'}[replyLang]||' photos attached');
     sitePhotos.addEventListener('change',()=>{
       const files=Array.from(sitePhotos.files||[]);sitePhotos.value='';
@@ -275,10 +275,18 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
     }
     composer.addEventListener('submit',async e=>{
       e.preventDefault();const question=draftPhotos.length?[photoSummary(),input.value.trim()].filter(Boolean).join(' · '):input.value.trim();if(!question||send.disabled||imageBusy||!alive)return;
-      closeMenu();const user=bubble(question,true);for(const url of draftPhotos){const photo=el('img','ri-demo-sent-image');photo.src=url;photo.alt=tr('Kohdekuva','Bild på objektet','Site photo');user.append(photo)}draftPhotos=[];if(selectedImage){const photo=el('img','ri-demo-sent-image');photo.src=selectedImage;photo.alt=tr('Lähetetty kuva','Skickad bild','Sent image');user.prepend(photo)}clearImage();status('');input.value='';
+      closeMenu();const user=bubble(question,true);const submittedPhotos=[...draftPhotos];for(const url of draftPhotos){const photo=el('img','ri-demo-sent-image');photo.src=url;photo.alt=tr('Kohdekuva','Bild på objektet','Site photo');user.append(photo)}draftPhotos=[];if(selectedImage){const photo=el('img','ri-demo-sent-image');photo.src=selectedImage;photo.alt=tr('Lähetetty kuva','Skickad bild','Sent image');user.prepend(photo)}clearImage();status('');input.value='';
       plus.disabled=true;send.disabled=true;const pending=bubble('•••');pending.classList.add('ri-demo-typing');const id=++revision;
       try{
         const result=await post('/api/public/demo-chat',{...chatPayload({question,lang:replyLang,website,imported,history:formToken?[]:history}),...(formToken?{formToken}:{})});if(!alive||id!==revision||!s.isConnected)return;
+        sentPhotos.push(...submittedPhotos);
+        if(salesPreview&&result.teamPreview){
+          const details=el('details','ri-demo-fact-list');
+          details.append(el('summary','',tr('Näytä mitä tiimini saisi','Visa vad teamet får','Show what my team would receive')));
+          const summary=el('p','',result.teamPreview);summary.style.whiteSpace='pre-wrap';details.append(summary);
+          for(const url of sentPhotos){const img=el('img','ri-demo-sent-image');img.src=url;img.alt=tr('Kohdekuva','Objektbild','Site photo');details.append(img);}
+          log.append(details);sentPhotos=[];
+        }else if(!result.formToken)sentPhotos=[];
         requestPhotos=result.requestPhotos===true;
         if(['fi','sv','en'].includes(result.language))replyLang=result.language;
         const cards=demoProductCards(result.products),answer=demoProductAnswer(String(result.answer||t.replyError),cards,replyLang);pending.textContent=answer;if(formToken||Object.hasOwn(result,'formToken')){formToken=result.formToken||null;history=[];}
@@ -307,6 +315,11 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
       check.open=!imported.intakeCheck.ok;
       check.append(el('summary','',imported.intakeCheck.ok?'Form test passed':'Form needs review'),el('p','',imported.intakeCheck.detail));for(const report of imported.intakeCheck.forms||[]){
         check.append(el('p','',(report.ok?'✓ ':'⚠ ')+report.kind+' · '+report.firstField+' · '+report.url+' — '+report.detail));
+      }
+      for(const warning of imported.coverage?.unreadForms||[]){
+        const href=demoProductUrl(warning.url);if(!href)continue;
+        check.open=true;const link=el('a','ri-demo-chat-link',tr('Avaa alkuperäinen sivu','Öppna originalsidan','Open original page'));
+        link.href=href;link.target='_blank';link.rel='noopener noreferrer';check.append(el('p','',warning.reason),link);
       }
       s.append(check);
     }
