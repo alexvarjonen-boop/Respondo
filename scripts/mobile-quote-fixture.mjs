@@ -44,16 +44,18 @@ export async function mobileTurns(send,sessionId){
   await wait('Boolean('+query+')');
   await evaluate(query+'.scrollIntoView({block:"center",behavior:"instant"})');
   await evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))");
-  const pt=await evaluate('(()=>{const b='+query+';const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return b.contains(document.elementFromPoint(x,y))?{x,y}:null;})()');
+  const pt=await evaluate('(()=>{const b='+query+';const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;const v=visualViewport;return b.contains(document.elementFromPoint(x,y))?{x:(x-v.offsetLeft)*v.scale,y:(y-v.offsetTop)*v.scale}:null;})()');
   assert.ok(pt,label+' must be reachable by touch');
-  await cdp('Input.synthesizeTapGesture',{...pt,gestureSourceType:'touch',duration:80});
+  await evaluate('window.fixtureEvents.push('+JSON.stringify([label,pt])+')');
+  await cdp('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pt]});
+  await cdp('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  }
  async function submit(value=''){
   await evaluate('(()=>{const input=document.querySelector(".ri-demo-chat-input"); input.value='+JSON.stringify(value)+';input.form.requestSubmit(input.form.querySelector("[type=submit]"));})()');
  }
  await cdp('Page.bringToFront');
  await wait('!!document.querySelector(".ri-demo-chat-input")');
- await evaluate(`(()=>{window.fixtureEvents=[];for(const ev of ['click','submit','touchstart','touchend','invalid'])document.addEventListener(ev,e=>window.fixtureEvents.push([ev,e.target.tagName,e.target.className]),true);})()`);
+ await evaluate(`(()=>{window.fixtureEvents=[];for(const ev of ['click','submit','touchstart','touchend','invalid'])document.addEventListener(ev,e=>window.fixtureEvents.push([ev,e.target.tagName,e.target.className,e.touches?.[0]?.clientX,e.touches?.[0]?.clientY,visualViewport.scale,visualViewport.offsetTop]),true);})()`);
  await submit('Aloita');await tap('Laatikot');await tap('Kierrätys');await tap('Valmis');
  await wait('document.body.innerText.includes("Liitä kuva")');
  await evaluate(`(async()=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=300;
