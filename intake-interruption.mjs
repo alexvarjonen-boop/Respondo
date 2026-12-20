@@ -1,18 +1,19 @@
+import {supportPurpose,serviceQuestion} from './support-routing.mjs';
 // An intake field is not an instruction to treat every visitor message as data.
 const fold = value => String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const prefix = /^(?:(?:hei|moi|joo|okei|ok|hi|hej|thanks|kiitos)[,!. ]+)?(?:mutta\s+|mut\s+|ent[aä]\s+|also\s+|but\s+|men\s+)?/;
-const interrogative = /^(?:voitteko|voisittek[oö]|pystyttek[oö]|pystyyk[oö]|onnistuuko|onnistuisiko|teettek[oö]|tarjoatteko|hoidatteko|saako|saisiko|saanko|onko|olisiko|oletteko|kuuluuko|kuuluvatko|miten|miksi|mink[aä]|mit[aä]|mika|miss[aä]|mista|milloin|mill[aä]|kuinka|kauanko|paljonko|maks[a-z]*ko|tarvi[st][a-z]*ko|pit[a-z]*ko|can (?:you|i|we)|could (?:you|i|we)|do (?:you|i|we)|does|is (?:it|there)|are (?:you|there)|would (?:you|it)|will (?:you|it)|how|what|when|where|why|which|kan (?:ni|jag|man)|skulle ni|erbjuder ni|gor ni|har ni|ar det|finns det|vad|hur|var|nar|varfor|vilken)\b/u;
+const interrogative = /^(?:ootteko|oletteks|paaseeko|tarviiko|voitteko|voisittek[oö]|pystyttek[oö]|pystyyk[oö]|onnistuuko|onnistuisiko|teettek[oö]|tarjoatteko|hoidatteko|saako|saisiko|saanko|onko|olisiko|oletteko|kuuluuko|kuuluvatko|miten|miksi|mink[aä]|mit[aä]|mika|miss[aä]|mista|milloin|mill[aä]|kuinka|kauanko|paljonko|maks[a-z]*ko|tarvi[st][a-z]*ko|pit[a-z]*ko|can (?:you|i|we)|could (?:you|i|we)|do (?:you|i|we)|does|is (?:it|there)|are (?:you|there)|would (?:you|it)|will (?:you|it)|how|what|when|where|why|which|kan (?:ni|jag|man)|skulle ni|erbjuder ni|gor ni|har ni|ar det|finns det|vad|hur|var|nar|varfor|vilken)\b/u;
 export function isIntakeSideQuestion(message){
  const raw=String(message||'').trim();
  // A tentative short answer such as "next week?" is still a field answer.
- return interrogative.test(fold(raw).replace(prefix,''))||(/\?\s*$/.test(raw)&&raw.split(/\s+/).length>=4);
+ return !!supportPurpose(raw)||interrogative.test(fold(serviceQuestion(raw)).replace(prefix,''))||(/\?\s*$/.test(raw)&&raw.split(/\s+/).length>=4);
 }
 
 // Narrow capability questions can be grounded in the actual service card.
 // Match the requested action, not incidental terms like "after washing".
 // Otherwise let the ordinary answer engine handle the interruption.
 export function intakeCapabilityAnswer(message,rows,lang='fi',onSource){
- const q=fold(message).replace(prefix,'');
+ const q=fold(serviceQuestion(message)).replace(prefix,'');
  const m=q.match(/^(?:voitteko|voisitteko|pystyttek[oö]|onnistuuko|onnistuisiko|teetteko|tarjoatteko|hoidatteko|can you|could you|do you|kan ni|skulle ni|erbjuder ni|gor ni)\s+(?:(?:myos|viel[aä]|also|too|aven|ocksa)\s+)*(\p{L}{4,})/u);
  if(!m)return null;
  const word=m[1];
@@ -98,7 +99,7 @@ export function quoteDescription(description){
 export function quoteAddon(raw,serviceKnowledge,L,state){
    let source;
    const answer=intakeCapabilityAnswer(raw,serviceKnowledge,L,(row,excerpt)=>{if(row.source_url)source={url:row.source_url,excerpt};});
-   const extra=raw.replace(/^(?:voitteko|voisitteko|teettekö|tarjoatteko|onnistuuko|can you|could you|do you|kan ni|erbjuder ni)\s+(?:(?:myös|also|även|också)\s+)?/iu,'').replace(/[?!.]+$/,'').trim().slice(0,120);
+   const extra=serviceQuestion(raw).replace(/^(?:voitteko|voisitteko|teettekö|tarjoatteko|onnistuuko|can you|could you|do you|kan ni|erbjuder ni)\s+(?:(?:myös|also|även|också)\s+)?/iu,'').replace(/[?!.]+$/,'').trim().slice(0,120);
    return answer&&extra&&extra!==raw&&(state.addons?.length||0)<12&&!state.addons?.includes(extra)?{answer,extra,...(source?{source}:{})}:null;
 
 }

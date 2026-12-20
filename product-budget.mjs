@@ -18,7 +18,7 @@ const colorPatterns={
  green:/\b(?:green|vihrea|vihreat|vihreita|gron[at]?)\b/
 };
 export function productBudgetRequest(message='') {
-  const raw=String(message||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u00a0/g,' ');
+  const raw=String(message||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\u00a0/g,' ').replace(/\balle satas(?:ella|en)\b/g,'alle 100 €');
   const m=raw.match(/\b(alle|under|below|less\s+than|cheaper\s+than|billigare\s+an|enintaan|korkeintaan|up\s+to|at\s+most|hogst|max(?:imum)?)\s*(€|\$|£)?\s*(\d{1,6}(?:[.,]\d{1,2})?)\s*(€|eur(?:o|oa|os)?|\$|usd|dollars?|£|gbp|sek|kr)?/i);
   if(!m)return null;
   const amount=Number(m[3].replace(',','.'));
@@ -34,7 +34,8 @@ export function productBudgetRequest(message='') {
   if(!family)return null; // service-price questions belong to the service engine.
   const color=Object.keys(colorPatterns).find(key=>colorPatterns[key].test(raw));
   const sizeMatch=raw.match(/\b(?:size|koko|storlek)\s*:?\s*(\d{1,3}(?:[.,]\d)?|xxs|xs|s|m|l|xl|xxl|xxxl)\b/i);
-  return {amount,currency,inclusive,family,...(color?{color}:{}),...(sizeMatch?.[1]?{size:sizeMatch[1]}:{})};
+  const forRain=/sateeseen|sadekel|vedenpita|waterproof|for rain|vattentat|for regn/.test(raw);
+  return {amount,currency,inclusive,family,...(forRain?{forRain:true}:{}),...(color?{color}:{}),...(sizeMatch?.[1]?{size:sizeMatch[1]}:{})};
 }
 
 // A price range is not a verified variant price. Only recommend products
@@ -64,6 +65,10 @@ export function groundedBudgetProductAnswer(products,message,lang='fi') {
     const productText=fold([product.name,product.productType].join(' '));
     if(request.family==='shoe' && !/\b(?:shoes?|sneakers?|trainers?|keng\w*|kenk\w*|skor|sko)\b/i.test(productText))return false;
     if(request.family==='clothing' && !/\b(?:shirts?|clothing|clothes|jackets?|vaatt\w*|paita\w*|takki\w*|klader|kläder|jackor)\b/i.test(productText))return false;
+    if(request.forRain){
+      const features=fold([product.name,product.productType,product.description].filter(Boolean).join(' '));
+      if(!/vedenpita|waterproof|vattentat|sadeken|rain (?:boot|shoe)|regnsko/.test(features)||/ei (?:ole )?vedenpita|not waterproof|inte vattentat/.test(features))return false;
+    }
     if(request.color){
       const colors=Array.isArray(product.colors)?product.colors:[product.colors];
       if(!colorPatterns[request.color].test(fold([product.name,...colors].join(' '))))return false;

@@ -333,7 +333,7 @@ export async function interpretConversationalQuestion({
 }
 
 export async function tryConversationalAIResponse({
-  question,rows,history=[],lang='fi',plan=null,env=process.env,fetchImpl=fetch,now=Date.now(),diagnostics,rankingQuestion,serviceOverview=false,concepts,requireMatch=false,focus=''
+  question,rows,history=[],lang='fi',plan=null,env=process.env,fetchImpl=fetch,now=Date.now(),diagnostics,rankingQuestion,serviceOverview=false,concepts,requireMatch=false,focus='',voiceStyle=''
 }={}){
   const provider=conversationalProvider(env);
   const local=provider?.kind==='ollama';
@@ -422,6 +422,13 @@ export async function tryConversationalAIResponse({
         {role:'user',content:JSON.stringify({claims})}
       ];
     }
+    const styles=new Map([
+      ['Teitittelevä ja kohtelias','Use polite formal address when appropriate in the response language. Speak for our business in the first person.'],
+      ['Lyhyt ja suora','Address the customer directly and concisely. Speak for our business in the first person.'],
+      ['Asiallinen ja ammattimainen','Use a professional, calm tone and speak for our business in the first person.'],
+      ['Luonteva ja ystävällinen','Use friendly informal address and speak for our business in the first person.']
+    ]);
+    if(styles.has(voiceStyle))req.input[0].content+=' '+styles.get(voiceStyle);
     const data=await requestConversationalProvider(provider,req,fetchImpl,controller.signal,now,diagnostics);
     if(data?.status==='incomplete' || data?.status==='failed' || data?.error || data?.success===false)return null;
     const text=responseText(data);

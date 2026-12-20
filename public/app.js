@@ -4765,6 +4765,7 @@ async function dashboard(options = {}) {
               <label>${appText('Vastaustyyli','Svarsstil','Response style')}</label>
               <select name="tone">
                 <option value="Luonteva ja ystävällinen" ${profileValue('Vastaustyyli').includes('Luonteva') || !profileValue('Vastaustyyli') ? 'selected' : ''}>Luonteva ja ystävällinen</option>
+                <option value="Teitittelevä ja kohtelias" ${profileValue('Vastaustyyli').includes('Teitittelevä') ? 'selected' : ''}>${appText('Teitittelevä ja kohtelias','Formellt och artigt tilltal','Formal and polite address')}</option>
                 <option value="Lyhyt ja suora" ${profileValue('Vastaustyyli').includes('Lyhyt') ? 'selected' : ''}>Lyhyt ja suora</option>
                 <option value="Asiallinen ja ammattimainen" ${profileValue('Vastaustyyli').includes('Asiallinen') ? 'selected' : ''}>Asiallinen ja ammattimainen</option>
               </select>
@@ -5044,6 +5045,7 @@ async function dashboard(options = {}) {
       </section>
 
       ${t.last_refresh_coverage?.formChanges?.length?`<section class="panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers"><h2>${appText('Lomakkeiden muutokset','Formulärändringar','Form changes')}</h2>${t.last_refresh_coverage.formChanges.map(c=>`<p>${esc(c.status)} · ${esc(c.field)} · ${esc(c.url)}</p>`).join('')}<p>${esc(t.last_refresh_coverage.formTest?.detail||'')}</p></section>`:''}
+      ${data.reportedResolutions?`<section class="panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers"><h2>${appText('Ratkesiko asiakkaan asia?','Blev ärendet löst?','Was the issue resolved?')}</h2><p>${appText('Asiakkaiden omat vastaukset viimeiseltä 30 päivältä','Kundernas egna svar under de senaste 30 dagarna','Customer-reported outcomes in the last 30 days')}</p><p>${appText('Kyllä','Ja','Yes')} · ${Number(data.reportedResolutions.yes)||0} &nbsp; ${appText('Ei','Nej','No')} · ${Number(data.reportedResolutions.no)||0}</p></section>`:''}
       <section class="panel unanswered-panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers" id="unanswered">
         <div class="panel-head unanswered-head">
           <div>

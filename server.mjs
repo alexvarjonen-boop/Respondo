@@ -1,3 +1,4 @@
+import {supportPurpose,serviceQuestion,asksPetPolicy,unconfirmedPetPolicy,durationFollowup,publishedSupportInstruction,serviceAdvice} from './support-routing.mjs';
 import {changedFormFields} from './form-review.mjs';
 import {priceQuestion,schedulingQuestion,promiseReply,servicePriceReply,minimumFees,staffSummary,localized} from './quote-quality.mjs';
 import {checkDemoIntake} from './demo-intake-check.mjs';
@@ -6022,6 +6023,15 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
   if(wantsHuman(message)){
     return [{type:'contact',mode:'contact_form',label:actionLang==='en'?'Request human assistance':actionLang==='sv'?'Be om personlig hjälp':'Pyydä henkilökohtaista apua'}];
   }
+  const support=supportPurpose(message);
+  if(support==='existing_booking'||support==='complaint'){
+    const label=localized(actionLang,'Ota yhteyttä asiakaspalveluumme','Kontakta vår kundtjänst','Contact our team');
+    if(contactPage)push({type:'contact',mode:'website_contact',label,url:contactPage.value});
+    if(phone)push({type:'phone',label:localized(actionLang,'Soita meille','Ring oss','Call us'),url:'tel:'+phone.replace(/[^\d+]/g,'')});
+    if(email)push({type:'email',label:localized(actionLang,'Lähetä meille sähköpostia','Mejla oss','Email us'),url:'mailto:'+email});
+    if(!actions.length)push({type:'contact',mode:'contact_form',label});
+    return actions;
+  }
   // Retrieval candidates cannot become recommendations after a handoff or
   // in response to an unrelated order tracking question.
   if (!handoff && !returnIntent && !isOrderTrackingQuestion(message) && !broadProductQuestion(message)) {
@@ -8010,14 +8020,14 @@ function conciseKnowledgeAnswer(row, query) {
 function splitIndependentCustomerQuestions(message) {
   const raw=String(message||'').trim();
   if(raw.length<20 || raw.length>500 || /https?:\/\/|[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(raw)) return null;
-  const questionStart=/^(?:paljonko|mita|mika|mitka|miten|milloin|monelta|mihin aikaan|miss[aa]|kuinka|kauanko|onko|voiko|voinko|saako|saanko|miksi|missapa|kerro|enta|entapa|what|when|where|how|which|who|can|could|do|does|is|are|why|will|what about|vad|hur|nar|var|vilken|vilka|kan|har|finns|ar|varfor)\b/;
+  const questionStart=/^(?:paljonko|mita|mika|mitka|miten|milloin|monelta|mihin aikaan|miss[aa]|kuinka|kauanko|onko|voiko|voinko|saako|saanko|miksi|missapa|paaseeko|tarviiko|tarvitseeko|ootteko|kerro|enta|entapa|what|when|where|how|which|who|can|could|do|does|is|are|why|will|what about|vad|hur|nar|var|vilken|vilka|kan|har|finns|ar|varfor)\b/;
   const dependent=/\b(?:se|sen|sita|siita|sille|tama|tuo|toi|niita|it|its|that|this|them|those|they|det|den|detta|dem|samma)\b/;
   // Split only two or three COMPLETE questions. Each answer traverses the
   // same tenant-scoped engine independently and incomplete parts cannot
   // borrow another part's source evidence.
   // Determine clause starts after normalization, so Finnish/Swedish
   // accented final letters do not interact with ASCII regex word boundaries.
-  const chunks=raw.split(/\?\s*(?=[\p{L}])|\s+(?:ja|and|och)\s+/iu);
+  const chunks=raw.split(/\?\s*(?=[\p{L}])|,\s+(?=(?:pääseekö|tarviiko|tarvitseeko|saako|onko|can|is|finns)\s)|\s+(?:ja|and|och)\s+/iu);
   const merged=[];
   for(const chunk of chunks){
     const part=chunk.replace(/^\s*(?:ja|and|och)\s+/iu,'').trim();
@@ -8044,7 +8054,14 @@ function splitIndependentCustomerQuestions(message) {
     // "What does it cost?" after "Do you sell this?" is dependent.
     // Apply the pronoun guard to EACH later question, not just the second.
     if(cleaned.slice(1).some(x=>dependent.test(x))) continue;
-    const topics=parts.map(part=>queryTopic(part)||
+    const visitTopic=part=>{
+      const q=normalizeSearchText(part);
+      if(/^(?:missa te oo(?:tte|lette)|where are you located|var finns ni)/.test(q))return 'location';
+      if(/paaseeko autolla|pysakoi|parkkipai|where can i park/.test(q))return 'parking';
+      if(/tarviiko varata aika|tarvitseeko varata aika/.test(q))return 'booking';
+      return '';
+    };
+    const topics=parts.map(part=>visitTopic(part)||queryTopic(part)||
       (/^(?:when do you deliver|when will you deliver|nar levererar ni|nar levererar du)\b/.test(normalizeSearchText(part))?'delivery':
       /^(?:kan jag betala|kan man betala)\b/.test(normalizeSearchText(part))?'payment':''));
     if(topics.every(topic=>topic && topic!=='faq') &&
@@ -8255,6 +8272,27 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
     }
   }
 
+  const instruction=publishedSupportInstruction(originalMessage,rows.filter(r=>detectCustomerQuestionLanguage(r.answer,responseLang)===responseLang),responseLang);
+  if(instruction)return instruction;
+  const purpose=supportPurpose(originalMessage);
+  if(purpose==='complaint'||purpose==='existing_booking'){
+    const answer=purpose==='complaint'
+      ?localized(responseLang,'Ikävä kuulla, että työn jälki ei vastannut odotuksiasi. Voit kertoa asiakaspalvelullemme, mikä kohta työssä jäi puutteelliseksi.','Tråkigt att arbetet inte motsvarade dina förväntningar. Berätta gärna för vår kundtjänst vad som behöver åtgärdas.','We’re sorry the work fell short. Please tell our team what needs attention so we can follow up.')
+      :localized(responseLang,'Asiakaspalvelumme voi tarkistaa nykyisen varauksesi. Kerro meille varauksen ajankohta ja toivomasi muutos.','Vår kundtjänst kan kontrollera din nuvarande bokning. Meddela oss bokningstiden och vilken ändring du önskar.','Our team can check your existing booking. Please tell us the booked time and the change you would like.');
+    return {answer,supportHandoff:true,handoff:true,confidence:.5,intent:purpose==='complaint'?'Reklamaatio':'Varauksen muutos',sourceIds:[],selected:[]};
+  }
+  const advice=serviceAdvice(originalMessage,rows.filter(r=>knowledgeRowTopic(r)==='services'),responseLang);
+  if(advice)return advice;
+  const duration=durationFollowup(originalMessage,history,rows);
+  if(duration)return duration;
+  if(asksPetPolicy(originalMessage)&&!rows.some(r=>/\b(?:koir|lemmik|dogs?\b|pets?\b|hund|husdjur)/i.test(normalizeSearchText(r.title+' '+r.answer)))){
+    return {answer:unconfirmedPetPolicy(responseLang),supportHandoff:true,handoff:true,confidence:.2,intent:'Asiakaskysymys',sourceIds:[],selected:[]};
+  }
+  if(serviceQuestion(originalMessage)!==originalMessage){
+    let source;
+    const direct=intakeCapabilityAnswer(originalMessage,rows.filter(row=>knowledgeRowTopic(row)==='services'),responseLang,row=>{source=row});
+    if(direct&&source)return {answer:direct,handoff:false,confidence:.92,intent:'Palvelut',sourceIds:[source.id].filter(Boolean),selected:[source]};
+  }
   const reference=resolveRateReference(originalMessage,history,rows,responseLang);
   if(reference?.clarify)return {answer:reference.clarify,handoff:false,confidence:.85,intent:'Tarkennus',sourceIds:[],selected:[]};
   if(reference?.subject){
@@ -9196,6 +9234,7 @@ async function generateGroundedAnswer(args={}) {
     if(demoLocalScope ? !reserveDemoLocalAi(args.demoLocalImportId) : (args.allowLocalAi!==true && !reserveTenantLocalAi(args.tenantId))){noteHybrid('tenant_rate_limit');return result;}
     noteHybrid('model_requested');
     const semantic=await tryConversationalAIResponse({
+      voiceStyle:knowledgeValue(args.rows,'Vastaustyyli'),
       focus:article?.facet||followup?.aspect,
       question:demoLocalScope?demoCompositionQuestion(args.lang,serviceOverviewRewrite,catalogOverviewRewrite):publicCompositionOnly?(catalogOverviewRewrite?(args.lang==='en'?'What do you sell?':args.lang==='sv'?'Vad säljer ni?':'Mitä myytte?'):publicServiceCompositionQuestion(args.lang,benefitOverview,publicServiceRewrite)):message,rows:compositionRows,
       rankingQuestion:message,serviceOverview:serviceOverviewRewrite,
@@ -9256,6 +9295,7 @@ async function generateGroundedAnswer(args={}) {
     });
     if(!plan || ['protected','clarify','social'].includes(plan.kind))return result;
     const semantic=await tryConversationalAIResponse({
+      voiceStyle:knowledgeValue(args.rows,'Vastaustyyli'),
       question:message,rows:Array.isArray(modelRows)?modelRows:[],
       history:args.history,lang:args.lang,plan
     });
@@ -14799,6 +14839,7 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       knowledge: k.rows,
       unanswered: dashboardUnanswered,
       recentConversations: recent.rows,
+      reportedResolutions:(await q("SELECT count(*) FILTER(WHERE customer_resolved)::int AS yes,count(*) FILTER(WHERE customer_resolved=false)::int AS no FROM conversations WHERE tenant_id=$1 AND customer_resolved IS NOT NULL AND created_at>=NOW()-INTERVAL '30 days'",[tenant.id])).rows[0],
       savedReplays:(await q('SELECT id,question,created_at FROM conversations WHERE tenant_id=$1 AND saved_replay=true ORDER BY created_at DESC LIMIT 100',[tenant.id])).rows,
       businessIntelligence: summarizeBusinessSignals({conversations:recent.rows,stats:a,knowledgeStats:truthStats.rows[0]}),
       daily: daily.rows,
@@ -16145,7 +16186,7 @@ async function processExternalChannelMessage(tenant, channel, contactId, message
   const responseLang = ['fi','sv','en'].includes(String(lang || '').toLowerCase()) ? String(lang).toLowerCase() : 'fi';
   let answer = sanitizeUserFacingText(result.answer);
   let handoff = result.handoff;
-  if (handoff && !hasVerifiedPartialAnswer(result)) {
+  if (handoff && !result.supportHandoff && !hasVerifiedPartialAnswer(result)) {
     answer = responseLang === 'en'
       ? 'I do not have a verified answer yet. A person from the company needs to handle this.'
       : responseLang === 'sv'
@@ -17860,14 +17901,14 @@ async function runSalesMaintenance(){
 }
 
 // Keep the pending form field intact while answering against approved company facts.
-async function answerIntakeInterruption({message,lang,rows,companyName,tenantId,resume,onSource}){
+async function answerIntakeInterruption({message,lang,rows,companyName,tenantId,resume,onSource,history=[]}){
   const facts=(rows||[]).filter(row=>!isWebsiteFormRow(row)&&eligibleEvidence(row,tenantId)&&usableWebsiteRow(row));
   const serviceFacts=facts.filter(row=>['services','pricing'].includes(knowledgeRowTopic(row)));
   const explicit=intakeCapabilityAnswer(message,serviceFacts,lang,onSource);
   let answer=explicit;
   if(!answer){
     try{
-      const result=await generateGroundedAnswer({message,lang,rows:facts,companyName,tenantId,history:[],disableAIFallback:true});
+      const result=await generateGroundedAnswer({message,lang,rows:facts,companyName,tenantId,history,disableAIFallback:true});
       if(!result.handoff&&!result.qualityFlag&&result.sourceIds?.length){
         answer=sanitizeUserFacingText(result.answer);
         const row=facts.find(r=>r.source_url&&result.sourceIds.includes(r.id));
@@ -18145,7 +18186,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     }
     if(sales?.sideQuestion){
       const governed=promiseReply(message,t.sales_quote_policy,detectedLang)||servicePriceReply(message,salesKnowledge?.rows||[],t.sales_quote_policy,detectedLang);
-      sales.answer=governed?(governed.answer+'\n\n'+(sales.append||sales.answer)):await answerIntakeInterruption({message,lang:sales.state?.lang||detectedLang,rows:salesKnowledge?.rows,companyName:t.name,tenantId:String(t.id),resume:sales.append||sales.answer});
+      sales.answer=governed?(governed.answer+'\n\n'+(sales.append||sales.answer)):await answerIntakeInterruption({message,lang:sales.state?.lang||detectedLang,rows:salesKnowledge?.rows,companyName:t.name,tenantId:String(t.id),history:history.length?history:[{question:sales.state?.opening||sales.state?.initial||'',answer:''}],resume:sales.append||sales.answer});
     }
     if(sales?.answer){
       const answer=sales.answer,conversationId=uid();
@@ -18365,7 +18406,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     let answer = sanitizeUserFacingText(result.answer);
     let handoff = result.handoff;
     if (handoff) {
-      answer = (['Palvelut','Tilauksen seuranta'].includes(result.intent) && answer) || hasVerifiedPartialAnswer(result)
+      answer = result.supportHandoff || (['Palvelut','Tilauksen seuranta'].includes(result.intent) && answer) || hasVerifiedPartialAnswer(result)
         ? answer : noAnswer;
     }
 
@@ -20344,6 +20385,7 @@ async function ensureRuntimeSchema() {
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_roadmap_suggestion TEXT NOT NULL DEFAULT ''");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_labs_enabled BOOLEAN NOT NULL DEFAULT FALSE");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sales_quote_policy JSONB NOT NULL DEFAULT '{}'::jsonb");
+  await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS customer_resolved BOOLEAN");
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS saved_replay BOOLEAN NOT NULL DEFAULT FALSE");
   await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS quote_stage TEXT, ADD COLUMN IF NOT EXISTS quoted_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS won_at TIMESTAMPTZ");
   await q('ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sales_notification_email TEXT');
