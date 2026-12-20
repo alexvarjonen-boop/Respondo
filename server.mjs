@@ -8240,10 +8240,10 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
         sourceIds:[],selected:[]
       };
       const noEvidence=responseLang==='en'
-        ? 'I could not verify an answer to this part from the company information.'
+        ? 'We don’t have a confirmed answer to this part.'
         : responseLang==='sv'
-          ? 'Jag hittar inget bekräftat svar på den här delen i företagets information.'
-          : 'En löytänyt tähän osaan vahvistettua vastausta yrityksen tiedoista.';
+          ? 'Vi har inget bekräftat svar på den här delen.'
+          : 'Meillä ei ole tähän osaan vahvistettua vastausta.';
       return {
         answer:results.map((result,index)=>String(index+1)+'. '+(valid[index]?result.answer:noEvidence)).join('\n'),
         handoff:verifiedCount!==results.length,
@@ -8256,7 +8256,7 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
     }
   }
 
-  const instruction=publishedSupportInstruction(originalMessage,rows,responseLang);
+  const instruction=publishedSupportInstruction(originalMessage,rows.filter(r=>detectCustomerQuestionLanguage(r.answer,responseLang)===responseLang),responseLang);
   if(instruction)return instruction;
   const advice=serviceAdvice(originalMessage,rows.filter(r=>knowledgeRowTopic(r)==='services'),responseLang);
   if(advice)return advice;
@@ -17876,14 +17876,14 @@ async function runSalesMaintenance(){
 }
 
 // Keep the pending form field intact while answering against approved company facts.
-async function answerIntakeInterruption({message,lang,rows,companyName,tenantId,resume,onSource}){
+async function answerIntakeInterruption({message,lang,rows,companyName,tenantId,resume,onSource,history=[]}){
   const facts=(rows||[]).filter(row=>!isWebsiteFormRow(row)&&eligibleEvidence(row,tenantId)&&usableWebsiteRow(row));
   const serviceFacts=facts.filter(row=>['services','pricing'].includes(knowledgeRowTopic(row)));
   const explicit=intakeCapabilityAnswer(message,serviceFacts,lang,onSource);
   let answer=explicit;
   if(!answer){
     try{
-      const result=await generateGroundedAnswer({message,lang,rows:facts,companyName,tenantId,history:[],disableAIFallback:true});
+      const result=await generateGroundedAnswer({message,lang,rows:facts,companyName,tenantId,history,disableAIFallback:true});
       if(!result.handoff&&!result.qualityFlag&&result.sourceIds?.length){
         answer=sanitizeUserFacingText(result.answer);
         const row=facts.find(r=>r.source_url&&result.sourceIds.includes(r.id));
@@ -18161,7 +18161,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
     }
     if(sales?.sideQuestion){
       const governed=promiseReply(message,t.sales_quote_policy,detectedLang)||servicePriceReply(message,salesKnowledge?.rows||[],t.sales_quote_policy,detectedLang);
-      sales.answer=governed?(governed.answer+'\n\n'+(sales.append||sales.answer)):await answerIntakeInterruption({message,lang:sales.state?.lang||detectedLang,rows:salesKnowledge?.rows,companyName:t.name,tenantId:String(t.id),resume:sales.append||sales.answer});
+      sales.answer=governed?(governed.answer+'\n\n'+(sales.append||sales.answer)):await answerIntakeInterruption({message,lang:sales.state?.lang||detectedLang,rows:salesKnowledge?.rows,companyName:t.name,tenantId:String(t.id),history:history.length?history:[{question:sales.state?.opening||sales.state?.initial||'',answer:''}],resume:sales.append||sales.answer});
     }
     if(sales?.answer){
       const answer=sales.answer,conversationId=uid();

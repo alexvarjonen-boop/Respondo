@@ -1,3 +1,4 @@
+import {detectCustomerQuestionLanguage} from './question-language.mjs';
 import {supportPurpose} from './support-routing.mjs';
 import {isIntakeSideQuestion} from './intake-interruption.mjs';
 import {ruleFor,noteLines} from './intake-details.mjs';
@@ -19,12 +20,12 @@ export function servicePriceReply(message,rows,policy={},lang='fi'){
  const fees=minimumFees(rows),isMin=/minimiveloitus|vahimmaisveloitus|minimum (?:fee|charge)|minimidebitering/.test(fold(message));
  if(isMin&&policy.prices!=='review'&&policy.minimum!=null&&Number.isFinite(policy.minimum))return {answer:t('Vahvistettu minimiveloituksemme on ','Vår bekräftade minimidebitering är ','Our confirmed minimum charge is ')+policy.minimum+' €.'};
  if(isMin&&new Set(fees.map(f=>f.amount)).size>1)return {answer:t('Tarkistamme minimiveloituksen ennen hinnan vahvistamista.','Vi kontrollerar minimidebiteringen innan priset bekräftas.','We will verify the minimum charge before confirming a price.')+' '+ask};
- if(isMin&&fees.length&&new Set(fees.map(f=>f.amount)).size===1&&policy.prices!=='review')return {answer:fees[0].excerpt+' '+ask,answerSource:{url:fees[0].url,excerpt:fees[0].excerpt}};
+ if(isMin&&fees.length&&new Set(fees.map(f=>f.amount)).size===1&&policy.prices!=='review')return {answer:fees[0].excerpt,answerSource:{url:fees[0].url,excerpt:fees[0].excerpt}};
  const terms=(fold(message).match(/[a-z]{4,}/g)||[]).filter(w=>!['much','does','cost','price','paljonko','maksaa','hinta','kostar','mycket','minimum','charge','what','your','does','would','miten','mika','kuinka','myos','taman','this','that','from','with'].includes(w)).map(w=>w.slice(0,4));
  const services=(rows||[]).filter(r=>r.approved!==false&&!r.refresh_pending&&/palvel|service|tjanst|hinna|pric|pris/.test(fold([r.title,r.category].join(' ')))&&terms.some(w=>fold([r.title,r.answer].join(' ')).includes(w)));
  if(!services.length&&!isMin&&policy.prices!=='review')return null;
  const lines=services.flatMap(r=>String(r.answer||'').split(/[\n;]/).filter(s=>s.length<=380&&/\d\s*(?:€|eur)/i.test(s)&&terms.length>0&&terms.every(w=>fold(s+' '+r.title).includes(w))).map(s=>({s,r})));
- if(policy.prices!=='review'&&lines.length&&new Set(lines.map(x=>x.s.trim())).size===1&&!(new Set(fees.map(f=>f.amount)).size>1&&fee.test(fold(lines[0].s))))return {answer:lines[0].s.trim()+' '+ask,answerSource:{url:lines[0].r.source_url,excerpt:lines[0].s}};
+ if(policy.prices!=='review'&&lines.length&&new Set(lines.map(x=>x.s.trim())).size===1&&!(new Set(fees.map(f=>f.amount)).size>1&&fee.test(fold(lines[0].s))))return {answer:lines[0].s.trim(),answerSource:{url:lines[0].r.source_url,excerpt:lines[0].s}};
  return {answer:t('Vahvistamme hinnan kohteen tietojen perusteella.','Vi bekräftar priset utifrån uppgifterna om objektet.','We confirm the price after reviewing the job details.')+' '+ask};
 }
 export function datedPreference(raw,now=Date.now()){
@@ -58,7 +59,12 @@ export function staffSummary(s){
  return [s.initial||s.opening,...pairs,...(s.addons||[]),...(s.exclusions||[]).map(v=>'Excluded: '+v),s.phase==='collect'?'Pending: '+(s.schema?.[s.index]?.label||s.fields?.[s.index]||''):null].filter(Boolean).join('\n').slice(0,1800);
 }
 export function coordinatedQuote(args,core){
- const {state,message,lang='fi',now=Date.now()}=args;
+ let {state}=args;
+ const {message,lang='fi',now=Date.now()}=args;
+ if(state&&state.expires>now&&state.phase!=='done'&&message){
+  const language=detectCustomerQuestionLanguage(message,state.lang||lang);
+  if(language!==state.lang){state={...state,lang:language};args={...args,state,lang:language};}
+ }
  const t=(fi,sv,en)=>localized(state?.lang||lang,fi,sv,en);
  const active=state&&state.expires>now&&state.phase!=='done';
  const purpose=supportPurpose(message);
