@@ -1,3 +1,5 @@
+import {conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply} from './service-followups.mjs';
+import {returnRequest,shipmentLinks,wooShipments} from './shop-support.mjs';
 import {supportPurpose,serviceQuestion,asksPetPolicy,unconfirmedPetPolicy,durationFollowup,publishedSupportInstruction,serviceAdvice} from './support-routing.mjs';
 import {changedFormFields} from './form-review.mjs';
 import {priceQuestion,schedulingQuestion,promiseReply,servicePriceReply,minimumFees,staffSummary,localized} from './quote-quality.mjs';
@@ -6020,8 +6022,17 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
     actions.push(action);
   };
 
+  if(conversationClosed(message))return [];
+  if(returnRequest(message)&&!wantsHuman(message)){
+    return [{type:'return_request',mode:'return_form',label:localized(actionLang,'Aloita palautus','Starta en retur','Start a return')}];
+  }
   if(wantsHuman(message)){
     return [{type:'contact',mode:'contact_form',label:actionLang==='en'?'Request human assistance':actionLang==='sv'?'Be om personlig hjälp':'Pyydä henkilökohtaista apua'}];
+  }
+  const destination=department(message);
+  if(destination){
+    const teams=rows.filter(row=>destination.test(row.title)&&/^([^\s@]+@[^\s@]+\.[^\s@]+)$/.test(row.answer));
+    if(teams.length===1){push({type:'email',label:teams[0].title,url:'mailto:'+teams[0].answer});if(actions.length)return actions;}
   }
   const support=supportPurpose(message);
   if(support==='existing_booking'||support==='complaint'){
@@ -6072,7 +6083,7 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
     }
   }
 
-  if (/tilausnumero|tilaukseni|tilauksen tila|seuranta|order status|where is my order|orderstatus|var är min beställning|var ar min bestallning/.test(q)) {
+  if (supportPurpose(message)==='order_support'||/tilausnumero|tilaukseni|tilauksen tila|seuranta|order status|where is my order|orderstatus|var är min beställning|var ar min bestallning/.test(q)) {
     push({ type: 'order_status', mode: 'order_form', label: actionLang === 'en' ? 'Check order status' : actionLang === 'sv' ? 'Kontrollera orderstatus' : 'Tarkista tilauksen tila' });
   }
 
@@ -9058,6 +9069,26 @@ async function generateGroundedAnswer(args={}) {
   args={...args,lang};
   // Only server-selected first-party articles reach this path. Browser input
   // supplies the dialogue, never an article, organization or trusted answer.
+  if(conversationClosed(args.message))return {answer:localized(lang,'Ole hyvä!','Varsågod!','You’re welcome!'),intent:'Kiitos',confidence:1,handoff:false,sourceIds:[],selected:[]};
+  if(!args.article&&!wantsHuman(args.message)){
+    const facts=args.rows.filter(usableWebsiteRow);
+    const special=noticeReply(args.message,facts)||formatPrevious(args.message,args.history,facts);
+    if(special)return special;
+    const selection=referencedOffer(args.message,args.history,facts,parseProductKnowledgeRow,lang);
+    if(selection)return selection;
+    const step=nextTroubleshootingStep(args.message,args.history,facts,lang);
+    if(step)return step;
+    const last=args.history?.at(-1);
+    if(last&&repeatedQuestion(args.message)){
+      const detail=String(args.message).split(/[,;:!?]\s*/).slice(1).join(' ').trim();
+      const original=detail.length>6?detail:last.question;
+      if(original&&!repeatedQuestion(original)){
+        const repaired=await generateGroundedAnswer({...args,message:original,history:args.history.slice(0,-1),disableAIFallback:true});
+        if(repaired.answer&&repaired.answer!==last.answer)return repaired;
+        return {answer:localized(lang,'En saanut kysymääsi yksityiskohtaa vahvistettua. Asiakaspalvelumme voi tarkistaa sen.','Jag kunde inte bekräfta den detaljen. Vår kundtjänst kan kontrollera den.','I couldn’t verify that detail. Our team can check it for you.'),supportHandoff:true,handoff:true,confidence:.3,intent:'Asiakaskysymys',selected:[],sourceIds:[]};
+      }
+    }
+  }
   const article=args.article?articlePlan(args.article,lang,args.message,args.history):null;
   const followup=article?null:tenantContinuation(args,conversationTopic);
   if(article&&!article.facet)return article.result;
@@ -15970,7 +16001,7 @@ async function lookupShopifyOrder(tenant, orderNumber, email) {
     processedAt:match.processedAt || null,
     amount:money.amount || '',
     currency:money.currencyCode || '',
-    tracking:tracking.slice(0,5),
+    tracking:shipmentLinks(tracking),
   };
 }
 
@@ -16030,7 +16061,7 @@ async function lookupWooOrder(tenant, orderNumber, email) {
     processedAt:match.date_created_gmt || match.date_created || null,
     amount:String(match.total || ''),
     currency:String(match.currency || ''),
-    tracking:[],
+    tracking:wooShipments(match),
   };
 }
 
@@ -16231,8 +16262,9 @@ function cleanActionFields(type, input = {}) {
       note: take('note',1000),
     };
   }
-  if (type === 'order_status') {
+  if (type === 'order_status'||type==='return_request') {
     return {
+      ...(type==='return_request'?{item:take('item',250),reason:take('reason',700)}:{}),
       orderNumber: take('orderNumber',120),
       email: cleanEmail(src.email).slice(0,220),
     };
@@ -17200,7 +17232,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
             ? mainioSemanticActions(mainioInterpretation,detectedLang,message,mainioPreviousContextQuestion)
             : mainioInquiryActions(message,detectedLang)).filter((action)=>action?.url)
       : chatActions(rows, message, handoff, detectedLang, result.selected || [])
-          .filter((action) => action?.type !== 'order_status');
+          .filter((action) => !['order_status','return_request'].includes(action?.type));
     // A real checkout CTA is first-party UI data, never an untrusted scraped URL.
     // This fixes the Respondo demo replying about prices/ordering with only text.
     const orderAction=firstPartyRespondoPreview
@@ -18045,6 +18077,15 @@ app.post('/api/public/:slug/sales-photo', publicChatLimiter, async(req,res)=>{
   finally{client?.release();}
 });
 
+app.post('/api/app/support-notices',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint(async(id,req)=>{
+  const topic=String(req.body?.topic||'').trim(),answer=String(req.body?.answer||'').trim(),until=new Date(req.body?.until||'');
+  if(topic.length<4||topic.length>90||!answer||answer.length>1200||!Number.isFinite(until.getTime())||until<=new Date())throw new TypeError('Invalid notice or expiry');
+  const keys=topic.toLowerCase().split(/[, ]+/).filter(w=>w.length>=4).slice(0,8);
+  if(!keys.length)throw new TypeError('Enter a topic');
+  await q("INSERT INTO knowledge(id,tenant_id,category,title,answer,keywords,source_type,approved,verified_at,valid_until) VALUES($1,$2,'Asiakaskysymykset',$3,$4,$5,'owner_notice',true,NOW(),$6)",[uid(),id,topic,answer,keys,until]);
+  return {saved:true};
+}));
+
 app.post('/api/app/conversations/:id/replay',auth,ownerOnly,subscribed,nativeWriteLimiter,async(req,res)=>{
   res.set('Cache-Control','private, no-store');
   if(!/^[a-f0-9-]{36}$/i.test(req.params.id))return res.sendStatus(400);
@@ -18475,6 +18516,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       confidence: handoff ? Math.min(result.confidence, 0.35) : result.confidence,
       intent: result.intent,
       sourceIds: result.sourceIds,
+      ...(result.sourceIds?.length===1&&actionRows.some(r=>r.id===result.sourceIds[0]&&eligibleEvidence(r,t.id)&&publicDestination(r.source_url))?{answerSourceUrl:actionRows.find(r=>r.id===result.sourceIds[0]).source_url}:{}),
       verified: !sales && !handoff && Array.isArray(result.sourceIds) && result.sourceIds.length > 0,
       ...(widgetSubscribe?{actions,products:[]}:await publicChatMedia(result,actions,t.website)),
       branchChoices:result.branchChoices||[],
@@ -18747,7 +18789,7 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
         })
       : null;
     if(validatedMainio?.error)return res.status(422).json({error:validatedMainio.error});
-    if (!['quote','booking','order_status','callback'].includes(type)) {
+    if (!['quote','booking','order_status','return_request','callback'].includes(type)) {
       return res.status(400).json({ error:'Tuntematon toiminto.' });
     }
     if (type === 'order_status' && !actionAccess.allCurrentFeatures) {
@@ -18774,7 +18816,8 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
     }
     if (type === 'quote' && !fields.contact) return res.status(400).json({ error:'Anna sähköposti tai puhelinnumero.' });
     if (type === 'booking' && (!fields.contact || !fields.slotId)) return res.status(400).json({ error:'Valitse vapaa aika ja anna yhteystieto.' });
-    if (type === 'order_status' && (!fields.orderNumber || !fields.email)) return res.status(400).json({ error:'Anna tilausnumero ja tilauksessa käytetty sähköposti.' });
+    if (type==='return_request'&&!fields.item)return res.status(400).json({error:localized(actionLang,'Anna palautettava tuote.','Ange varan.','Enter the item to return.')});
+    if (['order_status','return_request'].includes(type) && (!fields.orderNumber || !fields.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email))) return res.status(400).json({ error:'Anna tilausnumero ja tilauksessa käytetty sähköposti.' });
 
     const id = uid();
     const visitorRef = String(body.visitorRef || '').slice(0,160) || null;
@@ -18811,7 +18854,7 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
     let ecommerceOrder = null;
     let ecommerceLookupAttempted = false;
 
-    if (type === 'order_status' && tenant.ecommerce_provider) {
+    if (['order_status','return_request'].includes(type) && tenant.ecommerce_provider) {
       ecommerceLookupAttempted = true;
       try {
         ecommerceOrder = await lookupEcommerceOrder(tenant,fields.orderNumber,fields.email);
@@ -18820,6 +18863,26 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
         return res.status(502).json({ error:'Tilaustietoja ei saatu verkkokaupasta juuri nyt. Yritä hetken päästä uudelleen.' });
       }
     }
+
+    if(ecommerceLookupAttempted&&!ecommerceOrder){
+      res.set('Cache-Control','private, no-store');
+      return res.status(404).json({error:localized(actionLang,'Tilausta ei löytynyt näillä tiedoilla. Tarkista tilausnumero ja sähköposti.','Ingen order hittades med dessa uppgifter. Kontrollera ordernummer och e-post.','No order matched these details. Check the order number and email.')});
+    }
+    if(type==='order_status'&&ecommerceOrder){
+      res.set('Cache-Control','private, no-store');
+      return res.json({ok:true,orderStatus:{tracking:ecommerceOrder.tracking},customerMessage:orderStatusText(ecommerceOrder,actionLang)});
+    }
+    if(type==='order_status'&&!tenant.ecommerce_provider&&freeOrderHmacSecret().length>=24){
+      let snapshot;
+      try{snapshot=await lookupFreeOrderStatus(pool,tenant.id,fields.orderNumber,fields.email,{secret:freeOrderHmacSecret()});}catch(e){if(!(e instanceof TypeError))throw e;}
+      if(snapshot){res.set('Cache-Control','private, no-store');return res.json({ok:true,customerMessage:localized(actionLang,'Kaupan tallentama tila','Butikens sparade status','Store-reported status')+' · '+snapshot.status+' · '+new Date(snapshot.asOf).toISOString().slice(0,10)});}
+    }
+    if(type==='return_request'){
+      const key=String(body.requestKey||'');
+      if(!/^[a-f0-9-]{36}$/i.test(key)||!visitorRef)return res.status(400).json({error:'Invalid return reference'});
+      payload.requestKey=key;
+    }
+    if(type==='return_request')payload.orderVerified=Boolean(ecommerceOrder);
 
     if (type === 'quote' && actionAccess.allCurrentFeatures && !mainioMoveRequest) {
       let safeEstimate;
@@ -18985,14 +19048,15 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
     }
 
     if (!actionInserted) {
-      await q(
+      const inserted=await q(
         `INSERT INTO action_requests(id,tenant_id,visitor_ref,request_type,status,payload,result,source_channel,external_contact_id)
-         VALUES($1,$2,$3,$4,'new',$5::jsonb,$6::jsonb,$7,$8)`,
+         VALUES($1,$2,$3,$4,'new',$5::jsonb,$6::jsonb,$7,$8) ON CONFLICT DO NOTHING RETURNING id`,
         [id,tenant.id,visitorRef,type,JSON.stringify(payload),JSON.stringify({
           ...(computedQuote ? { quote:computedQuote } : {}),
           ...(ecommerceLookupAttempted ? { orderStatus:ecommerceOrder,orderLookupProvider:tenant.ecommerce_provider } : {}),
         }),sourceChannel,externalContactId],
       );
+      if(!inserted.rowCount&&type==='return_request')return res.json({ok:true,customerMessage:localized(actionLang,'Palautuspyyntö vastaanotettu.','Returförfrågan mottagen.','Return request received.')});
     }
 
     // Every validated action request can be tracked in the company's own
@@ -19001,7 +19065,7 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
       await runNativeAutomation(pool,tenant.id,'action_requested',{
         id,requestType:type,language:actionLang,channel:sourceChannel,
         title: type==='quote'?'Quote request':type==='booking'?'Booking request':
-          type==='callback'?'Callback request':'Order status request',
+          type==='callback'?'Callback request':type==='return_request'?'Return request':'Order status request',
         priority:['quote','booking','callback'].includes(type)?'urgent':'normal',
         details:String(fields.details||fields.note||payload.question||'').slice(0,1200)
       });
@@ -19127,7 +19191,9 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
       console.error('Action analytics write failed',analyticsError);
     }
 
-    const nativeOrderMessage = ecommerceLookupAttempted
+    const nativeOrderMessage = type==='return_request'
+      ? localized(actionLang,'Palautuspyyntö vastaanotettu. Asiakaspalvelumme tarkistaa pyynnön ja lähettää ohjeet.','Din returförfrågan har tagits emot. Vi granskar den och skickar instruktioner.','Return request received. Our team will review it and send instructions.')
+      : ecommerceLookupAttempted
       ? orderStatusText(ecommerceOrder,actionLang)
       : '';
     const rawDeliveryMessage = String(
@@ -20385,6 +20451,7 @@ async function ensureRuntimeSchema() {
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_roadmap_suggestion TEXT NOT NULL DEFAULT ''");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_labs_enabled BOOLEAN NOT NULL DEFAULT FALSE");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sales_quote_policy JSONB NOT NULL DEFAULT '{}'::jsonb");
+  await q("ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS valid_until TIMESTAMPTZ");
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS customer_resolved BOOLEAN");
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS saved_replay BOOLEAN NOT NULL DEFAULT FALSE");
   await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS quote_stage TEXT, ADD COLUMN IF NOT EXISTS quoted_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS won_at TIMESTAMPTZ");
@@ -20495,6 +20562,7 @@ async function ensureRuntimeSchema() {
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
+  await q("CREATE UNIQUE INDEX IF NOT EXISTS idx_return_request_retry ON action_requests(tenant_id,visitor_ref,(payload->>'requestKey')) WHERE request_type='return_request'");
   await q('CREATE INDEX IF NOT EXISTS idx_action_requests_tenant_created ON action_requests(tenant_id, created_at DESC)');
   await q(`CREATE TABLE IF NOT EXISTS booking_slots (
     id UUID PRIMARY KEY,

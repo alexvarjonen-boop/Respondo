@@ -6,7 +6,7 @@ const localized=(lang,fi,sv,en)=>lang==='sv'?sv:lang==='en'?en:fi;
 
 // Never publish the proposed replacement. While a changed value awaits owner
 // review, don't keep serving the previous price, policy, contact or destination.
-export const currentEvidenceFilter = `AND NOT EXISTS (
+export const currentEvidenceFilter = `AND (knowledge.valid_until IS NULL OR knowledge.valid_until>NOW()) AND NOT EXISTS (
       SELECT 1 FROM respondo_website_refresh_reviews r
       WHERE knowledge.source_type='website' AND r.tenant_id=knowledge.tenant_id
         AND r.status='pending' AND r.source_url=knowledge.source_url
@@ -16,6 +16,7 @@ export const currentEvidenceFilter = `AND NOT EXISTS (
 export const publishedKnowledgeSql = 'SELECT * FROM knowledge WHERE tenant_id=$1 AND approved=true '+currentEvidenceFilter+' ORDER BY updated_at DESC,created_at DESC';
 
 export function eligibleEvidence(row,tenantId){
+  if(row?.valid_until&&!(Date.parse(row.valid_until)>Date.now()))return false;
   if(!row||row.approved===false||row.refresh_pending||Number(row.link_status)>=400)return false;
   if(row.source_type==='website'&&row.source_url&&!publicDestination(row.source_url))return false;
   if(tenantId&&row.tenant_id&&String(row.tenant_id)!==String(tenantId))return false;

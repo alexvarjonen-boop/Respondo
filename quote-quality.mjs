@@ -1,3 +1,4 @@
+import {conversationClosed} from './service-followups.mjs';
 import {detectCustomerQuestionLanguage} from './question-language.mjs';
 import {supportPurpose} from './support-routing.mjs';
 import {isIntakeSideQuestion} from './intake-interruption.mjs';
@@ -66,6 +67,7 @@ export function coordinatedQuote(args,core){
   if(language!==state.lang){state={...state,lang:language};args={...args,state,lang:language};}
  }
  const t=(fi,sv,en)=>localized(state?.lang||lang,fi,sv,en);
+ if(state&&conversationClosed(message))return {state:null,answer:t('Ole hyvä!','Varsågod!','You’re welcome!')};
  const active=state&&state.expires>now&&state.phase!=='done';
  const purpose=supportPurpose(message);
  if(!active&&purpose&&!/haluan tarjouksen|pyydän tarjousta|i want a quote|jag vill ha en offert/i.test(message))return null;

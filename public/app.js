@@ -4188,6 +4188,7 @@ async function dashboard(options = {}) {
   const actionTypeLabel = (type) => ({
     quote:appText('Tarjouspyyntö','Offertförfrågan','Quote request'),
     booking:appText('Ajanvaraus','Bokning','Booking'),
+    return_request:appText('Palautuspyyntö','Returförfrågan','Return request'),
     order_status:appText('Tilauksen tila','Orderstatus','Order status'),
     callback:appText('Yhteydenotto','Kontakt','Callback'),
   })[type] || type || appText('Toiminto','Åtgärd','Action');
@@ -5045,6 +5046,7 @@ async function dashboard(options = {}) {
       </section>
 
       ${t.last_refresh_coverage?.formChanges?.length?`<section class="panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers"><h2>${appText('Lomakkeiden muutokset','Formulärändringar','Form changes')}</h2>${t.last_refresh_coverage.formChanges.map(c=>`<p>${esc(c.status)} · ${esc(c.field)} · ${esc(c.url)}</p>`).join('')}<p>${esc(t.last_refresh_coverage.formTest?.detail||'')}</p></section>`:''}
+      <form class="panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers" id="supportNotice"><h2>${appText('Määräaikainen ohje','Tillfällig anvisning','Temporary instruction')}</h2><label>${appText('Aihe','Ämne','Topic')}<input name="topic" required minlength="4" maxlength="90"></label><label>${appText('Ohje','Anvisning','Instruction')}<textarea required name="answer" maxlength="1200"></textarea></label><label>${appText('Voimassa asti','Giltig till','Expires at')}<input type="datetime-local" required name="until"></label><button>${appText('Julkaise','Publicera','Publish')}</button><output></output></form>
       ${data.reportedResolutions?`<section class="panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers"><h2>${appText('Ratkesiko asiakkaan asia?','Blev ärendet löst?','Was the issue resolved?')}</h2><p>${appText('Asiakkaiden omat vastaukset viimeiseltä 30 päivältä','Kundernas egna svar under de senaste 30 dagarna','Customer-reported outcomes in the last 30 days')}</p><p>${appText('Kyllä','Ja','Yes')} · ${Number(data.reportedResolutions.yes)||0} &nbsp; ${appText('Ei','Nej','No')} · ${Number(data.reportedResolutions.no)||0}</p></section>`:''}
       <section class="panel unanswered-panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers" id="unanswered">
         <div class="panel-head unanswered-head">
@@ -8376,6 +8378,11 @@ async function route() {
       }
     });
 
+    document.querySelector('#supportNotice')?.addEventListener('submit',async e=>{
+      e.preventDefault();const form=e.currentTarget,fields=Object.fromEntries(new FormData(form));form.querySelector('button').disabled=true;
+      try{await api('/api/app/support-notices',{method:'POST',body:JSON.stringify({...fields,until:new Date(fields.until).toISOString()})});form.reset();form.querySelector('output').textContent=appText('Julkaistu','Publicerat','Published');}
+      catch(err){form.querySelector('output').textContent=err.message;}finally{form.querySelector('button').disabled=false;}
+    });
     for(const button of document.querySelectorAll('[data-replay],[data-remove-replay]'))button.addEventListener('click',async()=>{
       button.disabled=true;
       const remove=Boolean(button.dataset.removeReplay);
