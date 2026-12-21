@@ -3954,7 +3954,7 @@ function handoffBriefMarkup(thread) {
   if(!needs.length)return '';
   return `<div class="handoff-brief" role="note">
     <b>${appText('Asiakkaan viimeisin tarve','Kundens senaste behov','Customer’s latest request')}</b>
-    ${needs.map(value=>`<p>${esc(value)}</p>`).join('')}
+    ${needs.slice().reverse().map(value=>`<p>${esc(value)}</p>`).join('')}
     ${thread.brief.waitingForReply?`<small>${appText('Odottaa vastausta','Väntar på svar','Waiting for a reply')}</small>`:''}
   </div>`;
 }
@@ -5015,6 +5015,7 @@ async function dashboard(options = {}) {
               ${x.page_title ? `<div class="conversation-page">${appText('Sivulla','På sidan','Page')}: ${esc(x.page_title)}</div>` : ''}
               <h3>${esc(x.question)}</h3>
               <p>${esc(x.answer)}</p>
+              <details><summary>${appText('Määritä vastaustesti','Definiera svarstest','Define answer test')}</summary><label>${appText('Odotettu sana tai ilmaus','Förväntad fras','Expected phrase')}<input maxlength="200" data-expected></label><label>${appText('Puhekielinen kysymys','Vardaglig formulering','Conversational variant')}<input maxlength="1000" data-variant></label></details>
               <button type="button" class="btn" data-replay="${esc(x.id)}">${appText('Testaa tämä korjauksen jälkeen','Testa igen efter ändringen','Replay after a correction')}</button>
             </article>`).join('') : '<div class="empty-state"><b>' + appText('Keskusteluja ei ole vielä.','Inga konversationer ännu.','No conversations yet.') + '</b><p>' + appText('Kun asiakkaat alkavat kysyä, keskustelut näkyvät tässä.','När kunder börjar fråga visas konversationerna här.','When customers start asking questions, conversations appear here.') + '</p></div>'}
         </div>
@@ -5046,6 +5047,8 @@ async function dashboard(options = {}) {
       </section>
 
       ${t.last_refresh_coverage?.formChanges?.length?`<section class="panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers"><h2>${appText('Lomakkeiden muutokset','Formulärändringar','Form changes')}</h2>${t.last_refresh_coverage.formChanges.map(c=>`<p>${esc(c.status)} · ${esc(c.field)} · ${esc(c.url)}</p>`).join('')}<p>${esc(t.last_refresh_coverage.formTest?.detail||'')}</p></section>`:''}
+      ${data.repeatedSupport?.length?`<section class="panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers"><h2>${appText('Uudelleen kysytyt asiat','Upprepade frågor','Repeated questions')}</h2>${data.repeatedSupport.map(r=>`<p>${esc(r.question)} · ${Number(r.count)}</p>`).join('')}</section>`:''}
+      ${data.priceConflicts?.length?`<section class="panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers"><h2>${appText('Ristiriitaiset hinnat','Motstridiga priser','Conflicting prices')}</h2>${data.priceConflicts.map(group=>group.map(r=>`<p>${esc(r.title)} · ${Number(r.amount)} € ${esc(r.unit)} · ${esc(r.url)} <button type="button" class="btn" data-price-choice="${esc(JSON.stringify(r))}">${appText('Vahvista hinta','Bekräfta priset','Confirm price')}</button></p>`).join('')).join('')}</section>`:''}
       <form class="panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers" id="supportNotice"><h2>${appText('Määräaikainen ohje','Tillfällig anvisning','Temporary instruction')}</h2><label>${appText('Aihe','Ämne','Topic')}<input name="topic" required minlength="4" maxlength="90"></label><label>${appText('Ohje','Anvisning','Instruction')}<textarea required name="answer" maxlength="1200"></textarea></label><label>${appText('Voimassa asti','Giltig till','Expires at')}<input type="datetime-local" required name="until"></label><button>${appText('Julkaise','Publicera','Publish')}</button><output></output></form>
       ${data.reportedResolutions?`<section class="panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers"><h2>${appText('Ratkesiko asiakkaan asia?','Blev ärendet löst?','Was the issue resolved?')}</h2><p>${appText('Asiakkaiden omat vastaukset viimeiseltä 30 päivältä','Kundernas egna svar under de senaste 30 dagarna','Customer-reported outcomes in the last 30 days')}</p><p>${appText('Kyllä','Ja','Yes')} · ${Number(data.reportedResolutions.yes)||0} &nbsp; ${appText('Ei','Nej','No')} · ${Number(data.reportedResolutions.no)||0}</p></section>`:''}
       <section class="panel unanswered-panel dashboard-view-section dashboard-view-hidden" data-dashboard-view="answers" id="unanswered">
@@ -8378,6 +8381,10 @@ async function route() {
       }
     });
 
+    for(const button of document.querySelectorAll('[data-price-choice]'))button.addEventListener('click',async()=>{
+      button.disabled=true;try{await api('/api/app/confirm-service-price',{method:'POST',body:button.dataset.priceChoice});button.textContent=appText('Vahvistettu','Bekräftat','Confirmed');}
+      catch(e){button.disabled=false;button.textContent=e.message;}
+    });
     document.querySelector('#supportNotice')?.addEventListener('submit',async e=>{
       e.preventDefault();const form=e.currentTarget,fields=Object.fromEntries(new FormData(form));form.querySelector('button').disabled=true;
       try{await api('/api/app/support-notices',{method:'POST',body:JSON.stringify({...fields,until:new Date(fields.until).toISOString()})});form.reset();form.querySelector('output').textContent=appText('Julkaistu','Publicerat','Published');}
@@ -8389,9 +8396,10 @@ async function route() {
       const output=button.nextElementSibling?.classList.contains('replay-result')?button.nextElementSibling:document.createElement('div');
       output.className='replay-result';output.setAttribute('role','status');
       try{
-        const result=await api('/api/app/conversations/'+encodeURIComponent(button.dataset.replay||button.dataset.removeReplay)+'/replay',{method:'POST',body:JSON.stringify({remove})});
+        const result=await api('/api/app/conversations/'+encodeURIComponent(button.dataset.replay||button.dataset.removeReplay)+'/replay',{method:'POST',body:JSON.stringify({remove,expected:button.closest('.conversation-log-item')?.querySelector('[data-expected]')?.value||undefined,variant:button.closest('.conversation-log-item')?.querySelector('[data-variant]')?.value||undefined})});
         if(remove){button.parentElement.remove();return;}
         output.replaceChildren();
+        if(result.check)for(const check of result.check.outputs){const line=document.createElement('p');line.textContent=(check.passed?'✓ ':'✗ ')+check.message+' · '+check.answer;output.append(line);}
         for(const turn of result.turns){
           const title=document.createElement('strong');title.textContent=turn.message;
           const before=document.createElement('p'),after=document.createElement('p');

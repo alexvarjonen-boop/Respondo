@@ -67,3 +67,54 @@ export function noticeReply(message,rows,now=Date.now()){
  if(hits.length!==1)return null;
  return sourced(hits[0].answer,hits);
 }
+export function colloquialQuestion(text){
+ const raw=String(text||'').trim();
+ const pairs=[[/^onko\b/i,'Onks'],[/^voiko\b/i,'Voiks'],[/^saako\b/i,'Saaks'],[/^miten\b/i,'Mites'],[/^can you\b/i,'Could you'],[/^finns det\b/i,'Har ni']];
+ for(const [p,repl] of pairs)if(p.test(raw))return raw.replace(p,repl);
+ return raw;
+}
+export function catalogPriceConflicts(rows){
+ const groups=new Map();
+ for(const r of rows){
+  if(!r.approved||r.refresh_pending||r.source_type!=='website'||!r.source_url)continue;
+  const a=String(r.answer||'').trim().match(/^([^:\n]{3,80}):\s*(\d+(?:[.,]\d+)?)\s*(€|EUR)(\s*\/\s*(?:h|kpl|m²))?\s*\.?$/i);
+  if(!a)continue;
+  const key=fold(a[1]+' '+(a[4]||'')),group=groups.get(key)||[];
+  group.push({title:a[1],amount:Number(a[2].replace(',','.')),unit:a[4]||'',url:r.source_url});groups.set(key,group);
+ }
+ return [...groups.values()].filter(g=>new Set(g.map(v=>v.amount)).size>1&&new Set(g.map(v=>v.url)).size>1);
+}
+export function currentProductHelp({message,history,rows,pageUrl,parse,lang}){
+ const previous=history?.at(-1),q=fold(message);
+ const compatible=/sopiiko tama|yhteensopiv|compatible with|work with my|passar den|kompatibel/.test(q);
+ const modelPrompt=/mika laitteen malli|which device model|vilken enhetsmodell/.test(fold(previous?.answer));
+ const alternate=/vaihtoehto|tilalle|alternative|instead|alternativ/.test(q);
+ if(!compatible&&!modelPrompt&&!alternate)return null;
+ const products=rows.map(parse).filter(p=>p?.url);
+ const cleanUrl=v=>{try{const u=new URL(v);return u.origin+u.pathname.replace(/\/$/,'');}catch{return '';}};
+ const p=products.find(p=>cleanUrl(p.url)===cleanUrl(pageUrl));
+ if(!p)return null;
+ if(compatible||modelPrompt){
+  const specs=(p.specs||[]).filter(s=>/yhteensopiv|compatib|kompatib|tuetut mallit|supported models/.test(fold(s.name)));
+  if(specs.length)return sourced(p.name+' · '+specs.map(s=>s.name+': '+s.value).join('; '),[p.row]);
+  if(!modelPrompt&&!/\d/.test(q))return {answer:tr(lang,'Mikä laitteen malli on?','Vilken enhetsmodell har du?','Which device model do you have?'),handoff:false,intent:'Tarkennus',sourceIds:[],selected:[],confidence:.9};
+  return {answer:tr(lang,'Emme pysty vahvistamaan mallin yhteensopivuutta tuotetiedoista. Voimme tarkistaa sen asiakaspalvelussa.','Vi kan inte bekräfta kompatibiliteten i produktuppgifterna. Kundtjänsten kan kontrollera den.','We cannot confirm compatibility from the product information. Our team can check.'),handoff:true,supportHandoff:true,confidence:.3,intent:'Tuotteet',sourceIds:[],selected:[]};
+ }
+ if(!p.productType||!Number.isFinite(p.price)||!p.currency||!['outofstock','out of stock','ei varastossa'].includes(fold(p.availability).replace(/^https?:\/\/schema.org\//,'')))return null;
+ const size=fold((previous?.question||'')+' '+message).match(/(?:koko|size|storlek)\s*(\d{1,2}|xxl|xl|xs|s|m|l)\b/)?.[1];
+ // A listed size alone cannot establish that a specific variant is in stock.
+ const alternatives=products.filter(v=>v.url!==p.url&&v.productType===p.productType&&v.currency===p.currency&&Number.isFinite(v.price)&&(v.maxPrice??v.price)<=p.price&&['instock','in stock','varastossa'].includes(fold(v.availability).replace(/^https?:\/\/schema.org\//,''))&&(!size||(v.sizes?.length===1&&fold(v.sizes[0])===size))&&(p.materials||[]).every(m=>v.materials?.includes(m))&&(p.colors||[]).every(c=>v.colors?.includes(c))).slice(0,3);
+ if(!alternatives.length)return null;
+ return {...sourced(alternatives.map(v=>v.name+' · '+v.price+' '+v.currency).join('\n'),alternatives.map(v=>v.row)),intent:'Tuotteet'};
+}
+export function channelPolicy(message,history,rows,lang){
+ const prev=history?.at(-1),q=fold(message);
+ const follow=/ostitko tuotteen|did you buy the item|kopte du varan/.test(fold(prev?.answer));
+ if(!follow&&!/palauttaa.*myymalaan|return.*(?:in store|to (?:the |a )?store)|returnera.*butik/.test(q))return null;
+ const policy=rows.filter(r=>/palaut|return|retur/.test(fold(r.title)));
+ const online=policy.filter(r=>/verkkokaup|online|natbutik/.test(fold(r.title))),store=policy.filter(r=>/myymala|in.store|butikskop/.test(fold(r.title)));
+ if(online.length!==1||store.length!==1||online[0]===store[0])return null;
+ const selected=/netista|verkosta|verkkokaupasta|bought online|^online|pa natet/.test(q)?online:/(?:ostin |ostettu |^)(?:myymalasta|liikkeesta)|bought in.store|^in.store|i butik/.test(q)?store:null;
+ if(selected)return sourced(selected[0].answer,selected);
+ return {answer:tr(lang,'Ostitko tuotteen verkosta vai myymälästä?','Köpte du varan online eller i butik?','Did you buy the item online or in store?'),intent:'Tarkennus',handoff:false,sourceIds:[],selected:[],confidence:.95};
+}

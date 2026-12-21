@@ -1,4 +1,4 @@
-import {conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply} from './service-followups.mjs';
+import {conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply,colloquialQuestion,catalogPriceConflicts,currentProductHelp,channelPolicy} from './service-followups.mjs';
 import {returnRequest,shipmentLinks,wooShipments} from './shop-support.mjs';
 import {supportPurpose,serviceQuestion,asksPetPolicy,unconfirmedPetPolicy,durationFollowup,publishedSupportInstruction,serviceAdvice} from './support-routing.mjs';
 import {changedFormFields} from './form-review.mjs';
@@ -9074,6 +9074,10 @@ async function generateGroundedAnswer(args={}) {
     const facts=args.rows.filter(usableWebsiteRow);
     const special=noticeReply(args.message,facts)||formatPrevious(args.message,args.history,facts);
     if(special)return special;
+    const channel=channelPolicy(args.message,args.history,facts,lang);
+    if(channel)return channel;
+    const itemHelp=currentProductHelp({message:args.message,history:args.history,rows:facts,pageUrl:args.pageContext?.url,parse:parseProductKnowledgeRow,lang});
+    if(itemHelp)return itemHelp;
     const selection=referencedOffer(args.message,args.history,facts,parseProductKnowledgeRow,lang);
     if(selection)return selection;
     const step=nextTroubleshootingStep(args.message,args.history,facts,lang);
@@ -14870,8 +14874,15 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       knowledge: k.rows,
       unanswered: dashboardUnanswered,
       recentConversations: recent.rows,
+      priceConflicts:catalogPriceConflicts(k.rows),
+      repeatedSupport:(await q(`WITH recent AS (
+        SELECT question,lag(question) OVER (PARTITION BY visitor_ref,source_channel ORDER BY created_at,id) prior
+        FROM conversations WHERE tenant_id=$1 AND visitor_ref IS NOT NULL AND created_at>=NOW()-INTERVAL '30 days')
+        SELECT prior AS question,count(*)::int AS count FROM recent WHERE prior IS NOT NULL AND
+        (lower(trim(prior))=lower(trim(question)) OR lower(question) ~ 'et vastannut|kysyin jo|didn.t answer|du svarade inte')
+        GROUP BY prior ORDER BY count(*) DESC LIMIT 10`,[tenant.id])).rows,
       reportedResolutions:(await q("SELECT count(*) FILTER(WHERE customer_resolved)::int AS yes,count(*) FILTER(WHERE customer_resolved=false)::int AS no FROM conversations WHERE tenant_id=$1 AND customer_resolved IS NOT NULL AND created_at>=NOW()-INTERVAL '30 days'",[tenant.id])).rows[0],
-      savedReplays:(await q('SELECT id,question,created_at FROM conversations WHERE tenant_id=$1 AND saved_replay=true ORDER BY created_at DESC LIMIT 100',[tenant.id])).rows,
+      savedReplays:(await q('SELECT id,question,created_at,support_check FROM conversations WHERE tenant_id=$1 AND saved_replay=true ORDER BY created_at DESC LIMIT 100',[tenant.id])).rows,
       businessIntelligence: summarizeBusinessSignals({conversations:recent.rows,stats:a,knowledgeStats:truthStats.rows[0]}),
       daily: daily.rows,
       gaps: dashboardGaps,
@@ -18077,6 +18088,14 @@ app.post('/api/public/:slug/sales-photo', publicChatLimiter, async(req,res)=>{
   finally{client?.release();}
 });
 
+app.post('/api/app/confirm-service-price',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint(async(id,req)=>{
+ const rows=(await q(publishedKnowledgeSql,[id])).rows;
+ const hit=catalogPriceConflicts(rows).flat().find(r=>r.title===req.body?.title&&r.url===req.body?.url&&r.amount===req.body?.amount&&r.unit===req.body?.unit);
+ if(!hit)throw new TypeError('Price sources changed. Refresh the dashboard.');
+ const title=hit.title+(hit.unit?' '+hit.unit:'');
+ await q("INSERT INTO knowledge(id,tenant_id,category,title,answer,keywords,source_type,approved,verified_at) VALUES($1,$2,'Hinnat',$3,$4,$5,'owner_price',true,NOW())",[uid(),id,title,hit.title+': '+hit.amount+' €'+hit.unit,[hit.title]]);
+ return {saved:true};
+}));
 app.post('/api/app/support-notices',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint(async(id,req)=>{
   const topic=String(req.body?.topic||'').trim(),answer=String(req.body?.answer||'').trim(),until=new Date(req.body?.until||'');
   if(topic.length<4||topic.length>90||!answer||answer.length>1200||!Number.isFinite(until.getTime())||until<=new Date())throw new TypeError('Invalid notice or expiry');
@@ -18111,8 +18130,14 @@ app.post('/api/app/conversations/:id/replay',auth,ownerOnly,subscribed,nativeWri
     if(!answer)answer=(await generateGroundedAnswer({message,lang,companyName:target.company,rows:services,history,tenantId:target.tenant_id,disableAIFallback:true})).answer;
     turns.push({message,previous:entry.answer,current:answer||''});history.push({question:message,answer});
   }
-  await q('UPDATE conversations SET saved_replay=true WHERE id=$1 AND tenant_id=$2',[target.id,target.tenant_id]);
-  return res.json({turns});
+  const expected=String(req.body?.expected??target.support_check?.expected??'').trim().slice(0,200);
+  let check=null;
+  if(expected){
+    const variant=String(req.body?.variant||target.support_check?.variant||colloquialQuestion(target.question)).trim().slice(0,1000);
+    check=await runSupportCheck(target,rows,expected,variant,history.slice(0,-1));
+  }
+  await q('UPDATE conversations SET saved_replay=true,support_check=$3::jsonb WHERE id=$1 AND tenant_id=$2',[target.id,target.tenant_id,JSON.stringify(check)]);
+  return res.json({turns,check});
 });
 app.patch('/api/app/leads/:leadId/stage',auth,ownerOnly,subscribed,async(req,res)=>{
   const stage=req.body?.stage;
@@ -20451,6 +20476,7 @@ async function ensureRuntimeSchema() {
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_roadmap_suggestion TEXT NOT NULL DEFAULT ''");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_labs_enabled BOOLEAN NOT NULL DEFAULT FALSE");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sales_quote_policy JSONB NOT NULL DEFAULT '{}'::jsonb");
+  await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS support_check JSONB");
   await q("ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS valid_until TIMESTAMPTZ");
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS customer_resolved BOOLEAN");
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS saved_replay BOOLEAN NOT NULL DEFAULT FALSE");
@@ -20759,11 +20785,33 @@ async function runNativeMailPolling(){
  }
 }
 
+async function runSupportCheck(target,rows,expected,variant,history=[]){
+ const messages=[...new Set([target.question,variant])];
+ const outputs=[];
+ for(const message of messages){
+   const reply=await generateGroundedAnswer({companyName:target.company,lang:detectCustomerQuestionLanguage(message,'fi'),tenantId:String(target.tenant_id),rows,message,history,disableAIFallback:true});
+   const answer=String(reply.answer||'');
+   outputs.push({message,answer,passed:normalizeSearchText(answer).includes(normalizeSearchText(expected))});
+ }
+ return {expected,variant,outputs,history:history.slice(-6),revision:process.env.RAILWAY_GIT_COMMIT_SHA||'local',checkedAt:new Date().toISOString()};
+}
+async function recheckSavedSupport(){
+ const revision=process.env.RAILWAY_GIT_COMMIT_SHA;
+ if(!revision)return;
+ const targets=(await q(`SELECT c.id,c.question,c.tenant_id,c.support_check,t.name AS company FROM conversations c JOIN tenants t ON t.id=c.tenant_id
+   WHERE c.saved_replay AND c.support_check->>'expected' IS NOT NULL AND c.support_check->>'revision' IS DISTINCT FROM $1 LIMIT 4`,[revision])).rows;
+ for(const target of targets){
+   const prior=target.support_check,rows=(await q(publishedKnowledgeSql,[target.tenant_id])).rows;
+   const check=await runSupportCheck(target,rows,prior.expected,prior.variant,prior.history||[]);
+   await q('UPDATE conversations SET support_check=$3::jsonb WHERE tenant_id=$1 AND id=$2 AND saved_replay AND support_check=$4::jsonb',[target.tenant_id,target.id,JSON.stringify(check),JSON.stringify(prior)]);
+ }
+}
 let scheduledQualityCycleBusy=false;
 async function runScheduledQualityCycle(){
  if(scheduledQualityCycleBusy||!pool)return;
  scheduledQualityCycleBusy=true;
  try{
+  await recheckSavedSupport();
   const run=await claimScheduledQualityRun(pool);
   if(run){
    await executeScheduledQualityRun(pool,run,input=>
