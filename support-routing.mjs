@@ -1,3 +1,4 @@
+import {returnRequest} from './shop-support.mjs';
 // A service noun can occur in an order, a shopping question or an after-sales request.
 const fold = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const existingBooking = /(?:siirtaa|siirto|vaihtaa|perua|peruuttaa|reschedule|move|cancel|boka om|omboka|avboka).{0,55}(?:aika|ajan|varau|varaa|varaust|appointment|booking|bokning|tid)|(?:ajan|varaukse|appointment|booking|bokning).{0,28}(?:siirto|peruutus|reschedul|avbok)/;
@@ -6,6 +7,7 @@ const advice = /etsin.{0,60}(?:alle \d+|sopiv|suositu)|tarvitsen (?:neuvoa|ohjei
 const care = /(?:pesun|oljyaamisen|asennuksen|kasittelyn|huollon) jalkeen|kalusteet takaisin|ennen (?:kayntia|kuin tuutte|asennusta)|before (?:your|my|the) (?:visit|appointment)|infor besoket/;
 export function supportPurpose(message){
  const q=fold(message);
+ if(returnRequest(q)||/miss[aä] (?:mun |minun )?tilaus|tilausseuranta|seurata tilaust|where.s my order|track my order|spara min order/.test(q))return 'order_support';
  if(existingBooking.test(q))return 'existing_booking';
  if(complaint.test(q))return 'complaint';
  if(advice.test(q))return 'advice';

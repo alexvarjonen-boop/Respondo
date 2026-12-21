@@ -996,7 +996,7 @@
     const valid = (Array.isArray(actions) ? actions : [])
       .filter((x) => x?.label && (
         safeActionUrl(x?.url) ||
-        ['lead','contact_form','quote_form','booking_form','order_form','mainio_move_form'].includes(x?.mode)
+        ['lead','contact_form','quote_form','booking_form','return_form','order_form','mainio_move_form'].includes(x?.mode)
       ))
       .slice(0, 4);
     if (!valid.length) return;
@@ -1027,7 +1027,7 @@
         return;
       }
 
-      if (['quote_form','booking_form','order_form'].includes(action.mode)) {
+      if (['quote_form','booking_form','return_form','order_form'].includes(action.mode)) {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = action.label + ' →';
@@ -1422,6 +1422,7 @@
     const box = document.createElement('form');
     box.className = 'actionbox';
 
+    const returnKey=action.mode==='return_form'?crypto.randomUUID():null;
     if (action.mode === 'quote_form') {
       box.innerHTML =
         '<b>' + t('Laske tarjous tästä', 'Calculate a quote') + '</b>' +
@@ -1444,6 +1445,13 @@
         '<textarea name="note" maxlength="1000" placeholder="' + t('Lisätieto', 'Additional note') + '"></textarea>' +
         '<button type="submit" disabled>' + experienceText('Lähetä aikatoive', 'Skicka tidsförfrågan', 'Send appointment request') + '</button>' +
         '<div class="action-ok"></div>';
+    } else if(action.mode==='return_form'){
+      box.innerHTML='<b>'+experienceText('Palautuspyyntö','Returförfrågan','Return request')+'</b>'+
+        '<label>'+experienceText('Tilausnumero','Ordernummer','Order number')+'<input name="orderNumber" required maxlength="120"></label>'+
+        '<label>'+experienceText('Tilauksen sähköposti','Beställningens e-post','Order email')+'<input type="email" name="email" required maxlength="220"></label>'+
+        '<label>'+experienceText('Palautettava tuote ja määrä','Vara och antal','Item and quantity')+'<input name="item" required maxlength="250"></label>'+
+        '<label>'+experienceText('Lisätiedot (valinnainen)','Mer information (valfritt)','Additional details (optional)')+'<textarea name="reason" maxlength="700"></textarea></label>'+
+        '<button type="submit">'+experienceText('Lähetä palautuspyyntö','Skicka returförfrågan','Submit return request')+'</button><div class="action-ok"></div>';
     } else {
       box.innerHTML =
         '<b>' + t('Tarkista tilauksen tila', 'Check order status') + '</b>' +
@@ -1505,6 +1513,7 @@
         const type =
           action.mode === 'quote_form' ? 'quote' :
           action.mode === 'booking_form' ? 'booking' :
+          action.mode === 'return_form' ? 'return_request' :
           'order_status';
 
         const res = await fetch(serviceOrigin + '/api/public/' + encodeURIComponent(company) + '/action-request', {
@@ -1515,6 +1524,7 @@
           body:JSON.stringify({
             type,
             fields,
+            ...(returnKey?{requestKey:returnKey}:{}),
             question,
             widgetToken:token,
             visitorRef,
@@ -1530,6 +1540,10 @@
         let resultHtml = '<div class="action-confirmed">✓ ' +
           escapeHtml(data.customerMessage || t('Pyyntö vastaanotettu', 'Request received')) +
           '</div>';
+        for(const shipment of (data.orderStatus?.tracking||[])){
+          const href=safeActionUrl(shipment.url);
+          if(href&&/^https:\/\//i.test(href))resultHtml+='<a target="_blank" rel="noopener noreferrer" href="'+escapeHtml(href)+'">'+escapeHtml([experienceText('Seuraa lähetystä','Spåra leveransen','Track shipment'),shipment.company,shipment.number].filter(Boolean).join(' · '))+'</a>';
+        }
         if (data.trackingUrl) {
           try {
             const tracking = new URL(String(data.trackingUrl));
@@ -1608,7 +1622,7 @@
           addMessage(data.customerMessage);
         }
       } catch (err) {
-        box.querySelector('.action-ok').textContent = widgetLang === 'fi' && err.message ? err.message : t('Lähetys epäonnistui.', 'Sending failed.');
+        box.querySelector('.action-ok').textContent = err.message && err.message!=='Action failed' ? err.message : t('Lähetys epäonnistui.', 'Sending failed.');
         button.disabled = false;
         button.textContent = original;
       }
@@ -2253,6 +2267,9 @@
         chat.appendChild(box);
       }
 
+      if(data.answerSourceUrl&&safeActionUrl(data.answerSourceUrl)&&/^https?:\/\//i.test(data.answerSourceUrl)){
+        const link=document.createElement('a');link.href=data.answerSourceUrl;link.rel='noopener noreferrer';link.target='_blank';link.textContent=experienceText('Katso lähde','Visa källa','View source');chat.appendChild(link);
+      }
       if (data.verified) {
         const note = document.createElement('div');
         note.className = 'truth-note';
@@ -2264,9 +2281,9 @@
       renderActions((data.actions || []).filter((action)=>!hasProducts || action?.type!=='product'), message);
       renderBranchChoices(data.branchChoices || []);
       if (data.industryIntake && !data.industryIntake.confirmationId) chat.querySelector('.leadbox')?.remove();
-      if ((data.canLeaveContact || data.handoff) && !data.humanTakeover) showLeadForm(message, data.industryIntake);
+      if ((data.canLeaveContact || data.handoff) && !data.humanTakeover && !(data.actions||[]).some(a=>['return_form','order_form'].includes(a.mode))) showLeadForm(message, data.industryIntake);
       if (data.humanTakeover) {
-        status.textContent = t('Asiakaspalvelija mukana', 'Human agent joined');
+        void pollLiveTakeover();
       }
     } catch {
       // A network or server error is NOT a successful answer or a confirmed

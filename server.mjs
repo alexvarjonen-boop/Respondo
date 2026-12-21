@@ -1,3 +1,5 @@
+import {conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply,colloquialQuestion,catalogPriceConflicts,currentProductHelp,channelPolicy} from './service-followups.mjs';
+import {returnRequest,shipmentLinks,wooShipments} from './shop-support.mjs';
 import {supportPurpose,serviceQuestion,asksPetPolicy,unconfirmedPetPolicy,durationFollowup,publishedSupportInstruction,serviceAdvice} from './support-routing.mjs';
 import {changedFormFields} from './form-review.mjs';
 import {priceQuestion,schedulingQuestion,promiseReply,servicePriceReply,minimumFees,staffSummary,localized} from './quote-quality.mjs';
@@ -65,7 +67,7 @@ import { detectCustomerQuestionLanguage } from './question-language.mjs';
 import { verifiedIndustryServiceAnswer } from './industry-service-intelligence.mjs';
 import { industryServiceAnswer, isExplicitAutomotiveServiceQuestion, isExplicitVerifiedTradeQuestion, resolveIndustryServiceFollowup, canonicalProfessionalServiceQuestion } from './industry-service-engine.mjs';
 import { verifiedTechnicalFaqAnswer } from './verified-technical-faq.mjs';
-import { resolveBranchOpeningHours } from './branch-hours.mjs';
+import { resolveBranchOpeningHours,branchNameFromHoursRow } from './branch-hours.mjs';
 import {answerBranchException,exceptionQueryDate} from './branch-exceptions.mjs';
 import {faqParaphraseEvidence} from './faq-paraphrase-evidence.mjs';
 import {faqTopicEvidence,faqAnswersMateriallyConflict} from './faq-topic-evidence.mjs';
@@ -6020,8 +6022,17 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
     actions.push(action);
   };
 
+  if(conversationClosed(message))return [];
+  if(returnRequest(message)&&!wantsHuman(message)){
+    return [{type:'return_request',mode:'return_form',label:localized(actionLang,'Aloita palautus','Starta en retur','Start a return')}];
+  }
   if(wantsHuman(message)){
     return [{type:'contact',mode:'contact_form',label:actionLang==='en'?'Request human assistance':actionLang==='sv'?'Be om personlig hjälp':'Pyydä henkilökohtaista apua'}];
+  }
+  const destination=department(message);
+  if(destination){
+    const teams=rows.filter(row=>destination.test(row.title)&&/^([^\s@]+@[^\s@]+\.[^\s@]+)$/.test(row.answer));
+    if(teams.length===1){push({type:'email',label:teams[0].title,url:'mailto:'+teams[0].answer});if(actions.length)return actions;}
   }
   const support=supportPurpose(message);
   if(support==='existing_booking'||support==='complaint'){
@@ -6072,7 +6083,7 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
     }
   }
 
-  if (/tilausnumero|tilaukseni|tilauksen tila|seuranta|order status|where is my order|orderstatus|var är min beställning|var ar min bestallning/.test(q)) {
+  if (supportPurpose(message)==='order_support'||/tilausnumero|tilaukseni|tilauksen tila|seuranta|order status|where is my order|orderstatus|var är min beställning|var ar min bestallning/.test(q)) {
     push({ type: 'order_status', mode: 'order_form', label: actionLang === 'en' ? 'Check order status' : actionLang === 'sv' ? 'Kontrollera orderstatus' : 'Tarkista tilauksen tila' });
   }
 
@@ -9058,6 +9069,41 @@ async function generateGroundedAnswer(args={}) {
   args={...args,lang};
   // Only server-selected first-party articles reach this path. Browser input
   // supplies the dialogue, never an article, organization or trusted answer.
+  if(conversationClosed(args.message))return {answer:localized(lang,'Ole hyvä!','Varsågod!','You’re welcome!'),intent:'Kiitos',confidence:1,handoff:false,sourceIds:[],selected:[]};
+  if(!args.article&&!wantsHuman(args.message)){
+    const facts=args.rows.filter(usableWebsiteRow);
+    const correction=String(args.message||'').match(/^(?:tarkoitin|i meant|jag menade)\s+(.+?)(?:\s+(?:liikett[aä]|myym[aä]l[aä][aä]|toimipistett[aä]|store|butiken))?[.!]?$/i);
+    if(correction){
+      const token=normalizeSearchText(correction[1]),branches=[...new Set(facts.map(branchNameFromHoursRow).filter(Boolean))];
+      const branch=branches.find(b=>[normalizeSearchText(b),normalizeSearchText(b)+'n',normalizeSearchText(b).replace(/ku$/,'un')].includes(token));
+      if(branch)return {answer:localized(lang,'Selvä, katsotaan toimipistettä','Då tittar vi på','Understood, let’s use')+' '+branch+'.',handoff:false,intent:'Toimipiste',confidence:1,sourceIds:[],selected:[]};
+    }
+    const term=String(args.message||'').match(/^(?:mit[aä] (.+?) tarkoittaa|what does (.+?) mean|vad betyder (.+?))[?!. ]*$/i);
+    if(term){
+      const name=normalizeSearchText(term[1]||term[2]||term[3]),defs=facts.filter(r=>[name,'sanasto '+name,'glossary '+name,'ordlista '+name].includes(normalizeSearchText(r.title))&&r.answer.length<=500);
+      if(defs.length===1)return {answer:defs[0].answer,selected:defs,sourceIds:[defs[0].id],handoff:false,confidence:.95,intent:'Asiakaskysymys'};
+    }
+    const special=noticeReply(args.message,facts)||formatPrevious(args.message,args.history,facts);
+    if(special)return special;
+    const channel=channelPolicy(args.message,args.history,facts,lang);
+    if(channel)return channel;
+    const itemHelp=currentProductHelp({message:args.message,history:args.history,rows:facts,pageUrl:args.pageContext?.url,parse:parseProductKnowledgeRow,lang});
+    if(itemHelp)return itemHelp;
+    const selection=referencedOffer(args.message,args.history,facts,parseProductKnowledgeRow,lang);
+    if(selection)return selection;
+    const step=nextTroubleshootingStep(args.message,args.history,facts,lang);
+    if(step)return step;
+    const last=args.history?.at(-1);
+    if(last&&repeatedQuestion(args.message)){
+      const detail=String(args.message).split(/[,;:!?]\s*/).slice(1).join(' ').trim();
+      const original=detail.length>6?detail:last.question;
+      if(original&&!repeatedQuestion(original)){
+        const repaired=await generateGroundedAnswer({...args,message:original,history:args.history.slice(0,-1),disableAIFallback:true});
+        if(repaired.answer&&repaired.answer!==last.answer)return repaired;
+        return {answer:localized(lang,'En saanut kysymääsi yksityiskohtaa vahvistettua. Asiakaspalvelumme voi tarkistaa sen.','Jag kunde inte bekräfta den detaljen. Vår kundtjänst kan kontrollera den.','I couldn’t verify that detail. Our team can check it for you.'),supportHandoff:true,handoff:true,confidence:.3,intent:'Asiakaskysymys',selected:[],sourceIds:[]};
+      }
+    }
+  }
   const article=args.article?articlePlan(args.article,lang,args.message,args.history):null;
   const followup=article?null:tenantContinuation(args,conversationTopic);
   if(article&&!article.facet)return article.result;
@@ -14839,8 +14885,15 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
       knowledge: k.rows,
       unanswered: dashboardUnanswered,
       recentConversations: recent.rows,
+      priceConflicts:catalogPriceConflicts(k.rows),
+      repeatedSupport:(await q(`WITH recent AS (
+        SELECT question,lag(question) OVER (PARTITION BY visitor_ref,source_channel ORDER BY created_at,id) prior
+        FROM conversations WHERE tenant_id=$1 AND visitor_ref IS NOT NULL AND created_at>=NOW()-INTERVAL '30 days')
+        SELECT prior AS question,count(*)::int AS count FROM recent WHERE prior IS NOT NULL AND
+        (lower(trim(prior))=lower(trim(question)) OR lower(question) ~ 'et vastannut|kysyin jo|didn.t answer|du svarade inte')
+        GROUP BY prior ORDER BY count(*) DESC LIMIT 10`,[tenant.id])).rows,
       reportedResolutions:(await q("SELECT count(*) FILTER(WHERE customer_resolved)::int AS yes,count(*) FILTER(WHERE customer_resolved=false)::int AS no FROM conversations WHERE tenant_id=$1 AND customer_resolved IS NOT NULL AND created_at>=NOW()-INTERVAL '30 days'",[tenant.id])).rows[0],
-      savedReplays:(await q('SELECT id,question,created_at FROM conversations WHERE tenant_id=$1 AND saved_replay=true ORDER BY created_at DESC LIMIT 100',[tenant.id])).rows,
+      savedReplays:(await q('SELECT id,question,created_at,support_check FROM conversations WHERE tenant_id=$1 AND saved_replay=true ORDER BY created_at DESC LIMIT 100',[tenant.id])).rows,
       businessIntelligence: summarizeBusinessSignals({conversations:recent.rows,stats:a,knowledgeStats:truthStats.rows[0]}),
       daily: daily.rows,
       gaps: dashboardGaps,
@@ -15970,7 +16023,7 @@ async function lookupShopifyOrder(tenant, orderNumber, email) {
     processedAt:match.processedAt || null,
     amount:money.amount || '',
     currency:money.currencyCode || '',
-    tracking:tracking.slice(0,5),
+    tracking:shipmentLinks(tracking),
   };
 }
 
@@ -16030,7 +16083,7 @@ async function lookupWooOrder(tenant, orderNumber, email) {
     processedAt:match.date_created_gmt || match.date_created || null,
     amount:String(match.total || ''),
     currency:String(match.currency || ''),
-    tracking:[],
+    tracking:wooShipments(match),
   };
 }
 
@@ -16231,8 +16284,9 @@ function cleanActionFields(type, input = {}) {
       note: take('note',1000),
     };
   }
-  if (type === 'order_status') {
+  if (type === 'order_status'||type==='return_request') {
     return {
+      ...(type==='return_request'?{item:take('item',250),reason:take('reason',700)}:{}),
       orderNumber: take('orderNumber',120),
       email: cleanEmail(src.email).slice(0,220),
     };
@@ -17200,7 +17254,7 @@ app.post('/api/public/demo-chat', demoChatLimiter, async (req, res) => {
             ? mainioSemanticActions(mainioInterpretation,detectedLang,message,mainioPreviousContextQuestion)
             : mainioInquiryActions(message,detectedLang)).filter((action)=>action?.url)
       : chatActions(rows, message, handoff, detectedLang, result.selected || [])
-          .filter((action) => action?.type !== 'order_status');
+          .filter((action) => !['order_status','return_request'].includes(action?.type));
     // A real checkout CTA is first-party UI data, never an untrusted scraped URL.
     // This fixes the Respondo demo replying about prices/ordering with only text.
     const orderAction=firstPartyRespondoPreview
@@ -18045,6 +18099,23 @@ app.post('/api/public/:slug/sales-photo', publicChatLimiter, async(req,res)=>{
   finally{client?.release();}
 });
 
+app.post('/api/app/confirm-service-price',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint(async(id,req)=>{
+ const rows=(await q(publishedKnowledgeSql,[id])).rows;
+ const hit=catalogPriceConflicts(rows).flat().find(r=>r.title===req.body?.title&&r.url===req.body?.url&&r.amount===req.body?.amount&&r.unit===req.body?.unit);
+ if(!hit)throw new TypeError('Price sources changed. Refresh the dashboard.');
+ const title=hit.title+(hit.unit?' '+hit.unit:'');
+ await q("INSERT INTO knowledge(id,tenant_id,category,title,answer,keywords,source_type,approved,verified_at) VALUES($1,$2,'Hinnat',$3,$4,$5,'owner_price',true,NOW())",[uid(),id,title,hit.title+': '+hit.amount+' €'+hit.unit,[hit.title]]);
+ return {saved:true};
+}));
+app.post('/api/app/support-notices',auth,ownerOnly,subscribed,nativeWriteLimiter,nativeEndpoint(async(id,req)=>{
+  const topic=String(req.body?.topic||'').trim(),answer=String(req.body?.answer||'').trim(),until=new Date(req.body?.until||'');
+  if(topic.length<4||topic.length>90||!answer||answer.length>1200||!Number.isFinite(until.getTime())||until<=new Date())throw new TypeError('Invalid notice or expiry');
+  const keys=topic.toLowerCase().split(/[, ]+/).filter(w=>w.length>=4).slice(0,8);
+  if(!keys.length)throw new TypeError('Enter a topic');
+  await q("INSERT INTO knowledge(id,tenant_id,category,title,answer,keywords,source_type,approved,verified_at,valid_until) VALUES($1,$2,'Asiakaskysymykset',$3,$4,$5,'owner_notice',true,NOW(),$6)",[uid(),id,topic,answer,keys,until]);
+  return {saved:true};
+}));
+
 app.post('/api/app/conversations/:id/replay',auth,ownerOnly,subscribed,nativeWriteLimiter,async(req,res)=>{
   res.set('Cache-Control','private, no-store');
   if(!/^[a-f0-9-]{36}$/i.test(req.params.id))return res.sendStatus(400);
@@ -18070,8 +18141,14 @@ app.post('/api/app/conversations/:id/replay',auth,ownerOnly,subscribed,nativeWri
     if(!answer)answer=(await generateGroundedAnswer({message,lang,companyName:target.company,rows:services,history,tenantId:target.tenant_id,disableAIFallback:true})).answer;
     turns.push({message,previous:entry.answer,current:answer||''});history.push({question:message,answer});
   }
-  await q('UPDATE conversations SET saved_replay=true WHERE id=$1 AND tenant_id=$2',[target.id,target.tenant_id]);
-  return res.json({turns});
+  const expected=String(req.body?.expected??target.support_check?.expected??'').trim().slice(0,200);
+  let check=null;
+  if(expected){
+    const variant=String(req.body?.variant||target.support_check?.variant||colloquialQuestion(target.question)).trim().slice(0,1000);
+    check=await runSupportCheck(target,rows,expected,variant,history.slice(0,-1));
+  }
+  await q('UPDATE conversations SET saved_replay=true,support_check=$3::jsonb WHERE id=$1 AND tenant_id=$2',[target.id,target.tenant_id,JSON.stringify(check)]);
+  return res.json({turns,check});
 });
 app.patch('/api/app/leads/:leadId/stage',auth,ownerOnly,subscribed,async(req,res)=>{
   const stage=req.body?.stage;
@@ -18475,6 +18552,7 @@ app.post('/api/public/:slug/chat', publicChatLimiter, async (req, res) => {
       confidence: handoff ? Math.min(result.confidence, 0.35) : result.confidence,
       intent: result.intent,
       sourceIds: result.sourceIds,
+      ...(result.sourceIds?.length===1&&actionRows.some(r=>r.id===result.sourceIds[0]&&eligibleEvidence(r,t.id)&&publicDestination(r.source_url))?{answerSourceUrl:actionRows.find(r=>r.id===result.sourceIds[0]).source_url}:{}),
       verified: !sales && !handoff && Array.isArray(result.sourceIds) && result.sourceIds.length > 0,
       ...(widgetSubscribe?{actions,products:[]}:await publicChatMedia(result,actions,t.website)),
       branchChoices:result.branchChoices||[],
@@ -18747,7 +18825,7 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
         })
       : null;
     if(validatedMainio?.error)return res.status(422).json({error:validatedMainio.error});
-    if (!['quote','booking','order_status','callback'].includes(type)) {
+    if (!['quote','booking','order_status','return_request','callback'].includes(type)) {
       return res.status(400).json({ error:'Tuntematon toiminto.' });
     }
     if (type === 'order_status' && !actionAccess.allCurrentFeatures) {
@@ -18774,7 +18852,8 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
     }
     if (type === 'quote' && !fields.contact) return res.status(400).json({ error:'Anna sähköposti tai puhelinnumero.' });
     if (type === 'booking' && (!fields.contact || !fields.slotId)) return res.status(400).json({ error:'Valitse vapaa aika ja anna yhteystieto.' });
-    if (type === 'order_status' && (!fields.orderNumber || !fields.email)) return res.status(400).json({ error:'Anna tilausnumero ja tilauksessa käytetty sähköposti.' });
+    if (type==='return_request'&&!fields.item)return res.status(400).json({error:localized(actionLang,'Anna palautettava tuote.','Ange varan.','Enter the item to return.')});
+    if (['order_status','return_request'].includes(type) && (!fields.orderNumber || !fields.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email))) return res.status(400).json({ error:'Anna tilausnumero ja tilauksessa käytetty sähköposti.' });
 
     const id = uid();
     const visitorRef = String(body.visitorRef || '').slice(0,160) || null;
@@ -18811,7 +18890,7 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
     let ecommerceOrder = null;
     let ecommerceLookupAttempted = false;
 
-    if (type === 'order_status' && tenant.ecommerce_provider) {
+    if (['order_status','return_request'].includes(type) && tenant.ecommerce_provider) {
       ecommerceLookupAttempted = true;
       try {
         ecommerceOrder = await lookupEcommerceOrder(tenant,fields.orderNumber,fields.email);
@@ -18820,6 +18899,26 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
         return res.status(502).json({ error:'Tilaustietoja ei saatu verkkokaupasta juuri nyt. Yritä hetken päästä uudelleen.' });
       }
     }
+
+    if(ecommerceLookupAttempted&&!ecommerceOrder){
+      res.set('Cache-Control','private, no-store');
+      return res.status(404).json({error:localized(actionLang,'Tilausta ei löytynyt näillä tiedoilla. Tarkista tilausnumero ja sähköposti.','Ingen order hittades med dessa uppgifter. Kontrollera ordernummer och e-post.','No order matched these details. Check the order number and email.')});
+    }
+    if(type==='order_status'&&ecommerceOrder){
+      res.set('Cache-Control','private, no-store');
+      return res.json({ok:true,orderStatus:{tracking:ecommerceOrder.tracking},customerMessage:orderStatusText(ecommerceOrder,actionLang)});
+    }
+    if(type==='order_status'&&!tenant.ecommerce_provider&&freeOrderHmacSecret().length>=24){
+      let snapshot;
+      try{snapshot=await lookupFreeOrderStatus(pool,tenant.id,fields.orderNumber,fields.email,{secret:freeOrderHmacSecret()});}catch(e){if(!(e instanceof TypeError))throw e;}
+      if(snapshot){res.set('Cache-Control','private, no-store');return res.json({ok:true,customerMessage:localized(actionLang,'Kaupan tallentama tila','Butikens sparade status','Store-reported status')+' · '+snapshot.status+' · '+new Date(snapshot.asOf).toISOString().slice(0,10)});}
+    }
+    if(type==='return_request'){
+      const key=String(body.requestKey||'');
+      if(!/^[a-f0-9-]{36}$/i.test(key)||!visitorRef)return res.status(400).json({error:'Invalid return reference'});
+      payload.requestKey=key;
+    }
+    if(type==='return_request')payload.orderVerified=Boolean(ecommerceOrder);
 
     if (type === 'quote' && actionAccess.allCurrentFeatures && !mainioMoveRequest) {
       let safeEstimate;
@@ -18985,14 +19084,15 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
     }
 
     if (!actionInserted) {
-      await q(
+      const inserted=await q(
         `INSERT INTO action_requests(id,tenant_id,visitor_ref,request_type,status,payload,result,source_channel,external_contact_id)
-         VALUES($1,$2,$3,$4,'new',$5::jsonb,$6::jsonb,$7,$8)`,
+         VALUES($1,$2,$3,$4,'new',$5::jsonb,$6::jsonb,$7,$8) ON CONFLICT DO NOTHING RETURNING id`,
         [id,tenant.id,visitorRef,type,JSON.stringify(payload),JSON.stringify({
           ...(computedQuote ? { quote:computedQuote } : {}),
           ...(ecommerceLookupAttempted ? { orderStatus:ecommerceOrder,orderLookupProvider:tenant.ecommerce_provider } : {}),
         }),sourceChannel,externalContactId],
       );
+      if(!inserted.rowCount&&type==='return_request')return res.json({ok:true,customerMessage:localized(actionLang,'Palautuspyyntö vastaanotettu.','Returförfrågan mottagen.','Return request received.')});
     }
 
     // Every validated action request can be tracked in the company's own
@@ -19001,7 +19101,7 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
       await runNativeAutomation(pool,tenant.id,'action_requested',{
         id,requestType:type,language:actionLang,channel:sourceChannel,
         title: type==='quote'?'Quote request':type==='booking'?'Booking request':
-          type==='callback'?'Callback request':'Order status request',
+          type==='callback'?'Callback request':type==='return_request'?'Return request':'Order status request',
         priority:['quote','booking','callback'].includes(type)?'urgent':'normal',
         details:String(fields.details||fields.note||payload.question||'').slice(0,1200)
       });
@@ -19127,7 +19227,9 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
       console.error('Action analytics write failed',analyticsError);
     }
 
-    const nativeOrderMessage = ecommerceLookupAttempted
+    const nativeOrderMessage = type==='return_request'
+      ? localized(actionLang,'Palautuspyyntö vastaanotettu. Asiakaspalvelumme tarkistaa pyynnön ja lähettää ohjeet.','Din returförfrågan har tagits emot. Vi granskar den och skickar instruktioner.','Return request received. Our team will review it and send instructions.')
+      : ecommerceLookupAttempted
       ? orderStatusText(ecommerceOrder,actionLang)
       : '';
     const rawDeliveryMessage = String(
@@ -19206,7 +19308,7 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
       deliveryStatus:delivery.status,
       trackingUrl,
       quote:computedQuote,
-      orderStatus:ecommerceOrder,
+      orderStatus:type==='order_status'?ecommerceOrder:null,
       booking:bookedSlot &&
         (!(actionAccess.googleCalendar && (tenant.google_calendar_refresh_token || tenant.google_calendar_access_token))
           ||calendarSync.status==='synced') ? {
@@ -20385,6 +20487,8 @@ async function ensureRuntimeSchema() {
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_roadmap_suggestion TEXT NOT NULL DEFAULT ''");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS brand_labs_enabled BOOLEAN NOT NULL DEFAULT FALSE");
   await q("ALTER TABLE tenants ADD COLUMN IF NOT EXISTS sales_quote_policy JSONB NOT NULL DEFAULT '{}'::jsonb");
+  await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS support_check JSONB");
+  await q("ALTER TABLE knowledge ADD COLUMN IF NOT EXISTS valid_until TIMESTAMPTZ");
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS customer_resolved BOOLEAN");
   await q("ALTER TABLE conversations ADD COLUMN IF NOT EXISTS saved_replay BOOLEAN NOT NULL DEFAULT FALSE");
   await q("ALTER TABLE leads ADD COLUMN IF NOT EXISTS quote_stage TEXT, ADD COLUMN IF NOT EXISTS quoted_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS won_at TIMESTAMPTZ");
@@ -20495,6 +20599,7 @@ async function ensureRuntimeSchema() {
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
+  await q("CREATE UNIQUE INDEX IF NOT EXISTS idx_return_request_retry ON action_requests(tenant_id,visitor_ref,(payload->>'requestKey')) WHERE request_type='return_request'");
   await q('CREATE INDEX IF NOT EXISTS idx_action_requests_tenant_created ON action_requests(tenant_id, created_at DESC)');
   await q(`CREATE TABLE IF NOT EXISTS booking_slots (
     id UUID PRIMARY KEY,
@@ -20691,11 +20796,33 @@ async function runNativeMailPolling(){
  }
 }
 
+async function runSupportCheck(target,rows,expected,variant,history=[]){
+ const messages=[...new Set([target.question,variant])];
+ const outputs=[];
+ for(const message of messages){
+   const reply=await generateGroundedAnswer({companyName:target.company,lang:detectCustomerQuestionLanguage(message,'fi'),tenantId:String(target.tenant_id),rows,message,history,disableAIFallback:true});
+   const answer=String(reply.answer||'');
+   outputs.push({message,answer,passed:normalizeSearchText(answer).includes(normalizeSearchText(expected))});
+ }
+ return {expected,variant,outputs,history:history.slice(-6),revision:process.env.RAILWAY_GIT_COMMIT_SHA||'local',checkedAt:new Date().toISOString()};
+}
+async function recheckSavedSupport(){
+ const revision=process.env.RAILWAY_GIT_COMMIT_SHA;
+ if(!revision)return;
+ const targets=(await q(`SELECT c.id,c.question,c.tenant_id,c.support_check,t.name AS company FROM conversations c JOIN tenants t ON t.id=c.tenant_id
+   WHERE c.saved_replay AND c.support_check->>'expected' IS NOT NULL AND c.support_check->>'revision' IS DISTINCT FROM $1 LIMIT 4`,[revision])).rows;
+ for(const target of targets){
+   const prior=target.support_check,rows=(await q(publishedKnowledgeSql,[target.tenant_id])).rows;
+   const check=await runSupportCheck(target,rows,prior.expected,prior.variant,prior.history||[]);
+   await q('UPDATE conversations SET support_check=$3::jsonb WHERE tenant_id=$1 AND id=$2 AND saved_replay AND support_check=$4::jsonb',[target.tenant_id,target.id,JSON.stringify(check),JSON.stringify(prior)]);
+ }
+}
 let scheduledQualityCycleBusy=false;
 async function runScheduledQualityCycle(){
  if(scheduledQualityCycleBusy||!pool)return;
  scheduledQualityCycleBusy=true;
  try{
+  await recheckSavedSupport();
   const run=await claimScheduledQualityRun(pool);
   if(run){
    await executeScheduledQualityRun(pool,run,input=>

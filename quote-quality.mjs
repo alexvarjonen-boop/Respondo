@@ -1,3 +1,4 @@
+import {conversationClosed} from './service-followups.mjs';
 import {detectCustomerQuestionLanguage} from './question-language.mjs';
 import {supportPurpose} from './support-routing.mjs';
 import {isIntakeSideQuestion} from './intake-interruption.mjs';
@@ -16,6 +17,8 @@ export function minimumFees(rows){
 export function servicePriceReply(message,rows,policy={},lang='fi'){
  if(!priceQuestion(message))return null;
  const t=(fi,sv,en)=>localized(lang,fi,sv,en);
+ const confirmed=(rows||[]).filter(r=>r.source_type==='owner_price'&&r.approved===true&&typeof r.keywords?.[0]==='string'&&fold(message).includes(fold(r.keywords[0]))).sort((a,b)=>Date.parse(b.verified_at)-Date.parse(a.verified_at));
+ if(policy.prices!=='review'&&confirmed.length&&new Set(confirmed.map(r=>r.title)).size===1)return {answer:confirmed[0].answer};
  const ask=t('Haluatko, että teemme tarjouksen?','Vill du be om en offert?','Would you like us to prepare a quote?');
  const fees=minimumFees(rows),isMin=/minimiveloitus|vahimmaisveloitus|minimum (?:fee|charge)|minimidebitering/.test(fold(message));
  if(isMin&&policy.prices!=='review'&&policy.minimum!=null&&Number.isFinite(policy.minimum))return {answer:t('Vahvistettu minimiveloituksemme on ','Vår bekräftade minimidebitering är ','Our confirmed minimum charge is ')+policy.minimum+' €.'};
@@ -66,6 +69,7 @@ export function coordinatedQuote(args,core){
   if(language!==state.lang){state={...state,lang:language};args={...args,state,lang:language};}
  }
  const t=(fi,sv,en)=>localized(state?.lang||lang,fi,sv,en);
+ if(state&&conversationClosed(message))return {state:null,answer:t('Ole hyvä!','Varsågod!','You’re welcome!')};
  const active=state&&state.expires>now&&state.phase!=='done';
  const purpose=supportPurpose(message);
  if(!active&&purpose&&!/haluan tarjouksen|pyydän tarjousta|i want a quote|jag vill ha en offert/i.test(message))return null;
