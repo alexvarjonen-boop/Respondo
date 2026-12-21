@@ -5186,6 +5186,7 @@ async function dashboard(options = {}) {
                   </div>
                   <span class="action-state">${esc(actionStatusLabel(x.status))}</span>
                 </div>
+                ${x.request_type==='return_request'?`<p>${x.payload?.orderVerified?appText('Tilaus tarkistettu kaupasta','Ordern verifierad i butiken','Order verified with store'):appText('Tarkista tilaus ennen palautuksen hyväksymistä','Kontrollera beställningen före godkännande','Verify the order before approving the return')}</p>`:''}
                 <div class="action-request-fields">
                   ${actionFieldEntries(x.payload).map(([key,value]) => `<div><small>${esc(key)}</small><b>${esc(value)}</b></div>`).join('')}
                 </div>

@@ -67,7 +67,7 @@ import { detectCustomerQuestionLanguage } from './question-language.mjs';
 import { verifiedIndustryServiceAnswer } from './industry-service-intelligence.mjs';
 import { industryServiceAnswer, isExplicitAutomotiveServiceQuestion, isExplicitVerifiedTradeQuestion, resolveIndustryServiceFollowup, canonicalProfessionalServiceQuestion } from './industry-service-engine.mjs';
 import { verifiedTechnicalFaqAnswer } from './verified-technical-faq.mjs';
-import { resolveBranchOpeningHours } from './branch-hours.mjs';
+import { resolveBranchOpeningHours,branchNameFromHoursRow } from './branch-hours.mjs';
 import {answerBranchException,exceptionQueryDate} from './branch-exceptions.mjs';
 import {faqParaphraseEvidence} from './faq-paraphrase-evidence.mjs';
 import {faqTopicEvidence,faqAnswersMateriallyConflict} from './faq-topic-evidence.mjs';
@@ -9072,6 +9072,17 @@ async function generateGroundedAnswer(args={}) {
   if(conversationClosed(args.message))return {answer:localized(lang,'Ole hyvä!','Varsågod!','You’re welcome!'),intent:'Kiitos',confidence:1,handoff:false,sourceIds:[],selected:[]};
   if(!args.article&&!wantsHuman(args.message)){
     const facts=args.rows.filter(usableWebsiteRow);
+    const correction=String(args.message||'').match(/^(?:tarkoitin|i meant|jag menade)\s+(.+?)(?:\s+(?:liikett[aä]|myym[aä]l[aä][aä]|toimipistett[aä]|store|butiken))?[.!]?$/i);
+    if(correction){
+      const token=normalizeSearchText(correction[1]),branches=[...new Set(facts.map(branchNameFromHoursRow).filter(Boolean))];
+      const branch=branches.find(b=>[normalizeSearchText(b),normalizeSearchText(b)+'n',normalizeSearchText(b).replace(/ku$/,'un')].includes(token));
+      if(branch)return {answer:localized(lang,'Selvä, katsotaan toimipistettä','Då tittar vi på','Understood, let’s use')+' '+branch+'.',handoff:false,intent:'Toimipiste',confidence:1,sourceIds:[],selected:[]};
+    }
+    const term=String(args.message||'').match(/^(?:mit[aä] (.+?) tarkoittaa|what does (.+?) mean|vad betyder (.+?))[?!. ]*$/i);
+    if(term){
+      const name=normalizeSearchText(term[1]||term[2]||term[3]),defs=facts.filter(r=>[name,'sanasto '+name,'glossary '+name,'ordlista '+name].includes(normalizeSearchText(r.title))&&r.answer.length<=500);
+      if(defs.length===1)return {answer:defs[0].answer,selected:defs,sourceIds:[defs[0].id],handoff:false,confidence:.95,intent:'Asiakaskysymys'};
+    }
     const special=noticeReply(args.message,facts)||formatPrevious(args.message,args.history,facts);
     if(special)return special;
     const channel=channelPolicy(args.message,args.history,facts,lang);
@@ -19297,7 +19308,7 @@ app.post('/api/public/:slug/action-request', publicChatLimiter, async (req, res)
       deliveryStatus:delivery.status,
       trackingUrl,
       quote:computedQuote,
-      orderStatus:ecommerceOrder,
+      orderStatus:type==='order_status'?ecommerceOrder:null,
       booking:bookedSlot &&
         (!(actionAccess.googleCalendar && (tenant.google_calendar_refresh_token || tenant.google_calendar_access_token))
           ||calendarSync.status==='synced') ? {
