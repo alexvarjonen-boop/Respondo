@@ -6,7 +6,7 @@ import jwt from 'jsonwebtoken';
 import {nativeOrderEmailDigest} from '../respondo-free-commerce.mjs';
 
 test('widget endpoints check order identity and acknowledge a repeated return once',async t=>{
- const tenant={id:'ab54aca1-1913-4996-a295-7c49931667d8',slug:'test-shop',website:'https://shop.example.com',subscription_plan:'monthly'};
+ const tenant={id:'ab54aca1-1913-4996-a295-7c49931667d8',slug:'test-shop',website:'https://shop.example.com',subscription_plan:'monthly',action_webhook_secret:'fixture-webhook',channels_api_key:'fixture-channel'};
  process.env.DATABASE_URL||='postgresql://localhost/unused_fixture';
  process.env.JWT_SECRET='fixture-only-widget-signing-key-with-adequate-length';
  process.env.RESPONDO_ORDER_HMAC_KEY='fixture-only-order-snapshot-key-with-adequate-length';
