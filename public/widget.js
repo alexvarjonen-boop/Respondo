@@ -2281,9 +2281,9 @@
       renderActions((data.actions || []).filter((action)=>!hasProducts || action?.type!=='product'), message);
       renderBranchChoices(data.branchChoices || []);
       if (data.industryIntake && !data.industryIntake.confirmationId) chat.querySelector('.leadbox')?.remove();
-      if ((data.canLeaveContact || data.handoff) && !data.humanTakeover) showLeadForm(message, data.industryIntake);
+      if ((data.canLeaveContact || data.handoff) && !data.humanTakeover && !(data.actions||[]).some(a=>['return_form','order_form'].includes(a.mode))) showLeadForm(message, data.industryIntake);
       if (data.humanTakeover) {
-        status.textContent = t('Asiakaspalvelija mukana', 'Human agent joined');
+        void pollLiveTakeover();
       }
     } catch {
       // A network or server error is NOT a successful answer or a confirmed

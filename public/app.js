@@ -3950,11 +3950,11 @@ function legal(type) {
 }
 
 function handoffBriefMarkup(thread) {
-  const needs=Array.isArray(thread?.brief?.customerRequests) ? thread.brief.customerRequests : [];
+  const needs=Array.isArray(thread?.brief?.customerRequests) ? thread.brief.customerRequests.slice().reverse() : [];
   if(!needs.length)return '';
   return `<div class="handoff-brief" role="note">
     <b>${appText('Asiakkaan viimeisin tarve','Kundens senaste behov','Customer’s latest request')}</b>
-    ${needs.slice().reverse().map(value=>`<p>${esc(value)}</p>`).join('')}
+    ${needs.map(value=>`<p>${esc(value)}</p>`).join('')}
     ${thread.brief.waitingForReply?`<small>${appText('Odottaa vastausta','Väntar på svar','Waiting for a reply')}</small>`:''}
   </div>`;
 }
