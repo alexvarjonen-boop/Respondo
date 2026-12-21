@@ -21,9 +21,9 @@ test('screenshot wording "mitä kaikkea myytte" returns all sourced categories, 
   const result=await generateGroundedAnswer({rows,message:'mitä kaikkea myytte',lang:'fi'});
   assert.equal(result.handoff,false,JSON.stringify(result));
   assert.equal(result.intent,'Tuotteet');
-  assert.match(result.answer,/Valikoimastamme löytyy/i);
-  for(const text of ['Putterit','Gripit','Mailansuojat','Lahjakortit','Personointi ja kustomointi']){
-    assert.ok(result.answer.includes(text),text+' missing in '+result.answer);
+  assert.match(result.answer,/^Myymme /i);
+  for(const text of ['puttereita','grippejä','mailansuojia','lahjakortteja','personointia ja kustomointia']){
+    assert.ok(result.answer.toLowerCase().includes(text),text+' missing in '+result.answer);
   }
   assert.doesNotMatch(result.answer,/Tuote:|Brändi:|Hinta:|Custom Stamping\./);
   assert.deepEqual(result.selected,[],'overview must not show individual product cards');
@@ -41,17 +41,17 @@ test('natural Finnish retail overview variants all return categorical summaries'
   for(const question of variants){
     const result=await generateGroundedAnswer({rows:rowsFromProducts(),message:question,lang:'fi'});
     assert.equal(result.handoff,false,question+': '+JSON.stringify(result));
-    assert.match(result.answer,/Valikoimastamme löytyy/i,question+': '+result.answer);
+    assert.match(result.answer,/^Myymme /i,question+': '+result.answer);
     assert.deepEqual(result.selected,[]);
   }
 });
 
 test('English and Swedish whole-store questions are localized naturally',async()=>{
   for(const [message,lang,start] of [
-    ['What all do you sell?','en','Our selection includes'],
-    ['What do you sell?','en','Our selection includes'],
-    ['Vad säljer ni?','sv','I vårt sortiment'],
-    ['Vad allt säljer ni?','sv','I vårt sortiment'],
+    ['What all do you sell?','en','We sell '],
+    ['What do you sell?','en','We sell '],
+    ['Vad säljer ni?','sv','Vi säljer '],
+    ['Vad allt säljer ni?','sv','Vi säljer '],
   ]){
     const result=await generateGroundedAnswer({rows:rowsFromProducts(),message,lang});
     assert.equal(result.handoff,false,message+': '+JSON.stringify(result));
@@ -77,7 +77,7 @@ test('generic merchandising does not invent categories absent from the store',as
   ]);
   const result=await generateGroundedAnswer({rows,message:'mitä kaikkea myytte',lang:'fi'});
   assert.equal(result.handoff,false,JSON.stringify(result));
-  assert.match(result.answer,/Vaatteet/);
-  assert.match(result.answer,/Kengät/);
-  assert.doesNotMatch(result.answer,/Putterit|Gripit|Lahjakortit/);
+  assert.match(result.answer,/vaatteita/i);
+  assert.match(result.answer,/kenkiä/i);
+  assert.doesNotMatch(result.answer,/putter|grip|lahjakort/i);
 });

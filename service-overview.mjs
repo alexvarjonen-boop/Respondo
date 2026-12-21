@@ -46,6 +46,12 @@ export function credibleServiceName(value) {
 // This is evidence normalization, not a list of services any company is assumed
 // to provide. Unknown service names remain as the business published them.
 const multilingualServiceNames=[
+  {id:'lawn',pattern:/^(?:nurmikonleikkuu|nurmikon leikkaus|lawn mowing|gräsklippning)$/i,labels:['Nurmikonleikkuu','Gräsklippning','Lawn mowing']},
+  {id:'hedges',pattern:/^(?:pensasaitojen leikkaus|hedge trimming|häckklippning)$/i,labels:['Pensasaitojen leikkaus','Häckklippning','Hedge trimming']},
+  {id:'leaves',pattern:/^(?:lehtien haravointi|leaf raking|lövkrattning)$/i,labels:['Lehtien haravointi','Lövkrattning','Leaf raking']},
+  {id:'terrace',pattern:/^(?:terassin pesu|terrace washing|terrassrengöring)$/i,labels:['Terassin pesu','Terrassrengöring','Terrace washing']},
+  {id:'paving',pattern:/^(?:pihalaattojen pesu|paving cleaning|rengöring av marksten)$/i,labels:['Pihalaattojen pesu','Rengöring av marksten','Paving cleaning']},
+  {id:'snow',pattern:/^(?:lumenluonti|snow removal|snöröjning)$/i,labels:['Lumenluonti','Snöröjning','Snow removal']},
   {id:'lifting-equipment',pattern:/^(?:nostopalvelut\s+ja\s+[-–]?kalusto|lifting services? and equipment|lyfttjänster och lyftutrustning)$/i,
     labels:['Nostopalvelut ja -kalusto','Lyfttjänster och lyftutrustning','Lifting services and equipment']},
   {id:'transport',pattern:/^(?:kuljetuspalvelut|transport services?|transporttjänster)$/i,
@@ -121,6 +127,33 @@ export function verifiedServiceOverview(rows, { lang='fi', limit=7, companyName=
     if(path && nonServiceUrl.test(path)) continue;
     const explicit=title.match(/^Palvelut\s*:\s*(.+)$/i);
     const fromManual=manualType(row);
+    if(row?.approved===false)continue;
+    // Explicit, present-tense lists in approved FAQs can also establish
+    // service names. Ignore the rest of the answer (including refusals).
+    if(/^(?:usein kysytyt|faq|palvelut|yrityksen perustiedot)$/.test(category)){
+      const listed=answer.match(/(?:^|[.!?]\s+)(?:palveluihimme kuuluvat|palveluihimme sisaltyvat|palveluihimme sisältyvät|our services include|vara tjanster omfattar|våra tjänster omfattar)\s*:?\s+([^.!?\n]{3,360})(?:[.!?]|$)/i);
+      if(listed){
+        for(const item of listed[1].split(/\s*(?:,|;|\s+ja\s+|\s+and\s+|\s+och\s+)\s*/)){
+          const name=credibleServiceName(item);
+          if(name && !isBrandOnlyServiceLabel(name,row,companyName))candidates.push({name,row,score:62});
+        }
+      }
+    }
+    // The importer also emits "Palvelut: Label: description". The
+    // service name must be explicitly present at the beginning of both
+    // title and evidence; a slogan, negative claim or project is not proof.
+    if(explicit && category==='palvelut' && !fromManual){
+      const label=explicit[1].split(':')[0].trim();
+      const card=answer.match(/^([^:]{3,78}):\s*(.{12,})$/s);
+      const name=credibleServiceName(label);
+      if(card && name && fold(card[1])===fold(label) &&
+        !/^(?:palvelualue|toimialue|hinnat|hinnasto|yhteystiedot)$/i.test(name) &&
+        !pastEvent.test(card[2]) && !staff.test(card[2]) &&
+        !/^(?:emme|ei\s|not\s|we do not|vi erbjuder inte)/i.test(card[2]) &&
+        !isBrandOnlyServiceLabel(name,row,companyName)){
+        candidates.push({name,row,score:75+(serviceUrl.test(path)?20:0)});
+      }
+    }
     if(explicit && fold(explicit[1])===fold(answer)){
       const name=credibleServiceName(answer);
       if(name && !isBrandOnlyServiceLabel(name,row,companyName)) candidates.push({name,row,score:(fromManual?110:35)+(serviceUrl.test(path)?55:0)+(path==='/'?12:0)});
@@ -172,12 +205,17 @@ export function verifiedServiceOverview(rows, { lang='fi', limit=7, companyName=
     return {answer:best.answer,selected:[best.row],names:[],confidence:best.score>=2?0.9:0.82};
   }
   const names=chosen.map(x=>x.displayName);
-  const format = items => items.length===1 ? items[0]
-    : items.slice(0,-1).join(', ')+(lang==='sv'?' och ':lang==='en'?' and ':' ja ')+items.at(-1);
-  const prefix=lang==='en'?'We offer services such as '
-    :lang==='sv'?'Vi erbjuder bland annat '
-    :'Palveluihimme kuuluvat: ';
-  const answer=prefix+format(names)+'.';
+  const answer=naturalServiceOverview(names,lang);
   const selected=[...new Set(chosen.map(x=>x.row))];
   return {answer,selected,names,confidence:chosen.every(x=>x.score>=90)?0.96:0.89};
+}
+
+// Use everyday language even when the worker is offline and only labels exist.
+export function naturalServiceOverview(names,lang='fi') {
+ const summary=names.slice(0,8).map(name=>/^[A-ZÅÄÖ]{2,}/.test(name) ? name : name.charAt(0).toLocaleLowerCase(lang)+name.slice(1));
+ if(!summary.length)return '';
+ const and=lang==='sv'?' och ':lang==='en'?' and ':' ja ';
+ const list=summary.length===1 ? summary[0] : summary.slice(0,-1).join(', ')+and+summary.at(-1);
+ const opening=lang==='en'?'We can help with ':lang==='sv'?'Vi hjälper dig med ':names.length>8?'Meiltä onnistuvat esimerkiksi ':summary.length===1?'Meiltä onnistuu ':'Meiltä onnistuvat ';
+ return opening+list+'.';
 }

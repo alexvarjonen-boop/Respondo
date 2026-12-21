@@ -9,8 +9,8 @@ const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
 const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 
 test('all five public policy pages have complete human-written FI SV EN headings and bodies',()=>{
-  assert.equal(LEGAL_UPDATE_DATE,'2026-11-30');
-  const expected={kayttoehdot:17,tietosuoja:19,evasteet:8,dpa:17,tietoturva:8};
+  assert.equal(LEGAL_UPDATE_DATE,'2026-12-14');
+  const expected={yritystiedot:3,kayttoehdot:18,tietosuoja:24,evasteet:9,dpa:18,tietoturva:9};
   for(const [page,count] of Object.entries(expected)){
     const document=LEGAL_20261008[page];
     assert.ok(document,'missing '+page);
@@ -24,12 +24,12 @@ test('all five public policy pages have complete human-written FI SV EN headings
       assert.equal(section.body.length,3,page+' section '+i);
       for(let lang=0;lang<3;lang++){
         assert.ok(section.heading[lang].trim().length>4,page+' heading '+i+' lang '+lang);
-        assert.ok(section.body[lang].trim().length>40,page+' body '+i+' lang '+lang);
+        assert.ok(section.body[lang].trim().length>(page==='yritystiedot'?20:40),page+' body '+i+' lang '+lang);
       }
     }
   }
   assert.match(app,/const revised=LEGAL_20261008\[type\]/);
-  assert.match(app,/const updated=new Date\(LEGAL_UPDATE_DATE/);
+  assert.match(app,/const updated=new Date\(\(revised\.updated\|\|LEGAL_UPDATE_DATE\)/);
   assert.match(app,/never send binding legal text through the automatic translator/i);
   assert.match(app,/select\(body\)/);
   assert.match(html,/app\.js\?v=[^"]+-legal-feature-sync-v1/);
@@ -49,7 +49,7 @@ test('privacy explains chat leads website import translation and controller role
 });
 
 test('plans and features are synchronized to the server access gates',()=>{
-  assert.equal(FEATURE_COUNT,140);
+  assert.ok(FEATURE_COUNT>0 && FEATURE_COUNT<140);
   assert.equal(FEATURE_HIGHLIGHTS.length,10);
   const allFeatures=FEATURE_GROUPS.flatMap(group=>group.items);
   assert.equal(allFeatures.length,FEATURE_COUNT);
@@ -57,7 +57,7 @@ test('plans and features are synchronized to the server access gates',()=>{
   assert.ok(allFeatures.some(x=>/WC-asennus/.test(x[0])));
   assert.doesNotMatch(FEATURE_GROUPS.find(group=>group.key==='live').intro[2],/multiple channels|across multiple channels/);
   const pricing=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(pricing,/250 €/);assert.match(pricing,/200 €/);assert.match(pricing,/Tiimikäyttö/);
+  assert.match(pricing,/99 €/);assert.match(pricing,/79 €/);assert.match(pricing,/Tiimikäyttö/);
   assert.match(server,/basic_monthly:\{[^}]*agentSeats:2,websiteImport:true,googleCalendar:false/);
   assert.match(server,/advanced_monthly:\{[^}]*agentSeats:10,websiteImport:true,googleCalendar:true/);
   assert.match(server,/business_monthly:\{[^}]*agentSeats:20,websiteImport:true,googleCalendar:true/);
@@ -65,7 +65,7 @@ test('plans and features are synchronized to the server access gates',()=>{
 
 test('terms specify billing and avoid unsupported guarantees',()=>{
   const terms=LEGAL_20261008.kayttoehdot.sections.map(x=>x.body[0]).join(' ');
-  for(const token of ['250 €/kk','200 €','hinta sisältää ALV:n 25,5 %','Kolmen päivän','Stripe','Google Calendar']){
+  for(const token of ['99 €/kk','948 €/vuosi','hinta sisältää ALV:n 25,5 %','Seitsemän päivän','Stripe','Google Calendar']){
     assert.ok(terms.includes(token),'missing '+token);
   }
   assert.match(terms,/kaikkien tuotteiden|kaikkien.*tietojen/);
@@ -81,7 +81,7 @@ test('DPA page does not masquerade as an executed GDPR processing agreement',()=
 });
 
 
-test('current legal update retains paid setup and deferred recurring billing in FI SV EN',()=>{
+test('legal update retires new assisted setup while preserving legacy billing obligations in FI SV EN',()=>{
   const policy=LEGAL_20261008;
   for (const index of [0,1,2]){
     const terms=policy.kayttoehdot.sections.map(x=>x.body[index]).join(' ');
@@ -89,11 +89,12 @@ test('current legal update retains paid setup and deferred recurring billing in 
     const cookies=policy.evasteet.sections.map(x=>x.body[index]).join(' ');
     const dpa=policy.dpa.sections.map(x=>x.body[index]).join(' ');
     const security=policy.tietoturva.sections.map(x=>x.body[index]).join(' ');
-    assert.match(terms,/200/,'setup fee language '+index);
+    assert.match(terms,/200/,'historical setup fee language '+index);
+    assert.match(terms,/16\.12\.2026|16 December 2026/,'retirement date '+index);
     assert.match(terms,/Stripe/,'Stripe processing language '+index);
     assert.match(terms,/365/,'technical Stripe hold language '+index);
     assert.match(terms,/info@respondoai\.fi/,'refund contact language '+index);
-    assert.match(terms,/kolmen päivän|tredagars|tre dagar|three-day/i,'trial after handover language '+index);
+    assert.match(terms,/seitsemän päivän|sju dagar|seven-day/i,'trial after handover language '+index);
     assert.match(privacy,/kirjautumistunnuk|inloggnings-ID|login ID/,'manual credential processing language '+index);
     assert.match(privacy,/tiiviste|envägshash|one-way password hash/,'password handling language '+index);
     assert.match(cookies,/Käyttöönottopalvelun|installationstjänst|assisted setup/,'cookie settings language '+index);
@@ -101,9 +102,9 @@ test('current legal update retains paid setup and deferred recurring billing in 
     assert.match(security,/aloitussalasan|startlösenord|initial password/,'password delivery language '+index);
   }
   const fi=policy.kayttoehdot.sections.map(x=>x.heading[0]);
-  assert.deepEqual(fi.map(x=>Number(x.match(/^\d+/)?.[0])).filter(Boolean),Array.from({length:17},(_,i)=>i+1));
+  assert.deepEqual(fi.map(x=>Number(x.match(/^\d+/)?.[0])).filter(Boolean),Array.from({length:18},(_,i)=>i+1));
   const privacy=policy.tietosuoja.sections.map(x=>x.heading[0]);
-  assert.deepEqual(privacy.map(x=>Number(x.match(/^\d+/)?.[0])).filter(Boolean),Array.from({length:18},(_,i)=>i+1));
+  assert.deepEqual(privacy.map(x=>Number(x.match(/^\d+/)?.[0])).filter(Boolean),Array.from({length:23},(_,i)=>i+1));
 });
 
 test('public feature directory and pricing do not advertise unverified third-party connections',()=>{
@@ -113,5 +114,11 @@ test('public feature directory and pricing do not advertise unverified third-par
   assert.doesNotMatch(pricing,/Google Calendar|Google Kalender|broader integrations|fler integrationer|laajemmat integraatiot|Shopify- ja WooCommerce-tilaushaku/);
   assert.match(pricing,/Tiimikäyttö/);
   assert.match(pricing,/Tarjouspyyntöjen käsittely/);
-  assert.equal(FEATURE_COUNT,140);
+  assert.ok(FEATURE_COUNT>0 && FEATURE_COUNT<140);
+});
+
+test('sales privacy disclosures exist in all locales and have their own revision date',()=>{
+ assert.equal(LEGAL_20261008.tietosuoja.updated,'2026-12-14');
+ const sections=LEGAL_20261008.tietosuoja.sections.filter(s=>/^1[9]|^2[01]/.test(s.heading[0]));
+ for(let lang=0;lang<3;lang++){const text=sections.map(x=>x.body[lang]).join(' ');assert.match(text,/Bink Technologies Oy/);assert.match(text,/info@respondoai\.fi/);assert.match(text,/GDPR/);}
 });

@@ -1,0 +1,29 @@
+/* Installation cards must not inherit the obsolete light-mode license box. */
+#app #install.install-panel .license-lock{
+  background:#202329!important;color:#f5f7fa!important;
+  border:1px solid #444953!important;border-radius:14px;
+}
+#app #install.install-panel .license-lock :is(b,strong,label){
+  color:#f5f7fa!important;-webkit-text-fill-color:#f5f7fa!important;opacity:1!important;
+}
+#app #install.install-panel .license-lock :is(span,small,p),
+#app #install.install-panel > p{
+  color:#c8ced9!important;-webkit-text-fill-color:#c8ced9!important;opacity:1!important;
+}
+#app #install.install-panel .google-sites-install-card{
+  gap:10px;
+}
+#app #install.install-panel .google-sites-install-card input{
+  display:block;width:100%;min-width:0;box-sizing:border-box;min-height:44px;
+  padding:10px 12px;border:1px solid #515862!important;border-radius:10px;
+  background:#15171c!important;color:#f5f7fa!important;-webkit-text-fill-color:#f5f7fa!important;
+}
+#app #install.install-panel .google-sites-install-card input::placeholder{
+  color:#aeb6c4!important;-webkit-text-fill-color:#aeb6c4!important;opacity:1;
+}
+#app #install.install-panel .google-sites-install-card button{
+  justify-self:start;max-width:100%;white-space:normal;
+}
+#app #install.install-panel .google-sites-install-card :is(input,button):focus-visible{
+  outline:2px solid #c8d8ff;outline-offset:3px;
+}

@@ -13,9 +13,20 @@ test('five-card wizard has localized website, email and opening-hours examples',
   assert.match(app, /Ma–Pe 8–17.*Mån–Fre 8–17.*Mon–Fri 8–17/);
 });
 
-test('completing public and authenticated guided setup opens working chat, not legacy dashboard', () => {
+test('public setup opens chat; authenticated setup requires approved website knowledge before chat', () => {
   assert.match(app, /activateRespondoWorkspace\(\{demo:true,view:'bot'\}\)/);
-  assert.match(app, /activateRespondoWorkspace\(\{view:'bot'\}\)/);
+  assert.match(app, /activateRespondoWorkspace\(\{view:'bot', autoReview:!earlyApproved\}\)/);
+  assert.match(app, /let earlyApproved=false;/);
+  assert.match(app, /earlyApproved=Number\(approved\.added\|\|0\)>0/);
+  assert.match(app, /if\(earlyApproved\)\{void refreshApprovedKnowledge/);
+  assert.match(app, /if\(indexes\.length && guidedScan\.result\?\.jobId\)/);
+  assert.match(app, /if\(guidedStep===1\)startGuidedScan\(\)/);
+  assert.match(workspace, /chatCard\.hidden=pending/);
+  assert.match(workspace, /navigateOwner\('imported-information'\)/);
+  assert.match(app, /Number\(saved\.added\|\|0\)>0\)document\.dispatchEvent\(new CustomEvent\('respondo:website-knowledge-approved'\)\)/);
+  assert.match(workspace, /delete workspace\.dataset\.onboardingImport/);
+  assert.match(app, /if\(resumeImport\)requestAnimationFrame/);
+  assert.match(workspace, /data-onboarding-retry/);
   const formStart=app.indexOf("const guidedForm = $('#guidedSetupForm');");
   const formEnd=app.indexOf("if (new URLSearchParams(location.search).get('guidedImport')",formStart);
   assert.ok(formStart>0 && formEnd>formStart);
@@ -110,7 +121,7 @@ test('customer can upload own image using the existing validated crop pipeline',
 });
 
 test('avatar controls are translated and responsive',()=>{
-  for(const text of ['Botin kuvake','Bottens ikon','Bot icon',
+  for(const text of ['Anna avustajallesi kasvot.','Ge din assistent ett ansikte.','Give your assistant a face.',
     'Lataa oma kuva','Ladda upp egen bild','Upload your own image']){
     assert.ok(workspace.includes(text),text);
   }

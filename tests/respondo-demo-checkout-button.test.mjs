@@ -93,7 +93,7 @@ test('first-party website widget shows subscription rather than unrelated ecomme
   const chat=server.slice(server.indexOf("app.post('/api/public/:slug/chat'"),server.indexOf("\napp.",server.indexOf("app.post('/api/public/:slug/chat'")+100));
   assert.match(chat,/const widgetSubscribe=firstPartyRespondo/);
   assert.match(chat,/let actions = widgetSubscribe/);
-  assert.match(chat,/products:widgetSubscribe \? \[\] : await hydratedProductCards\(result\)/);
+  assert.match(chat,/widgetSubscribe\?\{actions,products:\[\]\}:await publicChatMedia\(result,actions,t.website\)/);
 });
 
 test('authenticated workspace preview of Respondo website exposes ordering button',()=>{
@@ -101,7 +101,7 @@ test('authenticated workspace preview of Respondo website exposes ordering butto
   const demo=server.slice(server.indexOf("app.post('/api/public/demo-chat'"),server.indexOf("\napp.",server.indexOf("app.post('/api/public/demo-chat'")+100));
   assert.match(demo,/body\.dashboardPreview\s*===\s*true\s*&&\s*\(isPublicDemo\s*\|\|\s*demoImportId\)/);
   assert.match(demo,/if \(!isPublicDemo && !demoImportId\)/);
-  assert.match(demo,/const isRespondoDemoWebsite=\(isPublicDemo \|\| body\.dashboardPreview===true\) && \(/);
+  assert.match(demo,/const isRespondoDemoWebsite=\(isPublicDemo \|\| \(body\.dashboardPreview===true&&previewIsFirstPartyRespondo\)\) && \(/);
   assert.match(demo,/enteredDemoHost==='respondoai\.fi'/);
   assert.match(demo,/!enteredDemoHost && importedDemoHost==='respondoai\.fi'/);
   assert.match(demo,/const directSubscribe=firstPartyRespondoPreview/);
@@ -121,7 +121,7 @@ test('plan contents suggestions give the verified plan details in each language'
   ]){
     const reply=respondoSiteNavigationAnswer(question,lang);
     assert.ok(reply?.answer.includes(feature),question);
-    assert.match(reply.answer,/250/);
+    assert.match(reply.answer,/99/);
     assert.deepEqual(reply.actions.map(action=>action.type),['site_features']);
   }
 });

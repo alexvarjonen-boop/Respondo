@@ -22,8 +22,8 @@ for(const lang of ['fi','sv','en']){
   assert.ok(seoPricingMarkup(lang).includes('/yhteystiedot?intent=demo&amp;lang='+lang));
  });
 }
-test('client pricing also routes demo enquiries through the current contact page',()=>{
- assert.match(app,/\/yhteystiedot\?lang=\$\{currentLang\(\)\}&amp;intent=demo/);
+test('client pricing routes demo enquiries through the current interactive demo',()=>{
+ assert.match(app,/\/demo\?lang=\$\{currentLang\(\)\}/);
  assert.match(app,/Varaa demo/);
 });
 

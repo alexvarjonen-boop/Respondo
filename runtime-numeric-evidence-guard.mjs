@@ -1,3 +1,4 @@
+import {supportedIdentifiers} from './dialogue-evidence.mjs';
 import { checkCitedNumericalClaims } from './answer-fact-consistency.mjs';
 
 // The existing import QA checks numbers after a test run. This guard runs on
@@ -20,6 +21,9 @@ export function guardCitedNumericFacts(result, rows = []) {
   const citedRows = (Array.isArray(rows) ? rows : [])
     .filter(row => row && row.approved !== false && citedIds.has(String(row.id)));
   if (!citedRows.length) return result;
+
+  if(!supportedIdentifiers(result.answer,citedRows.flatMap(row=>[row.answer,row.source_url||row.sourceUrl])))
+    return {...result,answer:'',handoff:true,confidence:.1,sourceIds:[],selected:[],qualityFlag:'identifier_evidence_conflict'};
 
   for (const topic of CHECKED_TOPICS) {
     const check = checkCitedNumericalClaims({

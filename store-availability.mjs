@@ -150,3 +150,29 @@ export function storeAvailabilityAnswer(rows,message,history=[],lang='fi'){
   return {answer,handoff:false,confidence:0.9,intent:'Myymäläsaatavuus',
     sourceIds:[...new Set(chosen.map(x=>x.row.id).filter(Boolean))],selected:chosen.map(x=>x.row)};
 }
+
+
+/** Imported catalog evidence is a snapshot, not an inventory API response.
+ * Unknown, mixed and preorder states must not be interpreted as sold out. */
+export function catalogStockAnswer(product,lang='fi'){
+  const name=String(product?.name||'').trim();
+  if(!name)return null;
+  const state=norm(product?.availability);
+  const known={
+    'varastossa':'in','ei varastossa':'out','ennakkotilaus':'preorder'
+  }[state];
+  if(!known)return null;
+  const phrases={
+    fi:{in:'on varastossa',out:'ei ole varastossa',preorder:'on ennakkotilattavissa'},
+    sv:{in:'finns i lager',out:'finns inte i lager',preorder:'kan förbeställas'},
+    en:{in:'is in stock',out:'is out of stock',preorder:'is available for preorder'}
+  };
+  const suffix={
+    fi:'Tämä ei ole reaaliaikainen varastosaldotarkistus.',
+    sv:'Detta är inte en lagerkontroll i realtid.',
+    en:'This is not a real-time stock check.'
+  };
+  const prefix={fi:'Tuotetietojen mukaan',sv:'Enligt produktinformationen',en:'According to the product information'};
+  const l=Object.hasOwn(phrases,lang)?lang:'fi';
+  return prefix[l]+' '+name+' '+phrases[l][known]+'. '+suffix[l];
+}

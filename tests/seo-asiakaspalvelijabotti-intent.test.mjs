@@ -19,10 +19,10 @@ test('one substantial AI customer support landing page targets buyer intent acro
     assert.equal((html.match(/<details class="customer-bot-faq"/g)||[]).length,6);
     assert.equal(customerServiceQuestions(lang).length,6);
     assert.ok(html.includes('/hinnat'), 'missing pricing');
-    assert.ok(html.includes('/assistant'), 'missing demo');
+    assert.ok(html.includes('/yhteystiedot?intent=demo'), 'missing demo');
     assert.ok(html.includes('/kenelle-sopii'), 'missing internal links');
     assert.ok(html.includes('/guides/ai-customer-service-chatbot'),'missing helpful guide');
-    if(lang!=='en') assert.ok(html.includes('?lang='+lang),'CTA dropped lang');
+    if(lang!=='en') assert.ok(html.includes('lang='+lang),'CTA dropped lang');
     assert.ok(!/guaranteed leads|guaranteed first page|takuuvarma ykkössija/i.test(html));
   }
   const finnish=customerServiceLandingMarkup('fi').toLowerCase();
@@ -40,39 +40,32 @@ test('both renderers use a single canonical content source and matching SEO titl
   assert.ok(serverCode.includes("app.get('/asiakaspalvelijabotti'"), 'no keyword synonym redirect');
   // The minimal homepage no longer shows a lower CTA; the canonical topic is
   // reached through the footer's audience hub and its internal topic links.
-  assert.ok(client.includes('href="/kenelle-sopii?lang='), 'footer does not link to the audience hub');
+  const footer=client.slice(client.indexOf('function footer()'),client.indexOf('function heroVisual()'));
+  assert.doesNotMatch(footer,/\/kenelle-sopii|\/asiakaspalvelubotti/);
   assert.ok(client.includes("'/asiakaspalvelubotti'"), 'audience hub does not link to the primary topic');
   assert.ok(!home.includes('apple-bottom-cta'), 'removed trial CTA unexpectedly returned');
   assert.ok(client.includes('AI-asiakaspalvelija ja asiakaspalvelijabotti'), 'audience hub missing topic link');
   assert.ok(shell.includes('customer-buyer-20261013-v1'),'stale public styles or JS');
 });
 
-test('server prerenders authoritative localized copy with indexable canonicals and valid synonym 301',async(t)=>{
+test("retired customer service page and synonym both redirect and are excluded from sitemap",async(t)=>{
   const {app}=await import('../server.mjs');
-  const handle=await new Promise(resolve=>{
-    const server=app.listen(0,'127.0.0.1',()=>resolve(server));
-  });
-  t.after(()=>new Promise((resolve,reject)=>handle.close(err=>err?reject(err):resolve())));
-  const base='http://127.0.0.1:'+handle.address().port;
-  for(const lang of ['fi','sv','en']){
-    const url='/asiakaspalvelubotti'+(lang==='en'?'':'?lang='+lang);
-    const res=await fetch(base+url);
-    assert.equal(res.status,200,url);
-    const html=await res.text();
-    assert.ok(html.includes('<html lang="'+lang+'">'),lang+' document language');
-    assert.ok(html.includes('name="robots" content="index,follow'),lang+' indexing disabled');
-    assert.ok(html.includes('rel="canonical"'),lang+' canonical missing');
-    assert.ok(html.includes('hreflang="fi"')&&html.includes('hreflang="sv"')&&html.includes('hreflang="en"'),'missing alternate languages');
-    assert.ok(html.includes(customerServiceLandingMarkup(lang)),'SSR mismatch for '+url);
-    assert.ok(html.includes('"@type":"FAQPage"')||html.includes('\\\"@type\\\":\\\"FAQPage\\\"'),'JSON-LD FAQ entity missing '+lang);
+  const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+  t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
+  const base='http://127.0.0.1:'+listener.address().port;
+  const paths=['/asiakaspalvelubotti','/asiakaspalvelijabotti'];
+  const sitemap=await(await fetch(base+'/sitemap.xml')).text();
+  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1].replace(/&amp;/g,'&')).pathname);
+  for(const path of paths){
+    assert.ok(!locs.includes(path),path+' must not be indexed');
+    for(const lang of ['fi','sv','en']){
+      const response=await fetch(base+path+'?lang='+lang,{redirect:'manual'});
+      assert.equal(response.status,301,path+' '+lang);
+      assert.equal(response.headers.get('location'),'/');
+      assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
+    }
   }
-  const synonym=await fetch(base+'/asiakaspalvelijabotti?lang=sv',{redirect:'manual'});
-  assert.equal(synonym.status,301);
-  assert.ok(synonym.headers.get('location')?.endsWith('/asiakaspalvelubotti?lang=sv'));
-  const unknownLang=await fetch(base+'/asiakaspalvelijabotti?lang=xx',{redirect:'manual'});
-  assert.equal(unknownLang.status,301);
-  assert.ok(unknownLang.headers.get('location')?.endsWith('/asiakaspalvelubotti'));
-  const sitemap=await (await fetch(base+'/sitemap.xml')).text();
-  assert.ok(sitemap.includes('/asiakaspalvelubotti'));
-  assert.ok(!sitemap.includes('/asiakaspalvelijabotti'), 'keyword aliases should not create duplicate indexable URLs');
+  const invalid=await fetch(base+'/asiakaspalvelijabotti?lang=xx',{redirect:'manual'});
+  assert.equal(invalid.status,301);
+  assert.equal(invalid.headers.get('location'),'/');
 });

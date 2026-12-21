@@ -1,3 +1,5 @@
+import {unreadForm} from './form-review.mjs';
+import {extractWebsiteForms,websiteFormRows,isWebsiteFormRow,readWebsiteFormField} from './website-forms.mjs';
 import {extractBranchWeeklyHours} from './branch-hours-import.mjs';
 import {structuredBusinessFacts} from './structured-business-facts.mjs';
 import {branchExceptionFacts} from './branch-exceptions.mjs';
@@ -121,6 +123,7 @@ export function isConcreteServiceLabel(value) {
   // a service word (for example a company name containing "muuttopalvelu").
   // They are not service names and must not be listed as company offerings.
   if (/[.!?]/.test(raw)) return false;
+  if (/(?:ilman\s+turhaa\s+saat|utan\s+(?:onodigt\s+)?krangel|(?:without\s+the|no)\s+hassle|hassle[- ]free)/.test(n)) return false;
   if (/^(?:palvelut?|services?|tjanster|tjänster|palvelut ja hinnat|services and prices|tjanster och priser|tjänster och priser|asiakaspalvelu|customer service|kundservice)$/i.test(n)) return false;
   if (/\b(?:tutustu|lue|katso|tilaa|varaa|pyyda|pyydä|ota\s+yhtey|contact|kontakt|sijainti|kartalla|location|map|hyppaa|hyppää|mukaan|ajankohtaista|uutis|news|blog|tietopank|etusivu|home)\b/.test(n)) return false;
   if (/\b(?:hyvasti|hyvästi|vastarinn|paras|mainioit|helppo|nopea|reippaasti|sujuvat|taydella|täydellä)\b/.test(n)) return false;
@@ -134,10 +137,14 @@ export function isConcreteServiceLabel(value) {
   const tradePart=/\b(?:pyoranlaaker\w*|jarrunest\w*|sytytystulp\w*|raitisilmasuodatt\w*|polttoainesuodatt\w*|jaahdyttim\w*|jaahdytin\w*|pyyhkijansul\w*|viemar\w*|ilmanvaihtokanav\w*|lattialammit\w*|latausasem\w*|aurinkopaneel\w*|terass\w*|savupiip\w*|juurihoi\w*|hampaan\s+paikkau\w*)\b/;
   const tradeAction=/\b(?:vaih\w*|asenn\w*|korj\w*|rakenn\w*|rakent\w*|puhdist\w*|pesu\w*|avaus|avauks\w*|hoito\w*|huol\w*)\b/;
   if(tradePart.test(n) && tradeAction.test(n)) return true;
+  // Accept a named object followed by an explicit service noun, never a
+  // standalone operation or a product such as "repair kit".
+  if(/^[a-z][a-z-]+(?: [a-z][a-z-]+){0,3} (?:repairs?|maintenance|installation|cleaning|reparation|underhall|rengoring)$/.test(n)
+    && !/\b(?:tips|for|your|our|diy|guide|how|shop|book|read|more|no|not|inte|ingen)\b/.test(n))return true;
 
   // Require a concrete service noun/stem instead of accepting every marketing
   // phrase from a card that happens to mention "service".
-  return /(?:palvelu|service|tjanst|tjänst|pesu|siivou|puhdist|maala|raivau|leikkaus|hiusten|haircut|harklipp|hårklipp|parturi|kampaamo|parran|beard|skagg|skägg|muotoil|styling|trimma|trimming|shave|ajo\b|skinfade|fade|varja|värjä|color|colour|farg|färg|wax|vaha|kynsi|nail|ripsi|lash|kulmakarv|eyebrow|huolto|asennu|korjau|kuljet|muut(?:to|ot|toa|toja|tojen)|varastointi|vuokraus|poisvienti|purku|kartoit|kierrat|kierrät|murske|asbesti|saneeraus|remont|rakennus|hiero|fysioter|hoito|koulutus|konsult|suunnittel|valokuva|catering|siirto|pakkaus|akun\s+vaihto|akkujen\s+vaihto|renkaa?n\w*\s+vaihto|rengas\w*vaihto|renka\w*\s+paikk|raide(?:tang|tank)\w*\s+vaihto|raidepaa\w*\s+vaihto|jarrulev\w*\s+vaihto|jarrupal\w*\s+vaihto|jakohih\w*\s+vaihto|tasapainot|pyoransuunta|nelipyorasuunta|vikakood|diagnos|dackbyte|batteribyte|dackrepar|brake\s+repair|battery\s+replac|tire\s+repair|tyre\s+repair|wheel\s+align|puncture\s+repair)/.test(n);
+  return /(?:palvelu|service|tjanst|tjänst|pesu|siivou|puhdist|maala|raivau|leikkaus|leikkuu|haravointi|lumenluonti|lumityot|ruohonleik|grass cutting|lawn mowing|snow removal|leaf raking|grasklipp|hackklipp|fonsterputs|fonstertvatt|window\s+(?:cleaning|washing)|snorojning|lovkratt|hiusten|haircut|harklipp|hårklipp|parturi|kampaamo|parran|beard|skagg|skägg|muotoil|styling|trimma|trimming|shave|ajo\b|skinfade|fade|varja|värjä|color|colour|farg|färg|wax|vaha|kynsi|nail|ripsi|lash|kulmakarv|eyebrow|huolto|asennu|korjau|kuljet|muut(?:to|ot|toa|toja|tojen)|varastointi|vuokraus|poisvienti|purku|kartoit|kierrat|kierrät|murske|asbesti|saneeraus|remont|rakennus|hiero|fysioter|hoito|koulutus|konsult|suunnittel|valokuva|catering|siirto|pakkaus|akun\s+vaihto|akkujen\s+vaihto|renkaa?n\w*\s+vaihto|rengas\w*vaihto|renka\w*\s+paikk|raide(?:tang|tank)\w*\s+vaihto|raidepaa\w*\s+vaihto|jarrulev\w*\s+vaihto|jarrupal\w*\s+vaihto|jakohih\w*\s+vaihto|tasapainot|pyoransuunta|nelipyorasuunta|vikakood|diagnos|dackbyte|batteribyte|dackrepar|brake\s+repair|battery\s+replac|tire\s+repair|tyre\s+repair|wheel\s+align|puncture\s+repair)/.test(n);
 }
 
 function stripProductHtml(value) {
@@ -222,7 +229,7 @@ function structuredProductSpecs(node) {
 }
 function productAvailability(value) {
   const n=norm(String(value || '').split('/').pop());
-  if (/outofstock|out of stock|soldout|sold out|ei varastossa|unavailable|discontinued/.test(n)) return 'ei varastossa';
+  if (/outofstock|out of stock|soldout|sold out|ei varastossa|loppuunmyyty|tilapaisesti loppu|utsald|slut i lager|ej i lager|unavailable|discontinued/.test(n)) return 'ei varastossa';
   if (/preorder|pre-order|presale|ennakkotila|backorder/.test(n)) return 'ennakkotilaus';
   if (/^(?:instock|in stock|varastossa|available|limitedavailability)$/.test(n)) return 'varastossa';
   return '';
@@ -560,14 +567,17 @@ export function parseProductKnowledgeRow(row) {
   const priceMatch=answer.match(/Hinta:\s*([0-9]+(?:[.,][0-9]+)?)(?:\s*[–-]\s*([0-9]+(?:[.,][0-9]+)?))?\s*([A-Z]{3}|€|\$|£)?/i);
   const price=priceMatch?productNumber(priceMatch[1]):null;
   const maxPrice=priceMatch&&priceMatch[2]?productNumber(priceMatch[2]):price;
-  const currency=clean(priceMatch?.[3] || '').toUpperCase();
+  const unit=clean(priceMatch?.[3] || '').toUpperCase();
+  const currency=({'€':'EUR','$':'USD','£':'GBP'})[unit]||unit;
   const availability=clean(answer.match(/Saatavuus:\s*([^.]*)/i)?.[1] || '');
   const productType=clean(answer.match(/Tuoteryhmä:\s*([^.]*)/i)?.[1] || '');
   const brand=clean(answer.match(/Brändi:\s*([^.]*)/i)?.[1] || '');
   const list=(label)=>clean(answer.match(new RegExp(label+'\\s*:\\s*([^.]*)','i'))?.[1] || '')
     .split(',').map((item)=>clean(item)).filter(Boolean).slice(0,30);
   const colors=list('Värit');
-  const sizes=list('Koot');
+  // The writer uses comma-space between variants. Preserve decimal shoe sizes.
+  const sizes=clean(answer.match(/\bKoot\s*:\s*((?:[^.]|\.(?=\d))*)/i)?.[1]||'')
+    .replace(/(\d),(\d)(?!\d)/g,'$1.$2').split(',').map(clean).filter(Boolean).slice(0,30);
   const materialsList=list('Materiaalit');
   const optionsText=clean(answer.match(/Vaihtoehdot:\s*([^.]*)/i)?.[1] || '');
   const options=optionsText ? optionsText.split(';').map((part)=>{
@@ -672,7 +682,34 @@ export function explicitShippingThresholdFacts(html) {
   return found;
 }
 
+// Screen illustrations may contain fictional products, prices, links and even
+// forms. Remove only explicitly labelled mockups, before the specialized readers.
+function withoutIllustrations(html){
+ const input=String(html||'');
+ if(!/\brole\s*=\s*["']?img\b/i.test(input))return input;
+ let tag='',depth=0,from=0;
+ const kept=[];
+ for(const m of input.matchAll(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>|<(\/?)(div|figure|section|aside|span|article)\b[^>]*>/gi)){
+  if(!m[3])continue;
+  const name=m[3].toLowerCase();
+  if(depth){
+   if(name!==tag)continue;
+   if(m[2]){
+    if(--depth===0)from=m.index+m[0].length;
+   }else if(!/\/\s*>$/.test(m[0]))depth++;
+   continue;
+  }
+  if(m[2]||!/\brole\s*=/i.test(m[0]))continue;
+  const a=attrs(m[0]);
+  if(norm(a.role)!=='img'||!/\b(?:fictional|illustrative|mock[- ]?up|fictitious|kuvitteelli\w*|havainnekuva\w*|fiktiv\w*|illustrativ\w*)\b/.test(norm(a['aria-label'])))continue;
+  kept.push(input.slice(from,m.index));
+  tag=name;depth=1;from=m.index;
+ }
+ kept.push(input.slice(from));
+ return kept.join(' ');
+}
 export function extractBusinessDocument(html, url) {
+  html=withoutIllustrations(html);
   const products = extractProducts(html, url);
   const hydration=hydratedBusinessData(html);
   const faqPairs = [...structuredFaqPairs(html),...accordionFaqPairs(html),...hydration.faqPairs];
@@ -804,13 +841,16 @@ export function extractBusinessDocument(html, url) {
     }
     if (tag === 'br') {
       const cell = stack.findLast(x => x.tag === 'td' || x.tag === 'th');
+      const headingNode=stack.findLast(x=>/^(?:h[1-6]|summary)$/.test(x.tag));
+      if (headingNode) headingNode.text += ' ';
       if (cell) cell.text += ' ';
       else buffer += ' ';
     }
     if (!/^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(tag) && !/\/\s*>$/.test(token)) stack.push({tag,skip,href,text:'',cells:tag === 'tr' ? [] : undefined,span:Math.max(Number(a.colspan||1),Number(a.rowspan||1)),priceHeaders:null,outerHeading:heading,outerSuppressed:suppressedHeading});
   }
   flush();
-  return {url, blocks, links, products, faqPairs, servicePairs, specPairs, structuredFacts, storeAvailabilityFacts, shippingThresholdFacts, contactForm:hasContactForm(html), text:blocks.map(x=>x.text).join('\n')};
+  const websiteForms=extractWebsiteForms(html,url);
+  return {url, blocks, links, products, faqPairs, servicePairs, specPairs, structuredFacts, storeAvailabilityFacts, shippingThresholdFacts, contactForm:hasContactForm(html),websiteForms,unreadForm:unreadForm(html,url,websiteForms), text:blocks.map(x=>x.text).join('\n')};
 }
 
 export function businessFactKind(text, context = '') {
@@ -882,6 +922,14 @@ export function businessFactKind(text, context = '') {
       /\b[A-ZÅÄÖa-zåäö][A-ZÅÄÖa-zåäö .'-]{1,55}\s+\d+[A-Za-z]?\b/.test(t) &&
       /osoite|address|adress|yhteystiedot|contact|kontakt/.test(c)) return 'location';
   if (commerceFact && location.test(commerce)) return 'location';
+  // Keep complete admission policies and service inclusions, including a
+  // separate exclusion sentence. Require a specific, matching page heading.
+  if(commerceFact&&t.length<=220&&c.length>=3&&!containsKnowledgeInstructionAttack(t+' '+context)){
+    if(/\b(?:pets?|dogs?|cats?|bicycles?|bikes?|lemmikit|koirat|kissat|polkupyorat|husdjur|hundar|katter|cyklar)\b/.test(c)
+        && /^(?:koirat|kissat|lemmikit|polkupyorat|dogs|cats|pets|bicycles|bikes|hundar|katter|cyklar) (?:ovat (?:tervetulleita|sallittuja)|eivat ole|are (?:welcome|allowed|not)|ar (?:valkomna|tillatna|inte))\b/.test(n))return 'faq';
+    const name=n.match(/^([a-z -]{4,60}?) (?:sisaltaa|omfattar|includes) .{6}/)?.[1];
+    if(name&&((' '+c).endsWith(' '+name)||(/(?:en|et)$/.test(name)&&name.length>=6&&(' '+c).endsWith(' '+name.slice(0,-2)))))return 'faq';
+  }
   // FAQ and customer-info sections often contain useful facts that do not fit a
   // fixed category (gift cards, discount codes, customisation, pre-orders, etc.).
   // Keep the heading as retrieval context so isolated marketing copy is not imported.
@@ -1414,7 +1462,8 @@ export function essentialWebsiteCandidates(bundle) {
       });
     }
   } catch {}
-  return scoped.slice(0,10000);
+  const schemas=(bundle?.pageDocuments||[]).flatMap(websiteFormRows).filter(row=>!containsKnowledgeInstructionAttack(row.answer));
+  return [...schemas,...scoped].slice(0,10000);
 }
 function addressScore(value,title='',sourceUrl='') {
   const text=clean(value);
@@ -1672,6 +1721,7 @@ export function essentialWebsiteProfile(bundle) {
 
 export function usableWebsiteRow(row) {
   if (containsKnowledgeInstructionAttack([row.category,row.title,row.answer].join(' '))) return false;
+  if(isWebsiteFormRow(row))return !!readWebsiteFormField(row);
   if (review.test(norm([row.category,row.title,row.answer].join(' ')))) return false;
   const sourceType=String(row.source_type || row.sourceType || '');
   if (!['website','demo_import'].includes(sourceType)) return true;
@@ -1685,6 +1735,10 @@ export function usableWebsiteRow(row) {
       (supplementalCompanyDetail({heading:row.title,text:row.answer},source) ||
        (labeled && verifiedDefinitionSpecification(row.title,labeled,source))));
   }
+  if(row.approved===true&&httpUrl(row.source_url||row.sourceUrl)
+    && /^(?:sisäänkäynti|entrance|ingång|pysäköinti|parking|parkering)$/i.test(String(row.title||'').trim())
+    && /sisäänkäynti|entrance|ingång|pysäköi|parking|parkering/i.test(String(row.answer||''))
+    && String(row.answer||'').length>=15&&String(row.answer||'').length<=480)return true;
   const serviceTitle=String(row.title||'').match(/^Palvelut\s*:\s*(.+)$/i);
   if (
     serviceTitle &&
@@ -1692,6 +1746,14 @@ export function usableWebsiteRow(row) {
     norm(serviceTitle[1])===norm(row.answer||'') &&
     isConcreteServiceLabel(row.answer)
   ) return true;
+  // Detailed service cards store a matching service label and its description.
+  // Keep the factual card, not only navigation links with identical short labels.
+  if(serviceTitle && norm(row.category||'')==='palvelut'){
+    const card=String(row.answer||'').match(/^([^:]{3,78}):\s*(.{12,})$/s);
+    const label=serviceTitle[1].split(':')[0].trim();
+    if(card && norm(card[1])===norm(label) && isConcreteServiceLabel(label)
+      && !/^(?:palvelualue|yhteystiedot|toimialue|hinnat|hinnasto)$/i.test(label))return true;
+  }
   if (/(?:^|\s)(?:tuotteet|products?|produkter)(?:\s|$)/.test(norm(row.category || ''))) {
     const product=parseProductKnowledgeRow(row);
     // A product can still be useful factual evidence even when an individual

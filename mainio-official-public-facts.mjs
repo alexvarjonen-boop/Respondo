@@ -78,3 +78,16 @@ export function mainioPublicKnowledgeWithOfficialFacts(importedRows){
   // for other questions: no facts are invented about specific reservations.
   return [...mainioOfficialPublicFacts(),...(Array.isArray(importedRows)?importedRows:[])];
 }
+
+ // Local fallback for the exact verified Mainio tenant/demo identity only.
+ // Uses the same published source rows as the existing FAQ and never books work.
+ export function mainioServiceBenefitAnswer(rows,lang='fi'){
+   const titles=['Pakkaus- ja kantoapu','Kalusteiden purkaminen ja kokoaminen','Välivarastointi ennen muuttoa'];
+   const official=mainioOfficialPublicFacts().filter(row=>titles.includes(row.title));
+   const selected=official.map(fact=>(rows||[]).find(row=>row.id===fact.id&&row.source_url===fact.source_url&&row.answer===fact.answer&&row.approved===true)).filter(Boolean);
+   if(selected.length!==titles.length)return null;
+   const answer=lang==='en'?'We help with carrying and, if needed, packing your belongings, as well as dismantling and assembling furniture. We also offer temporary storage if you need to leave your old home before the new one is ready.'
+     :lang==='sv'?'Vi hjälper till att bära och vid behov packa dina saker samt montera isär och sätta ihop möbler. Vi erbjuder också tillfällig förvaring om du måste lämna din gamla bostad innan den nya är tillgänglig.'
+     :'Autamme tavaroiden kantamisessa ja tarvittaessa pakkaamisessa sekä kalusteiden purkamisessa ja kokoamisessa. Tarjoamme myös välivarastointia, jos vanhasta asunnosta pitää lähteä ennen uuden vapautumista.';
+   return {answer,handoff:false,confidence:0.92,intent:'Palvelut',sourceIds:selected.map(row=>row.id),selected};
+ }

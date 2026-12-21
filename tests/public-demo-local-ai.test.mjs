@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {verifiedDemoModelRows,demoLocalAllowed,demoCompositionQuestion} from '../public-demo-local-ai.mjs';
+const website='https://example.fi/';
+const row={id:'demo-import-0',source_type:'website',source_url:'https://www.example.fi/services',title:'Services',answer:'We clean windows.'};
+test('demo model only accepts server import rows from the same HTTPS host',()=>{assert.equal(verifiedDemoModelRows([row,{...row,source_url:'https://other.fi/'},{...row,id:'manual-1'},{...row,source_type:'manual'},{...row,approved:false}],website).length,1);assert.equal(verifiedDemoModelRows([row],'http://example.fi/').length,0)});
+test('demo scope requires real import and screened non-sensitive wording',()=>{const p={publicDemo:true,importId:'abc',website,rows:[row],message:'What services do you offer?'};assert.equal(demoLocalAllowed(p),true);assert.equal(demoLocalAllowed({...p,importId:''}),false);assert.equal(demoLocalAllowed({...p,publicDemo:false}),false);assert.equal(demoLocalAllowed({...p,message:'My name is Alice'}),false);assert.equal(demoLocalAllowed({...p,message:'order 123'}),false)});
+test('fixed prompt only, no visitor data or history passed to worker',()=>{for(const lang of ['fi','sv','en'])assert.ok(demoCompositionQuestion(lang).length>10);const s=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');assert.match(s,/question:demoLocalScope\?demoCompositionQuestion/);assert.match(s,/history:\(demoLocalScope\|\|publicCompositionOnly\)\?\[\]/);assert.match(s,/demoLocalModelRows=verifiedDemoModelRows\(importedRows\.filter\(row=>!isWebsiteFormRow\(row\)\),trustedImportedDemoWebsite\)/);assert.match(s,/demoLocalScope\?publicRows.filter\(row=>citedIds.has/);assert.match(s,/!lexicalProtected && conversationalQuestionSafe/);});

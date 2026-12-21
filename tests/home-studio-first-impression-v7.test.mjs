@@ -5,12 +5,12 @@ import {spiralHeroMarkup} from '../public/spiral-hero.js';
 import {appleHomeMarkup} from '../public/apple-home.js';
 const read=p=>readFileSync(new URL('../public/'+p,import.meta.url),'utf8');
 for(const [lang,index,cta] of [
- ['fi',0,'Kokeile bottia'],['sv',1,'Testa botten'],['en',2,'Try the bot']
+ ['fi',0,'Pyydä demo'],['sv',1,'Boka demo'],['en',2,'Book a demo']
 ]){
  test('hero restored to one restrained CTA in '+lang,()=>{
   const t=(...s)=>s[index],h=spiralHeroMarkup(t,lang);
   assert.ok(h.includes(cta));
-  assert.ok(h.includes('href="/assistant?lang='+lang+'"'));
+  assert.ok(h.includes('href="/yhteystiedot?intent=demo&lang='+lang+'"'));
   assert.equal(h.split('class="rs-first-order-link"').length-1,1);
   assert.ok(!h.includes('rs-hero-demo-link'));
   assert.ok(!h.includes('rs-hero-actions'));

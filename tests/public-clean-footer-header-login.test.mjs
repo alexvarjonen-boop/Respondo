@@ -48,16 +48,15 @@ test('footer ends after standard product company legal information',()=>{
 });
 
 
-test('homepage hides the SEO product-link footer column while preserving legal links on other routes',()=>{
+test('all public pages hide old SEO footer columns and preserve legal links',()=>{
   const footer=app.slice(app.indexOf('function footer()'),app.indexOf('function heroVisual()'));
-  assert.match(footer,/location\.pathname === '\/' \? ''/);
-  assert.match(footer,/href="\/tekoaly-yrityksille\?lang=/);
-  assert.match(footer,/href="\/verkkokauppa-chatbot\?lang=/);
+  assert.match(footer,/compact-legal-footer/);
+  assert.doesNotMatch(footer,/foot-col|\/tekoaly-yrityksille|\/verkkokauppa-chatbot|\/guides|\/hinnat/);
   assert.match(footer,/href="\/tietosuoja\?lang=/);
   assert.match(index,/app\.js\?v=[^"]+-orbit10-v1-mobile-footer-pricing-v1/);
 });
 
-test('general pricing replies show one localized monthly subscription and setup fee',async()=>{
+test('general pricing replies show current plans and self-service setup without a fee',async()=>{
   const {respondoProductFaqMatch}=await import('../server.mjs');
   for (const [question,lang] of [
     ['Mitä paketit maksavat?','fi'],
@@ -69,21 +68,23 @@ test('general pricing replies show one localized monthly subscription and setup 
     const result=respondoProductFaqMatch(question,lang,[]);
     assert.ok(result,'missing direct pricing FAQ for '+question);
     assert.equal(result.id,'respondo-faq-pricing','wrong intent for '+question);
-    assert.match(result.answer,/250/);
-    assert.match(result.answer,/200/);
+    assert.match(result.answer,/99/);
+    assert.match(result.answer,/948/);
+    assert.match(result.answer,/ilman erillistä maksua|utan separat avgift|no separate fee/i);
+    assert.doesNotMatch(result.answer,/200\s*€|€200\b/);
     assert.doesNotMatch(result.answer,/Advanced|Premium|Enterprise/);
   }
 });
 
-test('explicit annual pricing keeps annual billing details; general monthly pricing does not',async()=>{
+test('explicit annual pricing gives the total and equivalent monthly amount',async()=>{
   const {respondoProductFaqMatch}=await import('../server.mjs');
   const monthly=respondoProductFaqMatch('Kuukausihinnat?', 'fi');
   assert.equal(monthly?.id,'respondo-faq-monthly-pricing');
-  assert.match(monthly?.answer||'',/250 €\/kk/);
+  assert.match(monthly?.answer||'',/99 €\/kk/);
   const annual=respondoProductFaqMatch('Paljonko vuositilaus maksaa?', 'fi');
   assert.equal(annual?.id,'respondo-faq-annual-pricing');
-  assert.match(annual?.answer||'',/250 €\/kk/);
-  assert.match(annual?.answer||'',/Vuositilausta ei/);
+  assert.match(annual?.answer||'',/79 €\/kk/);
+  assert.match(annual?.answer||'',/948 €/);
   const css=read('effects.css');
   assert.match(css,/#respondo-site-chat \.fx-chat-bubble\.bot \{ white-space: pre-line!important; \}/);
   assert.match(index,/effects\.css\?v=20261109-firstparty-smart-assist-v1/);

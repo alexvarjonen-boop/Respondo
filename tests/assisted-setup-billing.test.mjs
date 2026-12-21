@@ -12,8 +12,8 @@ const subscription=(extra={})=>({
   pause_collection:null,...extra,
 });
 
-test('only paid assisted setup checkouts hold recurring charges; other buyers retain 3-day trial',()=>{
-  assert.deepEqual(assistedSetupCheckoutTrial(false),{trial_period_days:3});
+test('only paid assisted setup checkouts hold recurring charges; other buyers get a 7-day trial',()=>{
+  assert.deepEqual(assistedSetupCheckoutTrial(false),{trial_period_days:7});
   assert.deepEqual(assistedSetupCheckoutTrial(true),{trial_period_days:365});
 });
 
@@ -55,10 +55,18 @@ test('hold fails closed for an already billed or near-expiring subscription',asy
   await assert.rejects(holdAssistedSetupBilling(stripe,'sub_test_1'),/not safely trialing/);
 });
 
-test('handover releases only a held trial and starts a 3-day trial from durable approval timestamp',async()=>{
+for (const [label, trialDays, trialMetadata] of [
+  ['existing assisted setup', 3, {}],
+  ['new assisted setup', 7, {setup_trial_days:'7'}],
+]) {
+test(label+' starts the agreed trial at the durable handover timestamp',async()=>{
   const approvedAt='2026-10-28T20:00:00.000Z';
-  const end=assistedSetupTrialEndUnix(approvedAt);
-  let value=subscription({pause_collection:{behavior:'void'}});
+  const end = Date.parse(approvedAt)/1000 + trialDays*86400;
+  assert.equal(assistedSetupTrialEndUnix(approvedAt,trialDays),end);
+  let value=subscription({
+    pause_collection:{behavior:'void'},
+    metadata:{setup_billing_mode:ASSISTED_SETUP_BILLING_MODE,...trialMetadata},
+  });
   let writes=0;
   const stripe={subscriptions:{
     retrieve:async()=>value,
@@ -89,6 +97,8 @@ test('handover releases only a held trial and starts a 3-day trial from durable 
     assert.equal(writes,1);
   }finally{Date.now=getNow;}
 });
+
+}
 
 test('unheld subscription cannot be prematurely released, legacy setup is unchanged',async()=>{
   const stripe={subscriptions:{retrieve:async()=>subscription(),update:async()=>{throw Error('must not call');}}};

@@ -136,7 +136,9 @@ test('server routes and widget recheck exact duration and never promise unverifi
   assert.match(server,/payload\.requestedSlot=/);
   assert.match(server,/calendarSync\.status==='synced'/);
   assert.match(server,/status\(503\)\.json\(\{error:'Kalenterin vapaita aikoja ei voitu varmistaa\.'/);
-  assert.match(server,/if \(data\.nextPageToken\)/);
+  assert.match(server,/if\(!data\.nextPageToken\)return result/);
+  assert.match(server,/params\.set\('pageToken',data\.nextPageToken\)/);
+  assert.match(server,/throw new Error\('Google Calendar range incomplete'\)/);
   assert.match(widget,/&visitorRef=' \+ encodeURIComponent\(visitorRef\)/);
 });
 
@@ -183,4 +185,23 @@ test('ambiguous 3 oclock availability first asks service and then confirms AM/PM
   const final=await serviceDialogue(db,tenant,visitor,'klo 15','fi',async()=>[]);
   assert.equal(final.status,'no_slots');
   assert.match(final.answer,/riittävän pitkää/i);
+});
+
+test('named-only capacity lookup does not fall back to another service or generic booking',async()=>{
+ const rule={serviceKey:'custom_lawn',serviceName:'Nurmikonleikkuu',aliases:'nurmikko,lawn',unitLabel:'m²',calculation:'quantity',minutesPerUnit:1,maxUnits:1000,baseMinutes:0,bufferMinutes:0};
+ let writes=0,slotReads=0;
+ const db={async query(query){
+   if(query.includes('FROM respondo_service_capacity'))return {rows:[{config:rule,enabled:true}],rowCount:1};
+   if(query.includes('SELECT facts'))return {rows:[],rowCount:0};
+   if(query.includes('INSERT INTO respondo_service_dialogues'))writes++;
+   return {rows:[],rowCount:0};
+ }};
+ const slots=async()=>{slotReads++;return [];};
+ assert.equal(await serviceDialogue(db,'fixture','visitor','Onko teillä huomenna aikaa?', 'fi',slots,{namedCustomOnly:true}),null);
+ assert.equal(writes,0);
+ assert.equal(slotReads,0);
+ const reply=await serviceDialogue(db,'fixture','visitor','Onko teillä aikaa leikata 100 m² nurmikko?', 'fi',slots,{namedCustomOnly:true});
+ assert.equal(reply.status,'no_slots');
+ assert.equal(writes,1);
+ assert.equal(slotReads,1);
 });
