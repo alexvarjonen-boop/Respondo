@@ -1,6 +1,17 @@
 const fold=s=>String(s||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+// Evaluate independent requests separately so a condition on one clause does
+// not suppress an explicit action in the next.
+function clauses(message){
+ return fold(message).replace(/[’‘]/g,"'").split(/[.!?;\n]+|\s+(?:mutta|but|men)\s+/).map(s=>s.trim()).filter(Boolean);
+}
 export function returnRequest(message){
- return /\b(?:haluan palauttaa|haluaisin palauttaa|aloita palautus|teen palautuksen|haluan tehda palautuksen|i (?:want|need|would like) to return|start (?:a |my )?return|jag vill returnera|jag vill lamna tillbaka|starta en retur)\b/.test(fold(message));
+ return clauses(message).some(part=>{
+  if(/\b(?:jos|mikali|if|om|en halua|don't want|do not want|vill inte)\b/.test(part))return false;
+  return /\b(?:halu(?:a(?:n|isin)|isin)|tahdon)\s+palauttaa\b|\b(?:aloita palautus|teen palautuksen|haluan tehda palautuksen|i (?:want|need|would like) to return|i'd like to return|start (?:a |my )?return|jag vill (?:returnera|lamna tillbaka)|jag skulle vilja returnera|starta en retur)\b/.test(part);
+ });
+}
+export function personalShipmentQuestion(message){
+ return clauses(message).some(part=>/\b(?:missa(?:han)? (?:mun |minun |meidan )?(?:paketti(?:ni)?|tilaus|tilaukseni|lahetys)(?: on)?|milloin (?:mun |minun )?(?:paketti(?:ni)?|tilaukseni) (?:tulee|saapuu)|where(?:'s| is) (?:my|our) (?:order|package|parcel)|track my (?:order|package|parcel)|var ar (?:mitt paket|min bestallning)|spara (?:mitt paket|min bestallning))\b/.test(part));
 }
 export function shipmentLinks(items){
  if(!Array.isArray(items))return [];
