@@ -168,7 +168,7 @@ export function extractWebsiteForms(html,url){
    const labelledBy=group?.a['aria-labelledby'];
    const groupLabel=labelledBy?referencedLabel(labelledBy):group?nodeText(form,structure.find(n=>n.parent===group&&/\blabel\b/.test(n.a.class||'')&&n.tag!=='label')):'';
    const legend=legends.find(l=>l.start<c.index&&l.end>c.index)?.label||groupLabel;
-   const aria=String(a['aria-labelledby']||'').split(/\s+/).filter(Boolean).map(id=>{const match=[...form.matchAll(/<([a-z][\w-]*)\b[^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/\1\s*>/gi)].find(x=>(x[2]||x[3])===id);return plain(match?.[4]);}).join(' ').trim();
+   const aria=referencedLabel(a['aria-labelledby']);
    let label=plain(aria||a['aria-label']||linked?.text||a.placeholder||'').replace(/\s*[*]\s*$/,'');
    // Distinguish repeated field labels using the actual preceding section heading.
    const step=stepper&&parents.find(p=>has(p.a,'data-stepper-step'));
