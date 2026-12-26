@@ -143,6 +143,11 @@ export function extractWebsiteForms(html,url){
   for(const variant of variants||[{html:original}]){
   const form=variant.html;
   const structure=formNodes(form);
+  const idNodes=new Map();
+  for(const node of structure){
+   if(node.a.id)idNodes.set(node.a.id,idNodes.has(node.a.id)?null:node);
+  }
+  const referencedLabel=ids=>String(ids||'').trim().split(/\s+/).map(id=>nodeText(form,idNodes.get(id))).filter(Boolean).join(' ');
   const stepper=structure.some(n=>has(n.a,'data-stepper-step'));
   const labels=[...form.matchAll(/<label\b([^>]*)>([\s\S]*?)<\/label\s*>/gi)].map(x=>({a:attr('<label'+x[1]+'>'),text:plain(x[2]),start:x.index,end:x.index+x[0].length}));
   const legends=[...form.matchAll(/<fieldset\b[^>]*>[\s\S]*?<\/fieldset\s*>/gi)].map(x=>({start:x.index,end:x.index+x[0].length,label:plain(x[0].match(/<legend\b[^>]*>([\s\S]*?)<\/legend\s*>/i)?.[1])}));
@@ -161,10 +166,10 @@ export function extractWebsiteForms(html,url){
    const parents=ancestors(node);
    const group=parents.find(p=>p.a.role==='radiogroup'||p.a.role==='group'||type==='checkbox'&&/\bcheckboxes\b/.test(p.a.class||''));
    const labelledBy=group?.a['aria-labelledby'];
-   const groupLabel=labelledBy?nodeText(form,structure.find(n=>n.a.id===labelledBy)):group?nodeText(form,structure.find(n=>n.parent===group&&/\blabel\b/.test(n.a.class||'')&&n.tag!=='label')):'';
+   const groupLabel=labelledBy?referencedLabel(labelledBy):group?nodeText(form,structure.find(n=>n.parent===group&&/\blabel\b/.test(n.a.class||'')&&n.tag!=='label')):'';
    const legend=legends.find(l=>l.start<c.index&&l.end>c.index)?.label||groupLabel;
    const aria=String(a['aria-labelledby']||'').split(/\s+/).filter(Boolean).map(id=>{const match=[...form.matchAll(/<([a-z][\w-]*)\b[^>]*\bid\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/\1\s*>/gi)].find(x=>(x[2]||x[3])===id);return plain(match?.[4]);}).join(' ').trim();
-   let label=plain(a['aria-label']||aria||linked?.text||a.placeholder||'').replace(/\s*[*]\s*$/,'');
+   let label=plain(aria||a['aria-label']||linked?.text||a.placeholder||'').replace(/\s*[*]\s*$/,'');
    // Distinguish repeated field labels using the actual preceding section heading.
    const step=stepper&&parents.find(p=>has(p.a,'data-stepper-step'));
    const section=step&&structure.findLast(n=>n.parent===step&&/^h[1-6]$/.test(n.tag)&&n.start<c.index);
