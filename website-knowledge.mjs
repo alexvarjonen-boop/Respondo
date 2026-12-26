@@ -717,7 +717,7 @@ export function extractBusinessDocument(html, url) {
   const specPairs = semanticDefinitionSpecifications(html,url);
   const structuredFacts = structuredBusinessFacts(html,url);
   const storeAvailabilityFacts = extractStoreAvailability(html,url);
-  const blocks = [], links = [];
+  const blocks = [], links = [], termPairs = [];
   const stack = [];
   let buffer = '', heading = '', suppressedHeading = false;
   const flush = () => {
@@ -751,6 +751,8 @@ export function extractBusinessDocument(html, url) {
       const h = stack.findLast(x => /^(?:h[1-6]|summary)$/.test(x.tag));
       const a = stack.findLast(x => x.tag === 'a');
       if (a) a.text += token;
+      const term=stack.findLast(x=>x.tag==='abbr');
+      if(term)term.text+=token;
       if (h) h.text += token;
       const cell = stack.findLast(x => x.tag === 'td' || x.tag === 'th');
       if (cell) cell.text += token;
@@ -808,7 +810,12 @@ export function extractBusinessDocument(html, url) {
           }else if(texts.length>1)blocks.push({text:texts.join(': '),heading});
         }else if(texts.length>1)blocks.push({text:texts.join(': '),heading});
       }
-      if (tag === 'a' && !node.skip && node.href) links.push({url:node.href, label:clean(decodeHtml(node.text)), context:heading});
+      if(tag==='abbr' && !node.skip && !suppressedHeading && node.expansion && termPairs.length<150){
+        const title=clean(decodeHtml(node.text)), expansion=clean(node.expansion);
+        if(title && title.length<=80 && expansion.length<=300 && expansion!==title &&
+          !containsKnowledgeInstructionAttack(title+' '+expansion))termPairs.push({title,answer:title+' — '+expansion});
+      }
+      if (tag === 'a' && !node.skip && node.href) links.push({url:node.href, label:clean(decodeHtml(node.text))||node.accessibleName, context:heading});
       // Contact builders often render "email + street address" inline with no
       // whitespace between the closing mail/phone link and the next text node.
       // Flush the contact anchor so the following physical address is parsed as
@@ -839,6 +846,10 @@ export function extractBusinessDocument(html, url) {
         });
       }
     }
+    if(tag==='img'&&!skip && a.alt){
+      const anchor=stack.findLast(x=>x.tag==='a');
+      if(anchor && !anchor.accessibleName)anchor.accessibleName=clean(a.alt);
+    }
     if (tag === 'br') {
       const cell = stack.findLast(x => x.tag === 'td' || x.tag === 'th');
       const headingNode=stack.findLast(x=>/^(?:h[1-6]|summary)$/.test(x.tag));
@@ -846,11 +857,11 @@ export function extractBusinessDocument(html, url) {
       if (cell) cell.text += ' ';
       else buffer += ' ';
     }
-    if (!/^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(tag) && !/\/\s*>$/.test(token)) stack.push({tag,skip,href,text:'',cells:tag === 'tr' ? [] : undefined,span:Math.max(Number(a.colspan||1),Number(a.rowspan||1)),priceHeaders:null,outerHeading:heading,outerSuppressed:suppressedHeading});
+    if (!/^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(tag) && !/\/\s*>$/.test(token)) stack.push({tag,skip,href,accessibleName:clean(a['aria-label']||a.title||''),expansion:tag==='abbr'?a.title:'',text:'',cells:tag === 'tr' ? [] : undefined,span:Math.max(Number(a.colspan||1),Number(a.rowspan||1)),priceHeaders:null,outerHeading:heading,outerSuppressed:suppressedHeading});
   }
   flush();
   const websiteForms=extractWebsiteForms(html,url);
-  return {url, blocks, links, products, faqPairs, servicePairs, specPairs, structuredFacts, storeAvailabilityFacts, shippingThresholdFacts, contactForm:hasContactForm(html),websiteForms,unreadForm:unreadForm(html,url,websiteForms), text:blocks.map(x=>x.text).join('\n')};
+  return {url, blocks, links, products, faqPairs, servicePairs, termPairs, specPairs, structuredFacts, storeAvailabilityFacts, shippingThresholdFacts, contactForm:hasContactForm(html),websiteForms,unreadForm:unreadForm(html,url,websiteForms), text:blocks.map(x=>x.text).join('\n')};
 }
 
 export function businessFactKind(text, context = '') {
@@ -1236,6 +1247,7 @@ export function essentialWebsiteCandidates(bundle) {
     }
 
     if(!productDetailDoc && !registryDoc){
+      for(const term of doc.termPairs||[])add('details',term.title,term.answer,doc.url);
       // Source-grounded, compact dimensions for arbitrary businesses.
       for(const item of (Array.isArray(doc.specPairs)?doc.specPairs:[]).slice(0,100)){
         const value=String(item.answer||'').slice(String(item.title||'').length+2);
