@@ -177,7 +177,8 @@ export async function growthWeeklyReport(db,tenantId){
   if(!validTenant(tenantId))throw new TypeError('Invalid workspace');
   const [conversations,leads,requests]=await Promise.all([
     db.query('SELECT COUNT(*)::int AS messages,COUNT(*) FILTER (WHERE handoff=TRUE)::int AS handoffs,'+
-      'COUNT(*) FILTER (WHERE handoff=FALSE AND cardinality(source_ids)>0)::int AS sourced '+
+      'COUNT(*) FILTER (WHERE handoff=FALSE AND cardinality(source_ids)>0)::int AS sourced, '+
+      'COUNT(*) FILTER (WHERE customer_resolved IS TRUE)::int AS resolved, COUNT(*) FILTER (WHERE customer_resolved IS FALSE)::int AS unresolved '+
       "FROM conversations WHERE tenant_id=$1 AND created_at>=NOW()-INTERVAL '7 days'",[tenantId]),
     db.query('SELECT COUNT(*)::int AS leads FROM leads WHERE tenant_id=$1 AND created_at>=NOW()-INTERVAL '+"'7 days'",[tenantId]),
     db.query('SELECT request_type,COUNT(*)::int AS total FROM action_requests WHERE tenant_id=$1 '+
@@ -188,6 +189,8 @@ export async function growthWeeklyReport(db,tenantId){
     humanHandoffs:Number(stats.handoffs)||0,sourcedBotAnswers:Number(stats.sourced)||0,
     leads:Number(leads.rows?.[0]?.leads)||0,
     bookingRequests:counts.booking||0,quoteRequests:counts.quote||0,callbackRequests:counts.callback||0,
+    reportedResolution:{yes:Number(stats.resolved)||0,no:Number(stats.unresolved)||0,
+      rate:(Number(stats.resolved)+Number(stats.unresolved))>0?Number(stats.resolved)/(Number(stats.resolved)+Number(stats.unresolved)):null},
     paidSalesVerified:false,customerResolutionVerified:false,delivery:'owner_download_only',
     noExternalEmailSent:true};
 }
