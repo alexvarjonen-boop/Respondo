@@ -753,6 +753,8 @@ export function extractBusinessDocument(html, url) {
       const h = stack.findLast(x => /^(?:h[1-6]|summary)$/.test(x.tag));
       const a = stack.findLast(x => x.tag === 'a');
       if (a) a.text += token;
+      const definitionCell=stack.findLast(x=>x.tag==='dt'||x.tag==='dd');
+      if(definitionCell)definitionCell.text+=token;
       const term=stack.findLast(x=>x.tag==='abbr');
       if(term)term.text+=token;
       if (h) h.text += token;
@@ -812,6 +814,19 @@ export function extractBusinessDocument(html, url) {
           }else if(texts.length>1)blocks.push({text:texts.join(': '),heading});
         }else if(texts.length>1)blocks.push({text:texts.join(': '),heading});
       }
+      if(tag==='dt'||tag==='dd'){
+        const list=stack.slice(0,i).findLast(x=>x.tag==='dl');
+        if(list && tag==='dt'){
+          list.pendingTerm=!node.skip && !suppressedHeading && (node.definedTerm ||
+            /(?:sanasto|glossary|ordlista|begrepp)/i.test(heading))?clean(decodeHtml(node.text)):'';
+        }else if(list && tag==='dd'){
+          const title=list.pendingTerm, definition=clean(decodeHtml(node.text));
+          list.pendingTerm='';
+          if(!node.skip && !suppressedHeading && title && title.length<=80 && definition.length>=3 &&
+            definition.length<=300 && termPairs.length<150 && !containsKnowledgeInstructionAttack(title+' '+definition))
+            termPairs.push({title,answer:title+' — '+definition});
+        }
+      }
       if(tag==='abbr' && !node.skip && !suppressedHeading && node.expansion && termPairs.length<150){
         const title=clean(decodeHtml(node.text)), expansion=clean(node.expansion);
         if(title && title.length<=80 && expansion.length<=300 && expansion!==title &&
@@ -838,6 +853,10 @@ export function extractBusinessDocument(html, url) {
     // Links in navigation are useful destinations but navigation text is not a fact.
     const parentSkip = stack.some(x => x.skip);
     const skip = parentSkip || /^(head|title|button|select|option|blockquote|iframe)$/.test(tag) || review.test(marker) || junk.test(marker) || a['aria-hidden'] === 'true' || /display\s*:\s*none|visibility\s*:\s*hidden/i.test(a.style || '') || /\bhidden\b/i.test(token.replace(/"[^"]*"|'[^']*'/g,''));
+    if(tag==='dfn'&&!skip){
+      const cell=stack.findLast(x=>x.tag==='dt');
+      if(cell)cell.definedTerm=true;
+    }
     const href = tag === 'a' ? httpUrl(a.href, url) : '';
     if (tag === 'a' && a.href && !parentSkip && /^(?:mailto:|tel:)/i.test(a.href)) {
       const contactHeading=clean(heading || 'Yhteystiedot');
