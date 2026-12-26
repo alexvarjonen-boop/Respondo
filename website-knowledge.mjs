@@ -59,12 +59,14 @@ const email = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
 const phone = /(?:\+\d{1,3}[\s().-]*|\b0)\d(?:[\s().-]*\d){5,11}\b/;
 const billingAddressNoise = /verkkolask|laskutusosoite|laskutus\s*osoite|e-?lasku|e-?invoice|invoicing address|invoice address|billing address|ovt\b|operaattori|operator\b/i;
 const labels = {
+  terminology:'Sanasto',
   services:'Palvelut', pricing:'Hinnat', hours:'Aukioloajat', contact:'Yhteystiedot', quote:'Tarjouspyyntö',
   delivery:'Toimitus ja seuranta', returns:'Palautukset ja vaihdot', warranty:'Takuu', payment:'Maksaminen',
   materials:'Materiaalit', quality:'Laatu ja valmistus', care:'Hoito-ohjeet', sizing:'Koot ja mitat',
   location:'Sijainti ja myymälät', faq:'Usein kysytyt', catalog:'Verkkokauppa', details:'Yrityksen tiedot'
 };
 const keywords = {
+  terminology:['sanasto','tarkoittaa','meaning','definition','betyder'],
   services:['palvelut','teette','services','tjänster'],
   pricing:['hinta','maksaa','price','pris'],
   hours:['auki','opening','hours','öppettider'],
@@ -1247,7 +1249,7 @@ export function essentialWebsiteCandidates(bundle) {
     }
 
     if(!productDetailDoc && !registryDoc){
-      for(const term of doc.termPairs||[])add('details',term.title,term.answer,doc.url);
+      for(const term of doc.termPairs||[])add('terminology',term.title,term.answer,doc.url);
       // Source-grounded, compact dimensions for arbitrary businesses.
       for(const item of (Array.isArray(doc.specPairs)?doc.specPairs:[]).slice(0,100)){
         const value=String(item.answer||'').slice(String(item.title||'').length+2);
@@ -1738,6 +1740,11 @@ export function usableWebsiteRow(row) {
   const sourceType=String(row.source_type || row.sourceType || '');
   if (!['website','demo_import'].includes(sourceType)) return true;
   if (['Tarjouspyyntölomake','Tuotekatalogi','Yhteydenottolomake','Yhteydenottosivu','Ajanvarauslinkki'].includes(row.title)) return !!httpUrl(row.answer);
+  if(row.category==='Sanasto'){
+    const title=String(row.title||''), answer=String(row.answer||'');
+    return Boolean(httpUrl(row.source_url||row.sourceUrl) && title && title.length<=80 &&
+      answer.startsWith(title+' — ') && answer.length>title.length+3 && answer.length<=title.length+303);
+  }
   if (row.category==='Yrityksen tiedot') {
     const source=row.source_url||row.sourceUrl;
     const value=String(row.answer||'');
