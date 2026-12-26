@@ -118,3 +118,15 @@ export function channelPolicy(message,history,rows,lang){
  if(selected)return sourced(selected[0].answer,selected);
  return {answer:tr(lang,'Ostitko tuotteen verkosta vai myymälästä?','Köpte du varan online eller i butik?','Did you buy the item online or in store?'),intent:'Tarkennus',handoff:false,sourceIds:[],selected:[],confidence:.95};
 }
+
+export function requestedTerm(message){
+ const text=String(message||'').trim().replace(/[?!. ]+$/,'');
+ const patterns=[/^mit[aä]\s+(.+?)\s+tarkoittaa$/iu,/^mit[aä]\s+tarkoittaa\s+(.+)$/iu,
+   /^what does\s+(.+?)\s+(?:mean|stand for)$/iu,/^(?:define|definition of)\s+(.+)$/iu,
+   /^vad (?:betyder|innebär)\s+(.+)$/iu,/^vad står\s+(.+?)\s+för$/iu];
+ for(const pattern of patterns){
+   const term=text.match(pattern)?.[1]?.trim();
+   if(term && term.length<=80)return term;
+ }
+ return '';
+}
