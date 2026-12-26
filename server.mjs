@@ -1,5 +1,5 @@
-import {conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply,colloquialQuestion,catalogPriceConflicts,currentProductHelp,channelPolicy} from './service-followups.mjs';
-import {returnRequest,shipmentLinks,wooShipments} from './shop-support.mjs';
+import {requestedTerm,conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply,colloquialQuestion,catalogPriceConflicts,currentProductHelp,channelPolicy} from './service-followups.mjs';
+import {personalShipmentQuestion,returnRequest,shipmentLinks,wooShipments} from './shop-support.mjs';
 import {supportPurpose,serviceQuestion,asksPetPolicy,unconfirmedPetPolicy,durationFollowup,publishedSupportInstruction,serviceAdvice} from './support-routing.mjs';
 import {changedFormFields} from './form-review.mjs';
 import {priceQuestion,schedulingQuestion,promiseReply,servicePriceReply,minimumFees,staffSummary,localized} from './quote-quality.mjs';
@@ -5971,7 +5971,7 @@ function isOrderTrackingQuestion(message) {
   const q = normalizeSearchText(message);
   const hasOrder = /\b(?:tilau\w*|order\w*|bestall\w*|paket\w*|lahety\w*|shipment\w*|parcel\w*|forsandel\w*)\b/.test(q);
   const hasTracking = /\b(?:seur\w*|track\w*|spar\w*|status|tilan|tila|sp[aå]r\w*)\b/.test(q);
-  return hasOrder && hasTracking;
+  return (hasOrder && hasTracking) || personalShipmentQuestion(message);
 }
 
 function verifiedTrackingRow(rows) {
@@ -6024,7 +6024,9 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
 
   if(conversationClosed(message))return [];
   if(returnRequest(message)&&!wantsHuman(message)){
-    return [{type:'return_request',mode:'return_form',label:localized(actionLang,'Aloita palautus','Starta en retur','Start a return')}];
+    push({type:'return_request',mode:'return_form',label:localized(actionLang,'Aloita palautus','Starta en retur','Start a return')});
+    if(personalShipmentQuestion(message))push({type:'order_status',mode:'order_form',label:localized(actionLang,'Tarkista tilauksen tila','Kontrollera orderstatus','Check order status')});
+    return actions;
   }
   if(wantsHuman(message)){
     return [{type:'contact',mode:'contact_form',label:actionLang==='en'?'Request human assistance':actionLang==='sv'?'Be om personlig hjälp':'Pyydä henkilökohtaista apua'}];
@@ -6083,7 +6085,7 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
     }
   }
 
-  if (supportPurpose(message)==='order_support'||/tilausnumero|tilaukseni|tilauksen tila|seuranta|order status|where is my order|orderstatus|var är min beställning|var ar min bestallning/.test(q)) {
+  if (personalShipmentQuestion(message)||supportPurpose(message)==='order_support'||/tilausnumero|tilaukseni|tilauksen tila|seuranta|order status|where is my order|orderstatus|var är min beställning|var ar min bestallning/.test(q)) {
     push({ type: 'order_status', mode: 'order_form', label: actionLang === 'en' ? 'Check order status' : actionLang === 'sv' ? 'Kontrollera orderstatus' : 'Tarkista tilauksen tila' });
   }
 
@@ -9078,10 +9080,13 @@ async function generateGroundedAnswer(args={}) {
       const branch=branches.find(b=>[normalizeSearchText(b),normalizeSearchText(b)+'n',normalizeSearchText(b).replace(/ku$/,'un')].includes(token));
       if(branch)return {answer:localized(lang,'Selvä, katsotaan toimipistettä','Då tittar vi på','Understood, let’s use')+' '+branch+'.',handoff:false,intent:'Toimipiste',confidence:1,sourceIds:[],selected:[]};
     }
-    const term=String(args.message||'').match(/^(?:mit[aä] (.+?) tarkoittaa|what does (.+?) mean|vad betyder (.+?))[?!. ]*$/i);
+    const term=requestedTerm(args.message);
     if(term){
-      const name=normalizeSearchText(term[1]||term[2]||term[3]),defs=facts.filter(r=>[name,'sanasto '+name,'glossary '+name,'ordlista '+name].includes(normalizeSearchText(r.title))&&r.answer.length<=500);
-      if(defs.length===1)return {answer:defs[0].answer,selected:defs,sourceIds:[defs[0].id],handoff:false,confidence:.95,intent:'Asiakaskysymys'};
+      const name=normalizeSearchText(term);
+      const defs=facts.filter(r=>[name,'sanasto '+name,'glossary '+name,'ordlista '+name].includes(normalizeSearchText(r.title))&&r.answer.length<=500);
+      const distinct=new Set(defs.map(r=>r.answer.trim()));
+      if(distinct.size===1)return {answer:defs[0].answer,selected:[defs[0]],sourceIds:[defs[0].id],handoff:false,confidence:.95,intent:'Asiakaskysymys'};
+      if(distinct.size>1)return {answer:localized(lang,'Missä yhteydessä näit termin','I vilket sammanhang såg du termen','Where did you see the term')+' '+term+'?',selected:[],sourceIds:[],handoff:false,confidence:1,intent:'Tarkennus'};
     }
     const special=noticeReply(args.message,facts)||formatPrevious(args.message,args.history,facts);
     if(special)return special;

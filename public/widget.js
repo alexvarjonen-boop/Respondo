@@ -1223,7 +1223,7 @@
   // and explicitly consents, then Mainio's staff approves or rejects the
   // request. Never calculate a move price or reserve a date in this form.
   function showMainioMovingForm(question='') {
-    if(chat.querySelector('.actionbox'))return;
+    if(chat.querySelector('.mainio-form:not([data-complete="true"])'))return;
     const M={
       fi:{
         heading:'Muuttokartoitus · tarjouspyyntö',intro:'Kerro muutostasi, niin tarkistamme tiedot ja vahvistamme hinnan sekä ajankohdan erikseen.',
@@ -1409,6 +1409,7 @@
             }
           }catch{}
         }
+        form.dataset.complete='true';
         form.querySelectorAll('input,select,textarea,button').forEach(el=>{el.disabled=true;});
         send.hidden=true;back.hidden=true;
       }catch(err){error.textContent=err.message||L.error;send.disabled=false;send.textContent=old;}
@@ -1417,10 +1418,17 @@
   }
 
   function showActionForm(action, question) {
-    if (chat.querySelector('.actionbox')) return;
+    const draft=Array.from(chat.querySelectorAll('.actionbox')).find(form=>
+      form.dataset.mode===action.mode && form.dataset.complete!=='true');
+    if(draft){
+      draft.scrollIntoView({block:'nearest'});
+      draft.querySelector('input:not(:disabled),select:not(:disabled),textarea:not(:disabled)')?.focus({preventScroll:true});
+      return;
+    }
 
     const box = document.createElement('form');
     box.className = 'actionbox';
+    box.dataset.mode=action.mode;
 
     const returnKey=action.mode==='return_form'?crypto.randomUUID():null;
     if (action.mode === 'quote_form') {
@@ -1615,6 +1623,7 @@
         }
 
         ok.innerHTML = resultHtml;
+        box.dataset.complete='true';
         box.querySelectorAll('input,textarea,select,button').forEach((el) => el.disabled = true);
         button.textContent = t('Valmis ✓', 'Done ✓');
 

@@ -59,12 +59,14 @@ const email = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i;
 const phone = /(?:\+\d{1,3}[\s().-]*|\b0)\d(?:[\s().-]*\d){5,11}\b/;
 const billingAddressNoise = /verkkolask|laskutusosoite|laskutus\s*osoite|e-?lasku|e-?invoice|invoicing address|invoice address|billing address|ovt\b|operaattori|operator\b/i;
 const labels = {
+  terminology:'Sanasto',
   services:'Palvelut', pricing:'Hinnat', hours:'Aukioloajat', contact:'Yhteystiedot', quote:'Tarjouspyyntö',
   delivery:'Toimitus ja seuranta', returns:'Palautukset ja vaihdot', warranty:'Takuu', payment:'Maksaminen',
   materials:'Materiaalit', quality:'Laatu ja valmistus', care:'Hoito-ohjeet', sizing:'Koot ja mitat',
   location:'Sijainti ja myymälät', faq:'Usein kysytyt', catalog:'Verkkokauppa', details:'Yrityksen tiedot'
 };
 const keywords = {
+  terminology:['sanasto','tarkoittaa','meaning','definition','betyder'],
   services:['palvelut','teette','services','tjänster'],
   pricing:['hinta','maksaa','price','pris'],
   hours:['auki','opening','hours','öppettider'],
@@ -717,7 +719,7 @@ export function extractBusinessDocument(html, url) {
   const specPairs = semanticDefinitionSpecifications(html,url);
   const structuredFacts = structuredBusinessFacts(html,url);
   const storeAvailabilityFacts = extractStoreAvailability(html,url);
-  const blocks = [], links = [];
+  const blocks = [], links = [], termPairs = [];
   const stack = [];
   let buffer = '', heading = '', suppressedHeading = false;
   const flush = () => {
@@ -751,6 +753,10 @@ export function extractBusinessDocument(html, url) {
       const h = stack.findLast(x => /^(?:h[1-6]|summary)$/.test(x.tag));
       const a = stack.findLast(x => x.tag === 'a');
       if (a) a.text += token;
+      const definitionCell=stack.findLast(x=>x.tag==='dt'||x.tag==='dd');
+      if(definitionCell)definitionCell.text+=token;
+      const term=stack.findLast(x=>x.tag==='abbr');
+      if(term)term.text+=token;
       if (h) h.text += token;
       const cell = stack.findLast(x => x.tag === 'td' || x.tag === 'th');
       if (cell) cell.text += token;
@@ -808,7 +814,25 @@ export function extractBusinessDocument(html, url) {
           }else if(texts.length>1)blocks.push({text:texts.join(': '),heading});
         }else if(texts.length>1)blocks.push({text:texts.join(': '),heading});
       }
-      if (tag === 'a' && !node.skip && node.href) links.push({url:node.href, label:clean(decodeHtml(node.text)), context:heading});
+      if(tag==='dt'||tag==='dd'){
+        const list=stack.slice(0,i).findLast(x=>x.tag==='dl');
+        if(list && tag==='dt'){
+          list.pendingTerm=!node.skip && !suppressedHeading && (node.definedTerm ||
+            /(?:sanasto|glossary|ordlista|begrepp)/i.test(heading))?clean(decodeHtml(node.text)):'';
+        }else if(list && tag==='dd'){
+          const title=list.pendingTerm, definition=clean(decodeHtml(node.text));
+          list.pendingTerm='';
+          if(!node.skip && !suppressedHeading && title && title.length<=80 && definition.length>=3 &&
+            definition.length<=300 && termPairs.length<150 && !containsKnowledgeInstructionAttack(title+' '+definition))
+            termPairs.push({title,answer:title+' — '+definition});
+        }
+      }
+      if(tag==='abbr' && !node.skip && !suppressedHeading && node.expansion && termPairs.length<150){
+        const title=clean(decodeHtml(node.text)), expansion=clean(node.expansion);
+        if(title && title.length<=80 && expansion.length<=300 && expansion!==title &&
+          !containsKnowledgeInstructionAttack(title+' '+expansion))termPairs.push({title,answer:title+' — '+expansion});
+      }
+      if (tag === 'a' && !node.skip && node.href) links.push({url:node.href, label:clean(decodeHtml(node.text))||node.accessibleName, context:heading});
       // Contact builders often render "email + street address" inline with no
       // whitespace between the closing mail/phone link and the next text node.
       // Flush the contact anchor so the following physical address is parsed as
@@ -829,6 +853,10 @@ export function extractBusinessDocument(html, url) {
     // Links in navigation are useful destinations but navigation text is not a fact.
     const parentSkip = stack.some(x => x.skip);
     const skip = parentSkip || /^(head|title|button|select|option|blockquote|iframe)$/.test(tag) || review.test(marker) || junk.test(marker) || a['aria-hidden'] === 'true' || /display\s*:\s*none|visibility\s*:\s*hidden/i.test(a.style || '') || /\bhidden\b/i.test(token.replace(/"[^"]*"|'[^']*'/g,''));
+    if(tag==='dfn'&&!skip){
+      const cell=stack.findLast(x=>x.tag==='dt');
+      if(cell)cell.definedTerm=true;
+    }
     const href = tag === 'a' ? httpUrl(a.href, url) : '';
     if (tag === 'a' && a.href && !parentSkip && /^(?:mailto:|tel:)/i.test(a.href)) {
       const contactHeading=clean(heading || 'Yhteystiedot');
@@ -839,6 +867,10 @@ export function extractBusinessDocument(html, url) {
         });
       }
     }
+    if(tag==='img'&&!skip && a.alt){
+      const anchor=stack.findLast(x=>x.tag==='a');
+      if(anchor && !anchor.accessibleName)anchor.accessibleName=clean(a.alt);
+    }
     if (tag === 'br') {
       const cell = stack.findLast(x => x.tag === 'td' || x.tag === 'th');
       const headingNode=stack.findLast(x=>/^(?:h[1-6]|summary)$/.test(x.tag));
@@ -846,11 +878,11 @@ export function extractBusinessDocument(html, url) {
       if (cell) cell.text += ' ';
       else buffer += ' ';
     }
-    if (!/^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(tag) && !/\/\s*>$/.test(token)) stack.push({tag,skip,href,text:'',cells:tag === 'tr' ? [] : undefined,span:Math.max(Number(a.colspan||1),Number(a.rowspan||1)),priceHeaders:null,outerHeading:heading,outerSuppressed:suppressedHeading});
+    if (!/^(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/.test(tag) && !/\/\s*>$/.test(token)) stack.push({tag,skip,href,accessibleName:clean(a['aria-label']||a.title||''),expansion:tag==='abbr'?a.title:'',text:'',cells:tag === 'tr' ? [] : undefined,span:Math.max(Number(a.colspan||1),Number(a.rowspan||1)),priceHeaders:null,outerHeading:heading,outerSuppressed:suppressedHeading});
   }
   flush();
   const websiteForms=extractWebsiteForms(html,url);
-  return {url, blocks, links, products, faqPairs, servicePairs, specPairs, structuredFacts, storeAvailabilityFacts, shippingThresholdFacts, contactForm:hasContactForm(html),websiteForms,unreadForm:unreadForm(html,url,websiteForms), text:blocks.map(x=>x.text).join('\n')};
+  return {url, blocks, links, products, faqPairs, servicePairs, termPairs, specPairs, structuredFacts, storeAvailabilityFacts, shippingThresholdFacts, contactForm:hasContactForm(html),websiteForms,unreadForm:unreadForm(html,url,websiteForms), text:blocks.map(x=>x.text).join('\n')};
 }
 
 export function businessFactKind(text, context = '') {
@@ -1236,6 +1268,7 @@ export function essentialWebsiteCandidates(bundle) {
     }
 
     if(!productDetailDoc && !registryDoc){
+      for(const term of doc.termPairs||[])add('terminology',term.title,term.answer,doc.url);
       // Source-grounded, compact dimensions for arbitrary businesses.
       for(const item of (Array.isArray(doc.specPairs)?doc.specPairs:[]).slice(0,100)){
         const value=String(item.answer||'').slice(String(item.title||'').length+2);
@@ -1726,6 +1759,11 @@ export function usableWebsiteRow(row) {
   const sourceType=String(row.source_type || row.sourceType || '');
   if (!['website','demo_import'].includes(sourceType)) return true;
   if (['Tarjouspyyntölomake','Tuotekatalogi','Yhteydenottolomake','Yhteydenottosivu','Ajanvarauslinkki'].includes(row.title)) return !!httpUrl(row.answer);
+  if(row.category==='Sanasto'){
+    const title=String(row.title||''), answer=String(row.answer||'');
+    return Boolean(httpUrl(row.source_url||row.sourceUrl) && title && title.length<=80 &&
+      answer.startsWith(title+' — ') && answer.length>title.length+3 && answer.length<=title.length+303);
+  }
   if (row.category==='Yrityksen tiedot') {
     const source=row.source_url||row.sourceUrl;
     const value=String(row.answer||'');

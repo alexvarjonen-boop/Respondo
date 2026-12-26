@@ -70,6 +70,12 @@ export function crawlPageLinks(html,baseUrl){
     add(a.href,label||a['aria-label'],/\b(next|prev|previous)\b/i.test(a.rel||'')?145:0);
     if(found.size>=12000)break;
   }
+  // Image maps are native links even when the page contains no text anchor.
+  for(const match of source.matchAll(/<area\b([^>]{0,4000})>/gi)){
+    const area=attributes(match[1]);
+    if(area.href)add(area.href,area.alt||area['aria-label']||area.title);
+    if(found.size>=12000)break;
+  }
   // URL-valued navigation selects only. Never infer destinations from form values.
   const navigation=source.replace(/<form\b[^>]*>[\s\S]*?<\/form\s*>/gi,'');
   for(const m of navigation.matchAll(/<select\b([^>]{0,4000})>([\s\S]*?)<\/select\s*>/gi)){
