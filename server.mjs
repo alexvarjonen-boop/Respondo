@@ -1,4 +1,4 @@
-import {conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply,colloquialQuestion,catalogPriceConflicts,currentProductHelp,channelPolicy} from './service-followups.mjs';
+import {requestedTerm,conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply,colloquialQuestion,catalogPriceConflicts,currentProductHelp,channelPolicy} from './service-followups.mjs';
 import {personalShipmentQuestion,returnRequest,shipmentLinks,wooShipments} from './shop-support.mjs';
 import {supportPurpose,serviceQuestion,asksPetPolicy,unconfirmedPetPolicy,durationFollowup,publishedSupportInstruction,serviceAdvice} from './support-routing.mjs';
 import {changedFormFields} from './form-review.mjs';
@@ -9080,10 +9080,13 @@ async function generateGroundedAnswer(args={}) {
       const branch=branches.find(b=>[normalizeSearchText(b),normalizeSearchText(b)+'n',normalizeSearchText(b).replace(/ku$/,'un')].includes(token));
       if(branch)return {answer:localized(lang,'Selvä, katsotaan toimipistettä','Då tittar vi på','Understood, let’s use')+' '+branch+'.',handoff:false,intent:'Toimipiste',confidence:1,sourceIds:[],selected:[]};
     }
-    const term=String(args.message||'').match(/^(?:mit[aä] (.+?) tarkoittaa|what does (.+?) mean|vad betyder (.+?))[?!. ]*$/i);
+    const term=requestedTerm(args.message);
     if(term){
-      const name=normalizeSearchText(term[1]||term[2]||term[3]),defs=facts.filter(r=>[name,'sanasto '+name,'glossary '+name,'ordlista '+name].includes(normalizeSearchText(r.title))&&r.answer.length<=500);
-      if(defs.length===1)return {answer:defs[0].answer,selected:defs,sourceIds:[defs[0].id],handoff:false,confidence:.95,intent:'Asiakaskysymys'};
+      const name=normalizeSearchText(term);
+      const defs=facts.filter(r=>[name,'sanasto '+name,'glossary '+name,'ordlista '+name].includes(normalizeSearchText(r.title))&&r.answer.length<=500);
+      const distinct=new Set(defs.map(r=>r.answer.trim()));
+      if(distinct.size===1)return {answer:defs[0].answer,selected:[defs[0]],sourceIds:[defs[0].id],handoff:false,confidence:.95,intent:'Asiakaskysymys'};
+      if(distinct.size>1)return {answer:localized(lang,'Missä yhteydessä näit termin','I vilket sammanhang såg du termen','Where did you see the term')+' '+term+'?',selected:[],sourceIds:[],handoff:false,confidence:1,intent:'Tarkennus'};
     }
     const special=noticeReply(args.message,facts)||formatPrevious(args.message,args.history,facts);
     if(special)return special;
