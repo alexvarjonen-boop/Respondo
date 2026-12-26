@@ -1,5 +1,5 @@
 import {conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply,colloquialQuestion,catalogPriceConflicts,currentProductHelp,channelPolicy} from './service-followups.mjs';
-import {returnRequest,shipmentLinks,wooShipments} from './shop-support.mjs';
+import {personalShipmentQuestion,returnRequest,shipmentLinks,wooShipments} from './shop-support.mjs';
 import {supportPurpose,serviceQuestion,asksPetPolicy,unconfirmedPetPolicy,durationFollowup,publishedSupportInstruction,serviceAdvice} from './support-routing.mjs';
 import {changedFormFields} from './form-review.mjs';
 import {priceQuestion,schedulingQuestion,promiseReply,servicePriceReply,minimumFees,staffSummary,localized} from './quote-quality.mjs';
@@ -5971,7 +5971,7 @@ function isOrderTrackingQuestion(message) {
   const q = normalizeSearchText(message);
   const hasOrder = /\b(?:tilau\w*|order\w*|bestall\w*|paket\w*|lahety\w*|shipment\w*|parcel\w*|forsandel\w*)\b/.test(q);
   const hasTracking = /\b(?:seur\w*|track\w*|spar\w*|status|tilan|tila|sp[aå]r\w*)\b/.test(q);
-  return hasOrder && hasTracking;
+  return (hasOrder && hasTracking) || personalShipmentQuestion(message);
 }
 
 function verifiedTrackingRow(rows) {
@@ -6024,7 +6024,9 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
 
   if(conversationClosed(message))return [];
   if(returnRequest(message)&&!wantsHuman(message)){
-    return [{type:'return_request',mode:'return_form',label:localized(actionLang,'Aloita palautus','Starta en retur','Start a return')}];
+    push({type:'return_request',mode:'return_form',label:localized(actionLang,'Aloita palautus','Starta en retur','Start a return')});
+    if(personalShipmentQuestion(message))push({type:'order_status',mode:'order_form',label:localized(actionLang,'Tarkista tilauksen tila','Kontrollera orderstatus','Check order status')});
+    return actions;
   }
   if(wantsHuman(message)){
     return [{type:'contact',mode:'contact_form',label:actionLang==='en'?'Request human assistance':actionLang==='sv'?'Be om personlig hjälp':'Pyydä henkilökohtaista apua'}];
@@ -6083,7 +6085,7 @@ function chatActions(rows, message, handoff = false, lang = 'fi', selected = [])
     }
   }
 
-  if (supportPurpose(message)==='order_support'||/tilausnumero|tilaukseni|tilauksen tila|seuranta|order status|where is my order|orderstatus|var är min beställning|var ar min bestallning/.test(q)) {
+  if (personalShipmentQuestion(message)||supportPurpose(message)==='order_support'||/tilausnumero|tilaukseni|tilauksen tila|seuranta|order status|where is my order|orderstatus|var är min beställning|var ar min bestallning/.test(q)) {
     push({ type: 'order_status', mode: 'order_form', label: actionLang === 'en' ? 'Check order status' : actionLang === 'sv' ? 'Kontrollera orderstatus' : 'Tarkista tilauksen tila' });
   }
 
