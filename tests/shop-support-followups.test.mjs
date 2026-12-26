@@ -77,3 +77,11 @@ test('image-map links use the same crawl scope and deduplication as text links',
 import {requestedTerm} from '../service-followups.mjs';
 for(const question of ['Mitä tarkoittaa OCT?','Mitä OCT tarkoittaa?','What does OCT stand for?','Vad står OCT för?','Vad innebär OCT?'])
  test(question,()=>assert.equal(requestedTerm(question),'OCT'));
+
+test('terms keep their published use, including unfamiliar names',()=>{
+ const html='<dl><dt><dfn>Raku</dfn></dt><dd>A firing technique used for decorative ceramics.</dd></dl>'+
+ '<h2>Ordlista</h2><dl><dt>Fals</dt><dd>En vikt kant för sammanfogning.</dd><dt hidden>Hemlig</dt><dd>Unrelated value</dd></dl>';
+ const doc=extractBusinessDocument(html,sourceUrl);
+ assert.deepEqual(doc.termPairs.map(t=>t.title),['Raku','Fals']);
+ assert.match(doc.termPairs[0].answer,/decorative ceramics/);
+});
