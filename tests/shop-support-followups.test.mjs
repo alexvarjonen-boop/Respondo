@@ -36,7 +36,7 @@ test('page-scoped compatibility, channel-specific returns and conflicting prices
 });
 
 import {personalShipmentQuestion} from '../shop-support.mjs';
-import {extractBusinessDocument,essentialWebsiteCandidates} from '../website-knowledge.mjs';
+import {usableWebsiteRow,extractBusinessDocument,essentialWebsiteCandidates} from '../website-knowledge.mjs';
 import {crawlPageLinks} from '../website-crawl-discovery.mjs';
 const sourceUrl='https://shop.example/guide';
 const mixedMessages=[
@@ -62,7 +62,7 @@ test('industry terms and accessible navigation retain source attribution',()=>{
  const doc=extractBusinessDocument(html,sourceUrl);
  assert.deepEqual(doc.termPairs,[{title:'OCT',answer:'OCT — Optical coherence tomography'}]);
  assert.equal(doc.links.find(l=>l.url.endsWith('/visit')).label,'Appointment information');
- assert.ok(essentialWebsiteCandidates({pageDocuments:[doc]}).some(r=>r.title==='OCT'&&r.sourceUrl===sourceUrl));
+ assert.ok(essentialWebsiteCandidates({pageDocuments:[doc]}).some(r=>r.title==='OCT'&&r.sourceUrl===sourceUrl&&usableWebsiteRow({...r,source_type:'website'})));
 });
 test('nested form labels follow declared reference order',()=>{
  const html='<form aria-label="Contact"><div id="wrap"><span id="unit">microns</span><span id="measure">Particle size</span></div><input name="grain" aria-labelledby="measure unit" aria-label="Value"></form>';
@@ -73,3 +73,7 @@ test('image-map links use the same crawl scope and deduplication as text links',
  const html='<map><area href="/contact" alt="Contact"><area href="/contact#form"><area href="https://elsewhere.example/test"><area href="/checkout"></map>';
  assert.deepEqual(crawlPageLinks(html,sourceUrl).map(r=>r.url),['https://shop.example/contact']);
 });
+
+import {requestedTerm} from '../service-followups.mjs';
+for(const question of ['Mitä tarkoittaa OCT?','Mitä OCT tarkoittaa?','What does OCT stand for?','Vad står OCT för?','Vad innebär OCT?'])
+ test(question,()=>assert.equal(requestedTerm(question),'OCT'));
