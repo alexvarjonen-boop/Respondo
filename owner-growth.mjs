@@ -1,0 +1,112 @@
+import {randomUUID} from 'node:crypto';
+import {rateLimit} from 'express-rate-limit';
+import {withLeadActor} from './sales-leads.mjs';
+import {auditWebsite,auditText} from './growth-audit.mjs';
+import {modules,page,home,table,escapeHtml as esc} from './owner-growth-view.mjs';
+
+export const growthSchema=`
+ CREATE TABLE IF NOT EXISTS public.owner_growth_documents(
+ id uuid PRIMARY KEY, owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ kind text NOT NULL CHECK(kind IN ('audit','content')), title text NOT NULL, body text NOT NULL,
+ share_id uuid UNIQUE, created_at timestamptz NOT NULL DEFAULT now(),
+ CHECK(share_id IS NULL OR kind='audit'));
+ CREATE INDEX IF NOT EXISTS owner_growth_recent ON public.owner_growth_documents(owner_id,kind,created_at DESC);
+ ALTER TABLE public.owner_growth_documents ENABLE ROW LEVEL SECURITY;
+ ALTER TABLE public.owner_growth_documents FORCE ROW LEVEL SECURITY;
+ REVOKE ALL ON public.owner_growth_documents FROM PUBLIC;
+ DROP POLICY IF EXISTS growth_owner ON public.owner_growth_documents;
+ CREATE POLICY growth_owner ON public.owner_growth_documents USING(owner_id::text=current_setting('respondo.growth_owner',true))
+ WITH CHECK(owner_id::text=current_setting('respondo.growth_owner',true));
+ DROP POLICY IF EXISTS growth_share ON public.owner_growth_documents;
+ CREATE POLICY growth_share ON public.owner_growth_documents FOR SELECT USING(kind='audit' AND share_id::text=current_setting('respondo.growth_share',true));
+`;
+async function transaction(pool,owner,share,run){
+ const client=await pool.connect();
+ try{await client.query('BEGIN');await client.query("SELECT set_config('respondo.growth_owner',$1,true),set_config('respondo.growth_share',$2,true)",[owner,share]);
+  const result=await run(client);await client.query('COMMIT');return result;
+ }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+}
+const base='/owner/growth';
+const destinations=Object.fromEntries(modules.map(([key,title])=>[key,title]));
+const rangeDays={'Today':0,'7 days':7,'30 days':30,'90 days':90,'6 months':183,'1 year':365,'All time':null};
+const channels=['TikTok','Instagram Reels','YouTube Shorts','LinkedIn','Facebook'];
+const uuid=s=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(String(s));
+const input=(label,name,type='text')=>'<label>'+label+'<input required type="'+type+'" name="'+name+'"></label>';
+const link=(href,label)=>'<p><a href="'+esc(href)+'">'+esc(label)+'</a></p>';
+function sameOrigin(req,res,next){
+ try{if(req.headers['sec-fetch-site']==='cross-site'||new URL(req.headers.origin).host!==req.get('host'))return res.sendStatus(403);}catch{return res.sendStatus(403);}
+ next();
+}
+const limited=()=>rateLimit({windowMs:600000,limit:18,standardHeaders:true,legacyHeaders:false});
+export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,candidates}){
+ const guard=[headers,auth,ownerOnly],writes=[...guard,sameOrigin,limited()];
+ const actor={id:'admin',admin:true};
+ const crm=(run)=>withLeadActor(pool,actor,run);
+ const docs=(req,run)=>transaction(pool,req.user.sub,'',run);
+ const saved=async(req,kind)=>{
+  const rows=(await docs(req,c=>c.query('SELECT id,title,share_id FROM public.owner_growth_documents WHERE owner_id=$1 AND kind=$2 ORDER BY created_at DESC LIMIT 100',[req.user.sub,kind]))).rows;
+  return rows.map(r=>link(base+'/document/'+r.id,r.title)).join('')||'<p>No saved '+(kind==='audit'?'audits':'drafts')+' yet.</p>';
+ };
+ app.get(base,...guard,(req,res)=>res.send(home()));
+ app.get(base+'/document/:id',...guard,async(req,res)=>{
+  if(!uuid(req.params.id))return res.sendStatus(404);
+  const r=(await docs(req,c=>c.query('SELECT id,kind,title,body,share_id FROM public.owner_growth_documents WHERE id=$1 AND owner_id=$2',[req.params.id,req.user.sub]))).rows[0];
+  if(!r)return res.sendStatus(404);
+  const share=r.kind==='audit'?'<form method="post" action="'+base+'/document/'+r.id+'/share"><button name="mode" value="'+(r.share_id?'revoke':'publish')+'">'+(r.share_id?'Revoke shared link':'Create shared link')+'</button></form>':'';
+  return res.send(page(r.title,'<pre>'+esc(r.body)+'</pre>'+share+(r.share_id?link('/growth-audit/'+r.share_id,'Open shared audit'):'')+link(base+'/'+r.kind,'Back to '+destinations[r.kind])));
+ });
+ app.post(base+'/document/:id/share',...writes,async(req,res)=>{
+  const id=req.params.id,mode=req.body?.mode;if(!uuid(id)||!['publish','revoke'].includes(mode))return res.sendStatus(400);
+  const result=await docs(req,c=>c.query("UPDATE public.owner_growth_documents SET share_id=CASE WHEN $3='publish' THEN COALESCE(share_id,$4::uuid) ELSE NULL END WHERE id=$1 AND owner_id=$2 AND kind='audit'",[id,req.user.sub,mode,randomUUID()]));
+  return result.rowCount?res.redirect(303,base+'/document/'+id):res.sendStatus(404);
+ });
+ app.get('/growth-audit/:share',headers,async(req,res)=>{
+  if(!uuid(req.params.share))return res.sendStatus(404);
+  const row=(await transaction(pool,'',req.params.share,c=>c.query("SELECT title,body FROM public.owner_growth_documents WHERE kind='audit' AND share_id=$1",[req.params.share]))).rows[0];
+  return row?res.send(page(row.title,'<pre>'+esc(row.body)+'</pre>'+link('/demo','Try Respondo'),null)):res.sendStatus(404);
+ });
+ app.post(base+'/audit',...writes,async(req,res)=>{
+  let url;try{url=new URL(req.body?.website);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error();}catch{return res.status(422).send(page('Website audit','<p>Enter a public website URL.</p>'));}
+  let report;try{const bundle=await fetchBundle(url.href,20,18000,null,{storefrontLimit:16,sitemapLimit:40});report=auditWebsite(bundle,candidates(bundle));}catch{return res.status(422).send(page('Website audit','<p>The public pages could not be read. Check the URL and retry.</p>'));}
+  const id=randomUUID();await docs(req,c=>c.query("INSERT INTO public.owner_growth_documents(id,owner_id,kind,title,body) VALUES($1,$2,'audit',$3,$4)",[id,req.user.sub,report.website,auditText(report)]));
+  res.redirect(303,base+'/document/'+id);
+ });
+ app.post(base+'/content',...writes,async(req,res)=>{
+  const channel=req.body?.channel,title=String(req.body?.title||'').trim(),body=String(req.body?.body||'').trim();
+  if(!channels.includes(channel)||!title||title.length>160||!body||body.length>8000)return res.status(422).send(page('Content studio','<p>Choose a channel and enter a title and draft within the indicated limits.</p>'));
+  const id=randomUUID();await docs(req,c=>c.query("INSERT INTO public.owner_growth_documents(id,owner_id,kind,title,body) VALUES($1,$2,'content',$3,$4)",[id,req.user.sub,channel+' · '+title,body]));res.redirect(303,base+'/document/'+id);
+ });
+ app.get(base+'/:section',...guard,async(req,res)=>{
+  const section=req.params.section;if(!Object.hasOwn(destinations,section))return res.sendStatus(404);
+  let body='';
+  if(section==='audit')body='<form method="post">'+input('Company website','website','url')+'<button>Run audit</button></form>'+await saved(req,'audit');
+  if(section==='content')body='<form method="post"><label>Channel<select name="channel">'+channels.map(c=>'<option>'+c+'</option>').join('')+'</select></label><label>Title<input required maxlength="160" name="title"></label><label>Draft<textarea required name="body" maxlength="8000" rows="8"></textarea></label><button>Save draft</button></form>'+await saved(req,'content');
+  if(section==='prospects'){
+   const search=String(req.query.search||'').trim().slice(0,120);
+   const rows=(await crm(c=>c.query("SELECT company,website,niche,location,pipeline_stage,last_contacted FROM respondo_crm.leads WHERE created_by='admin' AND ($1='' OR strpos(lower(concat_ws(' ',company,niche,location)),lower($1))>0) ORDER BY updated_at DESC LIMIT 100",[search]))).rows;
+   body='<form><label>Company, industry or city<input name="search" value="'+esc(search)+'"></label><button>Search saved leads</button></form>'+table(['Company','Website','Industry','Location','Stage','Last contacted'],rows.map(r=>[r.company,r.website,r.niche,r.location,r.pipeline_stage,r.last_contacted]),'No matching saved prospects.')+link('/sales/find-leads','Discover companies in Sales');
+  }
+  if(section==='demos'){
+   const rows=(await crm(c=>c.query("SELECT l.company,d.slug FROM respondo_crm.public_outreach_demos d JOIN respondo_crm.leads l ON l.id=d.lead_id AND l.created_by=d.created_by WHERE d.created_by='admin' ORDER BY l.updated_at DESC LIMIT 100"))).rows;
+   body=(rows.map(r=>link('/demo/'+encodeURIComponent(r.slug),r.company)).join('')||'<p>No saved demos yet.</p>')+link('/demo','Build an interactive website demo');
+  }
+  if(section==='outreach'){
+   const rows=(await crm(c=>c.query("SELECT company,subject,status FROM respondo_crm.outreach_emails WHERE created_by='admin' ORDER BY updated_at DESC LIMIT 100"))).rows;
+   body=table(['Company','Subject','Status'],rows.map(r=>[r.company,r.subject,r.status]),'No outreach drafts yet.')+link('/sales/outreach','Open outreach library');
+  }
+  if(section==='partners'){
+   const rows=(await pool.query('SELECT full_name,email,status FROM respondo_sales.partners ORDER BY created_at DESC LIMIT 100')).rows;
+   body=table(['Partner','Email','Status'],rows.map(r=>[r.full_name,r.email,r.status]),'No partners registered.');
+  }
+  if(section==='analytics'){
+   const range=Object.hasOwn(rangeDays,req.query.range)?req.query.range:'30 days';
+   const rows=(await pool.query("SELECT coalesce(nullif(utm_source,''),nullif(referrer_host,''),'Direct') source,count(*)::int views,count(distinct visitor_hash)::int visitors FROM site_visits WHERE $1::integer IS NULL OR created_at>=CASE WHEN $1=0 THEN date_trunc('day',now() AT TIME ZONE 'Europe/Helsinki') AT TIME ZONE 'Europe/Helsinki' ELSE now()-$1*interval '1 day' END GROUP BY 1 ORDER BY views DESC LIMIT 100",[rangeDays[range]])).rows;
+   body='<form><label>Period<select name="range">'+Object.keys(rangeDays).map(k=>'<option'+(range===k?' selected':'')+'>'+k+'</option>').join('')+'</select></label><button>Apply</button></form>'+table(['Source','Page views','Unique visitors per source'],rows.map(r=>[r.source,r.views,r.visitors]),'No recorded visits in this period.')+link('/trafic','Open Traffic Analytics');
+  }
+  if(section==='conversion'){
+   const rows=(await pool.query('SELECT subscription_status,count(DISTINCT customer_id)::int customers FROM respondo_crm.attributions GROUP BY subscription_status ORDER BY 1')).rows;
+   body='<p>Current subscription status of customers attributed to Sales. A customer with multiple subscriptions may appear in multiple statuses.</p>'+table(['Subscription status','Customers'],rows.map(r=>[r.subscription_status,r.customers]),'No attributed subscriptions yet.');
+  }
+  res.send(page(destinations[section],body));
+ });
+}
