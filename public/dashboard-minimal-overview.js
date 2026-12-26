@@ -12,6 +12,33 @@ export function createMinimalOverview({workspace,translate:t,navigate}){
  const head=el('header');const brand=el('div','rs-mo-brand');const logo=el('img');logo.src='/respondo-approved-arrow-20261012.png';logo.alt='';brand.append(logo,el('span','','RESPONDO OS · PULSE'));head.append(brand);const heading=el('h2','rs-mo-heading',t('Tervetuloa takaisin.','Välkommen tillbaka.','Welcome back.'));head.append(heading,el('p','rs-mo-caption',t('Yrityksesi tilanne yhdellä silmäyksellä.','Ditt företag i korthet.','Your business at a glance.')));root.append(head);
  const grid=el('div','rs-mo-grid');const cards=[t('Keskustelut · 30 pv','Konversationer · 30 dagar','Conversations · 30 days'),t('Liidit · 30 pv','Leads · 30 dagar','Leads · 30 days'),t('Varaustoiminnot · 30 pv','Bokningsåtgärder · 30 dagar','Booking actions · 30 days'),t('Arvioitu ajansäästö','Uppskattad tidsbesparing','Estimated time saved')].map(label=>{const c=el('article','rs-mo-card'),v=el('b','','—');c.append(el('small','',label),v);grid.append(c);return v;});root.append(grid);
  const chart=el('section','rs-mo-chart');const top=el('div','rs-mo-chart-head');top.append(el('h2','',t('Aktiivisuus','Aktivitet','Activity')));const controls=el('div','rs-mo-periods');top.append(controls);chart.append(top);const graph=el('div');const note=el('p','rs-mo-chart-note');chart.append(graph,note);root.append(chart);
+
+ const weekly=el('details','rs-mo-chart'),summary=el('summary','',t('Renon viikkoraportti','Renos veckorapport','Reno weekly report')),weeklyBody=el('div');
+ weekly.append(summary,weeklyBody);root.append(weekly);
+ let loadingWeekly=false;
+ weekly.addEventListener('toggle',async()=>{
+   if(!weekly.open||loadingWeekly)return;
+   loadingWeekly=true;weeklyBody.textContent=t('Ladataan…','Laddar…','Loading…');
+   try{
+     const response=await fetch('/api/app/native/growth/weekly-report',{credentials:'same-origin',cache:'no-store'});
+     if(!response.ok)throw Error();
+     const report=await response.json();
+     const stats=report.report||report;
+     if(!Number.isFinite(stats.messages))throw Error();
+     weeklyBody.replaceChildren();
+     const metrics=[
+       [t('Asiakasviestit','Kundmeddelanden','Customer messages'),stats.messages],
+       [t('Liidit','Leads','Leads'),stats.leads],
+       [t('Tarjouspyynnöt','Offertförfrågningar','Quote requests'),stats.quoteRequests],
+       [t('Varauspyynnöt','Bokningsförfrågningar','Booking requests'),stats.bookingRequests],
+       [t('Asiakas vahvisti ratkaisun','Kunden bekräftade en lösning','Customer confirmed resolution'),stats.reportedResolution?.yes],
+       [t('Asiakas tarvitsi vielä apua','Kunden behövde mer hjälp','Customer still needed help'),stats.reportedResolution?.no]
+     ];
+     if(!metrics.some(([,n])=>n>0))weeklyBody.append(el('p','',t('Ei kirjattua toimintaa viimeisen seitsemän päivän aikana.','Ingen registrerad aktivitet under de senaste sju dagarna.','No activity recorded in the last seven days.')));
+     else for(const [label,n] of metrics)weeklyBody.append(el('p','',label+' · '+(Number.isFinite(n)?n:'—')));
+   }catch{weeklyBody.textContent=t('Raporttia ei saatu ladattua. Sulje ja avaa uudelleen.','Rapporten kunde inte hämtas. Stäng och öppna igen.','Report unavailable. Close and reopen to retry.');}
+   finally{loadingWeekly=false;}
+ });
  let rows=[],period='week';const options=[['day',t('Päivä','Dag','Day')],['week',t('Viikko','Vecka','Week')],['month',t('Kuukausi','Månad','Month')],['year',t('Vuosi','År','Year')]];
  const draw=()=>{for(const b of controls.children)b.setAttribute('aria-pressed',String(b.dataset.period===period));graph.replaceChildren();const data=activitySeries(rows,period);if(!data.length){note.textContent=t('Ei kirjattua aktiivisuutta valitulla ajanjaksolla.','Ingen registrerad aktivitet under perioden.','No recorded activity in this period.');return;}
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 600 155');svg.setAttribute('role','img');svg.setAttribute('aria-label',data.map(x=>x.day+': '+x.total).join(', '));const add=(tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));svg.append(n);return n;};
