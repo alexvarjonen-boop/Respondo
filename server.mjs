@@ -8,6 +8,7 @@ import {demoFormReply} from './demo-form-continuation.mjs';
 import {intakeCapabilityAnswer} from './intake-interruption.mjs';
 import {importedFormTurn,isWebsiteFormRow} from './website-forms.mjs';
 import {ensureRenoCheckpointSchema,getRenoCheckpoint,saveRenoCheckpoint,renoBusinessSignals} from './reno-business.mjs';
+import {mountOwnerGrowth,growthSchema} from './owner-growth.mjs';
 import {ensureRenoSchema,renoSettings,saveRenoSettings,saveRenoMemory,runRenoInternalTasks,renoConversion} from './reno-autonomy.mjs';
 import {withRenoHat} from './public/reno-season.mjs';
 import { parseRequestCookies } from './request-cookies.mjs';
@@ -7193,7 +7194,8 @@ async function fetchWebsiteBundle(value, maxPages = 10000, timeBudgetMs = 65000,
   const pageDocuments = pages.map((page) => ({
     url:page.url,
     ...page.document,
-  })).filter((page) => page.text.length > 0 || page.links.length > 0 || page.structuredFacts?.length > 0 || page.products?.length > 0 || page.contactForm || page.unreadForm);
+  })).filter((page) => page.text.length > 0 || page.links.length > 0 || page.structuredFacts?.length > 0 || page.products?.length > 0 || page.contactForm || page.unreadForm ||
+    [page.websiteForms,page.faqPairs,page.servicePairs,page.specPairs,page.termPairs,page.storeAvailabilityFacts].some(items=>items?.length));
 
   // SPA/client-rendered sites often keep their visible copy in same-origin JS bundles.
   // Read strings from those bundles without executing them so prices, trial terms and
@@ -7214,6 +7216,7 @@ async function fetchWebsiteBundle(value, maxPages = 10000, timeBudgetMs = 65000,
     pages:pageDocuments.map((x) => x.url),
     links:[...new Set(pageDocuments.flatMap(doc => doc.links.map(link => link.url)))].slice(0, 10000),
     mediaImport:{results:mediaResults,attempted:mediaQueue.size,failed:mediaFailures.failed,skipped:mediaFailures.skipped},
+    remainingQueuedPages:queue.length,
     crawlIncomplete:queue.length>0||crawlFailures>0,
     crawlFailures,
   };
@@ -10594,6 +10597,7 @@ app.get('/owner',ownerCenterHeaders,(req,res,next)=>{
 },auth,ownerTrafficOnly,(req,res)=>{
   return res.sendFile(path.join(__dirname,'private-owner-center.html'));
 });
+mountOwnerGrowth(app,{pool,auth,ownerOnly:ownerTrafficOnly,headers:ownerCenterHeaders,fetchBundle:fetchWebsiteBundle,candidates:essentialWebsiteCandidates});
 app.get('/api/owner/control-center/access',ownerCenterHeaders,auth,ownerTrafficOnly,(req,res)=>res.json({authorized:true}));
 
 // Private administration is never served through public static middleware.
@@ -20844,6 +20848,7 @@ async function start() {
     await withRuntimeSchemaLock(() => ensureRuntimeSchema());
     await withRuntimeSchemaLock(() => ensureScheduledQualitySchema(pool));
     await withRuntimeSchemaLock(() => ensureRenoSchema(pool));
+    await withRuntimeSchemaLock(() => pool.query(growthSchema));
     await withRuntimeSchemaLock(() => ensureRenoCheckpointSchema(pool));
     await withRuntimeSchemaLock(() => ensureWidgetIssueSchema(pool));
     await withRuntimeSchemaLock(() => ensureOwnerSalesSchema(pool));
