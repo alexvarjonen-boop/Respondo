@@ -28,7 +28,7 @@ async function transaction(pool,owner,share,run){
 }
 const base='/owner/growth';
 const destinations=Object.fromEntries(modules.map(([key,title])=>[key,title]));
-const rangeDays={'Today':0,'7 days':7,'30 days':30,'90 days':90,'6 months':183,'1 year':365,'All time':null};
+const rangeIntervals={'Today':'today','7 days':'7 days','30 days':'30 days','90 days':'90 days','6 months':'6 months','1 year':'1 year','All time':null};
 const channels=['TikTok','Instagram Reels','YouTube Shorts','LinkedIn','Facebook'];
 const uuid=s=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(String(s));
 const input=(label,name,type='text')=>'<label>'+label+'<input required type="'+type+'" name="'+name+'"></label>';
@@ -53,7 +53,19 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   const r=(await docs(req,c=>c.query('SELECT id,kind,title,body,share_id FROM public.owner_growth_documents WHERE id=$1 AND owner_id=$2',[req.params.id,req.user.sub]))).rows[0];
   if(!r)return res.sendStatus(404);
   const share=r.kind==='audit'?'<form method="post" action="'+base+'/document/'+r.id+'/share"><button name="mode" value="'+(r.share_id?'revoke':'publish')+'">'+(r.share_id?'Revoke shared link':'Create shared link')+'</button></form>':'';
-  return res.send(page(r.title,'<pre>'+esc(r.body)+'</pre>'+share+(r.share_id?link('/growth-audit/'+r.share_id,'Open shared audit'):'')+link(base+'/'+r.kind,'Back to '+destinations[r.kind])));
+  const edit=r.kind==='content'?'<form method="post" action="'+base+'/document/'+r.id+'/edit"><label>Title<input required maxlength="200" name="title" value="'+esc(r.title)+'"></label><label>Draft<textarea rows="9" required maxlength="8000" name="body">'+esc(r.body)+'</textarea></label><button>Save changes</button></form>'+link(base+'/document/'+r.id+'/export','Export text'):'';
+  return res.send(page(r.title,'<pre>'+esc(r.body)+'</pre>'+edit+share+(r.share_id?link('/growth-audit/'+r.share_id,'Open shared audit'):'')+link(base+'/'+r.kind,'Back to '+destinations[r.kind])));
+ });
+ app.post(base+'/document/:id/edit',...writes,async(req,res)=>{
+  const title=String(req.body?.title||'').trim(),body=String(req.body?.body||'').trim();
+  if(!uuid(req.params.id)||!title||title.length>200||!body||body.length>8000)return res.sendStatus(422);
+  const updated=await docs(req,c=>c.query("UPDATE public.owner_growth_documents SET title=$3,body=$4 WHERE id=$1 AND owner_id=$2 AND kind='content'",[req.params.id,req.user.sub,title,body]));
+  return updated.rowCount?res.redirect(303,base+'/document/'+req.params.id):res.sendStatus(404);
+ });
+ app.get(base+'/document/:id/export',...guard,async(req,res)=>{
+  if(!uuid(req.params.id))return res.sendStatus(404);
+  const row=(await docs(req,c=>c.query("SELECT title,body FROM public.owner_growth_documents WHERE id=$1 AND owner_id=$2 AND kind='content'",[req.params.id,req.user.sub]))).rows[0];
+  return row?res.attachment('content-draft.txt').type('text/plain').send(row.title+'\n\n'+row.body):res.sendStatus(404);
  });
  app.post(base+'/document/:id/share',...writes,async(req,res)=>{
   const id=req.params.id,mode=req.body?.mode;if(!uuid(id)||!['publish','revoke'].includes(mode))return res.sendStatus(400);
@@ -99,9 +111,9 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
    body=table(['Partner','Email','Status'],rows.map(r=>[r.full_name,r.email,r.status]),'No partners registered.');
   }
   if(section==='analytics'){
-   const range=Object.hasOwn(rangeDays,req.query.range)?req.query.range:'30 days';
-   const rows=(await pool.query("SELECT coalesce(nullif(utm_source,''),nullif(referrer_host,''),'Direct') source,count(*)::int views,count(distinct visitor_hash)::int visitors FROM site_visits WHERE $1::integer IS NULL OR created_at>=CASE WHEN $1=0 THEN date_trunc('day',now() AT TIME ZONE 'Europe/Helsinki') AT TIME ZONE 'Europe/Helsinki' ELSE now()-$1*interval '1 day' END GROUP BY 1 ORDER BY views DESC LIMIT 100",[rangeDays[range]])).rows;
-   body='<form><label>Period<select name="range">'+Object.keys(rangeDays).map(k=>'<option'+(range===k?' selected':'')+'>'+k+'</option>').join('')+'</select></label><button>Apply</button></form>'+table(['Source','Page views','Unique visitors per source'],rows.map(r=>[r.source,r.views,r.visitors]),'No recorded visits in this period.')+link('/trafic','Open Traffic Analytics');
+   const range=Object.hasOwn(rangeIntervals,req.query.range)?req.query.range:'30 days';
+   const rows=(await pool.query("SELECT coalesce(nullif(utm_source,''),nullif(referrer_host,''),'Direct') source,count(*)::int views,count(distinct visitor_hash)::int visitors FROM site_visits WHERE $1::text IS NULL OR created_at>=CASE WHEN $1='today' THEN date_trunc('day',now() AT TIME ZONE 'Europe/Helsinki') AT TIME ZONE 'Europe/Helsinki' ELSE now()-$1::interval END GROUP BY 1 ORDER BY views DESC LIMIT 100",[rangeIntervals[range]])).rows;
+   body='<form><label>Period<select name="range">'+Object.keys(rangeIntervals).map(k=>'<option'+(range===k?' selected':'')+'>'+k+'</option>').join('')+'</select></label><button>Apply</button></form>'+table(['Source','Page views','Unique visitors per source'],rows.map(r=>[r.source,r.views,r.visitors]),'No recorded visits in this period.')+link('/trafic','Open Traffic Analytics');
   }
   if(section==='conversion'){
    const rows=(await pool.query('SELECT subscription_status,count(DISTINCT customer_id)::int customers FROM respondo_crm.attributions GROUP BY subscription_status ORDER BY 1')).rows;
