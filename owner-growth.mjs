@@ -1,3 +1,4 @@
+import {payingGoals} from './growth-paid-goals.mjs';
 import {randomUUID} from 'node:crypto';
 import {rateLimit} from 'express-rate-limit';
 import {withLeadActor} from './sales-leads.mjs';
@@ -39,7 +40,7 @@ function sameOrigin(req,res,next){
  next();
 }
 const limited=()=>rateLimit({windowMs:600000,limit:18,standardHeaders:true,legacyHeaders:false});
-export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,candidates}){
+export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,candidates,paidCount}){
  const guard=[headers,auth,ownerOnly],writes=[...guard,sameOrigin,limited()];
  const actor={id:'admin',admin:true};
  const crm=(run)=>withLeadActor(pool,actor,run);
@@ -131,6 +132,11 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   if(section==='conversion'){
    const rows=(await pool.query('SELECT subscription_status,count(DISTINCT customer_id)::int customers FROM respondo_crm.attributions GROUP BY subscription_status ORDER BY 1')).rows;
    body='<p>Current subscription status of customers attributed to Sales. A customer with multiple subscriptions may appear in multiple statuses.</p>'+table(['Subscription status','Customers'],rows.map(r=>[r.subscription_status,r.customers]),'No attributed subscriptions yet.');
+   try{
+    const count=await paidCount();
+    body+='<h2>Paying customer goals</h2><p>Active customers with a positive, paid latest invoice on a verified Respondo subscription.</p>'+table(['Goal','Current','Remaining'],payingGoals.map(goal=>[goal,count,Math.max(0,goal-count)]),'');
+   }catch{body+='<p>Stripe paying-customer totals are unavailable.</p>';}
+
   }
   res.send(page(destinations[section],body));
  });
