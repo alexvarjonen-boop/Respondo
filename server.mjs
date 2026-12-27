@@ -8744,7 +8744,8 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
       return {answer:naturalServiceOverview([row.title],responseLang),intent:'Palvelut',sourceIds:[row.id],selected:[row],confidence:.95,handoff:false};
     }
   }
-  if (hasImportedProducts && !hasServiceKnowledge && genericCompanyQuestion(cleanMessage)) {
+  const asksWhatWeSell = /^(?:hej )?vad saljer ni(?: tack)?$/.test(normalizeSearchText(cleanMessage));
+  if (hasImportedProducts && (!hasServiceKnowledge || asksWhatWeSell) && genericCompanyQuestion(cleanMessage)) {
     const commerceQuestion=responseLang==='en'?'What do you sell?':responseLang==='sv'?'Vad säljer ni?':'Mitä myytte?';
     const commerceOverview=directProductAnswer(rows,commerceQuestion,responseLang);
     if(commerceOverview) return commerceOverview;
@@ -8800,7 +8801,7 @@ async function generateRuleGroundedAnswer({ companyName, rows, message, history 
   // Answer broad business/service questions from verified service names,
   // not from a keyword-ranked mixture of job titles and completed projects.
   // This runs before generic retrieval and is shared by public and paid chat.
-  if(serviceOverviewQuestion(cleanMessage)){
+  if(serviceOverviewQuestion(cleanMessage) || (asksWhatWeSell && !hasImportedProducts && verifiedOverview)){
     if(verifiedOverview){
       const evidence=verifiedOverview.selected;
       return {
@@ -9074,8 +9075,14 @@ async function generateGroundedAnswer(args={}) {
   const eligibleRow=row=>!isWebsiteFormRow(row)&&eligibleEvidence(row,args.tenantId)&&answerableRow(row);
   args={...args,rows:(Array.isArray(args.rows)?args.rows:[]).filter(eligibleRow),
     ...(Array.isArray(args.modelRows)?{modelRows:args.modelRows.filter(eligibleRow)}:{})};
-  const lang=['fi','sv','en'].includes(args.lang)?args.lang:'fi';
-  args={...args,lang};
+  // Route colloquial Swedish discovery through the standard catalogue and
+  // service paths. Keep specific product questions and stored chat text intact.
+  const shortSwedish = /^(?:hej )?va (saljer|gor|erbjuder) ni(?: tack)?$/.exec(normalizeSearchText(args.message));
+  const discoveryVerbs = {saljer:'säljer',gor:'gör',erbjuder:'erbjuder'};
+  const lang=shortSwedish?'sv':(['fi','sv','en'].includes(args.lang)?args.lang:'fi');
+  args=shortSwedish
+    ? {...args,lang,message:'Vad '+discoveryVerbs[shortSwedish[1]]+' ni?'}
+    : {...args,lang};
   // Only server-selected first-party articles reach this path. Browser input
   // supplies the dialogue, never an article, organization or trusted answer.
   if(conversationClosed(args.message))return {answer:localized(lang,'Ole hyvä!','Varsågod!','You’re welcome!'),intent:'Kiitos',confidence:1,handoff:false,sourceIds:[],selected:[]};
