@@ -56,8 +56,10 @@ test('owner can persist and reload an audit, publish it explicitly, then revoke 
  const items=(await db.query('SELECT id FROM '+schema+".owner_growth_documents WHERE kind='demo'")).rows;
  assert.equal(items.length,2);
  assert.match(await (await get('/owner/growth/document/'+items[0].id,'owner')).text(),/sales_preview=1/);
- const content=await post('/owner/growth/content',{channel:'LinkedIn',title:'Initial',body:'Draft only'});
+ const content=await post('/owner/growth/content',{channel:'LinkedIn',title:'Initial',body:'Draft only',planned_date:'2099-01-03'});
  const draft=content.headers.get('location');
+ assert.match(await (await get('/owner/growth/content','owner')).text(),/2099-01-03/);
+ assert.equal((await post(draft+'/edit',{title:'Bad date',body:'Draft only',planned_date:'2027-02-31'})).status,422);
  assert.equal((await post(draft+'/edit',{title:'Updated',body:'Saved revision'})).status,303);
  assert.equal(await (await get(draft+'/export','owner')).text(),'Updated\n\nSaved revision');
  assert.equal((await post(draft+'/share',{mode:'publish'})).status,404);
