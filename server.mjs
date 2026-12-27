@@ -1,3 +1,5 @@
+import {scrapeLeads as discoverGrowthLeads} from './sales-scrape-leads.mjs';
+import {prhCompanies as parseGrowthCompanies} from './sales-growth.mjs';
 import {activePaidCustomers} from './growth-paid-goals.mjs';
 import {industryPaths,industryPage} from './industry-guides.mjs';
 import {requestedTerm,conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply,colloquialQuestion,catalogPriceConflicts,currentProductHelp,channelPolicy} from './service-followups.mjs';
@@ -10601,7 +10603,8 @@ app.get('/owner',ownerCenterHeaders,(req,res,next)=>{
   return res.sendFile(path.join(__dirname,'private-owner-center.html'));
 });
 app.get(industryPaths,(req,res)=>res.type('html').send(industryPage(req.path.replace(/\/$/,'')||'/',SEO_CANONICAL_ORIGIN)));
-mountOwnerGrowth(app,{pool,auth,ownerOnly:ownerTrafficOnly,headers:ownerCenterHeaders,fetchBundle:fetchWebsiteBundle,candidates:essentialWebsiteCandidates,paidCount:cachedGrowthPaidCount});
+mountOwnerGrowth(app,{pool,auth,ownerOnly:ownerTrafficOnly,headers:ownerCenterHeaders,fetchBundle:fetchWebsiteBundle,candidates:essentialWebsiteCandidates,paidCount:cachedGrowthPaidCount,
+  findProspects:(sales,input)=>discoverGrowthLeads({sales,input,pool,parse:data=>parseGrowthCompanies(data,salesNameKey),fetchPublicHtml})});
 app.get('/api/owner/control-center/access',ownerCenterHeaders,auth,ownerTrafficOnly,(req,res)=>res.json({authorized:true}));
 
 // Private administration is never served through public static middleware.
