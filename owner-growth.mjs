@@ -87,7 +87,7 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   res.redirect(303,base+'/document/'+id);
  });
  app.post(base+'/demos',...writes,async(req,res)=>{
-  const raw=String(req.body?.websites||'').trim().split(/\\s+/);
+  const raw=String(req.body?.websites||'').trim().split(/\s+/);
   if(!raw.length||raw.length>25)return res.status(422).send(page('Demo studio','<p>Enter up to 25 public website URLs.</p>'));
   const sites=new Map();
   try{for(const value of raw){
