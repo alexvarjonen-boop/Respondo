@@ -1,3 +1,4 @@
+import {rememberLeadSearch,importSearchLeads} from './sales-lead-import.mjs';
 import {payingGoals} from './growth-paid-goals.mjs';
 import {randomUUID} from 'node:crypto';
 import {rateLimit} from 'express-rate-limit';
@@ -8,7 +9,7 @@ import {modules,page,home,table,escapeHtml as esc} from './owner-growth-view.mjs
 export const growthSchema=`
  CREATE TABLE IF NOT EXISTS public.owner_growth_documents(
  id uuid PRIMARY KEY, owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
- kind text NOT NULL CHECK(kind IN ('audit','content','demo')), title text NOT NULL, body text NOT NULL,
+ kind text NOT NULL CHECK(kind IN ('audit','content','demo','search')), title text NOT NULL, body text NOT NULL,
  share_id uuid UNIQUE, created_at timestamptz NOT NULL DEFAULT now(),
  CHECK(share_id IS NULL OR kind='audit'));
  CREATE UNIQUE INDEX IF NOT EXISTS owner_growth_demo_site ON public.owner_growth_documents(owner_id,body) WHERE kind='demo';
@@ -40,14 +41,14 @@ function sameOrigin(req,res,next){
  next();
 }
 const limited=()=>rateLimit({windowMs:600000,limit:18,standardHeaders:true,legacyHeaders:false});
-export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,candidates,paidCount}){
+export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,candidates,paidCount,findProspects}){
  const guard=[headers,auth,ownerOnly],writes=[...guard,sameOrigin,limited()];
  const actor={id:'admin',admin:true};
  const crm=(run)=>withLeadActor(pool,actor,run);
  const docs=(req,run)=>transaction(pool,req.user.sub,'',run);
  const saved=async(req,kind)=>{
   const rows=(await docs(req,c=>c.query('SELECT id,title,share_id FROM public.owner_growth_documents WHERE owner_id=$1 AND kind=$2 ORDER BY created_at DESC LIMIT 100',[req.user.sub,kind]))).rows;
-  return rows.map(r=>link(base+'/document/'+r.id,r.title)).join('')||'<p>No saved '+(kind==='audit'?'audits':kind==='demo'?'demos':'drafts')+' yet.</p>';
+  return rows.map(r=>link(base+'/document/'+r.id,r.title)).join('')||'<p>No saved '+(kind==='audit'?'audits':kind==='demo'?'demos':kind==='search'?'searches':'drafts')+' yet.</p>';
  };
 
  // Public self-assessment uses the normal pinned website reader and cannot
@@ -72,6 +73,11 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   if(!uuid(req.params.id))return res.sendStatus(404);
   const r=(await docs(req,c=>c.query('SELECT id,kind,title,body,share_id FROM public.owner_growth_documents WHERE id=$1 AND owner_id=$2',[req.params.id,req.user.sub]))).rows[0];
   if(!r)return res.sendStatus(404);
+  if(r.kind==='search'){
+    const search=JSON.parse(r.body);
+    const entries=search.leads.map(row=>'<section><h2>'+esc(row.company)+'</h2><p>'+esc(row.website)+' · '+esc(row.business_id)+'</p><p>'+esc(row.current_site_weaknesses||'')+'</p><p>'+esc(row.phone_source||row.website)+'</p><label><input type="checkbox" name="selected" value="'+esc(row.business_id)+'"> Save to Sales</label></section>').join('');
+    return res.send(page(r.title,(search.partial?'<p>Partial results from the public register and company websites.</p>':'')+(entries?'<form method="post" action="'+base+'/prospects/import/'+r.id+'">'+entries+'<button>Save selected companies</button></form>':'<p>No verified new companies found.</p>')+link(base+'/prospects','Back to prospects')));
+  }
   const share=r.kind==='audit'?'<form method="post" action="'+base+'/document/'+r.id+'/share"><button name="mode" value="'+(r.share_id?'revoke':'publish')+'">'+(r.share_id?'Revoke shared link':'Create shared link')+'</button></form>':'';
   const demo=r.kind==='audit'||r.kind==='demo'?link('/?demo=1&sales_preview=1&website='+encodeURIComponent(r.kind==='demo'?r.body:r.title),'Open interactive company demo'):'';
   const edit=r.kind==='content'?'<form method="post" action="'+base+'/document/'+r.id+'/edit"><label>Title<input required maxlength="200" name="title" value="'+esc(r.title)+'"></label><label>Draft<textarea rows="9" required maxlength="8000" name="body">'+esc(r.body)+'</textarea></label><button>Save changes</button></form>'+link(base+'/document/'+r.id+'/export','Export text'):'';
@@ -104,6 +110,26 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   const id=randomUUID();await docs(req,c=>c.query("INSERT INTO public.owner_growth_documents(id,owner_id,kind,title,body) VALUES($1,$2,'audit',$3,$4)",[id,req.user.sub,report.website,auditText(report)]));
   res.redirect(303,base+'/document/'+id);
  });
+ app.post(base+'/prospects/search',...writes,async(req,res)=>{
+  const query={niche:String(req.body?.industry||'').trim(),location:String(req.body?.city||'').trim(),count:Number(req.body?.count)};
+  if(!query.niche||!query.location||[query.niche,query.location].some(v=>v.length>100)||!Number.isInteger(query.count)||query.count<1||query.count>15)return res.sendStatus(422);
+  let result;try{result=await findProspects(actor,query);}catch{return res.status(503).send(page('Find prospects','<p>Registry discovery did not complete. Try a broader industry or city.</p>'));}
+  const search=rememberLeadSearch(actor,query,result);
+  const id=randomUUID();await docs(req,c=>c.query("INSERT INTO public.owner_growth_documents(id,owner_id,kind,title,body) VALUES($1,$2,'search',$3,$4)",[id,req.user.sub,query.niche+' · '+query.location,JSON.stringify({query,leads:search.leads,partial:search.partial})]));
+  res.redirect(303,base+'/document/'+id);
+ });
+ app.post(base+'/prospects/import/:id',...writes,async(req,res)=>{
+  if(!uuid(req.params.id))return res.sendStatus(404);
+  const row=(await docs(req,c=>c.query("SELECT body FROM public.owner_growth_documents WHERE owner_id=$1 AND id=$2 AND kind='search'",[req.user.sub,req.params.id]))).rows[0];
+  if(!row)return res.sendStatus(404);
+  const data=JSON.parse(row.body),search=rememberLeadSearch(actor,data.query,data);
+  const selected=[].concat(req.body?.selected||[]);
+  try{await importSearchLeads(pool,actor,{selected,search_id:search.search_id});}catch(error){
+    if(error.name!=='LeadImportError')throw error;
+    return res.status(error.status||422).send(page('Find prospects','<p>Selection could not be saved. Check existing contacts and select available companies.</p>'));
+  }
+  res.redirect(303,base+'/prospects');
+ });
  app.post(base+'/demos',...writes,async(req,res)=>{
   const raw=String(req.body?.websites||'').trim().split(/\s+/);
   if(!raw.length||raw.length>25)return res.status(422).send(page('Demo studio','<p>Enter up to 25 public website URLs.</p>'));
@@ -128,7 +154,7 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   if(section==='prospects'){
    const search=String(req.query.search||'').trim().slice(0,120);
    const rows=(await crm(c=>c.query("SELECT company,website,niche,location,pipeline_stage,last_contacted FROM respondo_crm.leads WHERE created_by='admin' AND ($1='' OR strpos(lower(concat_ws(' ',company,niche,location)),lower($1))>0) ORDER BY updated_at DESC LIMIT 100",[search]))).rows;
-   body='<form><label>Company, industry or city<input name="search" value="'+esc(search)+'"></label><button>Search saved leads</button></form>'+table(['Company','Website','Industry','Location','Stage','Last contacted'],rows.map(r=>[r.company,r.website,r.niche,r.location,r.pipeline_stage,r.last_contacted]),'No matching saved prospects.')+link('/sales/find-leads','Discover companies in Sales');
+   body='<form method="post" action="'+base+'/prospects/search"><h2>Discover companies in Finland</h2>'+input('Industry','industry')+input('City','city')+'<label>Number of results<input type="number" min="1" max="15" value="10" name="count" required></label><button>Search public sources</button></form><h2>Search history</h2>'+await saved(req,'search')+'<form><label>Company, industry or city<input name="search" value="'+esc(search)+'"></label><button>Search saved leads</button></form>'+table(['Company','Website','Industry','Location','Stage','Last contacted'],rows.map(r=>[r.company,r.website,r.niche,r.location,r.pipeline_stage,r.last_contacted]),'No matching saved prospects.')+link('/sales/find-leads','Discover companies in Sales');
   }
   if(section==='demos'){
    const rows=(await crm(c=>c.query("SELECT l.company,d.slug FROM respondo_crm.public_outreach_demos d JOIN respondo_crm.leads l ON l.id=d.lead_id AND l.created_by=d.created_by WHERE d.created_by='admin' ORDER BY l.updated_at DESC LIMIT 100"))).rows;
