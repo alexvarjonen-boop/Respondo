@@ -56,7 +56,7 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   const share=r.kind==='audit'?'<form method="post" action="'+base+'/document/'+r.id+'/share"><button name="mode" value="'+(r.share_id?'revoke':'publish')+'">'+(r.share_id?'Revoke shared link':'Create shared link')+'</button></form>':'';
   const demo=r.kind==='audit'||r.kind==='demo'?link('/?demo=1&sales_preview=1&website='+encodeURIComponent(r.kind==='demo'?r.body:r.title),'Open interactive company demo'):'';
   const edit=r.kind==='content'?'<form method="post" action="'+base+'/document/'+r.id+'/edit"><label>Title<input required maxlength="200" name="title" value="'+esc(r.title)+'"></label><label>Draft<textarea rows="9" required maxlength="8000" name="body">'+esc(r.body)+'</textarea></label><button>Save changes</button></form>'+link(base+'/document/'+r.id+'/export','Export text'):'';
-  return res.send(page(r.title,'<pre>'+esc(r.body)+'</pre>'+demo+edit+share+(r.share_id?link('/growth-audit/'+r.share_id,'Open shared audit'):'')+link(base+'/'+r.kind,'Back to '+destinations[r.kind])));
+  return res.send(page(r.title,'<pre>'+esc(r.body)+'</pre>'+demo+edit+share+(r.share_id?link('/growth-audit/'+r.share_id,'Open shared audit'):'')+link(base+'/'+(r.kind==='demo'?'demos':r.kind),'Back to '+destinations[r.kind==='demo'?'demos':r.kind])));
  });
  app.post(base+'/document/:id/edit',...writes,async(req,res)=>{
   const title=String(req.body?.title||'').trim(),body=String(req.body?.body||'').trim();
