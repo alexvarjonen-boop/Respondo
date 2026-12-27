@@ -35,3 +35,14 @@ Production baseline: b4bec25fc0293c5d0fad824605e4264226111397 on Railway, featur
 19. [ ] Perform production smoke checks without creating customers, charges, rewards or sending email.
 
 No release approval follows from checking in this file. Keep unfinished routes off production.
+
+## Integration and verification log
+
+- PR 669 contains the operator-only eight-card launcher and CRM-backed workspaces. Website audit and Content studio save real documents. An operator can grant and revoke a public audit link. Content drafts can be edited and exported. Demo batches use the shipped cinematic demo and accept up to 25 sites.
+- The six paying-customer targets use live active subscriptions plus verified positive subscription invoice evidence. Unavailable Stripe data has its own state. The conversion view also reports Sales-attributed subscriptions separately.
+- Static English guides exist for 12 use cases under /industries. Each links to a real website demo and the bounded public assessment. Search demand, indexing and field CWV still need measurement.
+- Read-only infrastructure inventory found respondo-web-hotfix on Railway and a healthy Respondo Supabase project. The existing CRM lead, partner and site visit tables are present. No Growth database migration has been run by this work in production.
+- Stripe lists live recurring prices of EUR 99 monthly and EUR 948 yearly for Respondo AI, consistent with CURRENT_PRICE_CENTS. Other active legacy prices exist. No product, price or subscription was changed.
+- CI run 52034978210 on 3080fd2d passed 3,522 tests, including a real temporary PostgreSQL schema, HTTP save/reload/public share/revoke and unauthorized role checks. This is intermediate evidence; use CI on the latest head for release decisions.
+- Operator verification still required: confirm the database backup is restorable before migration, authorized owner smoke, legacy subscriptions, provider connections and Zoner approval-only sending. GSC Wizard refused read access because the trial expired; no paid plan was started. Use an existing free verified Search Console connection instead.
+- Full outreach delivery, campaign approvals, unsubscribe/suppression, cohort attribution, recurring commission reconciliation, finance accounting, partner portal, complete SEO research, advanced retention, load testing and end-to-end rollout acceptance remain open. No live emails, financial rewards, or billing modifications are part of testing.
