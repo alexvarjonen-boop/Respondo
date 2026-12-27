@@ -49,6 +49,24 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   const rows=(await docs(req,c=>c.query('SELECT id,title,share_id FROM public.owner_growth_documents WHERE owner_id=$1 AND kind=$2 ORDER BY created_at DESC LIMIT 100',[req.user.sub,kind]))).rows;
   return rows.map(r=>link(base+'/document/'+r.id,r.title)).join('')||'<p>No saved '+(kind==='audit'?'audits':kind==='demo'?'demos':'drafts')+' yet.</p>';
  };
+
+ // Public self-assessment uses the normal pinned website reader and cannot
+ // write or publish anything in the operator workspace.
+ let activeAudits=0;
+ const publicLimit=rateLimit({windowMs:3600000,limit:4,standardHeaders:true,legacyHeaders:false});
+ const auditForm='<form method="post">'+input('Your company website','website','url')+'<button>Analyze website</button></form>';
+ app.get('/website-assessment',headers,(req,res)=>res.send(page('Free customer service website audit',auditForm,null)));
+ app.post('/website-assessment',headers,sameOrigin,publicLimit,async(req,res)=>{
+  let url;try{url=new URL(req.body?.website);if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.href.length>1000)throw Error();}catch{return res.status(422).send(page('Website audit','<p>Enter a valid website URL.</p>'+auditForm,null));}
+  if(activeAudits>=2)return res.status(429).set('Retry-After','30').send(page('Website audit','<p>The reader is busy. Please retry in a moment.</p>'+auditForm,null));
+  activeAudits++;
+  try{
+   const bundle=await fetchBundle(url.href,6,8000,null,{storefrontLimit:0,sitemapLimit:12});
+   const report=auditWebsite(bundle,candidates(bundle));
+   return res.send(page('Customer service website audit','<pre>'+esc(auditText(report))+'</pre>'+link('/?demo=1&sales_preview=1&website='+encodeURIComponent(url.href),'Try the assistant on this website'),null));
+  }catch{return res.status(422).send(page('Website audit','<p>The public pages could not be read. Check the URL and retry.</p>'+auditForm,null));}
+  finally{activeAudits--;}
+ });
  app.get(base,...guard,(req,res)=>res.send(home()));
  app.get(base+'/document/:id',...guard,async(req,res)=>{
   if(!uuid(req.params.id))return res.sendStatus(404);
