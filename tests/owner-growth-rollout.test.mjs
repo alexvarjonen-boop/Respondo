@@ -43,6 +43,14 @@ test('owner can persist and reload an audit, publish it explicitly, then revoke 
  await post(path+'/share',{mode:'publish'});const html=await (await get(path,'owner')).text();
  const shared=html.match(/href="(\/growth-audit\/[a-f0-9-]+)"/)[1];assert.equal((await get(shared)).status,200);
  await post(path+'/share',{mode:'revoke'});assert.equal((await get(shared)).status,404);
+
+ const searchId=randomUUID();
+ const savedList={leads:[{business_id:'1234567-8',company:'=Sample',website:'https://shop.example/',niche:'Retail'}]};
+ await db.query('INSERT INTO '+schema+".owner_growth_documents(id,owner_id,kind,title,body) VALUES($1,$2,'search','Search',$3)",[searchId,user,JSON.stringify(savedList)]);
+ const list='/owner/growth/document/'+searchId;
+ assert.match(await (await get(list,'owner')).text(),/Audit website/);
+ assert.equal((await get(list+'/prospects.csv','seller')).status,403);
+ assert.match(await (await get(list+'/prospects.csv','owner')).text(),/"'=Sample"/);
  const urls='https://one.example/\nhttps://two.example/\nhttps://one.example/';
  for(let i=0;i<2;i++)assert.equal((await post('/owner/growth/demos',{websites:urls})).status,303);
  const items=(await db.query('SELECT id FROM '+schema+".owner_growth_documents WHERE kind='demo'")).rows;
