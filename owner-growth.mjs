@@ -87,6 +87,12 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
     const entries=search.leads.map(row=>'<section><h2>'+esc(row.company)+'</h2><p>'+esc(row.website)+' · '+esc(row.business_id)+'</p><p>'+esc(row.current_site_weaknesses||'')+'</p><p>'+esc(row.phone_source||row.website)+'</p>'+link(base+'/audit?website='+encodeURIComponent(row.website),'Audit website')+link('/?demo=1&sales_preview=1&website='+encodeURIComponent(row.website),'Preview company demo')+'<label><input type="checkbox" name="selected" value="'+esc(row.business_id)+'"> Save to Sales</label></section>').join('');
     return res.send(page(r.title,(search.partial?'<p>Partial results from the public register and company websites.</p>':'')+(entries?'<form method="post" action="'+base+'/prospects/import/'+r.id+'">'+entries+'<button>Save selected companies</button></form>':'<p>No verified new companies found.</p>')+link(base+'/document/'+r.id+'/prospects.csv','Export prospect list as CSV')+link(base+'/prospects','Back to prospects')));
   }
+  if(r.kind==='demo'){
+   const action=base+'/demos/'+r.id;
+   const controls='<form method="post" action="'+action+'/rename">'+input('Demo name','title','text',r.title)+'<button>Save name</button></form>'+
+    '<details><summary>Remove saved demo</summary><form method="post" action="'+action+'/remove"><p>This removes the website from your saved demos.</p><button>Remove from Demo studio</button></form></details>';
+   return res.send(page(r.title,'<p>'+esc(r.body)+'</p>'+link('/?demo=1&sales_preview=1&website='+encodeURIComponent(r.body),'Open interactive company demo')+controls+link(base+'/demos','Back to Demo studio')));
+  }
   const share=r.kind==='audit'?'<form method="post" action="'+base+'/document/'+r.id+'/share"><button name="mode" value="'+(r.share_id?'revoke':'publish')+'">'+(r.share_id?'Revoke shared link':'Create shared link')+'</button></form>':'';
   const demo=r.kind==='audit'||r.kind==='demo'?link('/?demo=1&sales_preview=1&website='+encodeURIComponent(r.kind==='demo'?r.body:r.title),'Open interactive company demo'):'';
   const edit=r.kind==='content'?'<form method="post" action="'+base+'/document/'+r.id+'/edit"><label>Title<input required maxlength="200" name="title" value="'+esc(r.title)+'"></label><label>Draft<textarea rows="9" required maxlength="8000" name="body">'+esc(r.body)+'</textarea></label><label>Planned date<input type="date" name="planned_date" value="'+esc(r.planned_date||'')+'"></label><button>Save changes</button></form>'+link(base+'/document/'+r.id+'/export','Export text'):'';
@@ -144,6 +150,18 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
     return res.status(error.status||422).send(page('Find prospects','<p>Selection could not be saved. Check existing contacts and select available companies.</p>'));
   }
   res.redirect(303,base+'/prospects');
+ });
+ app.post(base+'/demos/:id/rename',...writes,async(req,res)=>{
+  if(!uuid(req.params.id))return res.sendStatus(404);
+  const title=String(req.body?.title||'').trim();
+  if(!title||title.length>200)return res.sendStatus(422);
+  const result=await docs(req,c=>c.query("UPDATE public.owner_growth_documents SET title=$3 WHERE id=$1 AND owner_id=$2 AND kind='demo'",[req.params.id,req.user.sub,title]));
+  return result.rowCount?res.redirect(303,base+'/document/'+req.params.id):res.sendStatus(404);
+ });
+ app.post(base+'/demos/:id/remove',...writes,async(req,res)=>{
+  if(!uuid(req.params.id))return res.sendStatus(404);
+  const result=await docs(req,c=>c.query("DELETE FROM public.owner_growth_documents WHERE id=$1 AND owner_id=$2 AND kind='demo'",[req.params.id,req.user.sub]));
+  return result.rowCount?res.redirect(303,base+'/demos'):res.sendStatus(404);
  });
  app.post(base+'/demos',...writes,async(req,res)=>{
   const raw=String(req.body?.websites||'').trim().split(/\s+/);
