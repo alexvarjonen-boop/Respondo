@@ -14866,9 +14866,14 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
         'SELECT count(*)::int uses FROM referral_redemptions WHERE referrer_user_id=$1 AND stripe_discount_applied=TRUE',
         [req.user.sub],
       );
+      const referralHistory=await q(
+        'SELECT created_at,stripe_discount_applied FROM referral_redemptions WHERE referrer_user_id=$1 ORDER BY created_at DESC,id DESC LIMIT 25',
+        [req.user.sub],
+      );
       const uses = referralUses.rows[0]?.uses || 0;
       referral = {
         code: referralCode,
+        history:referralHistory.rows,
         uses,
         available: uses === 0,
         shareUrl: `${BASE}/tilaus?plan=monthly&ref=${encodeURIComponent(referralCode)}`,
