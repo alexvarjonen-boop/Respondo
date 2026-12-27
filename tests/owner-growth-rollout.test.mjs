@@ -44,3 +44,18 @@ test('owner can persist and reload an audit, publish it explicitly, then revoke 
  const shared=html.match(/href="(\/growth-audit\/[a-f0-9-]+)"/)[1];assert.equal((await get(shared)).status,200);
  await post(path+'/share',{mode:'revoke'});assert.equal((await get(shared)).status,404);
 });
+
+import {activePaidCustomers} from '../growth-paid-goals.mjs';
+import {industryPaths,industryPage} from '../industry-guides.mjs';
+test('paying-customer goals deduplicate active customers and exclude zero-value and unmatched subscriptions',async()=>{
+ const sub=(id,amount)=>({id,customer:'a',status:'active',livemode:true,latest_invoice:{status:'paid',amount_paid:amount}});
+ const batches=[{data:[sub('s1',10)],has_more:true},{data:[sub('s2',15),sub('s3',0),{...sub('s4',10),customer:'b'}],has_more:false}];
+ const count=await activePaidCustomers({subscriptions:{list:async()=>batches.shift()}},async()=>new Map([['a',{paidSubscriptions:new Map([['a:s1',1],['a:s2',1]])}]]));
+ assert.equal(count,1);
+});
+test('industry guides have distinct titles, canonical URLs, real demo links and structured data',()=>{
+ const titles=new Set();
+ for(const path of industryPaths){const html=industryPage(path,'https://respondoai.fi');assert.ok(html.includes('href="https://respondoai.fi'+path+'"'));assert.ok(html.includes('href="/?demo=1"'));
+  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);titles.add(schema.name);}
+ assert.equal(titles.size,13);assert.equal(industryPage('/industries/unknown','https://example.test'),null);
+});
