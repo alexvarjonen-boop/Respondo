@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {industryPaths} from '../industry-guides.mjs';
 import {app} from '../server.mjs';
 
 test('every sitemap page returns 200, canonical self, indexable HTML and reciprocal sitemap alternates',async t=>{
@@ -15,8 +16,8 @@ test('every sitemap page returns 200, canonical self, indexable HTML and recipro
   const alt=Object.fromEntries([...row.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(m=>[m[1],pathOf(m[2])]));
   return {loc,alt};
  });
- const allowed=new Set(['/','/tietoturva','/kayttoehdot','/yritystiedot','/tietosuoja','/evasteet','/dpa','/tools/asiakaspalvelubotti-testi.html','/tools/ai-chatbot-evaluation.html']);
- assert.equal(pages.length,9,'seven English public pages and two independent static assessment tools');
+ const allowed=new Set([...industryPaths,'/','/tietoturva','/kayttoehdot','/yritystiedot','/tietosuoja','/evasteet','/dpa','/tools/asiakaspalvelubotti-testi.html','/tools/ai-chatbot-evaluation.html']);
+ assert.equal(pages.length,allowed.size,'public pages, industry guides and independent static assessment tools');
  for(const page of pages)assert.ok(allowed.has(new URL(page.loc,base).pathname),page.loc+' must not expose retired marketing pages');
  for(const path of allowed)assert.ok(pages.some(p=>new URL(p.loc,base).pathname===path),'missing '+path);
  const known=new Map(pages.map(p=>[p.loc,p]));
