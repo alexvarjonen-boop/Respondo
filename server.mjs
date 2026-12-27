@@ -3174,8 +3174,14 @@ function productPriceText(product,lang='fi') {
   if(Number.isFinite(product.maxPrice)&&product.maxPrice>product.price) return format(product.price)+'–'+format(product.maxPrice);
   return format(product.price);
 }
+function swedishDiscoveryQuestion(value) {
+  const match=/^(?:hej )?va (saljer|gor|erbjuder) ni(?: tack)?$/.exec(normalizeSearchText(value));
+  if(!match)return '';
+  const verbs={saljer:'säljer',gor:'gör',erbjuder:'erbjuder'};
+  return 'Vad '+verbs[match[1]]+' ni?';
+}
 function broadProductQuestion(value) {
-  const q=normalizeSearchText(value);
+  const q=normalizeSearchText(swedishDiscoveryQuestion(value)||value);
   if(!q) return false;
   // Inventory overview is distinct from a named product, variant, price,
   // availability or shipping question. Finnish modifier words between
@@ -9077,11 +9083,10 @@ async function generateGroundedAnswer(args={}) {
     ...(Array.isArray(args.modelRows)?{modelRows:args.modelRows.filter(eligibleRow)}:{})};
   // Route colloquial Swedish discovery through the standard catalogue and
   // service paths. Keep specific product questions and stored chat text intact.
-  const shortSwedish = /^(?:hej )?va (saljer|gor|erbjuder) ni(?: tack)?$/.exec(normalizeSearchText(args.message));
-  const discoveryVerbs = {saljer:'säljer',gor:'gör',erbjuder:'erbjuder'};
+  const shortSwedish=swedishDiscoveryQuestion(args.message);
   const lang=shortSwedish?'sv':(['fi','sv','en'].includes(args.lang)?args.lang:'fi');
   args=shortSwedish
-    ? {...args,lang,message:'Vad '+discoveryVerbs[shortSwedish[1]]+' ni?'}
+    ? {...args,lang,message:shortSwedish}
     : {...args,lang};
   // Only server-selected first-party articles reach this path. Browser input
   // supplies the dialogue, never an article, organization or trusted answer.
