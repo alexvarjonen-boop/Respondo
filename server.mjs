@@ -1,3 +1,4 @@
+import {industryPaths,industryPage} from './industry-guides.mjs';
 import {requestedTerm,conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply,colloquialQuestion,catalogPriceConflicts,currentProductHelp,channelPolicy} from './service-followups.mjs';
 import {personalShipmentQuestion,returnRequest,shipmentLinks,wooShipments} from './shop-support.mjs';
 import {supportPurpose,serviceQuestion,asksPetPolicy,unconfirmedPetPolicy,durationFollowup,publishedSupportInstruction,serviceAdvice} from './support-routing.mjs';
@@ -10456,6 +10457,7 @@ app.get('/sitemap.xml', (req,res) => {
       );
     }
   }
+  for(const path of industryPaths)rows.push('<url><loc>'+escapeXml(SEO_CANONICAL_ORIGIN+path)+'</loc></url>');
   // The static assessment has exactly two real language variants.
   // Emit the same reciprocal hreflang relationships as in the actual HTML.
   const toolUrls={fi:SEO_CANONICAL_ORIGIN+'/tools/asiakaspalvelubotti-testi.html',en:SEO_CANONICAL_ORIGIN+'/tools/ai-chatbot-evaluation.html'};
@@ -10597,6 +10599,7 @@ app.get('/owner',ownerCenterHeaders,(req,res,next)=>{
 },auth,ownerTrafficOnly,(req,res)=>{
   return res.sendFile(path.join(__dirname,'private-owner-center.html'));
 });
+app.get(industryPaths,(req,res)=>res.type('html').send(industryPage(req.path.replace(/\/$/,'')||'/',SEO_CANONICAL_ORIGIN)));
 mountOwnerGrowth(app,{pool,auth,ownerOnly:ownerTrafficOnly,headers:ownerCenterHeaders,fetchBundle:fetchWebsiteBundle,candidates:essentialWebsiteCandidates});
 app.get('/api/owner/control-center/access',ownerCenterHeaders,auth,ownerTrafficOnly,(req,res)=>res.json({authorized:true}));
 
