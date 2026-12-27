@@ -180,6 +180,13 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   if(date===false||!channels.includes(channel)||!title||title.length>160||!body||body.length>8000)return res.status(422).send(page('Content studio','<p>Choose a channel and enter a title and draft within the indicated limits.</p>'));
   const id=randomUUID();await docs(req,c=>c.query("INSERT INTO public.owner_growth_documents(id,owner_id,kind,title,body,planned_date) VALUES($1,$2,'content',$3,$4,$5)",[id,req.user.sub,channel+' · '+title,body,date]));res.redirect(303,base+'/document/'+id);
  });
+ app.get(base+'/outreach/:id',...guard,async(req,res)=>{
+  if(!uuid(req.params.id))return res.sendStatus(404);
+  const draft=(await crm(c=>c.query("SELECT company,to_email,subject,body,status FROM respondo_crm.outreach_emails WHERE id=$1 AND created_by='admin'",[req.params.id]))).rows[0];
+  if(!draft)return res.sendStatus(404);
+  return res.send(page(draft.company,table(['Recipient','Status'],[[draft.to_email,draft.status]],'')+
+   '<h2>'+esc(draft.subject)+'</h2><pre>'+esc(draft.body)+'</pre>'+link(base+'/outreach','Back to Outreach')));
+ });
  app.get(base+'/:section',...guard,async(req,res)=>{
   const section=req.params.section;if(!Object.hasOwn(destinations,section))return res.sendStatus(404);
   let body='';
@@ -199,8 +206,8 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
    body='<form method="post"><label>Company websites (one per line, up to 25)<textarea required name="websites" rows="4"></textarea></label><button>Create demo links</button></form>'+await saved(req,'demo')+(rows.map(r=>link('/demo/'+encodeURIComponent(r.slug),r.company)).join('')||'<p>No saved demos yet.</p>')+link('/demo','Build an interactive website demo');
   }
   if(section==='outreach'){
-   const rows=(await crm(c=>c.query("SELECT company,subject,status FROM respondo_crm.outreach_emails WHERE created_by='admin' ORDER BY updated_at DESC LIMIT 100"))).rows;
-   body=table(['Company','Subject','Status'],rows.map(r=>[r.company,r.subject,r.status]),'No outreach drafts yet.')+link('/sales/outreach','Open outreach library');
+   const rows=(await crm(c=>c.query("SELECT id,company,subject,status FROM respondo_crm.outreach_emails WHERE created_by='admin' ORDER BY updated_at DESC LIMIT 100"))).rows;
+   body=(rows.map(r=>'<section><h2>'+esc(r.company)+'</h2><p>'+esc(r.status)+'</p>'+link(base+'/outreach/'+r.id,r.subject||'Preview draft')+'</section>').join('')||'<p>No outreach drafts yet.</p>')+link('/sales/outreach','Open outreach library');
   }
   if(section==='partners'){
    const rows=(await pool.query('SELECT full_name,email,status FROM respondo_sales.partners ORDER BY created_at DESC LIMIT 100')).rows;
