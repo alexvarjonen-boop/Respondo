@@ -43,6 +43,17 @@ test('owner can persist and reload an audit, publish it explicitly, then revoke 
  await post(path+'/share',{mode:'publish'});const html=await (await get(path,'owner')).text();
  const shared=html.match(/href="(\/growth-audit\/[a-f0-9-]+)"/)[1];assert.equal((await get(shared)).status,200);
  await post(path+'/share',{mode:'revoke'});assert.equal((await get(shared)).status,404);
+ const urls='https://one.example/\nhttps://two.example/\nhttps://one.example/';
+ for(let i=0;i<2;i++)assert.equal((await post('/owner/growth/demos',{websites:urls})).status,303);
+ const items=(await db.query('SELECT id FROM '+schema+".owner_growth_documents WHERE kind='demo'")).rows;
+ assert.equal(items.length,2);
+ assert.match(await (await get('/owner/growth/document/'+items[0].id,'owner')).text(),/sales_preview=1/);
+ const content=await post('/owner/growth/content',{channel:'LinkedIn',title:'Initial',body:'Draft only'});
+ const draft=content.headers.get('location');
+ assert.equal((await post(draft+'/edit',{title:'Updated',body:'Saved revision'})).status,303);
+ assert.equal(await (await get(draft+'/export','owner')).text(),'Updated\n\nSaved revision');
+ assert.equal((await post(draft+'/share',{mode:'publish'})).status,404);
+
 });
 
 import {activePaidCustomers} from '../growth-paid-goals.mjs';
