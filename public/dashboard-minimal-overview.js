@@ -36,6 +36,20 @@ export function createMinimalOverview({workspace,translate:t,navigate}){
      ];
      if(!metrics.some(([,n])=>n>0))weeklyBody.append(el('p','',t('Ei kirjattua toimintaa viimeisen seitsemän päivän aikana.','Ingen registrerad aktivitet under de senaste sju dagarna.','No activity recorded in the last seven days.')));
      else for(const [label,n] of metrics)weeklyBody.append(el('p','',label+' · '+(Number.isFinite(n)?n:'—')));
+     const feedback=stats.responseFeedback;
+     if(feedback && (feedback.helpful||feedback.unhelpful))weeklyBody.append(el('p','',t('Hyödyllisiä vastauksia','Hjälpsamma svar','Answers marked helpful')+' · '+feedback.helpful+' / '+(feedback.helpful+feedback.unhelpful)));
+     for(const topic of stats.topics||[])weeklyBody.append(el('p','',topic.subject+' · '+topic.messages+' '+t('viestiä','meddelanden','messages')+(topic.needs_review?' · '+t('Tarkista sivuston ohje','Granska anvisningen på webbplatsen','Review website guidance')+' ('+topic.needs_review+')':'')));
+     if(stats.reportedResolution?.yes>0){
+       const calc=el('details'),label=el('summary','',t('Arvioi viikon taloudellinen hyöty','Uppskatta veckans ekonomiska nytta','Estimate weekly financial benefit'));calc.append(label);
+       const fields=[t('Minuuttia vahvistettua ratkaisua kohti','Minuter per bekräftad lösning','Minutes per confirmed resolution'),t('Työtunnin kustannus (€)','Arbetskostnad per timme (€)','Hourly labour cost (€)'),t('Respondon kustannus samalta viikolta (€)','Respondos kostnad för samma vecka (€)','Respondo cost for the same week (€)')].map(caption=>{
+         const wrap=el('label','',caption),input=el('input');input.type='number';input.min='0';input.step='any';wrap.append(input);calc.append(wrap);return input;
+       });
+       const output=el('p');output.setAttribute('aria-live','polite');calc.append(output);
+       const update=()=>{const [m,h,c]=fields.map(f=>f.valueAsNumber);if(![m,h,c].every(n=>Number.isFinite(n)&&n>=0)||!c){output.textContent='';return;}
+         const hours=stats.reportedResolution.yes*m/60,net=hours*h-c;
+         output.textContent=t('Arvio syöttämilläsi oletuksilla','Uppskattning enligt dina antaganden','Estimate using your assumptions')+' · '+hours.toFixed(1)+' h · '+net.toFixed(2)+' € · ROI '+(100*net/c).toFixed(1)+'%';};
+       fields.forEach(f=>f.addEventListener('input',update));weeklyBody.append(calc);
+     }
    }catch{weeklyBody.textContent=t('Raporttia ei saatu ladattua. Sulje ja avaa uudelleen.','Rapporten kunde inte hämtas. Stäng och öppna igen.','Report unavailable. Close and reopen to retry.');}
    finally{loadingWeekly=false;}
  });
