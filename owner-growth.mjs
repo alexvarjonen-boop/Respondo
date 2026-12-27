@@ -7,9 +7,10 @@ import {modules,page,home,table,escapeHtml as esc} from './owner-growth-view.mjs
 export const growthSchema=`
  CREATE TABLE IF NOT EXISTS public.owner_growth_documents(
  id uuid PRIMARY KEY, owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
- kind text NOT NULL CHECK(kind IN ('audit','content')), title text NOT NULL, body text NOT NULL,
+ kind text NOT NULL CHECK(kind IN ('audit','content','demo')), title text NOT NULL, body text NOT NULL,
  share_id uuid UNIQUE, created_at timestamptz NOT NULL DEFAULT now(),
  CHECK(share_id IS NULL OR kind='audit'));
+ CREATE UNIQUE INDEX IF NOT EXISTS owner_growth_demo_site ON public.owner_growth_documents(owner_id,body) WHERE kind='demo';
  CREATE INDEX IF NOT EXISTS owner_growth_recent ON public.owner_growth_documents(owner_id,kind,created_at DESC);
  ALTER TABLE public.owner_growth_documents ENABLE ROW LEVEL SECURITY;
  ALTER TABLE public.owner_growth_documents FORCE ROW LEVEL SECURITY;
@@ -45,7 +46,7 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
  const docs=(req,run)=>transaction(pool,req.user.sub,'',run);
  const saved=async(req,kind)=>{
   const rows=(await docs(req,c=>c.query('SELECT id,title,share_id FROM public.owner_growth_documents WHERE owner_id=$1 AND kind=$2 ORDER BY created_at DESC LIMIT 100',[req.user.sub,kind]))).rows;
-  return rows.map(r=>link(base+'/document/'+r.id,r.title)).join('')||'<p>No saved '+(kind==='audit'?'audits':'drafts')+' yet.</p>';
+  return rows.map(r=>link(base+'/document/'+r.id,r.title)).join('')||'<p>No saved '+(kind==='audit'?'audits':kind==='demo'?'demos':'drafts')+' yet.</p>';
  };
  app.get(base,...guard,(req,res)=>res.send(home()));
  app.get(base+'/document/:id',...guard,async(req,res)=>{
@@ -53,8 +54,9 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   const r=(await docs(req,c=>c.query('SELECT id,kind,title,body,share_id FROM public.owner_growth_documents WHERE id=$1 AND owner_id=$2',[req.params.id,req.user.sub]))).rows[0];
   if(!r)return res.sendStatus(404);
   const share=r.kind==='audit'?'<form method="post" action="'+base+'/document/'+r.id+'/share"><button name="mode" value="'+(r.share_id?'revoke':'publish')+'">'+(r.share_id?'Revoke shared link':'Create shared link')+'</button></form>':'';
+  const demo=r.kind==='audit'||r.kind==='demo'?link('/?demo=1&sales_preview=1&website='+encodeURIComponent(r.kind==='demo'?r.body:r.title),'Open interactive company demo'):'';
   const edit=r.kind==='content'?'<form method="post" action="'+base+'/document/'+r.id+'/edit"><label>Title<input required maxlength="200" name="title" value="'+esc(r.title)+'"></label><label>Draft<textarea rows="9" required maxlength="8000" name="body">'+esc(r.body)+'</textarea></label><button>Save changes</button></form>'+link(base+'/document/'+r.id+'/export','Export text'):'';
-  return res.send(page(r.title,'<pre>'+esc(r.body)+'</pre>'+edit+share+(r.share_id?link('/growth-audit/'+r.share_id,'Open shared audit'):'')+link(base+'/'+r.kind,'Back to '+destinations[r.kind])));
+  return res.send(page(r.title,'<pre>'+esc(r.body)+'</pre>'+demo+edit+share+(r.share_id?link('/growth-audit/'+r.share_id,'Open shared audit'):'')+link(base+'/'+r.kind,'Back to '+destinations[r.kind])));
  });
  app.post(base+'/document/:id/edit',...writes,async(req,res)=>{
   const title=String(req.body?.title||'').trim(),body=String(req.body?.body||'').trim();
@@ -83,6 +85,17 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   const id=randomUUID();await docs(req,c=>c.query("INSERT INTO public.owner_growth_documents(id,owner_id,kind,title,body) VALUES($1,$2,'audit',$3,$4)",[id,req.user.sub,report.website,auditText(report)]));
   res.redirect(303,base+'/document/'+id);
  });
+ app.post(base+'/demos',...writes,async(req,res)=>{
+  const raw=String(req.body?.websites||'').trim().split(/\\s+/);
+  if(!raw.length||raw.length>25)return res.status(422).send(page('Demo studio','<p>Enter up to 25 public website URLs.</p>'));
+  const sites=new Map();
+  try{for(const value of raw){
+    const u=new URL(value);if(u.href.length>1000||!['http:','https:'].includes(u.protocol)||u.username||u.password||!u.hostname.includes('.')||u.search)throw Error();
+    u.hash='';sites.set(u.href,u.hostname);
+  }}catch{return res.status(422).send(page('Demo studio','<p>Use a public HTTP or HTTPS website URL without credentials or query parameters.</p>'));}
+  await docs(req,async c=>{for(const [url,name] of sites)await c.query("INSERT INTO public.owner_growth_documents(id,owner_id,kind,title,body) VALUES($1,$2,'demo',$3,$4) ON CONFLICT DO NOTHING",[randomUUID(),req.user.sub,name,url]);});
+  res.redirect(303,base+'/demos');
+ });
  app.post(base+'/content',...writes,async(req,res)=>{
   const channel=req.body?.channel,title=String(req.body?.title||'').trim(),body=String(req.body?.body||'').trim();
   if(!channels.includes(channel)||!title||title.length>160||!body||body.length>8000)return res.status(422).send(page('Content studio','<p>Choose a channel and enter a title and draft within the indicated limits.</p>'));
@@ -100,7 +113,7 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   }
   if(section==='demos'){
    const rows=(await crm(c=>c.query("SELECT l.company,d.slug FROM respondo_crm.public_outreach_demos d JOIN respondo_crm.leads l ON l.id=d.lead_id AND l.created_by=d.created_by WHERE d.created_by='admin' ORDER BY l.updated_at DESC LIMIT 100"))).rows;
-   body=(rows.map(r=>link('/demo/'+encodeURIComponent(r.slug),r.company)).join('')||'<p>No saved demos yet.</p>')+link('/demo','Build an interactive website demo');
+   body='<form method="post"><label>Company websites (one per line, up to 25)<textarea required name="websites" rows="4"></textarea></label><button>Create demo links</button></form>'+await saved(req,'demo')+(rows.map(r=>link('/demo/'+encodeURIComponent(r.slug),r.company)).join('')||'<p>No saved demos yet.</p>')+link('/demo','Build an interactive website demo');
   }
   if(section==='outreach'){
    const rows=(await crm(c=>c.query("SELECT company,subject,status FROM respondo_crm.outreach_emails WHERE created_by='admin' ORDER BY updated_at DESC LIMIT 100"))).rows;
