@@ -5480,6 +5480,8 @@ async function dashboard(options = {}) {
             <button type="button" id="copyReferralLink" data-url="${esc(referral.shareUrl)}" ${referral.available ? '' : 'disabled'}>${referral.available ? appText('Kopioi suosittelulinkki','Kopiera rekommendationslänk','Copy referral link') : appText('Linkki käytetty','Länken är använd','Link used')}</button>
             <small>${referral.available ? appText('1 käyttökerta jäljellä','1 användning kvar','1 use remaining') : appText('Käytetty','Använd','Used')}</small>
           </div>
+          <details><summary>${appText('Suositteluhistoria','Rekommendationshistorik','Referral history')}</summary>
+          ${referral.history?.length?'<ul>'+referral.history.map(entry=>'<li>'+esc(String(entry.created_at||'').slice(0,10))+' · '+(entry.stripe_discount_applied?appText('Alennus lisätty','Rabatt tillagd','Discount applied'):appText('Koodi kirjattu','Kod registrerad','Code recorded'))+'</li>').join('')+'</ul>':'<p>'+appText('Ei kirjattuja suositteluja.','Inga registrerade rekommendationer.','No recorded referrals yet.')+'</p>'}</details>
         </div>
       </section>` : ''}
 

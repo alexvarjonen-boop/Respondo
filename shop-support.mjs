@@ -7,7 +7,7 @@ function clauses(message){
 export function returnRequest(message){
  return clauses(message).some(part=>{
   if(/\b(?:jos|mikali|if|om|en halua|don't want|do not want|vill inte)\b/.test(part))return false;
-  return /\b(?:halu(?:a(?:n|isin)|isin)|tahdon)\s+palauttaa\b|\b(?:aloita palautus|teen palautuksen|haluan tehda palautuksen|i (?:want|need|would like) to return|i'd like to return|start (?:a |my )?return|jag vill (?:returnera|lamna tillbaka)|jag skulle vilja returnera|starta en retur)\b/.test(part);
+  return /\b(?:halu(?:a(?:n|isin)|isin)|tahdon)\s+(?:(?:myos|viel[aä])\s+)?palauttaa\b|\b(?:aloita palautus|teen palautuksen|haluan tehda palautuksen|i (?:also )?(?:want|need|would like) to return|i'd like to return|start (?:a |my )?return|jag vill (?:ocksa )?(?:returnera|lamna tillbaka)|jag skulle vilja returnera|starta en retur)\b/.test(part);
  });
 }
 export function personalShipmentQuestion(message){

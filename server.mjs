@@ -1,3 +1,7 @@
+import {scrapeLeads as discoverGrowthLeads} from './sales-scrape-leads.mjs';
+import {prhCompanies as parseGrowthCompanies} from './sales-growth.mjs';
+import {activePaidCustomers} from './growth-paid-goals.mjs';
+import {industryPaths,industryPage} from './industry-guides.mjs';
 import {requestedTerm,conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply,colloquialQuestion,catalogPriceConflicts,currentProductHelp,channelPolicy} from './service-followups.mjs';
 import {personalShipmentQuestion,returnRequest,shipmentLinks,wooShipments} from './shop-support.mjs';
 import {supportPurpose,serviceQuestion,asksPetPolicy,unconfirmedPetPolicy,durationFollowup,publishedSupportInstruction,serviceAdvice} from './support-routing.mjs';
@@ -8,6 +12,7 @@ import {demoFormReply} from './demo-form-continuation.mjs';
 import {intakeCapabilityAnswer} from './intake-interruption.mjs';
 import {importedFormTurn,isWebsiteFormRow} from './website-forms.mjs';
 import {ensureRenoCheckpointSchema,getRenoCheckpoint,saveRenoCheckpoint,renoBusinessSignals} from './reno-business.mjs';
+import {mountOwnerGrowth,growthSchema} from './owner-growth.mjs';
 import {ensureRenoSchema,renoSettings,saveRenoSettings,saveRenoMemory,runRenoInternalTasks,renoConversion} from './reno-autonomy.mjs';
 import {withRenoHat} from './public/reno-season.mjs';
 import { parseRequestCookies } from './request-cookies.mjs';
@@ -7193,7 +7198,8 @@ async function fetchWebsiteBundle(value, maxPages = 10000, timeBudgetMs = 65000,
   const pageDocuments = pages.map((page) => ({
     url:page.url,
     ...page.document,
-  })).filter((page) => page.text.length > 0 || page.links.length > 0 || page.structuredFacts?.length > 0 || page.products?.length > 0 || page.contactForm || page.unreadForm);
+  })).filter((page) => page.text.length > 0 || page.links.length > 0 || page.structuredFacts?.length > 0 || page.products?.length > 0 || page.contactForm || page.unreadForm ||
+    [page.websiteForms,page.faqPairs,page.servicePairs,page.specPairs,page.termPairs,page.storeAvailabilityFacts].some(items=>items?.length));
 
   // SPA/client-rendered sites often keep their visible copy in same-origin JS bundles.
   // Read strings from those bundles without executing them so prices, trial terms and
@@ -7214,6 +7220,7 @@ async function fetchWebsiteBundle(value, maxPages = 10000, timeBudgetMs = 65000,
     pages:pageDocuments.map((x) => x.url),
     links:[...new Set(pageDocuments.flatMap(doc => doc.links.map(link => link.url)))].slice(0, 10000),
     mediaImport:{results:mediaResults,attempted:mediaQueue.size,failed:mediaFailures.failed,skipped:mediaFailures.skipped},
+    remainingQueuedPages:queue.length,
     crawlIncomplete:queue.length>0||crawlFailures>0,
     crawlFailures,
   };
@@ -10453,6 +10460,7 @@ app.get('/sitemap.xml', (req,res) => {
       );
     }
   }
+  for(const path of industryPaths)rows.push('<url><loc>'+escapeXml(SEO_CANONICAL_ORIGIN+path)+'</loc></url>');
   // The static assessment has exactly two real language variants.
   // Emit the same reciprocal hreflang relationships as in the actual HTML.
   const toolUrls={fi:SEO_CANONICAL_ORIGIN+'/tools/asiakaspalvelubotti-testi.html',en:SEO_CANONICAL_ORIGIN+'/tools/ai-chatbot-evaluation.html'};
@@ -10594,6 +10602,9 @@ app.get('/owner',ownerCenterHeaders,(req,res,next)=>{
 },auth,ownerTrafficOnly,(req,res)=>{
   return res.sendFile(path.join(__dirname,'private-owner-center.html'));
 });
+app.get(industryPaths,(req,res)=>res.type('html').send(industryPage(req.path.replace(/\/$/,'')||'/',SEO_CANONICAL_ORIGIN)));
+mountOwnerGrowth(app,{pool,auth,ownerOnly:ownerTrafficOnly,headers:ownerCenterHeaders,fetchBundle:fetchWebsiteBundle,candidates:essentialWebsiteCandidates,paidCount:cachedGrowthPaidCount,
+  findProspects:(sales,input)=>discoverGrowthLeads({sales,input,pool,parse:data=>parseGrowthCompanies(data,salesNameKey),fetchPublicHtml})});
 app.get('/api/owner/control-center/access',ownerCenterHeaders,auth,ownerTrafficOnly,(req,res)=>res.json({authorized:true}));
 
 // Private administration is never served through public static middleware.
@@ -14577,6 +14588,14 @@ async function getFoundingHistory(){
   })();
   try{return await foundingHistoryPending}finally{foundingHistoryPending=null}
 }
+let growthPaidCache=null,growthPaidPending=null;
+async function cachedGrowthPaidCount(){
+ if(growthPaidCache&&growthPaidCache.until>Date.now())return growthPaidCache.count;
+ if(!growthPaidPending)growthPaidPending=activePaidCustomers(stripe,getFoundingHistory).then(count=>{
+   growthPaidCache={count,until:Date.now()+300000};return count;
+ }).finally(()=>{growthPaidPending=null});
+ return growthPaidPending;
+}
 // Only coarse aggregate usage, never workspace identifiers, domains or geolocation.
 // Release dates are opt-in operator configuration, never automatically invented.
 app.get('/api/public/brand-drop',(req,res)=>{
@@ -14847,9 +14866,14 @@ app.get('/api/app/dashboard', auth, ownerOnly, subscribed, async (req, res) => {
         'SELECT count(*)::int uses FROM referral_redemptions WHERE referrer_user_id=$1 AND stripe_discount_applied=TRUE',
         [req.user.sub],
       );
+      const referralHistory=await q(
+        'SELECT created_at,stripe_discount_applied FROM referral_redemptions WHERE referrer_user_id=$1 ORDER BY created_at DESC,id DESC LIMIT 25',
+        [req.user.sub],
+      );
       const uses = referralUses.rows[0]?.uses || 0;
       referral = {
         code: referralCode,
+        history:referralHistory.rows,
         uses,
         available: uses === 0,
         shareUrl: `${BASE}/tilaus?plan=monthly&ref=${encodeURIComponent(referralCode)}`,
@@ -20844,6 +20868,7 @@ async function start() {
     await withRuntimeSchemaLock(() => ensureRuntimeSchema());
     await withRuntimeSchemaLock(() => ensureScheduledQualitySchema(pool));
     await withRuntimeSchemaLock(() => ensureRenoSchema(pool));
+    await withRuntimeSchemaLock(() => pool.query(growthSchema));
     await withRuntimeSchemaLock(() => ensureRenoCheckpointSchema(pool));
     await withRuntimeSchemaLock(() => ensureWidgetIssueSchema(pool));
     await withRuntimeSchemaLock(() => ensureOwnerSalesSchema(pool));
