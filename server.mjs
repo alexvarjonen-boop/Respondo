@@ -1,3 +1,4 @@
+import {activePaidCustomers} from './growth-paid-goals.mjs';
 import {industryPaths,industryPage} from './industry-guides.mjs';
 import {requestedTerm,conversationClosed,repeatedQuestion,nextTroubleshootingStep,referencedOffer,formatPrevious,department,noticeReply,colloquialQuestion,catalogPriceConflicts,currentProductHelp,channelPolicy} from './service-followups.mjs';
 import {personalShipmentQuestion,returnRequest,shipmentLinks,wooShipments} from './shop-support.mjs';
@@ -10600,7 +10601,7 @@ app.get('/owner',ownerCenterHeaders,(req,res,next)=>{
   return res.sendFile(path.join(__dirname,'private-owner-center.html'));
 });
 app.get(industryPaths,(req,res)=>res.type('html').send(industryPage(req.path.replace(/\/$/,'')||'/',SEO_CANONICAL_ORIGIN)));
-mountOwnerGrowth(app,{pool,auth,ownerOnly:ownerTrafficOnly,headers:ownerCenterHeaders,fetchBundle:fetchWebsiteBundle,candidates:essentialWebsiteCandidates});
+mountOwnerGrowth(app,{pool,auth,ownerOnly:ownerTrafficOnly,headers:ownerCenterHeaders,fetchBundle:fetchWebsiteBundle,candidates:essentialWebsiteCandidates,paidCount:cachedGrowthPaidCount});
 app.get('/api/owner/control-center/access',ownerCenterHeaders,auth,ownerTrafficOnly,(req,res)=>res.json({authorized:true}));
 
 // Private administration is never served through public static middleware.
@@ -14583,6 +14584,14 @@ async function getFoundingHistory(){
     foundingHistoryCache={at:Date.now(),members};return members;
   })();
   try{return await foundingHistoryPending}finally{foundingHistoryPending=null}
+}
+let growthPaidCache=null,growthPaidPending=null;
+async function cachedGrowthPaidCount(){
+ if(growthPaidCache&&growthPaidCache.until>Date.now())return growthPaidCache.count;
+ if(!growthPaidPending)growthPaidPending=activePaidCustomers(stripe,getFoundingHistory).then(count=>{
+   growthPaidCache={count,until:Date.now()+300000};return count;
+ }).finally(()=>{growthPaidPending=null});
+ return growthPaidPending;
 }
 // Only coarse aggregate usage, never workspace identifiers, domains or geolocation.
 // Release dates are opt-in operator configuration, never automatically invented.
