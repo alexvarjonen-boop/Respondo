@@ -23,7 +23,7 @@ export function createMinimalOverview({workspace,translate:t,navigate}){
      const response=await fetch('/api/app/native/growth/weekly-report',{credentials:'same-origin',cache:'no-store'});
      if(!response.ok)throw Error();
      const report=await response.json();
-     const stats=report.report||report;
+     const stats=report.data;
      if(!Number.isFinite(stats.messages))throw Error();
      weeklyBody.replaceChildren();
      const metrics=[
