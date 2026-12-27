@@ -1,4 +1,5 @@
 import {rememberLeadSearch,importSearchLeads} from './sales-lead-import.mjs';
+import {prospectCsv} from './growth-prospect-export.mjs';
 import {payingGoals} from './growth-paid-goals.mjs';
 import {randomUUID} from 'node:crypto';
 import {rateLimit} from 'express-rate-limit';
@@ -34,7 +35,7 @@ const destinations=Object.fromEntries(modules.map(([key,title])=>[key,title]));
 const rangeIntervals={'Today':'today','7 days':'7 days','30 days':'30 days','90 days':'90 days','6 months':'6 months','1 year':'1 year','All time':null};
 const channels=['TikTok','Instagram Reels','YouTube Shorts','LinkedIn','Facebook'];
 const uuid=s=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(String(s));
-const input=(label,name,type='text')=>'<label>'+label+'<input required type="'+type+'" name="'+name+'"></label>';
+const input=(label,name,type='text',value='')=>'<label>'+label+'<input required type="'+type+'" name="'+name+'" value="'+esc(value)+'"></label>';
 const link=(href,label)=>'<p><a href="'+esc(href)+'">'+esc(label)+'</a></p>';
 function sameOrigin(req,res,next){
  try{if(req.headers['sec-fetch-site']==='cross-site'||new URL(req.headers.origin).host!==req.get('host'))return res.sendStatus(403);}catch{return res.sendStatus(403);}
@@ -75,8 +76,8 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   if(!r)return res.sendStatus(404);
   if(r.kind==='search'){
     const search=JSON.parse(r.body);
-    const entries=search.leads.map(row=>'<section><h2>'+esc(row.company)+'</h2><p>'+esc(row.website)+' · '+esc(row.business_id)+'</p><p>'+esc(row.current_site_weaknesses||'')+'</p><p>'+esc(row.phone_source||row.website)+'</p><label><input type="checkbox" name="selected" value="'+esc(row.business_id)+'"> Save to Sales</label></section>').join('');
-    return res.send(page(r.title,(search.partial?'<p>Partial results from the public register and company websites.</p>':'')+(entries?'<form method="post" action="'+base+'/prospects/import/'+r.id+'">'+entries+'<button>Save selected companies</button></form>':'<p>No verified new companies found.</p>')+link(base+'/prospects','Back to prospects')));
+    const entries=search.leads.map(row=>'<section><h2>'+esc(row.company)+'</h2><p>'+esc(row.website)+' · '+esc(row.business_id)+'</p><p>'+esc(row.current_site_weaknesses||'')+'</p><p>'+esc(row.phone_source||row.website)+'</p>'+link(base+'/audit?website='+encodeURIComponent(row.website),'Audit website')+link('/?demo=1&sales_preview=1&website='+encodeURIComponent(row.website),'Preview company demo')+'<label><input type="checkbox" name="selected" value="'+esc(row.business_id)+'"> Save to Sales</label></section>').join('');
+    return res.send(page(r.title,(search.partial?'<p>Partial results from the public register and company websites.</p>':'')+(entries?'<form method="post" action="'+base+'/prospects/import/'+r.id+'">'+entries+'<button>Save selected companies</button></form>':'<p>No verified new companies found.</p>')+link(base+'/document/'+r.id+'/prospects.csv','Export prospect list as CSV')+link(base+'/prospects','Back to prospects')));
   }
   const share=r.kind==='audit'?'<form method="post" action="'+base+'/document/'+r.id+'/share"><button name="mode" value="'+(r.share_id?'revoke':'publish')+'">'+(r.share_id?'Revoke shared link':'Create shared link')+'</button></form>':'';
   const demo=r.kind==='audit'||r.kind==='demo'?link('/?demo=1&sales_preview=1&website='+encodeURIComponent(r.kind==='demo'?r.body:r.title),'Open interactive company demo'):'';
@@ -88,6 +89,11 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   if(!uuid(req.params.id)||!title||title.length>200||!body||body.length>8000)return res.sendStatus(422);
   const updated=await docs(req,c=>c.query("UPDATE public.owner_growth_documents SET title=$3,body=$4 WHERE id=$1 AND owner_id=$2 AND kind='content'",[req.params.id,req.user.sub,title,body]));
   return updated.rowCount?res.redirect(303,base+'/document/'+req.params.id):res.sendStatus(404);
+ });
+ app.get(base+'/document/:id/prospects.csv',...guard,async(req,res)=>{
+  if(!uuid(req.params.id))return res.sendStatus(404);
+  const row=(await docs(req,c=>c.query("SELECT body FROM public.owner_growth_documents WHERE owner_id=$1 AND id=$2 AND kind='search'",[req.user.sub,req.params.id]))).rows[0];
+  return row?res.attachment('prospects.csv').type('text/csv').send(prospectCsv(JSON.parse(row.body).leads)):res.sendStatus(404);
  });
  app.get(base+'/document/:id/export',...guard,async(req,res)=>{
   if(!uuid(req.params.id))return res.sendStatus(404);
@@ -149,7 +155,7 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
  app.get(base+'/:section',...guard,async(req,res)=>{
   const section=req.params.section;if(!Object.hasOwn(destinations,section))return res.sendStatus(404);
   let body='';
-  if(section==='audit')body='<form method="post">'+input('Company website','website','url')+'<button>Run audit</button></form>'+await saved(req,'audit');
+  if(section==='audit')body='<form method="post">'+input('Company website','website','url',String(req.query.website||'').slice(0,1000))+'<button>Run audit</button></form>'+await saved(req,'audit');
   if(section==='content')body='<form method="post"><label>Channel<select name="channel">'+channels.map(c=>'<option>'+c+'</option>').join('')+'</select></label><label>Title<input required maxlength="160" name="title"></label><label>Draft<textarea required name="body" maxlength="8000" rows="8"></textarea></label><button>Save draft</button></form>'+await saved(req,'content');
   if(section==='prospects'){
    const search=String(req.query.search||'').trim().slice(0,120);
