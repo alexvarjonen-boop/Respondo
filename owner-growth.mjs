@@ -13,6 +13,8 @@ export const growthSchema=`
  kind text NOT NULL CHECK(kind IN ('audit','content','demo','search')), title text NOT NULL, body text NOT NULL,
  share_id uuid UNIQUE, created_at timestamptz NOT NULL DEFAULT now(),
  CHECK(share_id IS NULL OR kind='audit'));
+ ALTER TABLE public.owner_growth_documents ADD COLUMN IF NOT EXISTS planned_date date;
+ CREATE INDEX IF NOT EXISTS owner_growth_content_date ON public.owner_growth_documents(owner_id,planned_date) WHERE kind='content' AND planned_date IS NOT NULL;
  CREATE UNIQUE INDEX IF NOT EXISTS owner_growth_demo_site ON public.owner_growth_documents(owner_id,body) WHERE kind='demo';
  CREATE INDEX IF NOT EXISTS owner_growth_recent ON public.owner_growth_documents(owner_id,kind,created_at DESC);
  ALTER TABLE public.owner_growth_documents ENABLE ROW LEVEL SECURITY;
@@ -34,6 +36,12 @@ const base='/owner/growth';
 const destinations=Object.fromEntries(modules.map(([key,title])=>[key,title]));
 const rangeIntervals={'Today':'today','7 days':'7 days','30 days':'30 days','90 days':'90 days','6 months':'6 months','1 year':'1 year','All time':null};
 const channels=['TikTok','Instagram Reels','YouTube Shorts','LinkedIn','Facebook'];
+function plannedDate(value){
+ if(!value)return null;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const day=new Date(value+'T00:00:00Z');
+ return Number.isFinite(+day)&&day.toISOString().slice(0,10)===value?value:false;
+}
 const uuid=s=>/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(String(s));
 const input=(label,name,type='text',value='')=>'<label>'+label+'<input required type="'+type+'" name="'+name+'" value="'+esc(value)+'"></label>';
 const link=(href,label)=>'<p><a href="'+esc(href)+'">'+esc(label)+'</a></p>';
@@ -72,7 +80,7 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
  app.get(base,...guard,(req,res)=>res.send(home()));
  app.get(base+'/document/:id',...guard,async(req,res)=>{
   if(!uuid(req.params.id))return res.sendStatus(404);
-  const r=(await docs(req,c=>c.query('SELECT id,kind,title,body,share_id FROM public.owner_growth_documents WHERE id=$1 AND owner_id=$2',[req.params.id,req.user.sub]))).rows[0];
+  const r=(await docs(req,c=>c.query('SELECT id,kind,title,body,share_id,planned_date::text AS planned_date FROM public.owner_growth_documents WHERE id=$1 AND owner_id=$2',[req.params.id,req.user.sub]))).rows[0];
   if(!r)return res.sendStatus(404);
   if(r.kind==='search'){
     const search=JSON.parse(r.body);
@@ -81,13 +89,14 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
   }
   const share=r.kind==='audit'?'<form method="post" action="'+base+'/document/'+r.id+'/share"><button name="mode" value="'+(r.share_id?'revoke':'publish')+'">'+(r.share_id?'Revoke shared link':'Create shared link')+'</button></form>':'';
   const demo=r.kind==='audit'||r.kind==='demo'?link('/?demo=1&sales_preview=1&website='+encodeURIComponent(r.kind==='demo'?r.body:r.title),'Open interactive company demo'):'';
-  const edit=r.kind==='content'?'<form method="post" action="'+base+'/document/'+r.id+'/edit"><label>Title<input required maxlength="200" name="title" value="'+esc(r.title)+'"></label><label>Draft<textarea rows="9" required maxlength="8000" name="body">'+esc(r.body)+'</textarea></label><button>Save changes</button></form>'+link(base+'/document/'+r.id+'/export','Export text'):'';
+  const edit=r.kind==='content'?'<form method="post" action="'+base+'/document/'+r.id+'/edit"><label>Title<input required maxlength="200" name="title" value="'+esc(r.title)+'"></label><label>Draft<textarea rows="9" required maxlength="8000" name="body">'+esc(r.body)+'</textarea></label><label>Planned date<input type="date" name="planned_date" value="'+esc(r.planned_date||'')+'"></label><button>Save changes</button></form>'+link(base+'/document/'+r.id+'/export','Export text'):'';
   return res.send(page(r.title,'<pre>'+esc(r.body)+'</pre>'+demo+edit+share+(r.share_id?link('/growth-audit/'+r.share_id,'Open shared audit'):'')+link(base+'/'+(r.kind==='demo'?'demos':r.kind),'Back to '+destinations[r.kind==='demo'?'demos':r.kind])));
  });
  app.post(base+'/document/:id/edit',...writes,async(req,res)=>{
   const title=String(req.body?.title||'').trim(),body=String(req.body?.body||'').trim();
-  if(!uuid(req.params.id)||!title||title.length>200||!body||body.length>8000)return res.sendStatus(422);
-  const updated=await docs(req,c=>c.query("UPDATE public.owner_growth_documents SET title=$3,body=$4 WHERE id=$1 AND owner_id=$2 AND kind='content'",[req.params.id,req.user.sub,title,body]));
+  const date=plannedDate(req.body?.planned_date);
+  if(date===false||!uuid(req.params.id)||!title||title.length>200||!body||body.length>8000)return res.sendStatus(422);
+  const updated=await docs(req,c=>c.query("UPDATE public.owner_growth_documents SET title=$3,body=$4,planned_date=$5 WHERE id=$1 AND owner_id=$2 AND kind='content'",[req.params.id,req.user.sub,title,body,date]));
   return updated.rowCount?res.redirect(303,base+'/document/'+req.params.id):res.sendStatus(404);
  });
  app.get(base+'/document/:id/prospects.csv',...guard,async(req,res)=>{
@@ -149,14 +158,19 @@ export function mountOwnerGrowth(app,{pool,auth,ownerOnly,headers,fetchBundle,ca
  });
  app.post(base+'/content',...writes,async(req,res)=>{
   const channel=req.body?.channel,title=String(req.body?.title||'').trim(),body=String(req.body?.body||'').trim();
-  if(!channels.includes(channel)||!title||title.length>160||!body||body.length>8000)return res.status(422).send(page('Content studio','<p>Choose a channel and enter a title and draft within the indicated limits.</p>'));
-  const id=randomUUID();await docs(req,c=>c.query("INSERT INTO public.owner_growth_documents(id,owner_id,kind,title,body) VALUES($1,$2,'content',$3,$4)",[id,req.user.sub,channel+' · '+title,body]));res.redirect(303,base+'/document/'+id);
+  const date=plannedDate(req.body?.planned_date);
+  if(date===false||!channels.includes(channel)||!title||title.length>160||!body||body.length>8000)return res.status(422).send(page('Content studio','<p>Choose a channel and enter a title and draft within the indicated limits.</p>'));
+  const id=randomUUID();await docs(req,c=>c.query("INSERT INTO public.owner_growth_documents(id,owner_id,kind,title,body,planned_date) VALUES($1,$2,'content',$3,$4,$5)",[id,req.user.sub,channel+' · '+title,body,date]));res.redirect(303,base+'/document/'+id);
  });
  app.get(base+'/:section',...guard,async(req,res)=>{
   const section=req.params.section;if(!Object.hasOwn(destinations,section))return res.sendStatus(404);
   let body='';
   if(section==='audit')body='<form method="post">'+input('Company website','website','url',String(req.query.website||'').slice(0,1000))+'<button>Run audit</button></form>'+await saved(req,'audit');
-  if(section==='content')body='<form method="post"><label>Channel<select name="channel">'+channels.map(c=>'<option>'+c+'</option>').join('')+'</select></label><label>Title<input required maxlength="160" name="title"></label><label>Draft<textarea required name="body" maxlength="8000" rows="8"></textarea></label><button>Save draft</button></form>'+await saved(req,'content');
+  if(section==='content')body='<form method="post"><label>Channel<select name="channel">'+channels.map(c=>'<option>'+c+'</option>').join('')+'</select></label><label>Title<input required maxlength="160" name="title"></label><label>Draft<textarea required name="body" maxlength="8000" rows="8"></textarea></label><label>Planned date (optional)<input type="date" name="planned_date"></label><button>Save draft</button></form>'+await saved(req,'content');
+  if(section==='content'){
+   const scheduled=(await docs(req,c=>c.query("SELECT id,title,planned_date::text AS day FROM public.owner_growth_documents WHERE owner_id=$1 AND kind='content' AND planned_date>=current_date ORDER BY planned_date,title LIMIT 150",[req.user.sub]))).rows;
+   body+='<h2>Upcoming content</h2>'+(scheduled.length?scheduled.map(r=>link(base+'/document/'+r.id,r.day+' · '+r.title)).join(''):'<p>No upcoming posts scheduled.</p>');
+  }
   if(section==='prospects'){
    const search=String(req.query.search||'').trim().slice(0,120);
    const rows=(await crm(c=>c.query("SELECT company,website,niche,location,pipeline_stage,last_contacted FROM respondo_crm.leads WHERE created_by='admin' AND ($1='' OR strpos(lower(concat_ws(' ',company,niche,location)),lower($1))>0) ORDER BY updated_at DESC LIMIT 100",[search]))).rows;
