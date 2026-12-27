@@ -46,3 +46,9 @@ No release approval follows from checking in this file. Keep unfinished routes o
 - CI run 52034978210 on 3080fd2d passed 3,522 tests, including a real temporary PostgreSQL schema, HTTP save/reload/public share/revoke and unauthorized role checks. This is intermediate evidence; use CI on the latest head for release decisions.
 - Operator verification still required: confirm the database backup is restorable before migration, authorized owner smoke, legacy subscriptions, provider connections and Zoner approval-only sending. GSC Wizard refused read access because the trial expired; no paid plan was started. Use an existing free verified Search Console connection instead.
 - Full outreach delivery, campaign approvals, unsubscribe/suppression, cohort attribution, recurring commission reconciliation, finance accounting, partner portal, complete SEO research, advanced retention, load testing and end-to-end rollout acceptance remain open. No live emails, financial rewards, or billing modifications are part of testing.
+
+### Prospect and retention follow-up
+
+Growth reuses the Sales discovery service and its existing exclusion checks. Finnish public-register results can be saved, reopened, exported as CSV or transferred into Sales after selection. Each result links to an audit or an interactive demo. International discovery, general CSV ingestion and full-funnel attribution still require acceptance. Content studio now supports a planned date and a private upcoming calendar. The dashboard renders observed weekly support topics and customer feedback, and can estimate ROI from confirmed resolutions and operator-entered cost assumptions. Referral history is read-only and omits the referred account's identifying details.
+
+CI run 52035870138 exposed a sitemap allowlist mismatch after the new industry guides were added. The updated test retains canonical, status, robots and reciprocal-alternate assertions for all listed URLs.
