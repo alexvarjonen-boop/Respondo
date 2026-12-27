@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {once} from 'node:events';
+import express from 'express';
+import pg from 'pg';
+import {growthSchema,mountOwnerGrowth} from '../owner-growth.mjs';
+import {home,modules} from '../owner-growth-view.mjs';
+import {auditWebsite,auditText} from '../growth-audit.mjs';
+import {returnRequest} from '../shop-support.mjs';
+
+test('launcher exposes eight named destinations and only the specified cards',()=>{
+ const html=home();assert.equal((html.match(/class="card"/g)||[]).length,8);
+ assert.deepEqual(modules.map(m=>m[1]),['Find prospects','Website audit','Demo studio','Outreach','Content studio','Partners','Analytics','Conversion']);
+ for(const [slug,title,caption] of modules){assert.ok(html.includes('href="/owner/growth/'+slug+'"'));assert.ok(html.includes(title));assert.ok(html.includes(caption));}
+});
+test('source coverage reports partial scans and redacts link queries',()=>{
+ const r=auditWebsite({finalUrl:'https://example.test/guide',pageDocuments:[{unreadForm:true}],remainingQueuedPages:3,crawlFailures:1},[{title:'Sähköposti',sourceUrl:'https://example.test/contact?campaign=private'}]);
+ assert.equal(r.partial,true);assert.match(auditText(r),/3 still queued/);assert.match(auditText(r),/Not found in the scanned pages/);assert.ok(!auditText(r).includes('campaign'));
+ for(const msg of ['Haluan myös palauttaa tuotteen','I also want to return the item','Jag vill också returnera varan'])assert.equal(returnRequest(msg),true,msg);
+});
+const dbUrl=process.env.SALES_RLS_TEST_DATABASE_URL;
+test('owner can persist and reload an audit, publish it explicitly, then revoke access', {skip:!dbUrl}, async t=>{
+ const u=new URL(dbUrl);assert.ok(['localhost','127.0.0.1','[::1]'].includes(u.hostname)&&u.pathname.endsWith('_test'));
+ const db=new pg.Pool({connectionString:dbUrl}),suffix=randomUUID().replaceAll('-',''),schema='growth_test_'+suffix;
+ const sql=s=>s.replaceAll('public.owner_growth_documents',schema+'.owner_growth_documents').replace('REFERENCES users(id)','REFERENCES '+schema+'.users(id)');
+ const pool={connect:async()=>{const c=await db.connect();return {query:(s,v)=>c.query(sql(s),v),release:()=>c.release()};}};
+ await db.query('CREATE SCHEMA '+schema);t.after(async()=>{await db.query('DROP SCHEMA '+schema+' CASCADE');await db.end();});
+ await db.query('CREATE TABLE '+schema+'.users(id uuid PRIMARY KEY)');
+ const user=randomUUID();await db.query('INSERT INTO '+schema+'.users VALUES($1)',[user]);await db.query(sql(growthSchema));
+ const app=express();app.use(express.urlencoded({extended:false}));
+ mountOwnerGrowth(app,{pool,auth:(req,res,next)=>req.headers.authorization?(req.user={sub:user},next()):res.sendStatus(401),
+ ownerOnly:(req,res,next)=>req.headers.authorization==='owner'?next():res.sendStatus(403),headers:(req,res,next)=>next(),
+ fetchBundle:async()=>({finalUrl:'https://shop.example/',pageDocuments:[{}]}),candidates:()=>[]});
+ const server=app.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>new Promise(r=>server.close(r)));
+ const base='http://127.0.0.1:'+server.address().port;
+ const get=(path,authorization)=>fetch(base+path,{headers:authorization?{authorization}:{}});
+ const post=(path,body,origin=base)=>fetch(base+path,{method:'POST',redirect:'manual',headers:{authorization:'owner',origin},body:new URLSearchParams(body)});
+ assert.equal((await get('/owner/growth')).status,401);assert.equal((await get('/owner/growth','seller')).status,403);
+ assert.equal((await post('/owner/growth/audit',{website:'https://shop.example/'},'https://other.example')).status,403);
+ const result=await post('/owner/growth/audit',{website:'https://shop.example/'});assert.equal(result.status,303);
+ const path=result.headers.get('location');assert.match(await (await get(path,'owner')).text(),/Create shared link/);
+ await post(path+'/share',{mode:'publish'});const html=await (await get(path,'owner')).text();
+ const shared=html.match(/href="(\/growth-audit\/[a-f0-9-]+)"/)[1];assert.equal((await get(shared)).status,200);
+ await post(path+'/share',{mode:'revoke'});assert.equal((await get(shared)).status,404);
+});
