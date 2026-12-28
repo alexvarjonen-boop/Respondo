@@ -46,6 +46,13 @@ export function credibleServiceName(value) {
 // This is evidence normalization, not a list of services any company is assumed
 // to provide. Unknown service names remain as the business published them.
 const multilingualServiceNames=[
+  {id:'windows',pattern:/^(?:ikkunanpesu[t]?|fönsterputsning|window cleaning)$/i,labels:['Ikkunanpesu','Fönsterputsning','Window cleaning']},
+  {id:'shrubs-branches',pattern:/^(?:puskien siistiminen (?:&|ja) risujen poisvienti|buskbeskärning och bortforsling av ris|shrub trimming and branch removal)$/i,labels:['Puskien siistiminen ja risujen poisvienti','Buskbeskärning och bortforsling av ris','Shrub trimming and branch removal']},
+  {id:'metal-roofs-gutters',pattern:/^(?:peltikattojen pesut? (?:&|ja) rännit|rengöring av plåttak och hängrännor|metal roof and gutter cleaning)$/i,labels:['Peltikattojen pesut ja rännit','Rengöring av plåttak och hängrännor','Metal roof and gutter cleaning']},
+  {id:'terrace-washing-oiling',pattern:/^(?:terassin pesut? (?:ja|&) öljyämiset|tvätt och oljning av terrasser|deck washing and oiling)$/i,labels:['Terassin pesut ja öljyämiset','Tvätt och oljning av terrasser','Deck washing and oiling']},
+  {id:'minor-painting',pattern:/^(?:pienet maalaustyöt|mindre målningsarbeten|minor painting work)$/i,labels:['Pienet maalaustyöt','Mindre målningsarbeten','Minor painting work']},
+  {id:'clearing',pattern:/^(?:raivaustyöt|röjningsarbeten|clearing work)$/i,labels:['Raivaustyöt','Röjningsarbeten','Clearing work']},
+  {id:'scrap-removal',pattern:/^(?:romun poisvienti|bortforsling av skrot|scrap removal)$/i,labels:['Romun poisvienti','Bortforsling av skrot','Scrap removal']},
   {id:'lawn',pattern:/^(?:nurmikonleikkuu|nurmikon leikkaus|lawn mowing|gräsklippning)$/i,labels:['Nurmikonleikkuu','Gräsklippning','Lawn mowing']},
   {id:'hedges',pattern:/^(?:pensasaitojen leikkaus|hedge trimming|häckklippning)$/i,labels:['Pensasaitojen leikkaus','Häckklippning','Hedge trimming']},
   {id:'leaves',pattern:/^(?:lehtien haravointi|leaf raking|lövkrattning)$/i,labels:['Lehtien haravointi','Lövkrattning','Leaf raking']},
@@ -66,7 +73,8 @@ const multilingualServiceNames=[
     labels:['Henkilönostimet','Personlyftar','Personnel lifts']},
 ];
 function serviceIdentity(name,lang){
-  const match=multilingualServiceNames.find(item=>item.pattern.test(String(name).trim()));
+  const lookup=String(name).replace(/[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/gu,'').trim();
+  const match=multilingualServiceNames.find(item=>item.pattern.test(lookup));
   if(!match) return {key:fold(name),label:name};
   return {key:'service:'+match.id,label:match.labels[lang==='sv'?1:lang==='en'?2:0]};
 }
