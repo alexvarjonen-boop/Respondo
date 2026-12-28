@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact · Respondo AI</title>
+  <link rel="icon" href="/respondo-symbol.svg">
+  <link rel="stylesheet" href="/contact-us.css">
+  <script type="module" src="/contact-us.js"></script>
+</head>
+<body>
+  <main>
+    <a class="back" href="/"><span aria-hidden="true">←</span> Respondo AI</a>
+    <h1>Contact</h1>
+    <form id="contact" action="/api/public/respondo-contact" method="post">
+      <input type="hidden" name="lang" value="en">
+      <label>Your name<input name="name" autocomplete="name" maxlength="120" required></label>
+      <label>Email<input type="email" name="email" autocomplete="email" maxlength="220" required></label>
+      <label>How can we help?<textarea name="message" rows="5" maxlength="2000" required></textarea></label>
+      <button type="submit">Send message</button>
+    </form>
+    <p role="status" tabindex="-1" id="status"></p>
+  </main>
+</body>
+</html>
