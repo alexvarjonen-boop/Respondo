@@ -489,7 +489,7 @@ function coreTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date
      }
      if(known.size&&unknown.length){
       s.unresolvedChoices={index:s.index,labels:[...known]};
-      return reply(s,tr('Tunnistin: ','Jag uppfattade: ','I understood: ')+[...known].join(', ')+'. '+tr('Mitä vaihtoehtoa tarkoitit ilmauksella ','Vilket alternativ menade du med ','Which option did you mean by ')+ '“'+unknown.join(', ')+'”?\n'+f.options.filter(o=>!known.has(o)).join(' / '));
+      return reply(s,f.label+'\n'+tr('Tunnistin: ','Jag uppfattade: ','I understood: ')+[...known].join(', ')+'. '+tr('Mitä vaihtoehtoa tarkoitit ilmauksella ','Vilket alternativ menade du med ','Which option did you mean by ')+ '“'+unknown.join(', ')+'”?\n'+f.options.filter(o=>!known.has(o)).join(' / '));
      }
     }
    }
