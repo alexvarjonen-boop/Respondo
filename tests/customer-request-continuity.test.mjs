@@ -5,7 +5,7 @@ import {demoFormReply} from '../demo-form-continuation.mjs';
 import {extractProducts,essentialWebsiteCandidates,parseProductKnowledgeRow} from '../website-knowledge.mjs';
 import {sizeColorStock} from '../store-availability.mjs';
 import {servicePriceReply,staffSummary} from '../quote-quality.mjs';
-import {intakeCapabilityAnswer,isIntakeSideQuestion} from '../intake-interruption.mjs';
+import {quoteAddon,intakeCapabilityAnswer,isIntakeSideQuestion} from '../intake-interruption.mjs';
 import {returnRequest,personalShipmentQuestion} from '../shop-support.mjs';
 
 const url='https://example.test/quote';
@@ -45,6 +45,7 @@ test('spoken side questions preserve the form field and require service evidence
  assert.ok(isIntakeSideQuestion('va säljer ni'));
  assert.ok(isIntakeSideQuestion('voitteks myös öljytä pesun jälkeen'));
  const row={title:'Terassin öljyäminen',answer:'Öljyämme terassit pesun jälkeen.',source_type:'website',approved:true};
+ assert.equal(quoteAddon('voitteks myös öljytä pesun jälkeen',[row],'fi',{}).extra,'öljytä pesun jälkeen');
  assert.match(intakeCapabilityAnswer('voitteks myös öljytä pesun jälkeen',[row]),/öljy/i);
 });
 test('keep adjacent travel terms with the published starting price',()=>{

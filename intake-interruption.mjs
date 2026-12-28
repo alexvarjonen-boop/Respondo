@@ -99,7 +99,7 @@ export function quoteDescription(description){
 export function quoteAddon(raw,serviceKnowledge,L,state){
    let source;
    const answer=intakeCapabilityAnswer(raw,serviceKnowledge,L,(row,excerpt)=>{if(row.source_url)source={url:row.source_url,excerpt};});
-   const extra=serviceQuestion(raw).replace(/^(?:voitteko|voisitteko|teettekö|tarjoatteko|onnistuuko|can you|could you|do you|kan ni|erbjuder ni)\s+(?:(?:myös|also|även|också)\s+)?/iu,'').replace(/[?!.]+$/,'').trim().slice(0,120);
+   const extra=serviceQuestion(raw).replace(/^(?:voitteks|voiks te|teetteks|voitteko|voisitteko|teettekö|tarjoatteko|onnistuuko|can you|could you|do you|kan ni|erbjuder ni)\s+(?:(?:myös|also|även|också)\s+)?/iu,'').replace(/[?!.]+$/,'').trim().slice(0,120);
    return answer&&extra&&extra!==raw&&(state.addons?.length||0)<12&&!state.addons?.includes(extra)?{answer,extra,...(source?{source}:{})}:null;
 
 }
