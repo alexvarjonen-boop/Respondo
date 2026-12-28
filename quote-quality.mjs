@@ -27,7 +27,7 @@ export function servicePriceReply(message,rows,policy={},lang='fi'){
  const terms=(fold(message).match(/[a-z]{4,}/g)||[]).filter(w=>!['much','does','cost','price','paljonko','maksaa','hinta','kostar','mycket','minimum','charge','what','your','does','would','miten','mika','kuinka','myos','taman','this','that','from','with'].includes(w)).map(w=>w.slice(0,4));
  const services=(rows||[]).filter(r=>r.approved!==false&&!r.refresh_pending&&/palvel|service|tjanst|hinna|pric|pris/.test(fold([r.title,r.category].join(' ')))&&terms.some(w=>fold([r.title,r.answer].join(' ')).includes(w)));
  if(!services.length&&!isMin&&policy.prices!=='review')return null;
- const lines=services.flatMap(r=>String(r.answer||'').split(/[\n;]/).filter(s=>s.length<=380&&/\d\s*(?:€|eur)/i.test(s)&&terms.length>0&&terms.every(w=>fold(s+' '+r.title).includes(w))).map(s=>({s,r})));
+ const lines=services.flatMap(r=>String(r.answer||'').replace(/([;\n])\s*(?=(?:matkakulut|matkakulu|kilometrikorvaus|travel (?:fees?|costs?)|resekostnad|moms|alv|vat)\b)/gi, ', ').split(/[\n;]/).filter(s=>s.length<=380&&/\d\s*(?:€|eur)/i.test(s)&&terms.length>0&&terms.every(w=>fold(s+' '+r.title).includes(w))).map(s=>({s,r})));
  if(policy.prices!=='review'&&lines.length&&new Set(lines.map(x=>x.s.trim())).size===1&&!(new Set(fees.map(f=>f.amount)).size>1&&fee.test(fold(lines[0].s))))return {answer:lines[0].s.trim(),answerSource:{url:lines[0].r.source_url,excerpt:lines[0].s}};
  return {answer:t('Vahvistamme hinnan kohteen tietojen perusteella.','Vi bekräftar priset utifrån uppgifterna om objektet.','We confirm the price after reviewing the job details.')+' '+ask};
 }
@@ -59,7 +59,8 @@ export function sitePair(raw){
 export function staffSummary(s){
  if(!s||s.phase==='done')return '';
  const pairs=Object.entries(s.values||{}).filter(([,v])=>v).map(([k,v])=>[s.schema?.[k]?.label||s.customFields?.[k]||k,v].join(': '));
- return [s.initial||s.opening,...pairs,...(s.addons||[]),...(s.exclusions||[]).map(v=>'Excluded: '+v),s.phase==='collect'?'Pending: '+(s.schema?.[s.index]?.label||s.fields?.[s.index]||''):null].filter(Boolean).join('\n').slice(0,1800);
+ const pending=s.pendingAddon?'Confirm additional work: '+s.pendingAddon:s.phase==='collect'?'Pending: '+(s.schema?.[s.index]?.label||s.fields?.[s.index]||''):s.phase==='confirm'?'Pending: customer confirmation':null;
+ return [pending,s.corrected?'':(s.initial||s.opening),...pairs,...noteLines(s,s.lang),...(s.addons||[]),...(s.exclusions||[]).map(v=>'Excluded: '+v)].filter(Boolean).join('\n').slice(0,1800);
 }
 export function coordinatedQuote(args,core){
  let {state}=args;

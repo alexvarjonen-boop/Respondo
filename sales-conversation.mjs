@@ -1,4 +1,4 @@
-import {customerNotes,conflictingArea,noteLines,scopedMove} from './intake-details.mjs';
+import {movementCities,customerNotes,conflictingArea,noteLines,scopedMove} from './intake-details.mjs';
 import {coordinatedQuote,scopeChange,sameWork,amendedScope,datedPreference,priceQuestion} from './quote-quality.mjs';
 import {unknownSize,measurementLabel,measuredArea,dimensionPrompt} from './intake-measurements.mjs';
 import {clarifyQuoteDay} from './quote-day.mjs';
@@ -150,7 +150,8 @@ function coreTurn({state,message,lang='fi',context='',knowledge=[],history=[],se
    const focus=norm(request);
    const fields=planForRaw(domain,request,inferred).filter(key=>key!=='photos');
    const describesRenovation=domain==='renovation'&&visualWork.test(norm(state?.initial));
-   if(windowRequest.test(focus)||areaRequest.test(focus)||visualWork.test(focus)||describesRenovation)fields.push('photos');
+   const declinedPhotos=/\b(?:ei kuvia|ilman kuvia|en (?:voi|halua) (?:lahettaa|liittaa) kuvia|no photos|without photos|inga bilder|utan bilder)\b/.test(focus);
+   if(!declinedPhotos&&(windowRequest.test(focus)||areaRequest.test(focus)||visualWork.test(focus)||describesRenovation))fields.push('photos');
    return fields;
  };
  const summary=s=>[...noteLines(s,L),...(!s.corrected?[tr('Alkuperäinen tarve','Ursprungligt behov','Original request')+': '+s.initial]:[]),...(s.addons?.length?[tr('Lisätyöt','Tilläggsarbeten','Additional work')+': '+s.addons.join(', ')]:[]),...(s.exclusions?.length?[tr('Rajattu pois','Ingår inte','Excluded')+': '+s.exclusions.join(', ')]:[]),...(s.city?[tr('Paikkakunta','Ort','Location')+': '+s.city]:[]),...[...new Set([...s.fields,...(s.values.photos?['photos']:[])])].map(k=>(labels[k]||s.customFields?.[k]||k)+': '+((k==='timing'?datedPreference(s.values[k],s.timeEntered||now):k==='scope'?s.values[k]?.replace(/,?\s+mutta\s+/i,'\nRajaus: '):s.values[k])||tr('Ei ilmoitettu','Ej angivet','Not provided')))].join('\n');
@@ -208,8 +209,18 @@ function coreTurn({state,message,lang='fi',context='',knowledge=[],history=[],se
    delete draft.pendingAddon;
    return {state:draft,answer:(yes?tr('Lisäsin työn tarjouspyyntöön.','Jag lade till arbetet i förfrågan.','I added the work to your quote request.'):tr('Selvä.','Okej.','Okay.'))+' '+resume(draft)};
   }
-  if(/\b(?:sori|korjaa|vaihda|muuta|korjaus|olikin|tarkoitin|oikeasti|change|update|andra|actually|correction|i meant|egentligen|rattelse|jag menade)\b/.test(m)&&!isIntakeSideQuestion(raw)){
+  if(/\b(?:sori|korjaa|vaihda|muuta|korjaus|olikin|onkin|tarkoitin|oikeasti|change|update|andra|actually|correction|i meant|egentligen|rattelse|jag menade)\b/.test(m)&&!isIntakeSideQuestion(raw)){
    const {facts}=quoteFacts(raw);
+   if(state.domain==='moving'){
+    const cities=movementCities(raw);
+    if(Object.keys(cities).length){
+     const draft={...state,values:{...state.values},corrected:true,phase:'collect'};
+     for(const key of Object.keys(cities))delete draft.values[key];
+     draft.index=0;
+     applyQuoteFacts(draft,{});
+     return {state:draft,answer:Object.values(cities).join(' / ')+'. '+tr('Tarkistamme mahdollisen aiemman hinta-arvion uuden reitin mukaan. ','Vi ser över en eventuell tidigare prisuppskattning för den nya rutten. ','We will review any previous estimate for the new route. ')+resume(draft)};
+    }
+   }
    const email=raw.match(/[^\s,;@]+@[^\s,;@]+\.[a-z]{2,}/i);
    if(email)facts.contact=email[0];
    const name=raw.match(/(?:nimeni (?:on|olikin)|nimi on|my name is|mitt namn är)\s+([\p{L}'-]+(?: [\p{L}'-]+){0,3})[.!]?$/iu);

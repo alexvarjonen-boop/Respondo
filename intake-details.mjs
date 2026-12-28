@@ -40,3 +40,20 @@ export function ruleFor(rule,state,text){
  const known=/kanto|kantomatka|muuttoauto|pysäköi/i.test(rule.question)&&details.match(/(?:kanto(?:matka)?|muuttoauto|pysäköi)[^.!?\n]{0,55}?\b\d+(?:[.,]\d+)?\s*(?:metri\w*|m\b)/i);
  return {question:rule.question,value:known?.[0]||''};
 }
+
+
+// Accept explicit route roles. Preserve the customer's spelling, including
+// inflected place names, rather than inventing a street address.
+export function movementCities(text){
+ const cities={};
+ for(const clause of String(text).trim().replace(/[.!?]+$/, '').split(/[,;]|\s+ja\s+/iu)){
+  const direct=clause.trim().match(/^([Ll]ähtö|[Mm]ääränpää)\s+(?:on(?:kin)?|olikin)\s+([\p{Lu}][\p{L}-]{1,60})$/u);
+  const inverse=clause.trim().match(/^([\p{Lu}][\p{L}-]{1,60})\s+on(?:kin)?\s+(lähtö|määränpää)$/u);
+  if(!direct&&!inverse)continue;
+  const role=(direct?.[1]||inverse[2]).toLowerCase()==='lähtö'?'from':'to';
+  const place=direct?.[2]||inverse[1];
+  if(cities[role]&&cities[role]!==place)return {};
+  cities[role]=place;
+ }
+ return cities;
+}

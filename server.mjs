@@ -88,7 +88,7 @@ import {observeReplies,noteAccepted,noteCached,markPreview} from './answer-routi
 import {makePageCheck,checkCatalogLinks} from './public-link-check.mjs';
 import {conversationalWording,currentEvidenceFilter,publishedKnowledgeSql,eligibleEvidence,publicDestination,wantsHuman,resolveRateReference,serviceOffer,previousSubject} from './dialogue-evidence.mjs';
 import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
-import {storeAvailabilityAnswer,catalogStockAnswer} from './store-availability.mjs';
+import {storeAvailabilityAnswer,catalogStockAnswer,sizeColorStock} from './store-availability.mjs';
 import {liveInventoryTarget,readLiveInventory} from './live-inventory.mjs';
 import {customerThreadMemory,setCustomerThreadLink} from './customer-thread-memory.mjs';
 import {followupSettings,saveFollowupSettings,enqueueDueRequestFollowups} from './request-followup-automation.mjs';
@@ -3368,6 +3368,8 @@ function directProductAnswer(rows,message,lang='fi',history=[]) {
   const budgetAnswer=groundedBudgetProductAnswer(products,message,lang);
   if(budgetAnswer) return budgetAnswer;
   if(!products.length) return null;
+  const variantStock=sizeColorStock(products,message,history,lang,productColorAliases);
+  if(variantStock)return variantStock;
   const inheritedPriceQuestion=contextualProductPriceQuestion(products,message,history);
   if(inheritedPriceQuestion){
     const grounded=directProductAnswer(rows,inheritedPriceQuestion,lang,[]);

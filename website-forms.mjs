@@ -1,4 +1,4 @@
-import {customerNotes,conflictingArea,noteLines,scopedMove} from './intake-details.mjs';
+import {customerNotes,movementCities,conflictingArea,noteLines,scopedMove} from './intake-details.mjs';
 import {coordinatedQuote,scopeChange,sameWork,amendedScope,datedPreference,priceQuestion} from './quote-quality.mjs';
 import {unknownSize,measurementLabel,measuredArea,dimensionPrompt} from './intake-measurements.mjs';
 import {clarifyQuoteDay} from './quote-day.mjs';
@@ -289,13 +289,14 @@ function coreTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date
  const inferredValues=(draft,opening=false)=>{
   const {facts,description}=quoteFacts(raw);
   if(opening&&description!==quoteDescription(description))facts.scope=quoteDescription(description);
-  const kinds={size:/^(?:pinta-ala|koko|area|yta)(?:\s*\(m²\))?$/,address:/^(?:katuosoite|kohdeosoite|osoite|address|street address|gatuadress)$/,timing:/^(?:toivottu ajankohta|ajankohta|timing|preferred date|onskad tidpunkt)$/,contact:/^(?:sahkoposti|e-?mail|e-post)$/,scope:/^(?:palvelu|tyon kuvaus|service|tjanst)$/};
+  const kinds={city:/^(?:paikkakunta|kaupunki|city|town|ort|stad)$/,size:/^(?:pinta-ala|koko|area|yta)(?:\s*\(m²\))?$/,address:/^(?:katuosoite|kohdeosoite|osoite|address|street address|gatuadress)$/,timing:/^(?:toivottu ajankohta|ajankohta|timing|preferred date|onskad tidpunkt)$/,contact:/^(?:sahkoposti|e-?mail|e-post)$/,scope:/^(?:palvelu|tyon kuvaus|service|tjanst)$/};
   const mapped=[];
   const move=scopedMove(raw);
+  const route=movementCities(raw);
   for(const i of visibleIndices(draft)){
-   const field=draft.schema[i],key=norm(field.label).match(/^(mista|mihin)\s*[–—-]\s*(kerros|hissi)$/);
+   const field=draft.schema[i],key=norm(field.label).match(/^(mista|mihin)\s*[–—-]\s*(kerros|hissi|kaupunki|paikkakunta)$/);
    if(!key)continue;
-   const val=move[key[1]+' '+(key[2]==='hissi'?'lift':'floor')];
+   const val=/kaupunki|paikkakunta/.test(key[2])?route[key[1]==='mista'?'from':'to']:move[key[1]+' '+(key[2]==='hissi'?'lift':'floor')];
    if(val&&parseAnswer(field,val)!==null)mapped.push([i,val]);
   }
   for(const [kind,value] of Object.entries(facts)){
@@ -395,10 +396,20 @@ function coreTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date
   if(offer){s.pendingAddon=offer.extra;return {...(offer.source?{answerSource:offer.source}:{}),...reply(s,offer.answer+' '+tr('Lisätäänkö tämä työ tarjouspyyntöön?','Vill du ta med arbetet i offerten?','Would you like this work included in the quote?'))};}
  }
  if(s.pendingAddon&&!isIntakeSideQuestion(raw))return reply(s,tr('Lisätäänkö työ? Vastaa kyllä tai ei.','Lägg till arbetet? Svara ja eller nej.','Add the work? Reply yes or no.'));
- if(/\b(?:olikin|sori|tarkoitin|actually|i meant|egentligen|korjaus)\b/.test(n)){
+ if(/\b(?:olikin|onkin|sori|tarkoitin|actually|i meant|egentligen|korjaus)\b/.test(n)){
   const changes=inferredValues(s);
-  for(const [i,v] of changes)s.values[i]=v;
-  if(changes.length)return reply(s,advance(s));
+  for(const [i,value] of changes){
+   const label=norm(s.schema[i].label);
+   const side=label.match(/^(mista|mihin)\s*[–—-]\s*(?:kaupunki|paikkakunta)$/)?.[1];
+   if(side&&s.values[i]&&norm(s.values[i])!==norm(value)){
+    for(const j of visibleIndices(s)){
+     const parts=norm(s.schema[j].label).split(/\s*[–—-]\s*/);
+     if(parts[0]===side&&['osoite','katuosoite','postinumero'].includes(parts[1]))delete s.values[j];
+    }
+   }
+   s.values[i]=value;
+  }
+  if(changes.length)return reply(s,(Object.keys(movementCities(raw)).length?tr('Päivitin reitin. Mahdollinen aiempi hinta-arvio pitää tarkistaa. ','Jag uppdaterade rutten. En tidigare prisuppskattning behöver ses över. ','I updated the route. Any previous estimate needs to be checked. '):'')+advance(s));
   return reply(s,tr('Mitä tietoa haluat korjata?','Vilken uppgift vill du ändra?','Which detail would you like to change?'));
  }
  if(s.phase==='confirm'){
@@ -459,8 +470,31 @@ function coreTurn({state,message,lang='fi',rows=[],serviceRows=[],newId,now=Date
   if((mapped.length>1||mapped.length&&Object.keys(scopedMove(raw)).length)&&!s.editing){
    for(const [i,v] of mapped)if(!has(s.values,i))staged.set(i,v);
   }else{
-   const value=parseAnswer(f,raw);
+   let value=parseAnswer(f,raw);
+   if(f.type==='checkbox'&&f.options.length){
+    const pending=s.unresolvedChoices?.index===s.index?s.unresolvedChoices.labels:[];
+    const withoutRequired={...f,requiredOptions:[]};
+    const negative=/\b(?:ei|en|not|no|inte|nej|ilman|without|utan)\b/.test(norm(raw));
+    if(!negative&&value!==''&&pending.length){
+     const addition=parseAnswer(withoutRequired,raw);
+     if(addition)value=parseAnswer(f,[...pending,addition].join('; '));
+    }
+    if(!negative&&value===null){
+     const parts=raw.split(/,(?![^()]*\))|;|\s+(?:ja|and|och)\s+/iu).map(v=>v.trim()).filter(Boolean);
+     const known=new Set(pending),unknown=[];
+     for(const part of parts){
+      const label=parseAnswer(withoutRequired,part);
+      if(label&&f.options.includes(label))known.add(label);
+      else unknown.push(part);
+     }
+     if(known.size&&unknown.length){
+      s.unresolvedChoices={index:s.index,labels:[...known]};
+      return reply(s,f.label+'\n'+tr('Tunnistin: ','Jag uppfattade: ','I understood: ')+[...known].join(', ')+'. '+tr('Mitä vaihtoehtoa tarkoitit ilmauksella ','Vilket alternativ menade du med ','Which option did you mean by ')+ '“'+unknown.join(', ')+'”?\n'+f.options.filter(o=>!known.has(o)).join(' / '));
+     }
+    }
+   }
    if(value===null)return retry();
+   delete s.unresolvedChoices;
    staged.set(s.index,value);
   }
  }
