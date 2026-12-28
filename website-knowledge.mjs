@@ -258,6 +258,14 @@ function productFromStructuredNode(node, pageUrl) {
   const name=clean(node.name || node.headline || '');
   if (!name) return null;
   const variants=Array.isArray(node.hasVariant)?node.hasVariant.filter((item)=>item&&typeof item==='object'):[];
+  const variantStock=variants.flatMap(variant=>{
+    const color=clean(variant.color),size=clean(variant.size);
+    if(!color||!size||color.length>40||size.length>20||/[;|\[\]]/.test(color+size))return [];
+    const offers=productOffers(variant.offers);
+    const states=new Set(offers.length?offers.map(offer=>offer.availability):[productAvailability(variant.availability)]);
+    const status=states.size===1?[...states][0]:'';
+    return [{color,size,status:status||'unknown'}];
+  });
   const offers=productOffers([node.offers,...variants.map((variant)=>variant.offers)]);
   const prices=offers.flatMap((offer)=>[offer.price,offer.maxPrice]).filter((value)=>Number.isFinite(value));
   const price=prices.length?Math.min(...prices):null;
@@ -280,7 +288,7 @@ function productFromStructuredNode(node, pageUrl) {
   if(sizes.length && !options.some((option)=>/koko|size|storlek/.test(norm(option.name)))) options.push({name:'Koko',values:sizes});
   if(materialsList.length && !options.some((option)=>/materia|material/.test(norm(option.name)))) options.push({name:'Materiaali',values:materialsList});
   const specs=structuredProductSpecs(node);
-  return {name,url,imageUrl,price,maxPrice,currency,availability,description,category,brand,sku,colors,sizes,materials:materialsList,options:options.slice(0,12),specs,explicitProductUrl:!!explicitUrl};
+  return {name,url,imageUrl,price,maxPrice,currency,availability,variantStock,description,category,brand,sku,colors,sizes,materials:materialsList,options:options.slice(0,12),specs,explicitProductUrl:!!explicitUrl};
 }
 function structuredProductNodes(html) {
   const nodes=[];
@@ -546,6 +554,11 @@ function productKnowledgeAnswer(product) {
     const text=product.specs.slice(0,18).map((spec)=>clean(spec?.name)+': '+clean(spec?.value)).filter(Boolean).join('; ');
     if (text) parts.push('Tuotetiedot: '+text.slice(0,420)+'.');
   }
+  if(product.variantStock?.length){
+    const unique=[...new Set(product.variantStock.map(v=>[v.color,v.size,v.status].join('|')))];
+    const entries=unique.join(';');
+    if(entries.length<=500)parts.push('Variant stock ['+entries+']');
+  }
   if (product.sku) parts.push('SKU: '+product.sku+'.');
   if (product.url) parts.push('Linkki: '+product.url+'.');
   if (product.imageUrl) parts.push('Kuva: '+product.imageUrl+'.');
@@ -597,7 +610,8 @@ export function parseProductKnowledgeRow(row) {
   const linkMatch=answer.match(/Linkki:\s*(https?:\/\/\S+)/i);
   const rawUrl=String(row?.source_url || row?.sourceUrl || linkMatch?.[1] || '').replace(/[.,;]+$/,'');
   const url=httpUrl(rawUrl);
-  return {name,price,maxPrice,currency,availability,productType,brand,colors,sizes,materials:materialsList,options,specs,description,url,imageUrl,row};
+  const variantStock=(answer.match(/Variant stock \[([^\]]{1,500})\]/)?.[1]||'').split(';').map(entry=>entry.split('|')).filter(parts=>parts.length===3).map(([color,size,status])=>({color,size,status}));
+  return {name,price,maxPrice,currency,availability,variantStock,productType,brand,colors,sizes,materials:materialsList,options,specs,description,url,imageUrl,row};
 }
 
 
