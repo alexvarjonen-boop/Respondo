@@ -280,9 +280,10 @@ export function mountCinematicDemo(dialog,{lang='en',mascot,renderMascot}){
       try{
         const result=await post('/api/public/demo-chat',{...chatPayload({question,lang:replyLang,website,imported,history:formToken?[]:history}),...(formToken?{formToken}:{})});if(!alive||id!==revision||!s.isConnected)return;
         sentPhotos.push(...submittedPhotos);
-        if(salesPreview&&result.teamPreview){
+        if(typeof result.teamPreview === 'string' && result.teamPreview.trim()){
           const details=el('details','ri-demo-fact-list');
           details.append(el('summary','',tr('Näytä mitä tiimini saisi','Visa vad teamet får','Show what my team would receive')));
+          details.append(el('small','',tr('Esikatselu · Testipyyntöä ei lähetetä yritykselle.','Förhandsvisning · Testförfrågan skickas inte till företaget.','Preview · This test request is not sent to the company.')));
           const summary=el('p','',result.teamPreview);summary.style.whiteSpace='pre-wrap';details.append(summary);
           for(const url of sentPhotos){const img=el('img','ri-demo-sent-image');img.src=url;img.alt=tr('Kohdekuva','Objektbild','Site photo');details.append(img);}
           log.append(details);sentPhotos=[];
