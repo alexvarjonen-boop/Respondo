@@ -23,7 +23,7 @@ export function brandedEmailHtml({language='fi',eyebrow='',title='',content=''})
 <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr>
 <td valign="middle"><table role="presentation" border="0" cellpadding="0" cellspacing="0"><tr>
 <td><img class="mail-logo" src="${origin}/respondo-email-arrow-20261012-2fe95894.png" alt="" width="34" height="34" style="display:block;border:0;border-radius:9px"></td>
-<td style="padding-left:10px;color:#ffffff;font-size:20px;line-height:24px;letter-spacing:-0.8px;font-weight:700">Respondo AI</td>
+<td style="padding-left:10px;color:#ffffff;font-size:20px;line-height:24px;letter-spacing:-0.8px;font-weight:700">RESPONDO AI</td>
 </tr></table></td>
 <td width="76" align="right" valign="middle"><img src="${origin}/reno-email-portrait.png" alt="Reno" width="72" height="72" style="display:block;width:72px;height:72px;border:0;color:#e5e5e5;font-size:14px"></td>
 </tr></table></td></tr>
