@@ -17,6 +17,10 @@ async function request(origin, path, { method = 'GET', expectedStatus = 200 } = 
   return { response, body: method === 'HEAD' ? '' : await response.text() };
 }
 
+function emailDecoder(html){
+  return String(html).match(/<script\b[^>]*\bsrc=["'](\/cdn-cgi\/[a-z0-9/-]+\/email-decode(?:\.min)?\.js)["']/i)?.[1];
+}
+
 // Public anchor links only. Protected dashboard buttons need authenticated
 // browser tests and are deliberately not included in this result.
 export function discoverPublicLinks(html, origin, maximum = 45) {
@@ -25,6 +29,14 @@ export function discoverPublicLinks(html, origin, maximum = 45) {
     let url;
     try { url = new URL(match[2].replace(/&amp;/gi,'&'), origin); } catch { continue; }
     if(url.origin !== new URL(origin).origin) continue;
+    // Cloudflare rewrites mailto anchors. The fragment is interpreted by
+    // email-decode.min.js and never sent to the server. Keep checking ordinary
+    // links (including broken bare /cdn-cgi/l/email-protection paths).
+    if(url.pathname==='/cdn-cgi/l/email-protection' && !url.search &&
+        /^#(?:[a-f0-9]{2}){5,}$/i.test(url.hash)){
+      assert.ok(emailDecoder(html),'Protected contact has no email decoder');
+      continue;
+    }
     if(/^\/(?:api|app|dashboard|logout|request-status)(?:\/|$)/i.test(url.pathname)) continue;
     if(/\.(?:svg|png|webp|jpe?g|pdf|css|js|zip|mp4)$/i.test(url.pathname)) continue;
     found.add(url.pathname + (url.searchParams.has('lang') ? '?lang='+encodeURIComponent(url.searchParams.get('lang')) : ''));
@@ -123,12 +135,19 @@ export async function checkSite(origin = defaultOrigin) {
     '/tietosuoja', '/kayttoehdot', '/assistant',
     '/asiakaspalvelubotti', '/verkkokauppa-chatbot',
   ];
-  const discoveredLinks = new Set();
+  const discoveredLinks = new Set(),decoders=new Set();
   for (const path of publicPages) {
     const { response, body } = await request(origin, path);
     assert.match(response.headers.get('content-type') || '', /text\/html/i, path + ' must serve HTML');
     assert.match(body, /<title>[^<]+<\/title>/i, path + ' needs a server-rendered title');
+    const decoder=emailDecoder(body);
+    if(decoder)decoders.add(decoder);
     for (const href of discoverPublicLinks(body, origin)) discoveredLinks.add(href);
+  }
+  for(const path of decoders){
+    const {response,body}=await request(origin,path);
+    assert.match(response.headers.get('content-type')||'',/javascript|ecmascript/i);
+    assert.ok(body.length>100,'Empty contact decoder');
   }
   // A broken link in the public SSR navigation is a deploy regression.
   const linkedPages = [...discoveredLinks].filter(path => !publicPages.includes(path)).slice(0, 55);
@@ -139,12 +158,14 @@ export async function checkSite(origin = defaultOrigin) {
   }
 
   for (const lang of ['fi', 'sv', 'en']) {
-    // English is the public default; Finnish and Swedish use explicit ?lang.
+    // Public pages are English-only. Legacy language URLs resolve to the same canonical page.
     const path = '/verkkokauppa-chatbot' + (lang === 'en' ? '' : '?lang=' + lang);
-    const { body } = await request(origin, path);
-    assert.match(body, new RegExp('<html\\s+lang=["\']' + lang + '["\']', 'i'), path + ' must return localized SSR HTML');
+    const { response,body } = await request(origin, path);
+    if(response.url)assert.equal(new URL(response.url).searchParams.has('lang'),false,path+' must remove the retired language parameter');
+    assert.match(body, /<html\s+lang=["']en["']/i, path + ' must return English SSR HTML');
     assert.match(body, /<h1\b/i, path + ' must include crawlable H1');
-    for (const code of ['fi', 'sv', 'en']) {
+    assert.doesNotMatch(body, /<link\b[^>]*\bhreflang=["'](?:fi|sv)["']/i,path+' must not advertise retired public translations');
+    for (const code of ['en','x-default']) {
       assert.match(body, new RegExp('hreflang=["\']' + code + '["\']', 'i'), path + ' missing ' + code + ' hreflang');
     }
   }
@@ -162,7 +183,7 @@ export async function checkSite(origin = defaultOrigin) {
   assert.match(robots, /^Sitemap:\s*https:\/\//im, 'robots.txt must disclose the sitemap URL');
   await request(origin, '/__respondo_smoke_unknown_route_404', { expectedStatus: 404 });
 
-  return { ok: true, checkedPages: publicPages.length + linkedPages.length, checkedLanguages: 3, checkedAssets: 9, protectedCapabilityRoutes: capabilitySmoke.tested, authenticatedWorkflowsVerified: false };
+  return { ok: true, checkedPages: publicPages.length + linkedPages.length, checkedLanguageRoutes: 3, checkedAssets: 9, protectedCapabilityRoutes: capabilitySmoke.tested, authenticatedWorkflowsVerified: false };
 }
 
 async function run() {
@@ -172,7 +193,7 @@ async function run() {
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const result = await checkSite(origin);
-      console.log('Respondo production smoke PASS: ' + result.checkedPages + ' pages, ' + result.checkedLanguages + ' localized SEO variants, health, HEAD and 404.');
+      console.log('Respondo production smoke PASS: ' + result.checkedPages + ' pages, ' + result.checkedLanguageRoutes + ' public language routes, health, HEAD and 404.');
       return;
     } catch (error) {
       console.error('Respondo production smoke ' + attempt + '/' + attempts + ' failed: ' + error.message);

@@ -14,7 +14,7 @@ const icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 export function premiumHomeSections(t, lang, count) {
   const company = t('Yrityksesi','Ditt företag','Your company');
   const online = t('Paikalla nyt','Online nu','Online now');
-  const trial = t('Kokeile 3 päivää ilmaiseksi','Prova gratis i 3 dagar','Try free for 3 days');
+  const trial = t('Kokeile 7 päivää ilmaiseksi','Prova gratis i 7 dagar','Try free for 7 days');
   const demo = t('Kokeile bottia','Testa botten','Try the bot');
   const mockLabel = t('Havainnollistava esimerkki','Illustrativt exempel','Illustrative example');
   const chatHead = `<div class="lp-chat-head"><span class="lp-company-avatar">${icon('chat')}</span><div><b>${company}</b><small><i></i>${online}</small></div><span class="lp-chat-menu" aria-hidden="true">···</span></div>`;

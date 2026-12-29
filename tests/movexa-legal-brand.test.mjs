@@ -6,8 +6,9 @@ const app = read('public/app.js'), legal = read('public/legal-content.js'), serv
 test('Movexa is the seller; Respondo AI stays the brand',()=>{
   assert.match(server,/sellerName:\s*'Movexa'/);
   assert.match(app,/sellerName:\s*'Movexa'/);
-  assert.match(app,/A MOVEXA BRAND/);
-  assert.match(app,/footer-movexa/);
+  const footer=app.slice(app.indexOf('function footer()'),app.indexOf('function heroVisual()'));
+  assert.doesNotMatch(footer,/A MOVEXA BRAND|footer-movexa/);
+  assert.match(footer,/\/yritystiedot\?lang=/);
   assert.match(app,/esc\(cfg\.sellerName\|\|'Movexa'\)/);
   assert.match(legal,/Movexa \(Business ID 3599437-5\)/);
   assert.match(legal,/Movexa \(FO-nummer 3599437-5\)/);

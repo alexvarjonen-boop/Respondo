@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {totals,simulate} from '../public/respondo-collective.mjs';
+test('annual report sums recorded events, never inferred resolutions or revenue',()=>{assert.deepEqual(totals([{questions:10,answered:6,leads:2,actions:3},{questions:7,answered:5,leads:0,actions:1}]),{questions:17,answered:11,leads:2,actions:4});assert.deepEqual(totals([]),{questions:0,answered:0,leads:0,actions:0})});
+test('simulator clamps assumptions',()=>{assert.deepEqual(simulate(60,4,50),{baseline:4,withBot:2,saved:2});assert.equal(simulate(60,4,200).withBot,0);assert.equal(simulate(-1,4,50).baseline,0)});
+test('collective is mounted in first-party brand and owner report',()=>{const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');const next=read('public/respondo-next-experiences.mjs'),app=read('public/app.js'),server=read('server.mjs');assert.match(next,/mountCollective\(main\)/);assert.match(next,/mountCollectiveCustomer\(report\)/);assert.match(app,/data-rcx-xray-data=/);assert.match(server,/app\.get\('\/api\/app\/brand-annual',auth,ownerOnly,subscribed/);assert.match(server,/app\.post\('\/api\/app\/brand-verified',auth,ownerOnly,subscribed/);assert.match(server,/req\.body\?\.publish!==true/);assert.match(server,/audience:'respondo-brand-verified'/);assert.match(server,/expiresIn:'7d'/)});

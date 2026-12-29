@@ -9,21 +9,12 @@ import {
 const app = readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
 const css = readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
 
-test('Advanced, Premium and Enterprise have strictly tier-scoped feature lists',()=>{
-  const a=publicPlanFeatureCount('advanced');
-  const p=publicPlanFeatureCount('premium');
-  const e=publicPlanFeatureCount('enterprise');
-  assert.ok(a>0 && a===p && p<e,'Only verified features are counted: Premium increases seats, Enterprise adds quote capabilities');
-  assert.equal(e,FEATURE_COUNT,'Only Enterprise includes every currently documented feature');
-  assert.ok(FEATURE_GROUPS.find(g=>g.key==='booking').items.every(x=>!x.join(' ').includes('Google Calendar')),'Unverified Google Calendar operations are not advertised');
-  assert.ok(!featureAvailableForPublicPlan('premium','quotes',11),'Automatic quote calculation requires Enterprise');
-  assert.ok(featureAvailableForPublicPlan('enterprise','quotes',11),'Enterprise includes quote calculations');
-  assert.ok(!featureAvailableForPublicPlan('advanced','quotes',15),'Stripe quote payments are not Advanced');
-  assert.ok(!featureAvailableForPublicPlan('premium','quotes',15),'Stripe quote payments are not Premium');
-  assert.ok(featureAvailableForPublicPlan('enterprise','quotes',15),'Enterprise includes Stripe quote payments');
-  assert.ok(featureAvailableForPublicPlan('advanced','booking',3),'Advanced keeps native booking');
-  assert.ok(featureAvailableForPublicPlan('advanced','chat',0),'Advanced keeps website chat');
-  assert.equal(FEATURE_GROUPS.reduce((n,g)=>n+g.items.filter((_,i)=>featureAvailableForPublicPlan('advanced',g.key,i)).length,0),a);
+test('legacy plan names do not advertise parked features in the current public catalogue',()=>{
+  for(const plan of ['advanced','premium','enterprise']) assert.equal(publicPlanFeatureCount(plan),FEATURE_COUNT);
+  assert.ok(FEATURE_GROUPS.find(g=>g.key==='booking').items.every(x=>!x.join(' ').includes('Google Calendar')));
+  assert.ok(!featureAvailableForPublicPlan('enterprise','quotes',15));
+  assert.ok(featureAvailableForPublicPlan('advanced','booking',3));
+  assert.ok(featureAvailableForPublicPlan('advanced','chat',0));
   assert.equal(featureAvailableForPublicPlan('unknown','chat',0),false);
 });
 

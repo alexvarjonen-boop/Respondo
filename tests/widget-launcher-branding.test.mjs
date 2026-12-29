@@ -5,12 +5,15 @@ import {readFileSync} from 'node:fs';
 const widget=readFileSync(new URL('../public/widget.js',import.meta.url),'utf8');
 const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8');
 
-test('floating chat launcher uses the tenant avatar and name, not a generic text-only CTA',()=>{
+test('floating chat launcher is a single message bubble while tenant identity stays in the conversation header',()=>{
   assert.match(widget,/class="launcher-avatar"/);
   assert.match(widget,/class="launcher-name"/);
   assert.match(widget,/class="launcher-subtitle"/);
   assert.match(widget,/launcherName\.textContent = botDisplayName/);
-  assert.match(widget,/launcherAvatar\.innerHTML = botAvatar/);
+  assert.doesNotMatch(widget,/launcherAvatar\.innerHTML\s*=\s*botAvatar/);
+  assert.match(widget,/\.wrap \.launcher\{width:56px;height:56px/);
+  assert.match(widget,/\.wrap \.launcher \.launcher-copy,[^\n]+display:none!important/);
+  assert.match(widget,/<span class="launcher-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"/);
   assert.match(widget,/name\.textContent = botDisplayName/);
   assert.match(widget,/mark\.innerHTML = botAvatar/);
   assert.doesNotMatch(widget,/class="launcher-label"/);

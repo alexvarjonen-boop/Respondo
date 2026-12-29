@@ -103,3 +103,29 @@ test('owner authorization and native trigger dispatch wired in server',()=>{
  assert.match(server,/free-workflows',auth,ownerOnly,subscribed/);
  assert.match(internal,/runFreeWorkflowEvent\(db,tenantId,trigger,event\)/);
 });
+
+
+test('specific workflow request filters never match unrelated or missing event metadata',()=>{
+ const rule={...config,trigger:'action_requested',conditions:{request_type:'quote',language:'fi',priority:'urgent'}};
+ assert.equal(previewFreeWorkflow(rule,{requestType:'quote',language:'fi',priority:'urgent'}).matches,true);
+ for(const e of [{requestType:'booking',language:'fi',priority:'urgent'},{language:'fi',priority:'urgent'},{requestType:'quote',language:'sv',priority:'urgent'},{requestType:'quote',language:'fi',priority:'normal'}])assert.equal(previewFreeWorkflow(rule,e).matches,false);
+ assert.throws(()=>validateFreeWorkflow({...rule,conditions:{request_type:'anything'}}),/Invalid request type/);
+});
+test('template request-specific rules use the event metadata rather than all requests',async()=>{
+ const {workflowFromTemplate}=await import('../respondo-workflow-templates.mjs');
+ for(const [templateId,type,other] of [['moving_quote','quote','booking'],['booking_request','booking','quote'],['complaint_review','complaint','contact']]){
+   const rule=workflowFromTemplate({templateId,approved:true});
+   assert.equal(previewFreeWorkflow(rule,{requestType:type}).matches,true);
+   assert.equal(previewFreeWorkflow(rule,{requestType:other}).matches,false);
+   assert.equal(previewFreeWorkflow(rule,{}).matches,false);
+ }
+});
+test('description compiler keeps the requested action type in all languages',async()=>{
+ const {compileWorkflowDescription}=await import('../respondo-workflow-descriptions.mjs');
+ for(const sentence of ['When a quote request arrives, create a task','Kun tarjouspyyntö saapuu, luo tehtävä','När en offertförfrågan kommer, skapa en uppgift']){
+   const {rule,preview}=compileWorkflowDescription({description:sentence});
+   assert.equal(rule.conditions.request_type,'quote',sentence);
+   assert.equal(preview.matches,true);
+   assert.equal(previewFreeWorkflow(rule,{requestType:'booking'}).matches,false);
+ }
+});

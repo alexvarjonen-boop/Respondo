@@ -10,24 +10,24 @@ const start=server.indexOf('async function stripeCheckoutLineItem(plan)');
 const end=server.indexOf('function planFromStripePriceId',start);
 const priceSource=server.slice(server.indexOf('const NEW_MONTHLY_PRICE_CENTS'),server.indexOf('async function assertCurrentCheckoutPrice'));
 const setupSource=server.slice(server.indexOf('const SETUP_SERVICE_PRICE_CENTS ='),start);
-test('new subscription checkout uses exact EUR monthly amount and one-time setup, rejecting stale configured prices',async()=>{
-  const ctx={stripePriceForPlan:()=> 'price_old',assertCurrentCheckoutPrice:async()=>{throw Error('stale price');},console:{warn(){}}};
+test('new subscription checkout rejects stale Respondo catalog prices without inline fallback and preserves historical setup helper',async()=>{
+  const ctx={RESPONDO_CATALOG_PRICE_IDS:{respondo_monthly:'new_month',respondo_yearly:'new_year'},stripePriceForPlan:()=> 'price_old',assertCurrentCheckoutPrice:async()=>{throw Error('stale price');},console:{warn(){}}};
   const {stripeCheckoutLineItem,setupServiceCheckoutLineItem}=vm.runInNewContext(priceSource+setupSource+server.slice(start,end)+'\n({stripeCheckoutLineItem,setupServiceCheckoutLineItem})',ctx);
-  const line=JSON.parse(JSON.stringify(await stripeCheckoutLineItem('respondo_monthly')));
-  assert.deepEqual(line,{price_data:{currency:'eur',unit_amount:25000,recurring:{interval:'month',interval_count:1},product_data:{name:'Respondo AI'}},quantity:1});
+  await assert.rejects(stripeCheckoutLineItem('respondo_monthly'),/stale price/);
+  await assert.rejects(stripeCheckoutLineItem('respondo_yearly'),/stale price/);
   const setup=setupServiceCheckoutLineItem();
   assert.equal(setup.price_data.unit_amount,20000);
   assert.equal(setup.price_data.recurring,undefined);
   assert.equal(setupServiceCheckoutLineItem(true).price_data.unit_amount,0);
 });
 test('legacy purchase requests fail closed while legacy subscription definitions remain',()=>{
-  assert.match(server,/if \(!\['respondo_monthly','owner_test'\]\.includes\(normalizedPlan\)\) return res\.status\(409\)/);
-  assert.match(server,/if \(plan !== 'respondo_monthly'\) return res\.status\(409\)/);
-  assert.match(server,/respondo_monthly:\{tier:'business',billing:'monthly',monthlyPrice:250/);
+  assert.match(server,/if \(!\['respondo_monthly','respondo_yearly','owner_test'\]\.includes\(normalizedPlan\)\) return res\.status\(409\)/);
+  assert.match(server,/if \(!\['respondo_monthly','respondo_yearly'\]\.includes\(plan\)\) return res\.status\(409\)/);
+  assert.match(server,/respondo_monthly:\{tier:'business',billing:'monthly',monthlyPrice:99/);
   assert.match(server,/inclusive:true,/);
   assert.match(server,/checkoutItemsWithDomesticVat\(/);
   assert.match(client,/else if \(path === '\/tilaus'\) html = signup\(\)/);
-  assert.match(client,/const plan = requestedPlan === 'owner_test' && ownerTestAccess \? 'owner_test' : 'respondo_monthly'/);
+  assert.match(client,/const plan = requestedPlan === 'owner_test' && ownerTestAccess \? 'owner_test' : requestedPlan === 'respondo_yearly' \? 'respondo_yearly' : 'respondo_monthly'/);
   assert.match(client,/data-setup-price>200 €/);
   assert.doesNotMatch(client,/location\.replace\('\/yhteystiedot\?' \+ q\.toString\(\)\)/);
   assert.doesNotMatch(server,/return res\.redirect\(302,'\/yhteystiedot\?'\+query\.toString\(\)\)/);

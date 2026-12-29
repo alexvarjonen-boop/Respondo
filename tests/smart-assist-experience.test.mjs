@@ -46,11 +46,12 @@ test('contextual prompts use bounded live page heading without presenting it as 
   const start=widget.indexOf('  function currentPageTopic()');
   const end=widget.indexOf('  function renderExperienceHome()',start);
   assert.ok(start>0&&end>start);
-  const fn=Function('document',widget.slice(start,end)+'return currentPageTopic;');
-  assert.equal(fn({querySelector:()=>({textContent:'  Roof washing   options ' }),title:'Fallback'})(),'Roof washing options');
-  assert.equal(fn({querySelector:()=>({textContent:'  Home ' }),title:'Fallback'})(),'');
-  assert.equal(fn({querySelector:()=>({textContent:'A'.repeat(81)}),title:'Fallback'})(),'');
-  assert.equal(fn({querySelector:()=>null,title:'Delivery and returns'})(),'Delivery and returns');
+  const fn=Function('document','isPreview',widget.slice(start,end)+'return currentPageTopic;');
+  assert.equal(fn({querySelector:()=>({textContent:'  Roof washing   options ' }),title:'Fallback'},false)(),'Roof washing options');
+  assert.equal(fn({querySelector:()=>({textContent:'  Home ' }),title:'Fallback'},false)(),'');
+  assert.equal(fn({querySelector:()=>({textContent:'A'.repeat(81)}),title:'Fallback'},false)(),'');
+  assert.equal(fn({querySelector:()=>null,title:'Delivery and returns'},false)(),'Delivery and returns');
+  assert.equal(fn({querySelector:()=>({textContent:'Dashboard settings'}),title:'Dashboard'},true)(),'');
   assert.match(widget,/pageContext\.url = String\(window\.location\.href/);
   assert.match(widget,/pageContext\.title = String\(document\.title/);
 });
@@ -73,6 +74,6 @@ test('dashboard presents all 3 appearance choices and only changes the selected 
   assert.match(app,/\['classic','smart','immersive'\]\.includes\(select\.value\)/);
   assert.match(app,/code\.textContent=String\(code\.textContent\|\|''\)\.replace/);
   assert.match(app,/localStorage\.setItem\('respondo-install-experience-'/);
-  assert.match(app,/widget\.js\?v=20261109-smart-experience-v1/);
+  assert.match(app,/\/embed\.js/);
   assert.match(widget,/\/widget-token\?lang=/);
 });

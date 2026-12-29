@@ -49,10 +49,10 @@ test('service navigation links become concrete service facts',()=>{
 test('broad service question lists concrete services instead of marketing copy',async()=>{
   const result=await generateGroundedAnswer({rows:rows(),message:'mitä palveluja tarjoatte',lang:'fi'});
   assert.equal(result.handoff,false,JSON.stringify(result));
-  assert.match(result.answer,/Palveluihimme kuuluvat:/);
-  assert.match(result.answer,/Rakennusten kokonaispurku/);
-  assert.match(result.answer,/Saneerauspurku/);
-  assert.match(result.answer,/Kierrätyspalvelut/);
+  assert.match(result.answer,/^Meiltä onnistuvat/);
+  assert.match(result.answer,/rakennusten kokonaispurku/i);
+  assert.match(result.answer,/saneerauspurku/i);
+  assert.match(result.answer,/kierrätyspalvelut/i);
   assert.doesNotMatch(result.answer,/^Nopea ja joustava palvelu:/);
 });
 
@@ -106,7 +106,7 @@ test('existing contaminated imports still answer what do you do using clean serv
   }));
   const result=await generateGroundedAnswer({rows:[...noise,...base],message:'mitä teette',lang:'fi'});
   assert.equal(result.handoff,false,JSON.stringify(result));
-  assert.match(result.answer,/Rakennusten kokonaispurku/);
-  assert.match(result.answer,/Saneerauspurku/);
+  assert.match(result.answer,/rakennusten kokonaispurku/i);
+  assert.match(result.answer,/saneerauspurku/i);
   assert.doesNotMatch(result.answer,/talontyhjennys|Valion|Purkupiha järjesti|Purkupiha toteutti|päällikkö|tarjouslaskenta/i);
 });

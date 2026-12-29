@@ -17,13 +17,8 @@ export const FEATURE_GROUPS = [
     intro: ['Kaikki asiakkaan ja botin väliseen keskusteluun liittyvät perustoiminnot.','Alla grundfunktioner för konversationen mellan kunden och botten.','Core features for conversations between the customer and the bot.'],
     items: [
       ['Verkkosivulle upotettava chat-botti','Chattbot som bäddas in på webbplatsen','Embeddable website chat bot'],
-      ['Kelluva chatin avauspainike','Flytande knapp för att öppna chatten','Floating chat launcher'],
       ['Mobiiliin mukautuva chat-näkymä','Mobilanpassad chattvy','Mobile-responsive chat view'],
-      ['Chatin avaaminen ja sulkeminen','Öppna och stäng chatten','Open and close chat'],
       ['Vapaamuotoiset asiakaskysymykset','Fria kundfrågor','Free-form customer questions'],
-      ['Yhteystietojen kerääminen, kun vastausta ei löydy','Samlar kontaktuppgifter när ett svar saknas','Collects contact details when no answer is found'],
-      ['Yrityksen oma tietopankki','Företagets egen kunskapsbas','Business-specific knowledge base'],
-      ['Automaattinen ensimmäinen tervehdys','Automatisk första hälsning','Automatic first greeting'],
       ['Yrityksen muokattava tervetuloviesti','Redigerbart välkomstmeddelande','Customizable welcome message'],
       ['Yrityksen itse nimeämä botti','Företaget kan namnge botten','Custom bot name'],
       ['Valmiit robotti-avatarit','Färdiga robotavatarer','Preset robot avatars'],
@@ -32,10 +27,6 @@ export const FEATURE_GROUPS = [
       ['Suomenkielinen asiakaspalvelu','Kundservice på finska','Finnish customer service'],
       ['Ruotsinkielinen asiakaspalvelu','Kundservice på svenska','Swedish customer service'],
       ['Englanninkielinen asiakaspalvelu','Kundservice på engelska','English customer service'],
-      ['Kielen valinta sivun ja käyttäjän asetuksen mukaan','Språkval enligt sidan och användarens inställning','Language selection from page and user settings'],
-      ['Toimintopainikkeet asiakkaan kielellä','Åtgärdsknappar på kundens språk','Action buttons in the customer’s language'],
-      ['Päivämäärät ja ajat paikallisen kielen muodossa','Datum och tider i lokal språkform','Localized dates and times'],
-      ['Istuntokohtainen kävijätunniste','Sessionsbaserad besökaridentifierare','Session-based visitor identifier'],
       ['Aiemman keskusteluhistorian hyödyntäminen','Använder tidigare konversationshistorik','Uses previous conversation history']
     ]
   },
@@ -46,28 +37,11 @@ export const FEATURE_GROUPS = [
     items: [
       ['Kysymyksen tarkoituksen tunnistaminen','Identifiering av frågans avsikt','Question intent detection'],
       ['Palvelukysymysten lyhenteiden tunnistus (esim. WC-asennus)','Känner igen förkortningar i servicefrågor (t.ex. WC-installation)','Recognizes abbreviations in service questions (e.g. WC installation)'],
-      ['Tervehdysten tunnistaminen','Identifiering av hälsningar','Greeting detection'],
-      ['Kiitosten tunnistaminen','Identifiering av tack','Thank-you detection'],
-      ['Hinta-aiheisten kysymysten tunnistaminen','Identifiering av prisfrågor','Pricing intent detection'],
-      ['Ajanvarauskysymysten tunnistaminen','Identifiering av bokningsfrågor','Booking intent detection'],
-      ['Tarjouspyyntöjen tunnistaminen','Identifiering av offertförfrågningar','Quote intent detection'],
-      ['Tilauksen tilaa koskevien kysymysten tunnistaminen','Identifiering av orderstatusfrågor','Order-status intent detection'],
-      ['Yhteydenottopyyntöjen tunnistaminen','Identifiering av kontaktförfrågningar','Callback intent detection'],
-      ['Puhelinyhteydenottoa koskevien kysymysten tunnistaminen','Identifiering av telefonfrågor','Phone-contact intent detection'],
-      ['Sähköpostiyhteydenottoa koskevien kysymysten tunnistaminen','Identifiering av e-postfrågor','Email-contact intent detection'],
-      ['Hakusanoihin perustuva tietohaku','Nyckelordsbaserad kunskapssökning','Keyword-based knowledge search'],
-      ['Tietolähteiden relevanssin pisteytys','Relevanspoäng för kunskapskällor','Knowledge-source relevance scoring'],
-      ['Parhaiden lähteiden automaattinen valinta','Automatiskt val av bästa källor','Automatic best-source selection'],
-      ['Usean lähteen hyödyntäminen yhdessä vastauksessa','Användning av flera källor i samma svar','Multiple sources in one answer'],
       ['Vain hyväksyttyjen tietojen käyttäminen vastauksissa','Endast godkända uppgifter används i svar','Approved-only answer grounding'],
-      ['Käytettyjen lähteiden tunnisteiden tallennus','Lagring av använda källidentifierare','Stores used source identifiers'],
-      ['Vastauksen varmuuden arviointi','Bedömning av svarssäkerhet','Answer confidence scoring'],
-      ['Varmennetun vastauksen tunnistus','Identifiering av verifierade svar','Verified-answer status'],
       ['Automaattinen handoff, jos varmaa vastausta ei löydy','Automatisk handoff när säkert svar saknas','Automatic handoff when confidence is insufficient'],
       ['Yrityksen hintatietojen käyttäminen','Användning av företagets prisuppgifter','Uses company pricing data'],
       ['Aukioloaikojen käyttäminen','Användning av öppettider','Uses opening hours'],
       ['Palvelutietojen käyttäminen','Användning av tjänsteuppgifter','Uses service information'],
-      ['Toimialueen käyttäminen','Användning av serviceområde','Uses service-area information'],
       ['Puhelinnumeron käyttäminen vastauksissa','Användning av telefonnummer i svar','Uses phone number in answers'],
       ['Sähköpostin käyttäminen vastauksissa','Användning av e-post i svar','Uses email in answers'],
       ['Osoitteen ja verkkosivun käyttäminen vastauksissa','Användning av adress och webbplats i svar','Uses address and website in answers'],
@@ -79,23 +53,14 @@ export const FEATURE_GROUPS = [
     title: ['Yrityksen tiedot & mukautus','Företagsuppgifter & anpassning','Business data & customization'],
     intro: ['Yritys määrittää itse sen tiedon ja tyylin, jolla botti palvelee asiakkaita.','Företaget bestämmer själv vilken information och stil botten använder.','The business controls the information and style the bot uses.'],
     items: [
-      ['Palvelun lisääminen valmiista palvelulistasta','Lägg till tjänst från en färdig lista','Add a service from a preset list'],
-      ['Täysin oman palvelun kirjoittaminen','Skriv in en helt egen tjänst','Type a completely custom service'],
-      ['Useiden palveluiden lisääminen samalle botille','Lägg till flera tjänster i samma bot','Add multiple services to one bot'],
       ['Hintatietojen muokkaaminen','Redigera prisuppgifter','Edit pricing information'],
       ['Aukioloaikojen muokkaaminen','Redigera öppettider','Edit opening hours'],
       ['Puhelinnumeron määrittäminen','Ange telefonnummer','Set phone number'],
       ['Sähköpostiosoitteen määrittäminen','Ange e-postadress','Set email address'],
-      ['Toimialueen määrittäminen','Ange serviceområde','Set service area'],
-      ['Yrityksen osoitteen määrittäminen','Ange företagsadress','Set business address'],
       ['Yrityksen verkkosivun määrittäminen','Ange företagets webbplats','Set business website'],
       ['Tarjouspyyntölinkin määrittäminen','Ange länk för offertförfrågan','Set quote-request URL'],
       ['Ajanvarauslinkin määrittäminen','Ange bokningslänk','Set booking URL'],
-      ['Luonteva ja ystävällinen vastaustyyli','Naturlig och vänlig svarsstil','Natural and friendly response tone'],
-      ['Lyhyt ja suora vastaustyyli','Kort och direkt svarsstil','Short and direct response tone'],
-      ['Asiallinen ja ammattimainen vastaustyyli','Saklig och professionell svarsstil','Professional response tone'],
       ['Omien kysymys–vastausparien lisääminen','Lägg till egna frågor och svar','Add custom Q&A entries'],
-      ['Hakusanojen liittäminen vastauksiin','Koppla nyckelord till svar','Attach keywords to answers'],
       ['Tietojen hyväksyntä- ja varmennustiedot','Godkännande- och verifieringsuppgifter','Approval and verification metadata']
     ]
   },
@@ -105,45 +70,25 @@ export const FEATURE_GROUPS = [
     intro: ['Kun botti ei saa vastata varmasti, asiakas voidaan siirtää hallitusti ihmiselle.','När botten inte kan svara säkert kan kunden överföras kontrollerat till en människa.','When the bot cannot answer reliably, the customer can be handed over to a person.'],
     items: [
       ['Epävarman vastauksen tunnistaminen','Identifiering av osäkra svar','Detects uncertain answers'],
-      ['Asiakkaalle näytettävä handoff-viesti','Handoff-meddelande till kunden','Customer-facing handoff message'],
       ['Yhteystietolomakkeen automaattinen näyttäminen','Automatisk visning av kontaktformulär','Automatically shows contact form'],
-      ['Nimen jättäminen vapaaehtoisena','Namn kan lämnas frivilligt','Optional customer name'],
       ['Sähköpostiosoitteen kerääminen','Insamling av e-postadress','Collects email address'],
       ['Puhelinnumeron kerääminen','Insamling av telefonnummer','Collects phone number'],
-      ['Sähköpostin ja puhelinnumeron erottaminen automaattisesti','Automatisk skillnad mellan e-post och telefon','Automatically distinguishes email from phone'],
-      ['Alkuperäisen asiakaskysymyksen tallentaminen','Lagring av den ursprungliga kundfrågan','Stores the original customer question'],
       ['Yhteydenoton tallentaminen liidiksi','Sparar kontaktförfrågan som lead','Stores contact request as a lead'],
-      ['Liidin yhdistäminen oikeaan kävijään','Kopplar lead till rätt besökare','Links lead to the correct visitor'],
       ['Liidien ja kiireellisten asiakaspyyntöjen näyttäminen hallintapaneelissa','Visar leads och uttryckligen brådskande kundförfrågningar i kontrollpanelen','Shows leads and explicitly urgent customer requests in the dashboard'],
-      ['Takaisinsoittopyynnön tarjoaminen','Erbjuder återuppringning','Offers callback request'],
-      ['Suoran soittotoiminnon tarjoaminen','Erbjuder direkt samtalsfunktion','Offers direct call action'],
-      ['Suoran sähköpostitoiminnon tarjoaminen','Erbjuder direkt e-postfunktion','Offers direct email action'],
-      ['Handoff-keskustelun tallentaminen','Lagring av handoff-konversation','Stores handoff conversation'],
       ['Puuttuvien vastausten listaaminen yritykselle','Listar saknade svar för företaget','Lists unanswered questions for the business'],
       ['Puuttuneen vastauksen muuttaminen tietopohjan vastaukseksi','Gör ett saknat svar till kunskapsbassvar','Turns a missing answer into a knowledge-base answer']
     ]
   },
   {
     key: 'quotes',
-    title: ['Tarjoukset & maksut','Offerter & betalningar','Quotes & payments'],
-    intro: ['Tarjous voidaan kerätä, laskea ja tarvittaessa maksaa suoraan keskustelusta.','En offert kan samlas in, beräknas och vid behov betalas direkt från chatten.','A quote can be collected, calculated and, when configured, paid directly from chat.'],
+    title: ['Tarjouspyynnöt','Offertförfrågningar','Quote requests'],
+    intro: ['Botti kerää asiakkaan tiedot tarjouspyyntöön, jonka yritys tarkistaa ja hinnoittelee.','Botten samlar kunduppgifter för en offertförfrågan som företaget granskar och prissätter.','The bot collects details for a quote request that the business reviews and prices.'],
     items: [
       ['Tarjousaikeen tunnistaminen ja tarjouslomakkeen avaaminen','Identifierar offertavsikt och öppnar offertformulär','Detects quote intent and opens quote form'],
-      ['Tarjousmäärän syöttö ja virheellisten määrien tarkistus','Ange mängd och kontrollera felaktiga offertvärden','Quote quantity input with invalid-value safeguards'],
       ['Tarjouksen lisätietojen syöttäminen','Ange tilläggsinformation för offert','Additional quote details'],
       ['Yhteystietojen kerääminen tarjouksen yhteydessä','Samlar kontaktuppgifter med offerten','Collects contact information with quote'],
-      ['Tarjouksen perushinnan määrittäminen','Ange grundpris för offert','Set quote base price'],
-      ['Yksikköhinnan määrittäminen','Ange enhetspris','Set unit price'],
-      ['Minimihinnan määrittäminen','Ange minimipris','Set minimum price'],
-      ['ALV-prosentin määrittäminen laskentaan','Ange momsprocent för beräkning','Set VAT percentage for calculation'],
-      ['Oman yksikkönimen määrittäminen','Ange eget enhetsnamn','Set custom unit label'],
-      ['Nettohinnan automaattinen laskenta','Automatisk beräkning av nettopris','Automatic net-price calculation'],
-      ['Veron automaattinen laskenta','Automatisk skatteberäkning','Automatic tax calculation'],
-      ['Kokonaishinnan automaattinen laskenta','Automatisk totalprisberäkning','Automatic total calculation'],
-      ['Lasketun tarjouksen näyttäminen chatissa','Visar beräknad offert i chatten','Displays calculated quote in chat'],
       ['Tarjouspyynnön tallennus ja turvallinen seurantalinkki','Sparar offertförfrågan med säker uppföljningslänk','Stores quote request with a secure status-tracking link'],
       ['Tarjouspyynnön muuttaminen samalla liidiksi','Skapar samtidigt ett lead från offerten','Creates a lead from the quote'],
-      ['Stripe Checkout -maksun avaaminen tarjouksesta','Öppnar Stripe Checkout från offerten','Opens Stripe Checkout from quote']
     ]
   },
   {
@@ -170,66 +115,47 @@ export const FEATURE_GROUPS = [
     intro: ['Keskustelu voidaan siirtää yrityksen työntekijälle, jolla on oma kirjautuminen ja saatavuustila.','Konversationer kan tas över av personal med egna inloggningar och tillgänglighetsstatus.','A staff member can take over a chat using an individual account and availability status.'],
     items: [
       ['Oman keskusteluthreadin luominen asiakkaalle','Egen konversationstråd för kunden','Dedicated conversation thread per customer'],
-      ['AI-tila keskustelulle','AI-läge för konversationen','AI conversation mode'],
-      ['Ihmistila keskustelulle','Mänskligt läge för konversationen','Human conversation mode'],
       ['Keskustelun ottaminen ihmisen haltuun','Mänsklig takeover av konversationen','Human takeover of conversation'],
       ['Botin automaattisten vastausten pysäyttäminen takeoverissa','Stoppar botsvar vid takeover','Stops bot replies during takeover'],
       ['Ihmisen vastauksen lähettäminen verkkosivuchattiin','Skickar mänskligt svar till webbchatten','Sends human reply to website chat'],
-      ['Uusien ihmisviestien automaattinen haku ilman sivun päivitystä','Automatisk hämtning av mänskliga svar utan siduppdatering','Polls human replies without page refresh'],
       ['Erilliset asiakaspalvelijaprofiilit ja omat kirjautumistunnukset','Separata kundserviceprofiler med egna inloggningar','Separate support-agent profiles with individual logins'],
       ['Asiakaspalvelijan paikalla/poissa-tila','Kundservicemedarbetarens online/offline-status','Support-agent online/offline presence'],
-      ['Asiakaspalvelijan oma profiilikuva','Kundservicemedarbetarens egen profilbild','Support-agent profile picture'],
-      ['Asiakaspalvelijan oma keskustelunäkymä ja analytiikka','Egen konversationsvy och analys för kundservicemedarbetaren','Dedicated support-agent inbox and analytics'],
-      ['Vapaan keskustelun ottaminen itse haltuun','Ta över en ledig konversation själv','Self-service takeover of available chats'],
-      ['Samanaikaisen haltuunoton esto','Förhindrar samtidig takeover av samma konversation','Prevents simultaneous takeover of the same chat'],
       ['Asiakaspalvelijakohtaiset palvelukielet FI/SV/EN','Servicespråk FI/SV/EN per kundservicemedarbetare','Per-agent FI/SV/EN service languages'],
-      ['Asiakkaan keskustelukielen automaattinen tunnistus','Automatisk identifiering av kundens konversationsspråk','Automatic customer conversation-language detection'],
       ['Kielitaitoon perustuva keskustelujono','Språkbaserad kö för kundkonversationer','Language-skill-based chat routing'],
-      ['Pääkäyttäjän mahdollisuus kirjata asiakaspalvelija ulos','Administratören kan logga ut en kundservicemedarbetare','Owner can log out a support agent'],
       ['Pääkäyttäjän mahdollisuus poistaa asiakaspalvelijatili','Administratören kan ta bort ett kundservicekonto','Owner can delete a support-agent account']
     ]
   },
   {
     key: 'insights',
-    title: ['Analytiikka, itse­testi & hallinta','Analys, självtest & hantering','Analytics, self-test & management'],
+    title: ['Yleiskatsaus ja tilastot','Översikt och statistik','Overview and statistics'],
     intro: ['Yritys näkee mitä asiakkaat kysyvät, missä on puutteita ja miten botti suoriutuu.','Företaget ser vad kunderna frågar, var luckor finns och hur botten presterar.','The business can see what customers ask, where gaps exist and how the bot performs.'],
     items: [
       ['Keskustelujen kokonaismäärän seuranta','Spårning av totalt antal konversationer','Total conversation tracking'],
-      ['Viimeisen 7 päivän keskustelujen seuranta','Spårning av konversationer de senaste 7 dagarna','Last-7-days conversation tracking'],
       ['Suoraan vastattujen keskustelujen prosentti','Andel konversationer besvarade direkt','Direct-answer rate'],
-      ['Handoff-prosentin seuranta','Spårning av handoff-andel','Handoff-rate tracking'],
       ['Liidien määrän ja arvioidun arvon seuranta','Spårning av antal leads och uppskattat värde','Lead count and estimated value tracking'],
-      ['Tietopohjan varmennusprosentti','Verifieringsgrad för kunskapsbasen','Knowledge verification score'],
-      ['Hyväksyttyjen ja tuoreiden tietojen määrän seuranta','Spårning av godkända och aktuella uppgifter','Tracks approved and fresh knowledge'],
-      ['30 päivän toimintokeskus','Åtgärdscenter för 30 dagar','30-day action center'],
-      ['14 päivän keskustelutrendi','Konversationstrend för 14 dagar','14-day conversation trend'],
-      ['Viikon puuttuvien vastausten yhteenveto','Veckosammanfattning av saknade svar','Weekly unanswered-question summary'],
       ['Viimeisimpien keskustelujen ja aktiivisten asiakastilanteiden näkymä','Vy över senaste konversationer och aktiva kundärenden','Recent conversations and active customer inbox']
     ]
+  }
+  ,{
+    key: 'workspace-assistant',
+    title: ['Hallintapaneelin AI Assistant','Kontrollpanelens AI Assistant','Dashboard AI Assistant'],
+    intro: ['Löydä oikea toiminto erillisen navigointiavustajan avulla.','Hitta rätt funktion med en separat navigeringsassistent.','Find the right feature with a separate navigation assistant.'],
+    items: [['Toimintojen löytäminen ja navigointiohjeet','Hitta funktioner och navigeringshjälp','Feature discovery and navigation guidance']]
   }
 ];
 
 export const FEATURE_COUNT = FEATURE_GROUPS.reduce((sum, group) => sum + group.items.length, 0);
 
 
-/**
- * Public pricing feature eligibility. Internal billing tiers are:
- * basic = Advanced, advanced = Premium, business = Enterprise.
- * Only explicitly gated capabilities are elevated: the quote calculator and
- * payment links require Enterprise. Unverified external calendar features
- * are not included in the public catalogue.
- * All other catalog items are shared, subject to configuration and seat limits.
- */
+/** Public catalogue lists current core workflows; legacy access gates remain on the server. */
 export const PUBLIC_PLAN_FEATURE_LEVELS = Object.freeze({
   advanced: 0, premium: 1, enterprise: 2
 });
 const PREMIUM_FEATURES = Object.freeze({});
-const ENTERPRISE_FEATURES = Object.freeze({
-  quotes: new Set([1,4,5,6,7,8,9,10,11,12,15])
-});
+const ENTERPRISE_FEATURES = Object.freeze({});
 export function featureAvailableForPublicPlan(plan,groupKey,index){
   const level=PUBLIC_PLAN_FEATURE_LEVELS[plan];
-  if(level===undefined) return false;
+  if(level===undefined || !FEATURE_GROUPS.find(group=>group.key===groupKey)?.items[index]) return false;
   if(ENTERPRISE_FEATURES[groupKey]?.has(index)) return level>=2;
   if(PREMIUM_FEATURES[groupKey]?.has(index)) return level>=1;
   return true;

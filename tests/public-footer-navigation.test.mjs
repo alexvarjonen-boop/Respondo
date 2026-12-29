@@ -15,7 +15,7 @@ for (const [lang,idx] of [['fi',0],['sv',1],['en',2]]) {
     assert.doesNotMatch(footer,/data-open-site-assistant|footer-ask-respondo/);
     assert.match(nav,/class="public-header-login"/);
     assert.match(footer,/cookie-settings-link/);
-    const paths=['/','/asiakaspalvelubotti','/ominaisuudet','/assistant',
+    const paths=['/','/asiakaspalvelubotti','/ominaisuudet','/yhteystiedot',
       '/verkkokauppa-chatbot','/ajanvaraus-chatbot','/hinnat',
       '/tietoturva','/yhteystiedot','/kirjaudu'];
     const questions=['etusivu','tuote','ominaisuudet','kokeile bottia',

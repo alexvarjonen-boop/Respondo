@@ -24,10 +24,10 @@ test('public Try Bot has the same visible dashboard shell and default view as pa
   assert.match(source,/requestedView : 'overview'/);
   assert.match(source,/dashboardViewMeta/);
 });
-test('public Try Bot and paid app use the same dashboard renderer',()=>{
+test('retired public Try Bot redirects while paid app uses dashboard renderer',()=>{
   assert.match(app,/async function dashboard\(options = \{\}\)/);
   assert.match(app,/const isDemo = Boolean\(options\.demo\)/);
-  assert.match(app,/else if \(path === '\/assistant'\) html = await dashboard\(\{ demo:true \}\);/);
+  assert.match(app,/if\(path==='\/assistant'\)\{location\.replace\(/);
   assert.match(app,/else if \(path === '\/app'\) html = await dashboard\(\);/);
   assert.doesNotMatch(app,/function assistantDemoPage\(/);
   assert.doesNotMatch(app,/assistantDemoProfileForm|assistantDemoSectionSelect|assistantDemoPreviewForm/);

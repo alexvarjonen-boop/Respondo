@@ -1,17 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkSite } from '../scripts/production-smoke.mjs';
+import { checkSite,discoverPublicLinks } from '../scripts/production-smoke.mjs';
 
 const originalFetch = globalThis.fetch;
 const html = (lang = 'fi') =>
   '<html lang="' + lang + '"><head><title>Respondo AI</title>' +
-  '<link rel="alternate" hreflang="fi" href="/" />' +
-  '<link rel="alternate" hreflang="sv" href="/?lang=sv" />' +
+  '<link rel="alternate" hreflang="x-default" href="/" />' +
   '<link rel="alternate" hreflang="en" href="/?lang=en" /></head><body><h1>Respondo</h1></body></html>';
 
 function fakeResponse(url, init, { unhealthy = false, brokenSwedish = false, apexUnavailable = false, brokenAsset = false } = {}) {
   const u = new URL(url);
-  let body = html(u.searchParams.get('lang') || (u.pathname === '/ominaisuudet' ? 'fi' : 'en'));
+  let body = html('en');
   let status = 200;
   let contentType = 'text/html';
   if (u.pathname === '/api/health') {
@@ -59,7 +58,7 @@ function fakeResponse(url, init, { unhealthy = false, brokenSwedish = false, ape
   }));
 }
 
-test('production smoke verifies health, critical pages, localized SSR, HEAD and 404', async t => {
+test('production smoke verifies health, critical pages, English canonical SSR, HEAD and 404', async t => {
   t.after(() => { globalThis.fetch = originalFetch; });
   let count = 0;
   globalThis.fetch = (url, init) => { count++; return fakeResponse(url, init); };
@@ -77,7 +76,7 @@ test('production smoke fails on unhealthy database rather than reporting success
 test('production smoke catches wrong-language server HTML', async t => {
   t.after(() => { globalThis.fetch = originalFetch; });
   globalThis.fetch = (url, init) => fakeResponse(url, init, { brokenSwedish: true });
-  await assert.rejects(checkSite('https://www.respondoai.fi'), /must return localized SSR HTML/);
+  await assert.rejects(checkSite('https://www.respondoai.fi'), /must return English SSR HTML/);
 });
 
 test('production smoke detects an unavailable apex domain even when www works', async t => {
@@ -90,4 +89,13 @@ test('production smoke detects a broken embed JavaScript even when the homepage 
   t.after(() => { globalThis.fetch = originalFetch; });
   globalThis.fetch = (url, init) => fakeResponse(url, init, { brokenAsset: true });
   await assert.rejects(checkSite('https://www.respondoai.fi'), /widget.js must be a JavaScript asset/);
+});
+
+test('protected email links need a decoder and bare or malformed paths stay in HTTP checks',()=>{
+  const origin='https://respondoai.fi';
+  const email='<a href="/cdn-cgi/l/email-protection#010203040506">Email</a>';
+  const loader='<script defer src="/cdn-cgi/scripts/123abc/cloudflare-static/email-decode.min.js"></script>';
+  assert.throws(()=>discoverPublicLinks(email,origin),/no email decoder/);
+  assert.deepEqual(discoverPublicLinks(email+loader+'<a href="/contact">Contact</a>',origin),['/contact']);
+  for(const hash of ['','#broken'])assert.deepEqual(discoverPublicLinks('<a href="/cdn-cgi/l/email-protection'+hash+'">Email</a>'+loader,origin),['/cdn-cgi/l/email-protection']);
 });

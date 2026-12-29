@@ -150,3 +150,49 @@ export function storeAvailabilityAnswer(rows,message,history=[],lang='fi'){
   return {answer,handoff:false,confidence:0.9,intent:'Myymäläsaatavuus',
     sourceIds:[...new Set(chosen.map(x=>x.row.id).filter(Boolean))],selected:chosen.map(x=>x.row)};
 }
+
+
+/** Imported catalog evidence is a snapshot, not an inventory API response.
+ * Unknown, mixed and preorder states must not be interpreted as sold out. */
+export function catalogStockAnswer(product,lang='fi'){
+  const name=String(product?.name||'').trim();
+  if(!name)return null;
+  const state=norm(product?.availability);
+  const known={
+    'varastossa':'in','ei varastossa':'out','ennakkotilaus':'preorder'
+  }[state];
+  if(!known)return null;
+  const phrases={
+    fi:{in:'on varastossa',out:'ei ole varastossa',preorder:'on ennakkotilattavissa'},
+    sv:{in:'finns i lager',out:'finns inte i lager',preorder:'kan förbeställas'},
+    en:{in:'is in stock',out:'is out of stock',preorder:'is available for preorder'}
+  };
+  const suffix={
+    fi:'Tämä ei ole reaaliaikainen varastosaldotarkistus.',
+    sv:'Detta är inte en lagerkontroll i realtid.',
+    en:'This is not a real-time stock check.'
+  };
+  const prefix={fi:'Tuotetietojen mukaan',sv:'Enligt produktinformationen',en:'According to the product information'};
+  const l=Object.hasOwn(phrases,lang)?lang:'fi';
+  return prefix[l]+' '+name+' '+phrases[l][known]+'. '+suffix[l];
+}
+
+
+// A list of sizes and a list of colors do not prove stock for a combination.
+export function sizeColorStock(products,message,history,lang,colorAliases){
+  const q=norm(message);
+  const size=String(message).match(/\b(?:koossa|kokoa|koko|size|storlek(?:en)?)\s+(xxxs|xxs|xs|s|m|l|xl|xxl|xxxl|\d{1,3}(?:[.,]\d)?)\b/i)?.[1];
+  const colors=colorAliases(message);
+  if(!size||!colors.length||!/(?:loytyyko|saako|onko|saatav|varasto|available|stock|do you have|finns|lager|har ni)/.test(q))return null;
+  const previous=history?.at(-1)?.answer||'';
+  const mentioned=text=>products.filter(p=>(' '+norm(text)+' ').includes(' '+norm(p.name)+' '));
+  let candidates=mentioned(message);
+  if(!candidates.length)candidates=products.length===1?products:mentioned(previous);
+  const t=(fi,sv,en)=>lang==='en'?en:lang==='sv'?sv:fi;
+  if(candidates.length!==1)return {answer:t('Minkä tuotteen väriä ja kokoa tarkistan?','Vilken produkts färg och storlek vill du kontrollera?','Which product should I check this color and size for?'),handoff:false,intent:'Tuotteen valinta',confidence:1,sourceIds:[],selected:[]};
+  const p=candidates[0];
+  const matches=(p.variantStock||[]).filter(v=>v.size.toLowerCase().replace(',','.')===size.toLowerCase().replace(',','.')&&colors.length===1&&colorAliases(v.color).includes(colors[0]));
+  const states=new Set(matches.map(v=>v.status));
+  const answer=matches.length&&states.size===1&&catalogStockAnswer({name:p.name+' ('+matches[0].color+', '+matches[0].size+')',availability:matches[0].status},lang);
+  return {answer:answer||t('En löydä vahvistettua saldoa tälle väri- ja kokoyhdistelmälle.','Jag hittar inget bekräftat lagersaldo för den här färgen och storleken.','I cannot verify stock for that color and size combination.'),confidence:answer?.length?0.9:0.3,handoff:false,intent:'Tuotteet',sourceIds:[p.row?.id].filter(Boolean),selected:[p.row].filter(Boolean)};
+}

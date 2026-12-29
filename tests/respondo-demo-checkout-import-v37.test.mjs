@@ -39,5 +39,8 @@ test('both public demo and paid preview actually render click-through anchors',(
   assert.match(app,/wrap\.className='preview-actions'/);
   assert.match(app,/link\.className='preview-action-link'/);
   assert.match(app,/link\.href=action\.url/);
-  assert.match(app,/actionWrap\.appendChild\(link\)/);
+  const widget=read('public/widget.js');
+  assert.match(app,/script\.dataset\.previewTarget=previewHost\.id/);
+  assert.match(widget,/a\.href = safeActionUrl\(action\.url\)/);
+  assert.match(widget,/wrap\.appendChild\(a\)/);
 });

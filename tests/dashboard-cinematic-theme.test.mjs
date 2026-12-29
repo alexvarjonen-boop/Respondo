@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../public/'+p,import.meta.url),'utf8');
+test('cinematic dashboard theme is loaded last and scoped to dashboard only',()=>{const css=read('dashboard-cinematic-theme.css'),html=read('index.html');assert.match(html,/dashboard-cinematic-theme\.css\?v=20261215-v1/);assert.ok(html.indexOf('dashboard-cinematic-theme.css')>html.indexOf('workspace-settings-minimal-v55.css'));for(const line of css.split('\n').filter(l=>l.trim().startsWith('body.'))){assert.ok(line.startsWith('body.dashboard-page #app .dashboard-premium-shell.'));assert.ok(line.includes('respondo-workspace-active')||line.includes('guided-setup-active'));}for(const token of ['.rs-customer-sidebar','.rs-mo-card','.rs-settings-directory','.rs-demo-identity-editor','.rs-module-tabs','.respondo-workspace-chat-card','.guided-card','@media(max-width:600px)'])assert.ok(css.includes(token),token);assert.ok(css.includes('--rs-control-bg:#101012'));});

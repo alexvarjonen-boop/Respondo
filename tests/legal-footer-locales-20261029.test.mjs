@@ -13,7 +13,7 @@ const expected=[
   ['Evästeasetukset','Cookieinställningar','Cookie Settings'],
   ['Tietojenkäsittely','Personuppgiftsbehandling','Data Processing'],
   ['Tietoturva','Informationssäkerhet','Security'],
-  ['Suomi','Finland','Finland']
+  ['Yritystiedot','Företagsuppgifter','Company information']
 ];
 
 test('footer translates all legal and security navigation labels across Finnish, Swedish and English',()=>{

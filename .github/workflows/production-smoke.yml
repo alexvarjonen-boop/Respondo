@@ -2,7 +2,7 @@ name: Respondo production smoke
 
 on:
   push:
-    branches: [production-respondo-fi]
+    branches: [production-respondo-fi, feature/ollama-stable-release]
   workflow_dispatch:
 
 permissions:
@@ -24,9 +24,29 @@ jobs:
         with:
           node-version: '24'
       - name: Wait for Railway deployment rollout
-        run: sleep 75
+        # Backend-only releases may have byte-identical widget assets. Allow
+        # Railway's build, schema initialization and health checks to complete.
+        run: sleep 195
       - name: Verify production pages, SEO, health, HEAD and HTTP errors
         run: node scripts/production-smoke.mjs
         env:
           RESPONDO_SMOKE_ATTEMPTS: '8'
           RESPONDO_SMOKE_RETRY_MS: '20000'
+
+      - name: Verify real widget, public assistant and billing configuration
+        if: always()
+        run: node scripts/production-chat-smoke.mjs
+
+      - name: Verify the deployed multilingual conversation in Chrome
+        if: always()
+        run: |
+          set -euo pipefail
+          for i in {1..18}; do
+            if curl --max-time 10 -fsS "https://respondoai.fi/widget.js?release=$GITHUB_SHA" -o "$RUNNER_TEMP/widget.js" && cmp -s public/widget.js "$RUNNER_TEMP/widget.js"; then
+              node scripts/dialogue-browser.mjs --live
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Expected widget revision did not reach production."
+          exit 1

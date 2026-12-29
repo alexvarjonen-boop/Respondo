@@ -1,0 +1,463 @@
+/* Respondo cinematic dashboard: authenticated workspace and setup only.
+   No layout or event-handler replacement; keep chat contents, semantic states and responsive navigation intact. */
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active{
+  background:#080808!important;
+  color:#fff!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active >.dashboard-simple-main{
+  background:#080808!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"]{
+  --rs-settings-bg:#080808;
+  --rs-settings-surface:#101012;
+  --rs-settings-surface-raised:#171719;
+  --rs-settings-line:#303030;
+  --rs-settings-label:#f5f5f5;
+  --rs-settings-muted:#a8a8aa;
+  --rs-control-bg:#101012;
+  --rs-control-fg:#f5f5f5;
+  --rs-control-muted:#aaa;
+  --rs-control-border:#444;
+  --rs-control-focus:#fff;
+  --rs-client-bg:#080808;
+  --rs-client-card:#101012;
+  --rs-client-line:#292929;
+  --rs-client-muted:#a8a8aa;
+  background:#080808!important;
+  color:#f5f5f5!important;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .respondo-workspace-header{
+  background:transparent!important;
+  border-bottom:1px solid #252525!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .respondo-workspace-content{
+  width:100%!important;
+  max-width:1180px!important;
+  margin-inline:auto!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .respondo-workspace-content h1{
+  font-size:clamp(30px,4vw,48px)!important;
+  font-weight:500!important;
+  letter-spacing:-.05em!important;
+  line-height:1.13!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  margin-bottom:clamp(18px,3vw,30px)!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.respondo-workspace-kicker,.rs-customer-group-title,.rs-mo-brand){
+  color:#a8a8aa!important;
+  letter-spacing:.1em!important;
+  font-weight:500!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.respondo-workspace-subtitle,.rs-mo-caption,.rs-mo-chart-note){
+  color:#aaa!important;
+  -webkit-text-fill-color:#aaa!important;
+  line-height:1.55;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-customer-sidebar{
+  background:#080808!important;
+  border-color:#252525!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.rs-customer-link,.rs-customer-footer-action,.rs-customer-menu,.rs-customer-close){
+  border-radius:999px!important;
+  font-weight:500!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-customer-link[aria-current="page"]{
+  background:#fff!important;
+  color:#080808!important;
+  -webkit-text-fill-color:#080808!important;
+  box-shadow:none!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-customer-link[aria-current="page"] svg{
+  color:inherit!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-customer-link:not([aria-current]):hover{
+  background:#171719!important;
+  color:#fff!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-customer-footer{
+  border-color:#252525!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.rs-customer-switcher select,.rs-workspace-parent,.rs-workspace-location select,.rs-workspace-search input){
+  background:#101012!important;
+  border:1px solid #444!important;
+  border-radius:999px!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  min-height:44px;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-workspace-search-results{
+  background:#101012!important;
+  border:1px solid #333!important;
+  border-radius:20px!important;
+  box-shadow:0 12px 40px #0005!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.rs-workspace-directory .rs-feature-finder-item,.rs-workspace-search-results .rs-feature-finder-item){
+  background:#101012!important;
+  border-color:#333!important;
+  border-radius:18px!important;
+  color:#f5f5f5!important;
+  -webkit-text-fill-color:#f5f5f5!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.respondo-workspace-module-card,.respondo-workspace-overview-card,.respondo-workspace-chat-card){
+  background:#080808!important;
+  border:1px solid #252525!important;
+  border-radius:28px!important;
+  box-shadow:none!important;
+  padding:clamp(16px,3vw,32px)!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.rs-mo-card,.rs-mo-chart,.rs-overview-stats .stat,.rs-overview-stats .panel){
+  background:#101012!important;
+  border:1px solid #303030!important;
+  border-radius:24px!important;
+  box-shadow:none!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-heading{
+  font-size:clamp(30px,4vw,48px)!important;
+  font-weight:500!important;
+  letter-spacing:-.05em!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-periods{
+  background:#101012;
+  border:1px solid #303030;
+  border-radius:999px;
+  padding:4px;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-periods button{
+  border-radius:999px!important;
+  min-height:34px;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-periods button[aria-pressed="true"]{
+  background:#fff!important;
+  color:#080808!important;
+  -webkit-text-fill-color:#080808!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.panel,.business-profile-panel,.rs-minimal-card,.rs-settings-directory,.rs-integration-onboarding,.rs-integration-selected,.rs-hybrid-preview){
+  background:#101012!important;
+  border:1px solid #303030!important;
+  border-radius:24px!important;
+  box-shadow:none!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-demo-identity-editor{
+  background:#080808!important;
+  border-color:#252525!important;
+  border-radius:28px!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.panel-head,.rs-settings-directory-link,.rs-integration-group,.rs-integration-provider){
+  border-color:#303030!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.panel-head h2,.rs-minimal-card h2,.rs-integration-guide-heading h2){
+  font-weight:500!important;
+  letter-spacing:-.035em!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.panel-head p,.rs-simple-field>span,.field-hint,.rs-settings-directory-link small,.rs-integration-provider span){
+  color:#b4b4b7!important;
+  -webkit-text-fill-color:#b4b4b7!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image]),select,textarea):not(:disabled):not([readonly]){
+  background:#101012!important;
+  color:#f5f5f5!important;
+  -webkit-text-fill-color:#f5f5f5!important;
+  border:1px solid #444!important;
+  box-shadow:none!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(input[type=text],input[type=email],input[type=password],input[type=url],input[type=tel],input[type=search],input[type=number],input[type=date],input[type=time],input:not([type]),select):not(:disabled):not([readonly]){
+  border-radius:999px!important;
+  min-height:46px;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody textarea{
+  border-radius:18px!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody select option{
+  background:#101012!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-simple-field input,.rs-simple-field select){
+  min-height:54px!important;
+  padding-inline:20px!important;
+  border-radius:999px!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-minimal-button,.rs-integration-primary,.rs-service-save,.service-save,.btn.dashboard-action):not(:disabled){
+  background:#fff!important;
+  color:#080808!important;
+  -webkit-text-fill-color:#080808!important;
+  border:1px solid #fff!important;
+  border-radius:999px!important;
+  box-shadow:none!important;
+  min-height:46px;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-minimal-button,.rs-integration-primary,.rs-service-save,.service-save,.btn.dashboard-action):not(:disabled) :is(span,b,strong){
+  color:inherit!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-secondary-button,.rs-integration-quiet,.rs-module-tabs button){
+  background:#101012!important;
+  color:#ddd!important;
+  -webkit-text-fill-color:#ddd!important;
+  border:1px solid #555!important;
+  border-radius:999px!important;
+  box-shadow:none!important;
+  min-height:44px;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-module-tabs button.active{
+  background:#fff!important;
+  border-color:#fff!important;
+  color:#080808!important;
+  -webkit-text-fill-color:#080808!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-minimal-button,.rs-secondary-button,.rs-integration-primary,.rs-integration-quiet):not(:disabled):hover{
+  opacity:.88;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(a,button,summary,input,select,textarea):focus-visible{
+  outline:2px solid #fff!important;
+  outline-offset:3px!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .respondo-workspace-chat-card .preview-device{
+  border-radius:28px!important;
+  overflow:hidden;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .respondo-workspace-chat-card .preview-form button{
+  border-radius:50%!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.respondo-workspace-review-link,.rs-workspace-back-orbit){
+  border-radius:999px!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-hybrid-preview{
+  border-radius:24px!important;
+  border-color:#303030!important;
+  background:#101012!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.guided-setup-active .guided-setup-form >.guided-card{
+  background:#101012!important;
+  border:1px solid #303030!important;
+  border-radius:28px!important;
+  box-shadow:none!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.guided-setup-active .guided-setup-form .guided-card :is(h1,h2){
+  font-weight:500!important;
+  letter-spacing:-.04em!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.guided-setup-active .guided-setup-form .guided-card :is(input[type=text],input[type=url],input[type=email],input[type=tel]){
+  border-radius:999px!important;
+  background:#101012!important;
+  border-color:#444!important;
+}
+
+body.dashboard-page #app .dashboard-premium-shell.guided-setup-active .guided-setup-form .guided-card-actions :is(button,a){
+  border-radius:999px!important;
+}
+
+@media(max-width:600px){
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.respondo-workspace-module-card,.respondo-workspace-chat-card){padding:12px!important;border-radius:22px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.panel,.rs-minimal-card,.rs-settings-directory){border-radius:20px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-grid{gap:10px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-card{padding:14px!important}
+}
+
+/* V2: one content surface per view; progressive disclosure for secondary forms. */
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .respondo-workspace-content{max-width:980px!important;padding-inline:0!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] [data-workspace-page="modules"]{max-width:840px;margin-inline:auto;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] [data-workspace-page="modules"] > h1{text-align:center!important;margin:clamp(28px,5vw,56px) auto 28px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] [data-workspace-page="modules"] > .respondo-workspace-module-card{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:0 auto!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module{width:100%!important;max-width:760px!important;margin:0 auto!important;min-width:0!important;padding:clamp(20px,4vw,36px)!important;background:#080808!important;border:1px solid #252525!important;border-radius:28px!important;box-shadow:none!important;box-sizing:border-box;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module :is(.panel,.knowledge-panel,.action-inbox-panel){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 24px!important;min-width:0!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module > .panel-head{padding:0 0 18px!important;margin:0 0 20px!important;border-bottom:1px solid #292929!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module :is(.panel-head,.workspace-manager-head) > div > small{display:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module :is(.panel-head h2,.workspace-manager-head h2){font-size:clamp(19px,3vw,26px)!important;font-weight:500!important;letter-spacing:-.035em!important;line-height:1.25!important;margin:0 0 8px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module :is(.panel-head p,.workspace-manager-head p){max-width:64ch!important;font-size:14px!important;line-height:1.6!important;color:#aaa!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module :is(.knowledge-feature-summary,.knowledge-toolbar,.license-lock,.code-row){background:transparent!important;border:0!important;border-bottom:1px solid #292929!important;border-radius:0!important;box-shadow:none!important;padding:16px 0!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module :is(.knowledge-list,.conversation-log,.lead-list,.unanswered-list,.live-thread-list,.workspace-manager-list){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;min-width:0!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module :is(.knowledge-item,.conversation-log-item,.lead-item,.unanswered-item,.live-thread,.workspace-manager-row){background:transparent!important;border:0!important;border-bottom:1px solid #292929!important;border-radius:0!important;box-shadow:none!important;padding:20px 0!important;margin:0!important;min-width:0!important;overflow-wrap:anywhere;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module :is(.knowledge-item,.conversation-log-item,.lead-item,.unanswered-item,.live-thread,.workspace-manager-row):last-child{border-bottom:0!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module .empty-state{text-align:center!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:clamp(36px,7vw,72px) 12px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module .empty-state b{font-size:18px!important;font-weight:500!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module .empty-state p{font-size:14px!important;line-height:1.5!important;color:#aaa!important;max-width:46ch;margin-inline:auto!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-disclosure{width:100%;margin:16px 0 0!important;border:1px solid #333!important;border-radius:22px!important;background:#101012!important;box-sizing:border-box;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-disclosure > summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:14px 20px;list-style:none;color:#fff!important;font-size:15px;font-weight:500;cursor:pointer;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-disclosure > summary::-webkit-details-marker{display:none;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-disclosure > summary::after{content:"+";font-size:23px;font-weight:400;color:#aaa;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-disclosure[open] > summary::after{content:"−";}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-disclosure[open] > summary{border-bottom:1px solid #303030;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-disclosure > form{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:18px!important;width:100%!important;max-width:480px!important;margin:0 auto!important;padding:24px!important;box-sizing:border-box;background:transparent!important;border:0!important;box-shadow:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-disclosure > form > *{grid-column:1 / -1!important;min-width:0!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-disclosure > form > .panel-head{display:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-disclosure > form button[type="submit"]{justify-self:center;max-width:100%;white-space:normal;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module#billing{text-align:center!important;display:grid!important;justify-items:center;gap:20px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module#billing > div > small{display:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module#billing p{max-width:48ch;margin-inline:auto!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module#booking-calendar{max-width:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar :is(.rc-toolbar,.rc-body,.rc-hours,.rc-side){background:transparent!important;box-shadow:none!important;border-color:#292929!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar :is(.rc-nav,.rc-modes) button{border-radius:999px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] [data-workspace-page="bot"]{max-width:760px;margin:0 auto;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] [data-workspace-page="bot"] > h1{text-align:center!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] [data-workspace-page="bot"] .respondo-workspace-chat-card{max-width:520px;margin-inline:auto!important;padding:12px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] [data-workspace-page="bot"] .respondo-workspace-scan{max-width:520px;margin-inline:auto!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] [data-workspace-page="bot"] .respondo-workspace-review-link{display:flex;width:fit-content;margin-inline:auto!important;}
+@media(max-width:600px){
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module{padding:18px!important;border-radius:22px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-disclosure > form{padding:16px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] [data-workspace-page="modules"] > h1{font-size:30px!important;margin-top:22px!important}
+}
+
+/* V3: softly rounded dashboard surfaces and one minimal calendar, preserving all booking states. */
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"]{--rs-radius-panel:28px;--rs-radius-row:18px;--rs-radius-control:999px;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :where(div,section,article,aside,nav,header,footer,form,fieldset,details,dialog,summary,figure,pre,table){border-radius:var(--rs-radius-row)!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(button,a.btn,a[role="button"],input:not([type=hidden]):not([type=range]):not([type=color]),select){border-radius:var(--rs-radius-control)!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(textarea,pre,code.code-block,.code-row,.license-lock,.preview-device,.preview-bubble,.rs-customer-backdrop){border-radius:var(--rs-radius-row)!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.respondo-workspace-header,.respondo-workspace-module-card,.respondo-workspace-overview-card,.respondo-workspace-chat-card,.rs-mo-card,.rs-mo-chart,.rs-overview-stats .stat,.rs-overview-stats .panel,.rs-workspace-search-results,.rs-hybrid-preview){border-radius:var(--rs-radius-panel)!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-customer-sidebar{border-radius:0 28px 28px 0!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.rs-customer-link,.rs-customer-footer-action,.rs-customer-menu,.rs-customer-close,.rs-workspace-parent,.rs-mo-periods,.rs-mo-periods button){border-radius:999px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-cinematic-module,.rs-minimal-card,.rs-settings-directory,.rs-integration-onboarding,.rs-cinematic-disclosure,.panel,.calendar-sync-card){border-radius:28px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module :is(.knowledge-item,.conversation-log-item,.lead-item,.unanswered-item,.live-thread,.workspace-manager-row,.knowledge-feature-summary,.knowledge-toolbar,.license-lock,.code-row){border-radius:18px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-cinematic-disclosure > summary,.rs-module-tabs button,.rs-minimal-button,.rs-secondary-button,.rs-integration-primary,.rs-integration-quiet,.btn.dashboard-action){border-radius:999px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.rs-cinematic-disclosure[open] > summary){border-radius:22px 22px 14px 14px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(input:not([type=hidden]):not([type=range]):not([type=color]),select){border-radius:999px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody textarea{border-radius:18px!important;}
+body.dashboard-page #app .dashboard-premium-shell.guided-setup-active .guided-setup-form :is(.guided-card,.guided-summary,.guided-bot-preview,.guided-avatar-option){border-radius:24px!important;}
+body.dashboard-page #app .dashboard-premium-shell.guided-setup-active .guided-setup-form :is(button,input:not([type=hidden]),select,.guided-upload){border-radius:999px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module#booking-calendar{background:#080808!important;border:1px solid #252525!important;border-radius:28px!important;padding:clamp(14px,3vw,26px)!important;max-width:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar{display:flex;flex-direction:column;gap:14px;min-width:0;color:#f5f5f5!important;--rc-accent:#f5f5f5;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-hours{order:0;background:#101012!important;border:1px solid #303030!important;border-radius:24px!important;margin:0!important;padding:16px!important;gap:12px;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-hours strong{font-weight:500;font-size:15px;color:#fff!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar :is(.rc-hours-controls,.rc-hours-days){gap:6px;flex-wrap:wrap;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-hours-day span{border-radius:999px!important;border:1px solid #3c3c3c!important;background:#101012!important;color:#aaa!important;min-width:30px;text-align:center;padding:8px 10px;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-hours-day input:checked+span{background:#fff!important;color:#080808!important;-webkit-text-fill-color:#080808!important;border-color:#fff!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-hours-day input:focus-visible+span{outline:2px solid #fff;outline-offset:3px;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-hours-controls input[type=time]{min-height:40px!important;max-width:100%;padding-inline:10px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-title{order:1;font-size:clamp(22px,3.8vw,32px)!important;font-weight:500!important;letter-spacing:-.045em!important;line-height:1.2;margin:8px 0 0!important;text-align:center;color:#fff!important;text-transform:capitalize;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-toolbar{order:2;display:flex;align-items:center;justify-content:center;gap:8px;padding:0!important;border:0!important;background:transparent!important;flex-wrap:wrap;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar :is(.rc-nav,.rc-modes,.rc-legend){display:flex;align-items:center;justify-content:center;gap:3px;padding:4px!important;border:1px solid #333!important;border-radius:999px!important;background:#101012!important;flex-wrap:wrap;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar :is(.rc-nav,.rc-modes,.rc-legend) button{min-height:34px!important;padding:6px 10px!important;border:0!important;border-radius:999px!important;color:#b8b8b8!important;background:transparent!important;box-shadow:none!important;font-size:12px!important;font-weight:500;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar :is(.rc-modes,.rc-legend) button[aria-pressed="true"]{background:#fff!important;color:#080808!important;-webkit-text-fill-color:#080808!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar :is(.rc-nav,.rc-modes,.rc-legend) button:not([aria-pressed="true"]):hover{background:#292929!important;color:#fff!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-search{width:min(100%,190px)!important;min-height:42px!important;border-radius:999px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-add{width:42px!important;height:42px!important;min-height:42px!important;padding:0!important;flex:none;border:0!important;border-radius:50%!important;background:#fff!important;color:#080808!important;-webkit-text-fill-color:#080808!important;font-size:24px!important;box-shadow:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-google{order:3;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:4px 0!important;background:transparent!important;border:0!important;font-size:12px;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-google[hidden]{display:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-google :is(a,button){border-radius:999px!important;border:1px solid #444!important;padding:6px 12px!important;background:transparent!important;color:#eee!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-google-status{color:#aaa!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-google-status[data-status="unavailable"]{color:#f5d399!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-legend{order:4;align-self:center;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-status{order:5;text-align:center;margin:0!important;padding:0!important;color:#aaa!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-status:empty{display:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-body{order:6;display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,200px)!important;gap:12px;background:transparent!important;border:0!important;overflow:visible!important;min-width:0;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-grid{min-width:0;overflow:auto;background:transparent!important;border:0!important;border-radius:20px!important;color:#fff!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-weekday{border:0!important;text-align:center;font-size:11px!important;color:#a8a8aa!important;padding:7px 0!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-cell{min-height:98px!important;min-width:0;padding:5px!important;gap:4px;border:1px solid #242424!important;border-radius:16px!important;background:#101012!important;box-shadow:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-cell.outside{background:#0b0b0c!important;color:#818181!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-cell.selected{border-color:#e6e6e6!important;background:#19191b!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-cell:hover{background:#202022!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-date{width:27px!important;height:27px!important;min-height:27px!important;border:0!important;border-radius:50%!important;align-self:center;font-weight:500;background:transparent!important;color:inherit!important;padding:0!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-date.today{background:#fff!important;color:#080808!important;-webkit-text-fill-color:#080808!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar :is(.rc-event,.rc-more,.rc-day-heading,.rc-month-name){border-radius:999px!important;box-shadow:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-event{font-size:11px!important;padding:4px 6px!important;min-height:22px!important;border-width:1px!important;line-height:1.25;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-more{color:#aaa!important;border:0!important;background:transparent!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar :is(.rc-day-column,.rc-year-month,.rc-agenda-row){border:1px solid #292929!important;border-radius:18px!important;background:#101012!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-hour{border-color:#292929!important;color:#aaa!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-side{background:#101012!important;border:1px solid #303030!important;border-radius:24px!important;padding:16px!important;min-width:0;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-side h4{font-weight:500!important;font-size:15px!important;color:#fff!important;line-height:1.4;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar :is(.rc-side p,.rc-empty,.rc-form-message,.rc-hours-message){color:#aaa!important;line-height:1.5;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar :is(.rc-save,.rc-side-add){background:#fff!important;color:#080808!important;-webkit-text-fill-color:#080808!important;border:0!important;border-radius:999px!important;padding:9px 14px!important;min-height:40px!important;text-align:center!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-delete{background:transparent!important;border:1px solid #694448!important;color:#ffc6cb!important;border-radius:999px!important;padding:9px 12px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-event-form{gap:12px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-event-form input{border-radius:999px!important;min-width:0;max-width:100%;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar button:disabled{opacity:.55!important;cursor:not-allowed;}
+@media(max-width:850px){
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-body{grid-template-columns:minmax(0,1fr)!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-cell{min-height:78px!important}
+}
+@media(max-width:520px){
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody .rs-cinematic-module#booking-calendar{padding:10px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-month{gap:2px}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-cell{min-height:64px!important;padding:2px!important;border-radius:10px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-date{width:24px!important;height:24px!important;min-height:24px!important;font-size:12px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-event{font-size:9px!important;padding:3px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-modes{width:100%;order:3;justify-content:center;flex:0 0 100%;box-sizing:border-box}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-modes button{padding:5px 8px!important;font-size:11px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-hours{padding:12px!important}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #booking-calendar #respondoCalendar .rc-side{padding:12px!important}
+}
+
+/* V4: account security uses normal document flow, not conflicting legacy named grid areas. */
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security :is(#accountEmailForm,#accountPasswordForm){display:flex!important;flex-direction:column!important;grid-template-areas:none!important;grid-template-columns:none!important;grid-template-rows:none!important;align-items:stretch!important;gap:20px!important;width:100%!important;max-width:480px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security :is(#accountEmailForm,#accountPasswordForm) > *{grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;min-width:0!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security :is(#accountEmailForm,#accountPasswordForm) > .field{display:flex!important;flex-direction:column!important;position:relative!important;align-self:stretch!important;align-items:stretch!important;width:100%!important;height:auto!important;min-height:0!important;gap:8px!important;margin:0!important;padding:0!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security :is(#accountEmailForm,#accountPasswordForm) > .field > label{display:block!important;position:static!important;transform:none!important;float:none!important;flex:0 0 auto!important;line-height:1.4!important;margin:0!important;padding:0!important;white-space:normal!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security :is(#accountEmailForm,#accountPasswordForm) > .field > input{display:block!important;width:100%!important;height:50px!important;min-height:50px!important;max-height:50px!important;flex:0 0 50px!important;border-radius:999px!important;padding-inline:18px!important;box-sizing:border-box!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security :is(#accountEmailForm,#accountPasswordForm) > button[type="submit"]{align-self:stretch!important;min-height:48px!important;border-radius:999px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel{background:#101012!important;border:1px solid #333!important;border-radius:20px!important;color:#f5f5f5!important;padding:16px!important;margin:4px 0 0!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel .password-strength-header{color:#eee!important;flex-wrap:wrap;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel .password-strength-bar i{background:#353535;border-radius:999px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel .password-strength-rules{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))!important;gap:8px 12px!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel .password-strength-rules li{color:#b4b4b4!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel .password-strength-rules li span{border-color:#777!important;color:#bbb!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel .password-strength-rules li[data-met="true"]{color:#a9e8c9!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel .password-strength-rules li[data-met="true"] span{background:#218659!important;border-color:#218659!important;color:#fff!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel[data-strength="1"] [data-strength-label]{color:#ff9993!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel[data-strength="1"] .password-strength-bar i:nth-child(-n+1){background:#d94b45!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel[data-strength="2"] [data-strength-label]{color:#ffd18b!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel[data-strength="2"] .password-strength-bar i:nth-child(-n+2){background:#df9b2b!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel[data-strength="3"] [data-strength-label]{color:#9fd3ff!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel[data-strength="3"] .password-strength-bar i:nth-child(-n+3){background:#3c84cb!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel[data-strength="4"] [data-strength-label]{color:#a9e8c9!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody #account-security #accountPasswordForm .password-strength-panel[data-strength="4"] .password-strength-bar i:nth-child(-n+4){background:#228659!important;}
+
+/* V5: explicit action buttons instead of underlined text links. Preserve native link destinations and chat content. */
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(a.respondo-workspace-bot-home,a.respondo-workspace-review-link,a.rs-minimal-button,a.respondo-workspace-subscribe-link,.respondo-workspace-empty a),
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(a[href],button[class*="text-link"],button[class*="text-btn"],button[class*="link-button"],button[class*="link-btn"]):not(.btn):not(.preview-bubble a):not(.live-messages a):not(.message-bubble a):not(.conversation-log-item p a){display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px;max-width:100%;width:fit-content;min-height:42px;padding:10px 17px!important;border:1px solid #444!important;border-radius:999px!important;background:#101012!important;color:#f5f5f5!important;-webkit-text-fill-color:#f5f5f5!important;text-decoration:none!important;line-height:1.35!important;font-weight:500;box-sizing:border-box;overflow-wrap:anywhere;white-space:normal;cursor:pointer;box-shadow:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody a.btn{border-radius:999px!important;text-decoration:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(.respondo-workspace-review-link,.rs-workspace-parent,.rs-customer-footer-action,.rs-customer-link){text-decoration:none!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody :is(.lead-contact,.calendar-sync-actions){display:flex;flex-wrap:wrap;gap:8px;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] :is(a.respondo-workspace-bot-home,a.respondo-workspace-review-link,.respondo-workspace-empty a):hover,
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] #respondoWorkspaceCardBody a[href]:not(.btn):not(.preview-bubble a):not(.live-messages a):not(.message-bubble a):not(.conversation-log-item p a):hover{background:#242424!important;border-color:#777!important;}
+body.dashboard-page #app .dashboard-premium-shell.respondo-workspace-active #respondoWorkspace[data-demo="false"] .rs-mo-detail{display:none!important;}

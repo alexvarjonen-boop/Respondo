@@ -1,5 +1,6 @@
 // Deterministic, tenant-local knowledge readiness audit. Never uses other tenants'
 // content, sends data to external services or treats suggested questions as proof.
+import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 const CATEGORY_SAMPLES = Object.freeze([
   {id:'services', labels:['palvelut','services','tjanster'], prompts:['Mitä palveluja tarjoatte?','Vilka tjänster erbjuder ni?','What services do you offer?']},
   {id:'pricing', labels:['hinnat','hinnoittelu','pricing','prices','priser','prislista'], prompts:['Paljonko palvelunne maksavat?','Vad kostar era tjänster?','How much do your services cost?']},
@@ -15,11 +16,26 @@ const CATEGORY_SAMPLES = Object.freeze([
 const fold = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 const JUNK = /(?:cookie|evaste|all rights reserved|skip to content|javascript|localstorage|queryselector|add to cart|ostoskori|uutiskirje|newsletter)/i;
 const MAX_ROWS=10000;
-export function auditImportedKnowledge(rows=[], {businessType='auto'}={}) {
+const DAY_MS=86_400_000;
+const REVIEW_AFTER_DAYS=90;
+
+function verificationAge(rows, now) {
+  const age={reviewAfterDays:REVIEW_AFTER_DAYS,recent:0,reviewDue:0,unknown:0};
+  for(const row of rows) {
+    const verifiedAt=row.verified_at == null ? NaN : new Date(row.verified_at).getTime();
+    if(!Number.isFinite(verifiedAt) || verifiedAt>now) age.unknown++;
+    else if(now-verifiedAt>=REVIEW_AFTER_DAYS*DAY_MS) age.reviewDue++;
+    else age.recent++;
+  }
+  return age;
+}
+export function auditImportedKnowledge(rows=[], {businessType='auto', now=Date.now()}={}) {
   const cleanRows=(Array.isArray(rows)?rows:[]).slice(0,MAX_ROWS)
     .filter(r=>r && r.approved!==false && typeof r.answer==='string' && r.answer.trim() && typeof r.title==='string' && r.title.trim());
   const junkRows=cleanRows.filter(r=>JUNK.test(fold(r.title+' '+r.answer)));
-  const trusted=cleanRows.filter(r=>!JUNK.test(fold(r.title+' '+r.answer)));
+  const unsafeRows=cleanRows.filter(r=>containsKnowledgeInstructionAttack(r.title+'\n'+r.answer));
+  const unsafeSet=new Set(unsafeRows);
+  const trusted=cleanRows.filter(r=>!unsafeSet.has(r)&&!JUNK.test(fold(r.title+' '+r.answer)));
   const bucket = new Map(CATEGORY_SAMPLES.map(c=>[c.id,[]]));
   for(const r of trusted) {
     const cat=fold(r.category);
@@ -48,10 +64,12 @@ export function auditImportedKnowledge(rows=[], {businessType='auto'}={}) {
   })));
   const warnings=[];
   if(junkRows.length) warnings.push({type:'suspected_noise',count:junkRows.length});
+  if(unsafeRows.length) warnings.push({type:'unsafe_instruction_rows',count:unsafeRows.length});
+  if(Array.isArray(rows)&&rows.length>MAX_ROWS) warnings.push({type:'audit_truncated',count:rows.length-MAX_ROWS});
   if(duplicateWarnings.length) warnings.push({type:'conflicting_duplicate_titles',titles:duplicateWarnings.slice(0,20)});
   return {
     version:1, type:commerce?'ecommerce':'services', totalRows:cleanRows.length,
-    usableRows:trusted.length, coveragePercent,
+    usableRows:trusted.length, coveragePercent, freshness:verificationAge(trusted,now),
     coverage:applicable.map(id=>({topic:id,found:bucket.get(id).length,available:bucket.get(id).length>0})),
     missing, warnings, scenarios,
     // 'scenarios' are a test plan, not an assertion that the chatbot passed.

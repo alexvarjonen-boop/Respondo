@@ -8,7 +8,8 @@ const str=(v,n)=>String(v??'').trim().slice(0,n);
 const TRIGGERS=new Set(['lead_captured','action_requested']);
 const ACTIONS=new Set(['create_task','open_ticket','request_approval']);
 const PURPOSES=new Set(['reply','booking','quote','payment','refund','discount','other']);
-const CONDITIONS=new Set(['channel','language','priority']);
+const CONDITIONS=new Set(['channel','language','priority','request_type']);
+const REQUEST_TYPES=new Set(['quote','booking','callback','order_status','purchase','contact','support','complaint','unknown']);
 const safeLabel=v=>str(v,160).replace(/[\x00-\x1f\x7f]/g,' ');
 export function validateFreeWorkflow(input={}){
  if(!input||typeof input!=='object'||Array.isArray(input))throw new TypeError('Invalid workflow');
@@ -19,13 +20,14 @@ export function validateFreeWorkflow(input={}){
   throw new TypeError('Use one to four internal workflow actions');
  const rawConditions=input.conditions||{};
  if(!rawConditions||typeof rawConditions!=='object'||Array.isArray(rawConditions)||
-    Object.keys(rawConditions).length>3||
+    Object.keys(rawConditions).length>4||
     Object.keys(rawConditions).some(key=>!CONDITIONS.has(key)))
   throw new TypeError('Unsupported workflow condition');
  const conditions={};
  for(const [key,value] of Object.entries(rawConditions)){
   const v=str(value,40).toLowerCase();
   if(!/^[a-z_]{2,40}$/.test(v))throw new TypeError('Invalid workflow condition');
+  if(key==='request_type'&&!REQUEST_TYPES.has(v))throw new TypeError('Invalid request type condition');
   conditions[key]=v;
  }
  const actions=input.actions.map(value=>{
@@ -53,7 +55,7 @@ export function previewFreeWorkflow(config,event={}){
  const rule=validateFreeWorkflow(config);
  const e=event&&typeof event==='object'?event:{};
  const matches=Object.entries(rule.conditions).every(([key,value])=>
-   str(e[key],40).toLowerCase()===value);
+   str(key==='request_type'?(e.requestType??e.request_type):e[key],40).toLowerCase()===value);
  return {matches,actions:matches?rule.actions:[],
   sendsExternalMessages:false,confirmsBooking:false,chargesCustomer:false,
   requiresOwnerApproval:matches&&rule.actions.some(a=>a.type==='request_approval')};

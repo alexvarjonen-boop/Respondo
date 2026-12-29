@@ -7,7 +7,7 @@ const server = await readFile(new URL('../server.mjs', import.meta.url), 'utf8')
 test('public demo website import uses a bounded crawl budget', () => {
   assert.match(
     server,
-    /fetchWebsiteBundle\(\s*website,\s*90,\s*24000,\s*null,\s*\{\s*storefrontLimit:300,\s*storefrontBudgetMs:6000,\s*sitemapLimit:1600\s*\}/,
+    /fetchWebsiteBundle\(\s*website,\s*90,\s*24000,\s*streaming\?progress=>emit\(\{type:'progress',scanned:progress\.scanned\}\):null,\s*\{\s*storefrontLimit:300,\s*storefrontBudgetMs:6000,\s*sitemapLimit:1600\s*\}/,
   );
 });
 

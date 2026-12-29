@@ -38,13 +38,13 @@ test('demo answers in the customer question language instead of the page languag
   try{
     const en=await ask('What do you sell?');
     assert.equal(en.handoff,false,JSON.stringify(en));
-    assert.match(en.answer,/^Our selection includes, for example:/);
-    assert.doesNotMatch(en.answer,/Valikoimassamme|I vårt sortiment|Tuote:|Tuoteryhmä:/);
+    assert.match(en.answer,/^We sell /);
+    assert.doesNotMatch(en.answer,/Valikoimaamme|Myymme|Vi säljer|Tuote:|Tuoteryhmä:/);
 
     const sv=await ask('Vad säljer ni?');
     assert.equal(sv.handoff,false,JSON.stringify(sv));
-    assert.match(sv.answer,/^I vårt sortiment finns bland annat:/);
-    assert.doesNotMatch(sv.answer,/Valikoimassamme|Our selection includes|Tuote:|Tuoteryhmä:/);
+    assert.match(sv.answer,/^Vi säljer /);
+    assert.doesNotMatch(sv.answer,/Valikoimaamme|Myymme|We sell|Tuote:|Tuoteryhmä:/);
   } finally {
     await new Promise(resolve=>server.close(resolve));
   }

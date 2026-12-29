@@ -1026,3 +1026,9 @@ test('about-page marketing prose mentioning service does not become a service fa
  assert.ok(services.some(x=>/Tarjoamme hiustenleikkauksia/i.test(x.answer)));
  assert.equal(services.some(x=>/Palvelussamme haluamme|Parturoinnissa ei ole kyse/i.test(x.answer)),false);
 });
+
+test('attached Finnish marketing slogan is never recognized as a service label',async()=>{
+ const {isConcreteServiceLabel}=await import('../website-knowledge.mjs');
+ for(const label of ['Pihanhoitoailman turhaa säätöä','Pihanhoitoa ilman turhaa säätöä','Kundservice'])assert.equal(isConcreteServiceLabel(label),false,label);
+ for(const label of ['Pensasaitojen leikkuu','Nurmikonleikkuu','Jarrunesteen vaihto','Häckklippning'])assert.equal(isConcreteServiceLabel(label),true,label);
+});

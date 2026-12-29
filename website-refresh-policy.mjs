@@ -1,3 +1,4 @@
+import {containsKnowledgeInstructionAttack} from './knowledge-injection-guard.mjs';
 // Pure validation for scheduled tenant website reimports.
 const forbidden=/cookie|ev[aä]ste|privacy|tietosuoja|terms of service|k[aä]ytt[oö]eh|all rights reserved|localstorage|sessionstorage|queryselector|addeventlistener/i;
 export function autoRefreshEligible(now,lastAttempt,enabled,subscription,website){
@@ -18,6 +19,9 @@ export function autoRefreshEligible(now,lastAttempt,enabled,subscription,website
   return true;
 }
 export function acceptedRefreshCandidate(item,origin,usableRow){
+  // Do not turn a truncated price, exception or form into a new approved fact.
+  if(String(item?.answer||'').trim().length>1600||String(item?.title||'').trim().length>180||
+     String(item?.category||'').trim().length>80||String(item?.sourceUrl||'').length>2048)return null;
   const title=String(item?.title||'').trim().slice(0,180);
   const answer=String(item?.answer||'').trim().slice(0,1600);
   const category=String(item?.category||'').trim().slice(0,80);
@@ -25,10 +29,12 @@ export function acceptedRefreshCandidate(item,origin,usableRow){
   try{
     const target=new URL(sourceUrl);
     const tenant=new URL(origin);
-    if(target.hostname!==tenant.hostname||!['https:','http:'].includes(target.protocol)||
+    if(target.port!==tenant.port||(tenant.protocol==='https:'&&target.protocol!=='https:')||target.hostname!==tenant.hostname||!['https:','http:'].includes(target.protocol)||
        target.username||target.password||tenant.username||tenant.password)return null;
   }catch{return null;}
-  if(!title||!answer||!category||forbidden.test(title+' '+answer.slice(0,900)+' '+category))return null;
+  const text=[title,answer,category].join(' ');
+  if(!title||!answer||!category||forbidden.test(text)||containsKnowledgeInstructionAttack(text))return null;
+  if(Array.isArray(item.keywords)&&item.keywords.slice(0,18).some(k=>containsKnowledgeInstructionAttack(k)))return null;
   if(!usableRow({title,answer,category,source_type:'website',source_url:sourceUrl}))return null;
   return {title,answer,category,sourceUrl,keywords:Array.isArray(item.keywords)?
     item.keywords.map(x=>String(x||'').slice(0,65)).slice(0,18):[]};

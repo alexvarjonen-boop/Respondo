@@ -12,7 +12,7 @@ const questions=[
   ['Etusivu','/'],
   ['Tuote','/asiakaspalvelubotti'],
   ['Ominaisuudet','/ominaisuudet'],
-  ['Kokeile bottia','/assistant'],
+  ['Kokeile bottia','/yhteystiedot'],
   ['Verkkokaupoille','/verkkokauppa-chatbot'],
   ['Ajanvaraukset','/ajanvaraus-chatbot'],
   ['Hinnat','/hinnat'],
@@ -31,6 +31,7 @@ for(const lang of ['fi','sv','en']){
       const choices=respondoSiteNavigationActions(question,lang);
       const expected=path==='/ominaisuudet'?lang==='sv'?'/funktioner':lang==='en'?'/features':path:path;
       assert.ok(choices.some(c=>new URL(c.url).pathname===expected),question+' -> '+expected);
+      if(question==='Kokeile bottia')assert.ok(choices.some(c=>new URL(c.url).searchParams.get('intent')==='demo'));
       for(const action of choices){
         const link=new URL(action.url);
         assert.equal(link.protocol,'https:');
@@ -45,10 +46,10 @@ test('natural direct navigation works even without the owner workspace',()=>{
     ['Haluan kirjautua','fi','/kirjaudu'],
     ['Miten voin luoda tilin?','fi','/tilaus'],
     ['Jag vill logga in','sv','/kirjaudu'],
-    ['Testa botten','sv','/assistant'],
+    ['Testa botten','sv','/yhteystiedot'],
     ['I want to create an account','en','/tilaus'],
     ['How do I sign in?','en','/kirjaudu'],
-    ['Try the bot','en','/assistant']
+    ['Try the bot','en','/yhteystiedot']
   ];
   for(const [message,lang,path] of samples){
     const result=respondoSiteNavigationAnswer(message,lang);

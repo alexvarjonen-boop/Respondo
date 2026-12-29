@@ -34,9 +34,9 @@ test('only current three Stripe SaaS products qualify, not inline or setup price
   await assert.rejects(harness('prod_other').assertUSFirstYearCheckoutPrice({price_data:{unit_amount:19900}}),/saved Stripe subscription price/);
 });
 test('signup and added-workspace flows skip one-month referral restrictions for this code',()=>{
-  assert.match(server,/!freeReferral && !usFirstYearCampaign && !planAllowsReferral\(normalizedPlan\)/);
-  assert.match(server,/!freeReferral && !usFirstYearCampaign && !planAllowsReferral\(plan\)/);
-  assert.equal((server.match(/if\s*\(referralCode && !freeReferral && !usFirstYearCampaign\)/g)||[]).length,2);
+  assert.match(server,/!freeReferral && !usFirstYearCampaign && !xmasCampaign && !planAllowsReferral\(normalizedPlan\)/);
+  assert.match(server,/!freeReferral && !usFirstYearCampaign && !xmasCampaign && !planAllowsReferral\(plan\)/);
+  assert.equal((server.match(/if\s*\(referralCode && !freeReferral && !usFirstYearCampaign && !xmasCampaign\)/g)||[]).length,2);
   assert.match(server,/checkoutCountry\.country !== 'US' \|\| normalizedPlan === 'owner_test'/);
   assert.match(server,/checkoutCountry\.country!=='US' \|\| plan==='owner_test'/);
   assert.match(app,/value="\$\{esc\(referralCode\)\}"/);

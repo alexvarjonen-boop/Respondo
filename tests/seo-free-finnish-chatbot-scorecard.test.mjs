@@ -36,7 +36,7 @@ test('language version, canonical and sitemap references are reciprocal and uniq
   assert.match(fi,/hreflang="en" href="https:\/\/respondoai\.fi\/tools\/ai-chatbot-evaluation\.html"/);
   assert.match(en,/hreflang="fi" href="https:\/\/respondoai\.fi\/tools\/asiakaspalvelubotti-testi\.html"/);
   assert.ok(en.includes('lang="fi">Suomeksi</a>'),'English resource should point to Finnish resource');
-  assert.match(server,/SEO_CANONICAL_ORIGIN \+ '\/tools\/asiakaspalvelubotti-testi\.html'/);
+  assert.match(server,/fi:SEO_CANONICAL_ORIGIN\+'\/tools\/asiakaspalvelubotti-testi\.html'/);
   assert.ok(!server.includes("'  '/tools/asiakaspalvelubotti-testi.html',"),'standalone tool should not be SPA prerendered');
 });
 

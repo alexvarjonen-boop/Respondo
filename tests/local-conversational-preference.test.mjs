@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateGroundedAnswer} from '../server.mjs';
+import {localAiBridge} from '../local-ai-bridge.mjs';
+import {naturalServiceOverview} from '../service-overview.mjs';
+const description='Pesemme myös korkeat ikkunat jatkovarren avulla. Korkeat ikkunat pestään turvallisesti maasta käsin.';
+const natural='Kyllä, pesemme myös korkeat ikkunat jatkovarren avulla.';
+const rows=[{id:'one',tenant_id:'tenant-policy-test',approved:true,category:'Palvelut',title:'Palvelut: Korkeiden ikkunoiden pesu',answer:'Korkeiden ikkunoiden pesu: '+description,source_type:'website',source_url:'https://fixture.example/palvelut'}];
+test('a consented routine service question prefers the local model over a grounded rule answer',async t=>{
+ const old=process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT;
+ process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT='true';
+ t.after(()=>{if(old===undefined) delete process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT;else process.env.RESPONDO_LOCAL_AI_PUBLIC_PILOT=old;});
+ const ready=t.mock.method(localAiBridge,'modelReady',()=>true);
+ const generate=t.mock.method(localAiBridge,'generate',async(messages)=>{
+  const payload=JSON.parse(messages[1].content);
+  assert.equal(payload.facts.length,1);
+  return JSON.stringify({answerable:true,answer:natural,evidence:[{source:'F1',quote:description.split('. ')[0]+'.'}]});
+ });
+ const config={tenantId:'tenant-policy-test',companyName:'Fixture',rows,message:'Teettekö ikkunanpesua?',lang:'fi',localTenantConsent:true};
+ const trace={};
+ const reply=await generateGroundedAnswer({...config,previewHybridTrace:trace});
+ assert.equal(generate.mock.callCount(),1,JSON.stringify({reply,trace}));
+ assert.equal(reply.answer,natural);
+ assert.equal(reply.intent,'Keskusteleva AI (Ollama)');
+ await generateGroundedAnswer({...config,message:'Paljonko ikkunoiden pesu maksaa?'});
+ const publicReply=await generateGroundedAnswer({...config,localTenantConsent:false,localPublicComposition:true,history:[{question:'My private contact details'}]});
+ assert.equal(publicReply.intent,'Keskusteleva AI (Ollama)');
+ assert.equal(generate.mock.callCount(),2);
+ const publicRequest=JSON.parse(generate.mock.calls[1].arguments[0][1].content);
+ assert.equal(publicRequest.question,'Mitä tässä palvelussa käytännössä tehdään?');
+ assert.deepEqual(publicRequest.previous_customer_questions,[]);
+ assert.doesNotMatch(JSON.stringify(publicRequest),/Teettekö|private contact details/i);
+ await generateGroundedAnswer({...config,localTenantConsent:false,localPublicComposition:true,rows:rows.map(r=>({...r,source_type:'manual'}))});
+ assert.equal(generate.mock.callCount(),2);
+ ready.mock.mockImplementation(()=>false);
+ const offline=await generateGroundedAnswer(config);
+ assert.match(offline.answer,/ikkunanpesua/);
+ assert.equal(generate.mock.callCount(),2);
+});
+test('offline service summaries use ordinary wording in all supported languages',()=>{
+ assert.equal(naturalServiceOverview(['Ikkunanpesu','Nurmikonleikkuu'],'fi'),'Meiltä onnistuvat ikkunanpesu ja nurmikonleikkuu.');
+ assert.equal(naturalServiceOverview(['Fönsterputs','Gräsklippning'],'sv'),'Vi hjälper dig med fönsterputs och gräsklippning.');
+ assert.equal(naturalServiceOverview(['Window cleaning','Lawn mowing'],'en'),'We can help with window cleaning and lawn mowing.');
+});

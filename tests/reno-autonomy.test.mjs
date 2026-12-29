@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validateRenoSettings,saveRenoSettings,runRenoInternalTasks} from '../reno-autonomy.mjs';import {roiEstimate,renoApi} from '../public/dashboard-reno-autonomy.js';
+test('explicit opt-in is required before autonomous routines',async()=>{await assert.rejects(saveRenoSettings({},'tenant','user',{mode:'autopilot',minutes:5,hourly:30,monthly:250}),/authorization/);assert.throws(()=>validateRenoSettings({mode:'other'}));});
+test('ROI uses declared assumptions, not a revenue claim',()=>{assert.equal(roiEstimate(null,{}),null);assert.deepEqual(roiEstimate(120,{minutes:5,hourly:30,monthly:250}),{hours:10,gross:300,net:50});});
+test('internal routine limits its scope to authorized active tenants and deduplicates',async()=>{await runRenoInternalTasks({query:async sql=>{assert.match(sql,/s.mode='autopilot'/);assert.match(sql,/ON CONFLICT.*DO NOTHING/);assert.match(sql,/LIMIT 100/);}});});
+test('client refuses mismatched workspace settings',async()=>{await assert.rejects(renoApi('a','settings','GET',undefined,async()=>({ok:true,json:async()=>({data:{tenantId:'b'}})})));});

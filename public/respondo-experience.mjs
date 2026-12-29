@@ -18,7 +18,7 @@ const CONTENT = {
     resultNote:'Tämä on esimerkkisuunta. Varsinaiset vastaukset ja toiminnot perustuvat yrityksesi vahvistamiin tietoihin ja asetuksiin.',
     demoTitle:'Katso se toiminnassa', demoDesc:'Kokeile bottia omilla yritystiedoillasi.',
     pricesIntro:'Valitse tarpeisiisi sopiva lähtötaso. Alla ovat kuukausihinnat.',
-    perMonth:'/kk', planTrial:'3 päivää ilmaiseksi', select:'Valitse paketti',
+    perMonth:'/kk', planTrial:'7 päivää ilmaiseksi', select:'Valitse paketti',
     learnTitle:'Yksi keskustelu. Useita seuraavia askeleita.',
     learnIntro:'Valitse vaihe ja katso, miten asiakkaan kysymys voi muuttua hyödylliseksi toiminnoksi.',
     phases:['Kysymys','Ymmärrys','Seuraava askel'],
@@ -59,7 +59,7 @@ const CONTENT = {
     resultNote:'Det här är ett exempel. Faktiska svar och åtgärder bygger på företagets godkända uppgifter och inställningar.',
     demoTitle:'Se det i funktion',demoDesc:'Testa med dina egna företagsuppgifter.',
     pricesIntro:'Välj en startnivå som passar. Här visas månadspriser.',
-    perMonth:'/mån',planTrial:'3 dagar gratis',select:'Välj abonnemang',
+    perMonth:'/mån',planTrial:'7 dagar gratis',select:'Välj abonnemang',
     learnTitle:'Ett samtal. Flera nästa steg.',
     learnIntro:'Välj ett steg och se hur en kundfråga kan leda till användbar hjälp.',
     phases:['Fråga','Förståelse','Nästa steg'],
@@ -100,7 +100,7 @@ const CONTENT = {
     resultNote:'This is an illustrative path. Actual answers and actions always depend on your company’s approved information and settings.',
     demoTitle:'Experience it live',demoDesc:'Try the bot using your own business details.',
     pricesIntro:'Choose a starting point. These are monthly prices.',
-    perMonth:'/mo',planTrial:'3 days free',select:'Choose plan',
+    perMonth:'/mo',planTrial:'7 days free',select:'Choose plan',
     learnTitle:'One conversation. More possibilities.',
     learnIntro:'Select each step to see how a customer question becomes an actionable experience.',
     phases:['Question','Understanding','Next step'],
@@ -162,7 +162,7 @@ const MINIMAL = {
     heading:'Miten voin auttaa?', description:'Kysy Respondosta, löydä sopiva ratkaisu tai kokeile bottia käytännössä.',
     ask:'Kysy Respondosta', askDetail:'Hinnat, ominaisuudet ja käyttöönotto.',
     fit:'Löydä oma ratkaisu', fitDetail:'Vastaa kahteen kysymykseen.',
-    demo:'Kokeile bottia', demoDetail:'Katso miten se toimisi yrityksessäsi.',
+    demo:'Pyydä demo', demoDetail:'Katso miten se toimisi yrityksessäsi.',
     prices:'Katso hinnat ja paketit', features:'Tutustu ominaisuuksiin',
     previous:'Takaisin', reset:'Aloita uudelleen', stageBack:'Takaisin alkuun',
     question1:'Millainen yritys sinulla on?',question2:'Missä tarvitset eniten apua?',
@@ -174,7 +174,7 @@ const MINIMAL = {
       leads:'Asiakas voi jättää tarvittavat tiedot yhteydenottoa tai tarjouspyyntöä varten.',
       bookings:'Avustaja voi kysyä lisätiedot ja ohjata varauspyyntöä, kun ajanvaraustoiminto on määritetty.'
     },
-    talk:'Kysy tarkemmin',goDemo:'Kokeile itse',
+    talk:'Kysy tarkemmin',goDemo:'Pyydä demo',
     example:'ESIMERKKI · EI OIKEA KESKUSTELU',visitor:'ASIAKAS',bot:'RESPONDO',next:'SEURAAVA ASKEL',
     exampleNote:'Tämä on havainnollistava esimerkki, ei yrityskohtainen live-vastaus.',
     sampleTabs:['Palvelut','Verkkokauppa','Ajanvaraus'],
@@ -191,7 +191,7 @@ const MINIMAL = {
     heading:'Hur kan jag hjälpa?',description:'Fråga om Respondo, hitta rätt lösning eller testa botten själv.',
     ask:'Fråga om Respondo',askDetail:'Priser, funktioner och installation.',
     fit:'Hitta din lösning',fitDetail:'Svara på två korta frågor.',
-    demo:'Testa botten',demoDetail:'Se hur den kan fungera för ditt företag.',
+    demo:'Boka demo',demoDetail:'Se hur den kan fungera för ditt företag.',
     prices:'Se priser och abonnemang',features:'Utforska funktionerna',
     previous:'Tillbaka',reset:'Börja om',stageBack:'Till startsidan',
     question1:'Vilken typ av företag har du?',question2:'Vad behöver du mest hjälp med?',
@@ -203,7 +203,7 @@ const MINIMAL = {
       leads:'Kunder kan lämna de uppgifter som behövs för kontakt eller offert.',
       bookings:'Assistenten kan ställa följdfrågor och vägleda till en bokningsförfrågan när bokningsfunktionen är inställd.'
     },
-    talk:'Fråga mer',goDemo:'Testa själv',
+    talk:'Fråga mer',goDemo:'Boka demo',
     example:'EXEMPEL · INGEN RIKTIG KONVERSATION',visitor:'KUND',bot:'RESPONDO',next:'NÄSTA STEG',
     exampleNote:'Detta är ett illustrativt exempel, inte ett företagsspecifikt livesvar.',
     sampleTabs:['Tjänster','Webbutik','Bokning'],
@@ -219,7 +219,7 @@ const MINIMAL = {
     heading:'How can I help?',description:'Ask about Respondo, find the right setup, or try the bot yourself.',
     ask:'Ask about Respondo',askDetail:'Pricing, features and getting started.',
     fit:'Find your solution',fitDetail:'Answer two quick questions.',
-    demo:'Try the bot',demoDetail:'See how it could work for your business.',
+    demo:'Book a demo',demoDetail:'See how it could work for your business.',
     prices:'See pricing and plans',features:'Explore all features',
     previous:'Back',reset:'Start again',stageBack:'Back to start',
     question1:'What kind of business do you run?',question2:'What do you need help with most?',
@@ -231,7 +231,7 @@ const MINIMAL = {
       leads:'Visitors can provide the details needed for an enquiry or quote request.',
       bookings:'The assistant can collect details and guide a booking enquiry when the booking feature has been configured.'
     },
-    talk:'Ask a question',goDemo:'Try it live',
+    talk:'Ask a question',goDemo:'Book a demo',
     example:'EXAMPLE · NOT A LIVE CONVERSATION',visitor:'VISITOR',bot:'RESPONDO',next:'NEXT STEP',
     exampleNote:'Illustrative only. These are not live answers for a specific company.',
     sampleTabs:['Services','Online store','Bookings'],
@@ -288,6 +288,8 @@ export function mountRespondoExperience(documentRef){
   const lang=experienceLocale(query.get('lang')||saved);
   const c=minimalExperienceCopy(lang);
   const ui=liveFirstExperienceCopy(lang);
+  const ivory=documentRef.location?.pathname==='/';
+  const ivoryCopy={fi:{hello:'Tervetuloa Respondoon.',intro:'Kysy vapaasti tuotteestamme, hinnoittelusta, käyttöönotosta tai muista asioista.',placeholder:'Kirjoita viesti…',online:'Paikalla',menu:'Lisää vaihtoehtoja',demo:'Pyydä ilmainen demo',questions:['Mitä Respondo tekee?','Paljonko Respondo maksaa?','Miten käyttöönotto toimii?'],labels:['Mitä Respondo tekee?','Hinnoittelu','Miten käyttöönotto toimii?']},sv:{hello:'Välkommen till Respondo.',intro:'Fråga om vår tjänst, priser, installation eller andra frågor.',placeholder:'Skriv ett meddelande…',online:'Online',menu:'Fler alternativ',demo:'Begär en gratis demo',questions:['Vad gör Respondo?','Vad kostar Respondo?','Hur fungerar installationen?'],labels:['Vad gör Respondo?','Priser','Hur fungerar installationen?']},en:{hello:'Welcome to Respondo.',intro:'Ask about our service, pricing, onboarding or anything else.',placeholder:'Type a message…',online:'Online',menu:'More options',demo:'Request a free demo',questions:['What does Respondo do?','How much does Respondo cost?','How does onboarding work?'],labels:['What does Respondo do?','Pricing','How does onboarding work?']}}[lang];
   const launch=documentRef.querySelector('.fx-firstparty-launch');
   const close=box.querySelector('.fx-assistant-close');
   const form=box.querySelector('.fx-assistant-form');
@@ -330,6 +332,24 @@ export function mountRespondoExperience(documentRef){
   box.querySelector('.fx-smart-panel-tools')?.prepend(returnBtn);
 
   const state={view:'home',business:'',goal:'',step:0};
+  let ivoryMenu=null;
+  if(ivory){
+    box.classList.add('rx-ivory');
+    const status=box.querySelector('.fx-assistant-id small');
+    if(status)status.textContent=ivoryCopy.online;
+    realInput.placeholder=ivoryCopy.placeholder;
+    const send=form.querySelector('button[type="submit"]');
+    if(send)send.textContent='↑';
+    ivoryMenu=make(documentRef,'details','rx-ivory-menu');
+    const summary=make(documentRef,'summary','rx-ivory-menu-trigger','···');
+    summary.setAttribute('aria-label',ivoryCopy.menu);
+    const items=make(documentRef,'div','rx-ivory-menu-items');
+    action(items,ui.fit,()=>{ivoryMenu.open=false;state.view='fit';state.step=0;showStage();});
+    linkAction(items,ivoryCopy.demo,linkTo('/yhteystiedot',lang)+'&intent=demo');
+    ivoryMenu.append(summary,items);
+    box.querySelector('.fx-smart-panel-tools')?.insertBefore(ivoryMenu,close);
+    close.addEventListener('click',()=>{ivoryMenu.open=false;});
+  }
   function action(parent,label,handler,primary=false){
     const button=make(documentRef,'button',primary?'rx-action rx-primary':'rx-action rx-secondary',label);
     button.type='button';
@@ -350,7 +370,7 @@ export function mountRespondoExperience(documentRef){
     box.classList.add('rx-stage-mode');
     box.classList.remove('rx-conversation-mode');
     render();
-    if(box.classList.contains('open'))content.querySelector('input,button,a')?.focus();
+    if(box.classList.contains('open'))(content.querySelector('input')||content.querySelector('button,a'))?.focus();
   }
   function showHome(){state.view='home';state.step=0;state.business='';state.goal='';render();}
   function submitQuestion(text){
@@ -365,28 +385,42 @@ export function mountRespondoExperience(documentRef){
     return true;
   }
   function renderHome(){
-    heading.textContent=ui.heading;intro.textContent=ui.description;
+    heading.textContent=ivory?ivoryCopy.hello:ui.heading;intro.textContent=ivory?ivoryCopy.intro:ui.description;
     mark.hidden=false;
+    if(ivory)main.classList.add('rx-ivory-home');
     resetBody();
     const askForm=make(documentRef,'form','rx-ask-form');
     askForm.setAttribute('aria-label',ui.progress);
     const askInput=make(documentRef,'input','rx-ask-input');
-    askInput.type='text';askInput.name='question';askInput.placeholder=ui.placeholder;
+    askInput.type='text';askInput.name='question';askInput.placeholder=ivory?ivoryCopy.placeholder:ui.placeholder;
     askInput.autocomplete='off';askInput.maxLength=1200;
-    askInput.setAttribute('aria-label',ui.placeholder);
-    const askButton=make(documentRef,'button','rx-ask-submit','↗');
+    askInput.setAttribute('aria-label',ivory?ivoryCopy.placeholder:ui.placeholder);
+    const askButton=make(documentRef,'button','rx-ask-submit',ivory?'↑':'↗');
     askButton.type='submit';askButton.setAttribute('aria-label',ui.send);
     askForm.append(askInput,askButton);
     askForm.addEventListener('submit',event=>{
       event.preventDefault();
       if(submitQuestion(askInput.value))askInput.value='';
     });
+    if(ivory){
+      const suggestions=make(documentRef,'div','rx-suggested-questions');
+      suggestions.setAttribute('role','group');
+      suggestions.setAttribute('aria-label',lang==='fi'?'Esimerkkikysymykset':lang==='sv'?'Exempelfrågor':'Suggested questions');
+      ivoryCopy.questions.forEach((question,i)=>{
+        const suggestion=make(documentRef,'button','rx-suggestion',ivoryCopy.labels[i]);
+        suggestion.type='button';
+        suggestion.addEventListener('click',()=>submitQuestion(question));
+        suggestions.appendChild(suggestion);
+      });
+      content.append(suggestions,askForm);
+      return;
+    }
     const utilities=make(documentRef,'div','rx-utility-links');
     action(utilities,ui.fit,()=>{state.view='fit';state.step=0;render();});
     const separator=make(documentRef,'span','rx-utility-separator');
     separator.setAttribute('aria-hidden','true');
     utilities.appendChild(separator);
-    linkAction(utilities,ui.demo,linkTo('/assistant',lang));
+    linkAction(utilities,ui.demo,linkTo('/yhteystiedot?intent=demo',lang));
     const suggestions=make(documentRef,'div','rx-suggested-questions');
     suggestions.setAttribute('role','group');
     suggestions.setAttribute('aria-label',lang==='fi'?'Esimerkkikysymykset':lang==='sv'?'Exempelfrågor':'Suggested questions');
@@ -410,8 +444,8 @@ export function mountRespondoExperience(documentRef){
       suggestions.appendChild(suggestion);
     }
     const demoSuggestion=make(documentRef,'a','rx-suggestion rx-suggestion-demo',
-      lang==='fi'?'Kokeile oikeaa bottia':lang==='sv'?'Testa den riktiga botten':'Show me the live bot');
-    demoSuggestion.href=linkTo('/assistant',lang);
+      lang==='fi'?'Pyydä demo':lang==='sv'?'Boka demo':'Book a demo');
+    demoSuggestion.href=linkTo('/yhteystiedot?intent=demo',lang);
     suggestions.appendChild(demoSuggestion);
     content.append(askForm,suggestions,utilities);
   }
@@ -424,6 +458,7 @@ export function mountRespondoExperience(documentRef){
     return btn;
   }
   function renderFit(){
+    if(ivory)main.classList.remove('rx-ivory-home');
     resetBody();
     mark.hidden=true;
     if(state.step<2){
@@ -458,7 +493,7 @@ export function mountRespondoExperience(documentRef){
       content.appendChild(resultCard);
       const buttons=make(documentRef,'div','rx-fit-actions');
       action(buttons,c.talk,focusChat,true);
-      linkAction(buttons,c.goDemo,linkTo('/assistant',lang));
+      linkAction(buttons,c.goDemo,linkTo('/yhteystiedot?intent=demo',lang));
       content.appendChild(buttons);
     }
     const back=make(documentRef,'button','rx-back',state.step===0?ui.back:state.step===2?c.reset:c.previous);
@@ -477,7 +512,7 @@ export function mountRespondoExperience(documentRef){
   form.addEventListener('submit',focusChat,true);
   box.addEventListener('keydown',event=>{
     if(event.key!=='Tab'||!box.classList.contains('open'))return;
-    const focusables=[...box.querySelectorAll('a[href],button:not([disabled]),input:not([disabled])')]
+    const focusables=[...box.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),summary')]
       .filter(el=>el.getClientRects().length && el.getAttribute('aria-hidden')!=='true');
     if(!focusables.length)return;
     const first=focusables[0],last=focusables[focusables.length-1];
@@ -491,7 +526,7 @@ export function mountRespondoExperience(documentRef){
     if(opened)box.setAttribute('aria-modal','true');
     else box.removeAttribute('aria-modal');
     if(opened&&box.classList.contains('rx-stage-mode')){
-      setTimeout(()=>content.querySelector('input,button,a')?.focus(),110);
+      setTimeout(()=>(content.querySelector('input')||content.querySelector('button,a'))?.focus(),110);
     }
   };
   new MutationObserver(sync).observe(box,{attributes:true,attributeFilter:['class']});

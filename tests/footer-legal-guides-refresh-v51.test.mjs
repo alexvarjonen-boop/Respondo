@@ -9,7 +9,7 @@ const locales=['fi','sv','en'], legalPaths=['kayttoehdot','tietosuoja','evasteet
 const guidePaths=['/guides/chatbot-question-testing','/guides/respondo-setup-integrations-privacy'];
 
 test('every footer legal document has three complete languages and current date',()=>{
-  assert.equal(LEGAL_UPDATE_DATE,'2026-11-30');
+  assert.equal(LEGAL_UPDATE_DATE,'2026-12-14');
   for(const path of legalPaths){
     const page=LEGAL_20261008[path];
     assert.ok(page,'Missing '+path);
@@ -66,21 +66,21 @@ test('new test and setup guides exist with full FI SV EN and SEO paths',()=>{
   assert.ok(server.includes('...GLOBAL_GUIDE_PATHS'));
 });
 
-test('existing pricing guide documents optional 200 euro assisted setup in every language',()=>{
+test('pricing guide discloses monthly and annual billing with included setup in all languages',()=>{
   for(const lang of locales){
     const item=globalGuideData('/guides/ai-chatbot-pricing',lang);
     assert.ok(item);
-    assert.ok(item.sections.some(([,body])=>/200\s*€|€200/.test(body)),lang);
+    assert.ok(item.sections.some(([,body])=>/(?:99\s*€|€99).*?(?:948\s*€|€948)/.test(body)),lang);
   }
 });
 
-test('homepage footer has Guides and legal links and refreshed assets',()=>{
-  assert.ok(app.includes('location.pathname === \'/\' ? '));
-  assert.ok(app.includes('href="/guides?lang='));
-  assert.ok(app.includes('href="/yhteystiedot?lang='));
+test('homepage footer only contains legal links and refreshed assets',()=>{
+  const footer=app.slice(app.indexOf('function footer()'),app.indexOf('function heroVisual()'));
+  assert.match(footer,/compact-legal-footer/);
+  assert.doesNotMatch(footer,/foot-col|\/guides|\/yhteystiedot|\/hinnat|\/ominaisuudet/);
   for(const path of ['/kayttoehdot','/tietosuoja','/evasteet','/dpa'])
-    assert.ok(app.includes('href="'+path+'?lang='),path);
-  assert.match(app,/legal-content\.js\?v=20261130-dpa-v1/);
+    assert.ok(footer.includes('href="'+path+'?lang='),path);
+  assert.match(app,/legal-content\.js\?v=20261214-cinematic-legal-v1/);
   assert.match(app,/global-resources\.mjs\?v=[^']*refresh-20261103-v51/);
   assert.match(html,/app\.js\?v=[^"]*legal-guides-v51/);
 });

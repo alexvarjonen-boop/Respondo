@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import vm from 'node:vm';
+import {respondoProductFaqMatch as fn} from '../server.mjs';
 import {isRespondoCustomerValueQuestion} from '../respondo-capability-intent.mjs';
 
 const read=(name)=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
@@ -23,15 +23,7 @@ test('buying Respondo gets the current short answer rather than outdated promo o
   const start=server.indexOf('function respondoProductFaqMatch(');
   const end=server.indexOf('\nfunction ',start+20);
   assert.ok(start>=0 && end>start);
-  const normalizeSearchText=value=>String(value||'').toLowerCase().normalize('NFD')
-    .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9åäö€+\s-]/g,' ')
-    .replace(/\s+/g,' ').trim();
-  const fn=vm.runInNewContext(server.slice(start,end)+'\nrespondoProductFaqMatch',{
-    normalizeSearchText,
-    isRespondoCapabilityQuestion:()=>false,
-    isRespondoCustomerValueQuestion,
-    broadProductQuestion:()=>false,
-  });
+// Use the runtime function so that checkout prices and the trial duration share their production source.
   for(const [message,lang] of [['Miten tämän voi ostaa?','fi'],['How can I subscribe to Respondo?','en'],['Hur beställer jag Respondo?','sv']]){
     const result=fn(message,lang,[]);
     assert.equal(result?.id,'respondo-faq-buy',message);

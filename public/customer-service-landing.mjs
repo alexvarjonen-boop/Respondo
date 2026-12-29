@@ -45,7 +45,7 @@ const content = {
     "comparisonTitle": "AI-asiakaspalvelija vai ihminen?",
     "comparison": "Asiakaspalvelijabotti ei korvaa ammattilaista kaikissa tilanteissa. Sen vahvuus on toistuvien, tietopohjasta löytyvien kysymysten nopea käsittely. Ihminen tekee tapauskohtaiset arviot, varmistaa monimutkaiset hinnat ja hoitaa herkät asiakastilanteet. Paras työnjako on usein se, että botti antaa asiakkaalle vahvistetun perustiedon heti ja siirtää tarvittaessa asian työntekijälle.",
     "pricingTitle": "Mitä asiakaspalvelijabotti maksaa?",
-    "pricing": "Respondo AI:n kuukausihinta on 250 € (sis. ALV Suomessa). Valinnainen käyttöönottopalvelu maksaa 200 € kertaluonteisesti (sis. ALV Suomessa). Pyydä maksuton demo.",
+    "pricing": "Respondo AI:n kuukausihinta on 99 € (sis. ALV Suomessa). Käyttöönotto sisältyy tilaukseen. Pyydä maksuton demo.",
     "faqTitle": "Usein kysytyt kysymykset asiakaspalvelijabotista",
     "faq": [
       [
@@ -76,7 +76,7 @@ const content = {
     "relatedTitle": "Tutustu myös",
     "note": "Maksulliset Respondo AI -tilaukset ovat tällä hetkellä saatavilla vain suomalaisille yrityksille.",
     "links": {
-      "demo": "Kokeile bottia",
+      "demo": "Pyydä demo",
       "prices": "Katso hinnat",
       "guide": "AI-asiakaspalvelun opas",
       "industries": "Ratkaisut eri toimialoille",
@@ -127,7 +127,7 @@ const content = {
     "comparisonTitle": "AI-bot eller mänsklig kundservice?",
     "comparison": "Botten hanterar enklare, återkommande frågor snabbt när svaren finns i företagets kunskapsbas. En människa behövs fortfarande för komplicerade fall, känsliga situationer och individuella offerter. Ett fungerande upplägg kombinerar snabba faktasvar med tydlig överlämning till personalen.",
     "pricingTitle": "Vad kostar en kundservicebot?",
-    "pricing": "Respondo AI kostar 250 €/mån (inkl. moms i Finland). Valfri installation kostar 200 € som engångsavgift (inkl. moms i Finland). Boka en kostnadsfri demo.",
+    "pricing": "Respondo AI kostar 99 €/mån (inkl. moms i Finland). Självbetjänad installation ingår. Boka en kostnadsfri demo.",
     "faqTitle": "Vanliga frågor om AI-kundservicebotar",
     "faq": [
       [
@@ -158,7 +158,7 @@ const content = {
     "relatedTitle": "Läs även",
     "note": "Betalda Respondo AI-abonnemang är för närvarande bara tillgängliga för företag i Finland.",
     "links": {
-      "demo": "Testa botten",
+      "demo": "Boka demo",
       "prices": "Se priser",
       "guide": "Guide till AI-kundservice",
       "industries": "Lösningar per bransch",
@@ -209,7 +209,7 @@ const content = {
     "comparisonTitle": "AI chatbot or human customer support?",
     "comparison": "Automated agents work best for repetitive, well-documented requests. Humans remain important for complex decisions, sensitive conversations and bespoke quotes. The practical aim is to resolve straightforward questions promptly while preserving a reliable way to contact staff when necessary.",
     "pricingTitle": "How much does a customer support chatbot cost?",
-    "pricing": "Respondo AI costs €250/month (includes VAT in Finland). Optional assisted setup is a one-time €200 fee (includes VAT in Finland). Book a free demo.",
+    "pricing": "Respondo AI costs €99/month (includes VAT in Finland). Self-service setup is included. Book a free demo.",
     "faqTitle": "Frequently asked questions about customer service bots",
     "faq": [
       [
@@ -240,7 +240,7 @@ const content = {
     "relatedTitle": "Explore more",
     "note": "Respondo AI paid business subscriptions are currently only available in Finland.",
     "links": {
-      "demo": "Try the demo",
+      "demo": "Book a demo",
       "prices": "See pricing",
       "guide": "AI customer support guide",
       "industries": "Industry solutions",
@@ -261,7 +261,7 @@ export function customerServiceLandingMarkup(lang='fi'){
   const faq=d.faq.map(([question,answer])=>'<details class="customer-bot-faq"><summary>'+html(question)+'</summary><p>'+html(answer)+'</p></details>').join('');
   const related=[['/guides/ai-customer-service-chatbot',d.links.guide],[(L==='en'?'/tools/ai-chatbot-evaluation.html':'/tools/asiakaspalvelubotti-testi.html'),L==='fi'?'Ilmainen asiakaspalvelubotin testi (25 kysymystä)':L==='sv'?'Gratis bot-test: 25 frågor (på finska)':'Free 25-question chatbot test'],['/tekoaly-asiakaspalvelu',L==='fi'?'Tekoäly asiakaspalvelussa':L==='sv'?'AI i kundservice':'AI in customer service'],['/tekoaly-yrityksille',L==='fi'?'Tekoäly yrityksille':L==='sv'?'AI för företag':'AI for businesses'],['/asiakaspalvelun-automatisointi',L==='fi'?'Asiakaspalvelun automatisointi käytännössä':L==='sv'?'Så automatiseras kundservice':'How customer support automation works'],['/liidien-keruu-chatbotilla',L==='fi'?'Liidien kerääminen chatbotilla':L==='sv'?'Kontaktförfrågningar via chatbot':'Lead capture with a chatbot'],['/monikielinen-chatbot',L==='fi'?'Monikielinen chatbot suomeksi, ruotsiksi ja englanniksi':L==='sv'?'Flerspråkig chatbot på tre språk':'Multilingual chatbot in three languages'],['/verkkokauppa-chatbot',L==='fi'?'Chat-palvelu verkkokauppaan – opas':L==='sv'?'Chattjänst för webbutik':'Ecommerce customer service chatbot guide'],['/kenelle-sopii',d.links.industries],['/yhteystiedot',d.links.contact]].map(([path,label])=>'<a href="'+link(path,L)+'">'+html(label)+' →</a>').join('');
   return '<main class="customer-bot-landing">'+
-    '<section class="seo-landing-hero"><div class="container seo-landing-hero-inner"><span class="section-kicker">'+html(d.label)+'</span><h1>'+html(d.h1)+'</h1><p>'+html(d.lead)+'</p><div class="seo-landing-actions"><a class="btn ink" href="'+link('/assistant',L)+'">'+html(d.links.demo)+'</a><a class="btn ghost" href="'+link('/hinnat',L)+'">'+html(d.links.prices)+'</a></div></div></section>'+
+    '<section class="seo-landing-hero"><div class="container seo-landing-hero-inner"><span class="section-kicker">'+html(d.label)+'</span><h1>'+html(d.h1)+'</h1><p>'+html(d.lead)+'</p><div class="seo-landing-actions"><a class="btn ink" href="'+('/yhteystiedot?intent=demo&lang='+L)+'">'+html(d.links.demo)+'</a><a class="btn ghost" href="'+link('/hinnat',L)+'">'+html(d.links.prices)+'</a></div></div></section>'+
     '<section class="section seo-landing-copy"><div class="container"><div class="seo-landing-intro"><h2>'+html(d.whatTitle)+'</h2><p>'+html(d.what)+'</p></div><div class="seo-landing-intro"><h2>'+html(d.useTitle)+'</h2><p>'+html(d.useIntro)+'</p></div><div class="seo-landing-grid">'+cards+'</div></div></section>'+
     '<section class="section customer-bot-steps"><div class="container"><div class="seo-landing-intro"><h2>'+html(d.howTitle)+'</h2></div><div class="customer-bot-steps-grid">'+steps+'</div></div></section>'+
     '<section class="section customer-bot-explain"><div class="container"><div class="customer-bot-explain-grid"><article><h2>'+html(d.comparisonTitle)+'</h2><p>'+html(d.comparison)+'</p></article><article><h2>'+html(d.pricingTitle)+'</h2><p>'+html(d.pricing)+'</p><a href="'+link('/hinnat',L)+'">'+html(d.links.prices)+' →</a></article></div></div></section>'+

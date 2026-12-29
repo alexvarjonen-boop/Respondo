@@ -15,7 +15,7 @@ test('homepage links directly to all features in Finnish, Swedish and English',(
     assert.ok(markup.includes(hint),lang);
     assert.ok(markup.indexOf(hint)>markup.indexOf('class="rs-first-order-link"'),lang);
     assert.equal((markup.match(/class="rs-first-order-link"/g)||[]).length,1);
-    assert.ok(markup.includes('href="/assistant?lang='+lang+'"'));
+    assert.ok(markup.includes('href="/yhteystiedot?intent=demo&lang='+lang+'"'));
   }
 });
 test('direct feature link is phone readable and browser cache is refreshed',()=>{

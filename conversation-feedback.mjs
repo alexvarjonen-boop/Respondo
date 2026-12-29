@@ -26,9 +26,16 @@ export async function ensureConversationFeedbackSchema(db){
     await db.query('REVOKE ALL PRIVILEGES ON TABLE public.respondo_conversation_feedback FROM '+row.rolname);
 }
 export async function saveConversationFeedback(db,tenantId,visitorRef,payload){
-  const f=validateConversationFeedback(payload);
   if(!uuid(tenantId)||typeof visitorRef!=='string'||visitorRef.length<8||visitorRef.length>160)
     throw TypeError('Tenant and conversation reference required');
+  if(Object.hasOwn(payload,'resolved')){
+    if(!uuid(payload.conversationId)||typeof payload.resolved!=='boolean')throw TypeError('Invalid resolution feedback');
+    const result=await db.query(`UPDATE conversations SET customer_resolved=$4
+      WHERE tenant_id=$1 AND id=$2 AND visitor_ref=$3 AND customer_resolved IS NULL
+      AND created_at>NOW()-INTERVAL '7 days'`,[tenantId,payload.conversationId,visitorRef,payload.resolved]);
+    return {recorded:result.rowCount===1};
+  }
+  const f=validateConversationFeedback(payload);
   const result=await db.query(`INSERT INTO respondo_conversation_feedback(tenant_id,conversation_id,helpful,reason)
     SELECT $1,c.id,$4,$5 FROM conversations c
     WHERE c.tenant_id=$1 AND c.id=$2 AND c.visitor_ref=$3 AND c.created_at>NOW()-INTERVAL '7 days'

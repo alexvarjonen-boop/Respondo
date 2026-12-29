@@ -5,7 +5,9 @@ import { respondoProductFaqMatch } from '../server.mjs';
 test('Respondo homepage never answers a broad sales question as an ecommerce golf store',()=>{
   const fi=respondoProductFaqMatch('Mitä myytte','fi',[]);
   assert.ok(fi);
-  assert.match(fi.answer,/AI-asiakaspalvelubottipalvelua/i);
+  assert.match(fi.answer,/yrityksille.*verkkosivuille.*AI-asiakaspalvelubotin/i);
+  assert.match(fi.answer,/yrityksen omien tietojen perusteella/i);
+  assert.doesNotMatch(fi.answer,/bottipalvelua/i);
   assert.doesNotMatch(fi.answer,/golf|putter|headcover|pyyhe/i);
 
   const en=respondoProductFaqMatch('What do you sell?','en',[]);
@@ -20,17 +22,17 @@ test('Respondo homepage purchase question answers with current demo request and 
   assert.ok(fi);
   assert.equal(fi.id,'respondo-faq-buy');
   assert.match(fi.answer,/respondoai\.fi\/tilaus/i);
-  assert.doesNotMatch(fi.answer,/Kokeile ilmaiseksi|3 päivän|vähäisen liiketoiminnan|arvonlisävero/i);
+  assert.doesNotMatch(fi.answer,/Kokeile ilmaiseksi|[37] päivän|vähäisen liiketoiminnan|arvonlisävero/i);
   assert.ok(fi.answer.length<210,fi.answer);
-  assert.match(fi.answer,/250 €\/kk/);
-  assert.match(fi.answer,/200 €/);
+  assert.match(fi.answer,/99 €\/kk/);
+  assert.doesNotMatch(fi.answer,/200 €|käyttöönotto.*maksaa/i);
   assert.doesNotMatch(fi.answer,/jätä.*yhteystiet|puhelinnumeron tai sähköpostin/i);
 
   const en=respondoProductFaqMatch('How can I buy this?','en',[]);
   assert.ok(en);
   assert.equal(en.id,'respondo-faq-buy');
   assert.match(en.answer,/respondoai\.fi\/tilaus/i);
-  assert.doesNotMatch(en.answer,/Try for free|3-day trial/i);
+  assert.doesNotMatch(en.answer,/Try for free|[37]-day trial/i);
   assert.ok(en.answer.length<210,en.answer);
   assert.doesNotMatch(en.answer,/leave your contact/i);
 });
@@ -71,9 +73,9 @@ test('Respondo homepage B2B questions answer the business model directly',()=>{
 
 test('Respondo purchase instructions are short, accurate and localized in all languages',()=>{
   const examples=[
-    ['Miten voin tilata Respondon?','fi','250 €/kk'],
-    ['Hur beställer jag Respondo?','sv','250 €/mån'],
-    ['How can I subscribe to Respondo?','en','€250/month']
+    ['Miten voin tilata Respondon?','fi','99 €/kk'],
+    ['Hur beställer jag Respondo?','sv','99 €/mån'],
+    ['How can I subscribe to Respondo?','en','€99/month']
   ];
   for(const [q,lang,price] of examples){
     const r=respondoProductFaqMatch(q,lang,[]);

@@ -21,12 +21,12 @@ test('real chat launcher stays, while injected navigation guide disappears',()=>
  assert.ok(!styles.includes('fx-chat-nav-hint'));
 });
 for(const [lang,index,cta] of [
- ['fi',0,'Kokeile bottia'],['sv',1,'Testa botten'],['en',2,'Try the bot']
+ ['fi',0,'Pyydä demo'],['sv',1,'Boka demo'],['en',2,'Book a demo']
 ]){
  test('localized hero keeps exactly one main link '+lang,()=>{
   const hero=spiralHeroMarkup((...t)=>t[index],lang);
   assert.equal(hero.split('class="rs-first-order-link"').length-1,1);
-  assert.ok(hero.includes('href="/assistant?lang='+lang+'"'));
+  assert.ok(hero.includes('href="/yhteystiedot?intent=demo&lang='+lang+'"'));
   assert.ok(hero.includes(cta));
   assert.ok(hero.includes('aria-label="'+cta+'"'));
   assert.ok(!hero.includes('Plans from €49/month'));
@@ -60,7 +60,7 @@ test('hero try-the-bot CTA reaches the public demo in each language',()=>{
   const parent=read('app.js');
   for(const [lang,idx] of [['fi',0],['sv',1],['en',2]]){
     const hero=spiralHeroMarkup((...t)=>t[idx],lang);
-    assert.ok(hero.includes('href="/assistant?lang='+lang+'"'));
+    assert.ok(hero.includes('href="/yhteystiedot?intent=demo&lang='+lang+'"'));
     assert.ok(!hero.includes('href="#pricing"'));
   }
   assert.ok(html.includes('demo-first-20261125-v1'));assert.ok(parent.includes('20261125-demo-first-v1'));assert.match(child,/spiralHeroMarkup/);

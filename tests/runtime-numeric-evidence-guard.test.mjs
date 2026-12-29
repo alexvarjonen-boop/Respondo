@@ -81,3 +81,17 @@ test('warranty months remain grounded through Finnish to Swedish translation', (
   assert.equal(guardCitedNumericFacts(reply('Ja. Puttrarna har 3 månaders garanti.'),rows).handoff,false);
   assert.equal(guardCitedNumericFacts(reply('Ja. Puttrarna har 6 månaders garanti.'),rows).handoff,true);
 });
+
+test('correct amount with wrong billing interval is rejected in three languages', () => {
+  const cases=[
+    ['Ikkunanpesu 49 € / tunti.','Ikkunanpesu maksaa 49 euroa tunnilta.','Ikkunanpesu maksaa 49 euroa kuukaudessa.'],
+    ['Rental 79 € / day.','Rental costs 79 euros per day.','Rental costs 79 euros per hour.'],
+    ['Hyra 490 kr per vecka.','Det kostar 490 kronor i veckan.','Det kostar 490 kronor per timme.'],
+    ['Product 29 € / kpl.','Product costs 29 euros per item.','Product costs 29 euros per week.'],
+  ];
+  for (const [source,good,bad] of cases) {
+    const rows=[fact('owned',source)];
+    assert.equal(guardCitedNumericFacts(reply(good),rows).handoff,false,good);
+    assert.equal(guardCitedNumericFacts(reply(bad),rows).handoff,true,bad);
+  }
+});

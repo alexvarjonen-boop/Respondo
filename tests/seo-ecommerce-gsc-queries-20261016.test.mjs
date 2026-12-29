@@ -19,7 +19,8 @@ test('ecommerce buyer-intent content is substantial, factual and localized',()=>
     assert.ok((html.match(/<h2>/g)||[]).length>=6,lang+' must answer real shopping questions');
     assert.ok(html.length>2900,lang+' must be substantial');
     const suffix=lang==='en'?'':'?lang='+lang;
-    for(const path of ['/shopify-chatbot','/monikielinen-chatbot','/hinnat','/assistant']){
+    assert.ok(html.includes('href="/yhteystiedot?intent=demo&amp;lang='+lang+'"'),lang+' localized demo request URL');
+    for(const path of ['/shopify-chatbot','/monikielinen-chatbot','/hinnat']){
       assert.ok(html.includes('href="'+path+suffix+'"'),lang+' related URL '+path);
     }
     assert.ok(customerServiceLandingMarkup(lang).includes('href="/verkkokauppa-chatbot'+suffix+'"'));
@@ -27,31 +28,25 @@ test('ecommerce buyer-intent content is substantial, factual and localized',()=>
   }
 });
 
-test('SSR e-commerce route supplies crawlable content, localized title and link equivalents',async(t)=>{
-  const server=await new Promise(resolve=>{
-    const handle=app.listen(0,'127.0.0.1',()=>resolve(handle));
-  });
-  t.after(()=>new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve())));
-  const base='http://127.0.0.1:'+server.address().port;
-  for(const lang of ['fi','sv','en']){
-    const path='/verkkokauppa-chatbot'+(lang==='en'?'':'?lang='+lang);
-    const res=await fetch(base+path);
-    assert.equal(res.status,200,path);
-    assert.match(res.headers.get('content-type')||'',/text\/html/);
-    const html=await res.text();
-    const [title,description]=ecommerceCustomerServiceMeta(lang);
-    assert.ok(html.includes('<title>'+title+'</title>'),path+' title');
-    assert.ok(html.includes('content="'+description+'"'),path+' description');
-    assert.ok(html.includes('<html lang="'+lang+'">'),path+' language');
-    assert.ok(html.includes('<h1>'),path+' h1');
-    assert.ok(html.includes('href="/shopify-chatbot'+(lang==='en'?'':'?lang='+lang)+'"'),path+' related link');
-    assert.match(html,/rel="canonical"/);
-    assert.match(html,/hreflang="fi"/);
-    assert.match(html,/hreflang="sv"/);
-    assert.match(html,/hreflang="en"/);
-    assert.ok((html.match(/<section class="ai-topic-section">/g)||[]).length>=5,path+' substantial SSR sections');
-    const head=await fetch(base+path,{method:'HEAD'});
-    assert.equal(head.status,200,path+' HEAD');
-    assert.equal(await head.text(),'');
+test("retired ecommerce route redirects GET and HEAD and is excluded from sitemap",async(t)=>{
+  const {app}=await import('../server.mjs');
+  const listener=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
+  t.after(()=>new Promise((resolve,reject)=>listener.close(e=>e?reject(e):resolve())));
+  const base='http://127.0.0.1:'+listener.address().port;
+  const paths=['/verkkokauppa-chatbot'];
+  const sitemap=await(await fetch(base+'/sitemap.xml')).text();
+  const locs=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>new URL(m[1].replace(/&amp;/g,'&')).pathname);
+  for(const path of paths){
+    assert.ok(!locs.includes(path),path+' must not be indexed');
+    for(const lang of ['fi','sv','en']){
+      for(const method of ['GET','HEAD']){
+        const response=await fetch(base+path+'?lang='+lang,{method,redirect:'manual'});
+        assert.equal(response.status,301,path+' '+method+' '+lang);
+        assert.equal(response.headers.get('location'),'/');
+        assert.match(response.headers.get('x-robots-tag')||'',/noindex/i);
+        if(method==='HEAD')assert.equal(await response.text(),'');
+      }
+    }
   }
+
 });

@@ -185,7 +185,8 @@ test('authenticated growth endpoints do not leak to demo and never claim externa
   assert.match(entry,/ensureGrowthOperationsSchema\(pool\)/);
   assert.match(workspace,/workspace\.dataset\.demo=demo\?'true':'false'/);
   assert.match(frontend,/dataset\.demo==='true'/);
-  assert.match(index,/owner-growth-center\.js/);
-  assert.match(index,/owner-growth-center\.css/);
+  // Growth APIs remain protected, but the retired dashboard card must not mount.
+  assert.doesNotMatch(index,/data-workspace-script="\/owner-growth-center\.js/);
+  assert.doesNotMatch(index,/href="\/owner-growth-center\.css/);
   assert.doesNotMatch(frontend,/innerHTML\s*=/);
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import vm from 'node:vm';
+import {respondoProductFaqMatch as match} from '../server.mjs';
 import {
   isRespondoCapabilityQuestion,isRespondoCustomerValueQuestion
 } from '../respondo-capability-intent.mjs';
@@ -15,16 +15,7 @@ const index=read('public/index.html');
 const begin=server.indexOf('function respondoProductFaqMatch(');
 const end=server.indexOf('\nfunction ',begin+20);
 assert.ok(begin>=0&&end>begin);
-const normalizeSearchText=value=>String(value||'').toLowerCase().normalize('NFD')
-  .replace(/[\u0300-\u036f]/g,'')
-  .replace(/[^a-z0-9åäö€+\s-]/g,' ')
-  .replace(/\s+/g,' ').trim();
-const match=vm.runInNewContext(server.slice(begin,end)+'\nrespondoProductFaqMatch',{
-  normalizeSearchText,
-  isRespondoCapabilityQuestion,
-  isRespondoCustomerValueQuestion,
-  broadProductQuestion:()=>false
-});
+// Use the runtime function so that checkout prices and the trial duration share their production source.
 
 const questions=[
   ['How can Respondo help customers on my business website?','en',
@@ -50,7 +41,7 @@ for(const [question,lang,required] of questions){
     assert.doesNotMatch(reply.answer,/website import scans|verkkosivujen tietojen tuonti|crawl/i);
     const actions=respondoSiteNavigationActions(question,lang,reply.id,'https://respondoai.fi');
     const paths=actions.map(a=>new URL(a.url).pathname);
-    assert.ok(paths.includes('/assistant'),'must provide a genuine Try Bot action');
+    assert.ok(actions.some(a=>new URL(a.url).pathname==='/yhteystiedot'&&new URL(a.url).searchParams.get('intent')==='demo'),'must provide a genuine demo request action');
     assert.ok(paths.includes(lang==='en'?'/features':lang==='sv'?'/funktioner':'/ominaisuudet'),
       'must provide a first-party features action');
   });

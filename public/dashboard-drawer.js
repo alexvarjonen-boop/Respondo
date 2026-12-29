@@ -1,7 +1,7 @@
 /* Navigation for both the signed-in dashboard and public bot demo. */
 (() => {
   'use strict';
-  const views = ['overview','setup','answers','customers','automation','install','account'];
+  const views = ['overview','setup','answers','customers','calendar','automation','install','account'];
   const words = (fi,sv,en) => document.documentElement.lang === 'sv' ? sv : document.documentElement.lang === 'en' ? en : fi;
   let activeSelect = null;
   let cleanup = () => {};

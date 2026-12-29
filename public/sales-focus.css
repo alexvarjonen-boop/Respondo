@@ -1,0 +1,157 @@
+
+body.sales-authenticated{background:#080808!important;color:#f5f5f5!important}
+body.sales-authenticated #app{max-width:980px!important}
+body.sales-authenticated .sales-sidebar{background:#080808!important;border-color:#262626!important;border-radius:28px!important}
+body.sales-authenticated .sales-nav-label,body.sales-authenticated .sales-shell-tagline{display:none!important}
+body.sales-authenticated .sales-nav-group{gap:4px!important}
+body.sales-authenticated .sales-nav-link:not([data-route="/"]):not([data-route="/pipeline"]):not([data-route="/find-leads"]):not([data-route="/materials"]):not([data-route="/training"]):not([data-route="/sellers"]):not([data-route="/settings"]):not([data-route="/commissions"]){display:none!important}
+body.sales-authenticated .sales-nav-group:not(:has(a[data-route="/"],a[data-route="/pipeline"],a[data-route="/find-leads"],a[data-route="/materials"],a[data-route="/training"],a[data-route="/sellers"],a[data-route="/settings"],a[data-route="/commissions"])){display:none!important}
+body.sales-authenticated .sales-nav-link{border-radius:999px!important;color:#aaa!important;font-weight:500!important}
+body.sales-authenticated .sales-nav-link[aria-current="page"]{background:#fff!important;color:#080808!important}
+body.sales-authenticated .sales-shell-logout{border-radius:999px!important}
+body.sales-authenticated #app :is(article,section,fieldset,details,dialog,.sales-card,.sales-panel,.sales-find-result){border-radius:24px!important}
+body.sales-authenticated #app :is(button,input:not([type=hidden]):not([type=range]),select,a.primary,a.sales-agency-quiet){border-radius:999px!important}
+body.sales-authenticated #app textarea{border-radius:20px!important}
+body.sales-authenticated #salesRouteHeader .sf-page-title{font-size:clamp(32px,5vw,48px)!important;font-weight:500!important;letter-spacing:-.05em;text-align:center;margin:24px auto 28px;color:#fff!important}
+.sf-dashboard,.sf-companies{max-width:760px;margin:0 auto;display:grid;gap:20px;color:#fff}
+.sf-periods{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;background:#101012;border:1px solid #333;border-radius:999px;padding:5px;width:fit-content;max-width:100%;margin:auto}
+.sf-button,.sf-phone{display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;padding:10px 20px!important;border-radius:999px!important;border:1px solid #444!important;background:#101012!important;color:#f5f5f5!important;text-decoration:none!important;font:500 14px/1.35 system-ui,sans-serif!important;box-shadow:none!important;cursor:pointer;white-space:normal;text-align:center}
+.sf-primary,.sf-periods button[aria-pressed="true"]{background:#fff!important;border-color:#fff!important;color:#080808!important}
+.sf-button:hover,.sf-phone:hover{filter:brightness(.88)}
+.sf-button:disabled{opacity:.5;cursor:wait}
+.sf-button:focus-visible,.sf-phone:focus-visible,.sf-company-row:focus-visible,.sf-intro input:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.sf-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sf-stat{background:#101012!important;border:1px solid #303030!important;border-radius:28px!important;padding:clamp(20px,4vw,36px);display:grid;gap:20px;min-width:0}
+.sf-stat strong{font-size:clamp(26px,4vw,42px);font-weight:500;letter-spacing:-.04em;overflow-wrap:anywhere}
+.sf-muted{color:#aaa!important;font-size:14px;font-weight:400}
+.sf-company-toolbar{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.sf-company-list{display:grid;gap:8px}
+.sf-company-row{display:flex!important;align-items:center;justify-content:space-between;gap:12px;background:#101012!important;border:1px solid #303030!important;border-radius:22px!important;text-align:left!important;padding:17px 22px!important;width:100%;color:#fff!important;box-shadow:none!important;min-width:0;overflow-wrap:anywhere}
+.sf-company-row strong{font-size:15px;font-weight:500}.sf-company-row:hover{background:#19191b!important}
+.sf-empty{text-align:center;padding:35px;color:#aaa}
+.sf-intro{position:fixed!important;inset:0!important;margin:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;background:#000!important;color:#fff!important;padding:24px!important;box-sizing:border-box;overflow:auto;z-index:10000}
+.sf-intro[open]{display:grid!important;place-items:center}
+.sf-intro::backdrop,.sf-dialog::backdrop{background:#000c}
+.sf-intro-content{max-width:580px;width:100%;display:grid;justify-items:center;gap:18px;text-align:center;margin:auto}
+.sf-reno{width:128px;height:128px;object-fit:contain}
+.sf-intro h1,.sf-dialog h2{color:#fff!important;font-size:clamp(28px,5vw,44px)!important;letter-spacing:-.045em!important;font-weight:500!important;line-height:1.15!important;margin:0;overflow-wrap:anywhere}
+.sf-goal-form{display:grid;gap:12px;width:min(100%,320px);margin:0 auto}
+.sf-goal-form input,.sf-import-form textarea,.sf-import-form input{background:#101012!important;border:1px solid #444!important;border-radius:999px!important;color:#fff!important;min-height:52px!important;padding:12px 20px!important;font:inherit;width:100%;box-sizing:border-box}
+.sf-goal-form input{text-align:center;font-size:24px!important}
+.sf-dialog{width:min(calc(100% - 24px),480px)!important;max-height:90dvh;overflow:auto;background:#080808!important;color:#fff!important;border:1px solid #333!important;border-radius:32px!important;padding:32px 24px!important;text-align:center}
+.sf-dialog[open]{display:flex!important;flex-direction:column;align-items:stretch;gap:18px}
+.sf-dialog h2{font-size:clamp(24px,4vw,34px)!important}
+.sf-phone{align-self:center}
+.sf-outcomes,.sf-import-form{display:grid;gap:10px}
+.sf-import-form textarea{border-radius:20px!important;resize:vertical;min-height:160px!important;text-align:left}
+.sf-error{font-size:13px;color:#ffaaa6!important;overflow-wrap:anywhere}
+.sf-error:empty{display:none!important}
+.sf-subscriptions{padding:18px;border:1px solid #303030;border-radius:24px}.sf-subscriptions summary{cursor:pointer;color:#bbb}.sf-subscriptions button{margin:8px 4px 0}
+@media(max-width:600px){.sf-tiles{grid-template-columns:1fr}.sf-stat{gap:8px}.sf-periods{border-radius:24px}.sf-company-row{align-items:flex-start;flex-direction:column;gap:5px}.sf-dialog{padding:24px 18px!important}}
+
+/* Seller directory: only the new-seller action and active accounts in the main view. */
+body.sales-authenticated #sellers.sf-sellers{max-width:760px;margin:0 auto;background:transparent!important;border:0!important;padding:0!important;display:grid;gap:20px;justify-items:stretch}
+body.sales-authenticated #sellers.sf-sellers[hidden],.sf-seller-wizard [hidden]{display:none!important}
+#sellers #newSeller{justify-self:center;min-width:190px}
+#sellers>h2{text-align:center;font-size:20px;font-weight:500;letter-spacing:-.03em;margin:8px 0 0;color:#fff}
+.sf-seller-list{display:grid;gap:12px;min-width:0}
+.sf-seller-card{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;background:#101012!important;border:1px solid #303030!important;border-radius:24px!important;padding:20px!important;min-width:0}
+.sf-seller-info{display:grid;gap:5px;text-align:left;overflow-wrap:anywhere;min-width:0}
+.sf-seller-info strong{font-size:17px;font-weight:500;color:#fff}
+.sf-seller-management{border:0!important;background:transparent!important;padding:0!important;min-width:0}
+.sf-seller-management summary,.sf-seller-wizard summary{display:inline-flex!important;align-items:center;justify-content:center;min-height:40px;padding:9px 16px;border:1px solid #444;border-radius:999px;color:#ddd;cursor:pointer;list-style:none;background:#101012;font-size:13px}
+.sf-seller-management summary::-webkit-details-marker,.sf-seller-wizard summary::-webkit-details-marker{display:none}
+.sf-seller-actions{display:grid;gap:6px;margin-top:8px}
+.sf-seller-actions .sf-button{font-size:12px!important;min-height:36px;padding:8px 13px!important}
+.sf-seller-wizard{max-width:520px!important}
+.sf-seller-step{display:grid;gap:15px;text-align:center;min-width:0}
+.sf-seller-step .stack{display:grid;gap:12px}
+.sf-seller-step label{display:grid;gap:7px;text-align:left;font-size:13px;color:#ddd}
+.sf-seller-step input:not([type=checkbox]){width:100%;border:1px solid #444!important;border-radius:999px!important;background:#101012!important;color:#fff!important;padding:12px 17px!important;box-sizing:border-box}
+.sf-seller-step input[type=checkbox]{accent-color:#fff;width:auto!important;min-height:0!important}
+.sf-seller-step .contract{padding:10px 0}
+.sf-step-label{color:#aaa;font-size:13px;letter-spacing:.03em;margin:0}
+.sf-seller-wizard details{background:transparent!important;border:0!important;border-radius:22px!important;padding:0!important}
+.sf-seller-wizard details>div{margin-top:12px}
+.sf-seller-wizard .invite{border-radius:24px!important;overflow-wrap:anywhere}
+@media(max-width:600px){.sf-seller-card{flex-direction:column;align-items:stretch}.sf-seller-management{align-self:flex-start}}
+
+/* Find leads: only the centered heading and the four search controls before searching. */
+body.sales-authenticated #salesFindLeads.sf-find-minimal{width:100%;max-width:680px;margin:0 auto;display:grid;gap:16px;background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important}
+body.sales-authenticated #salesFindLeads.sf-find-minimal[hidden],#salesFindLeads.sf-find-minimal [hidden],#salesFindLeads .sf-search-message:empty,#salesFindLeads .sf-search-error:empty{display:none!important}
+body.sales-authenticated #salesFindLeads .sf-find-form{display:grid!important;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(80px,.55fr) auto!important;align-items:end!important;gap:12px!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#salesFindLeads .sf-find-form .sales-find-field{display:flex!important;flex-direction:column!important;gap:8px!important;min-width:0!important;margin:0!important;position:static!important}
+#salesFindLeads .sf-find-form .sales-find-field>span{display:block;color:#b5b5b5!important;font-size:13px;font-weight:500;line-height:1.4;position:static!important;transform:none!important}
+body.sales-authenticated #salesFindLeads .sf-find-form input{width:100%!important;min-width:0!important;box-sizing:border-box!important;min-height:50px!important;height:50px!important;background:#101012!important;border:1px solid #333!important;color:#fff!important;border-radius:999px!important;padding:12px 16px!important;margin:0!important}
+body.sales-authenticated #salesFindLeads .sf-find-form .sales-find-search{min-height:50px!important;height:50px!important;min-width:106px;gap:8px;margin:0!important;border-radius:999px!important;white-space:nowrap!important}
+#salesFindLeads .sales-find-search svg{width:16px;height:16px}
+#salesFindLeads .sf-search-message,#salesFindLeads .sf-search-empty{text-align:center;margin:8px 0}
+#salesFindLeads .sales-find-toolbar button,#salesFindLeads .sales-find-result a{border:1px solid #444!important;border-radius:999px!important;text-decoration:none!important;padding:8px 14px!important;display:inline-flex!important;align-items:center;color:#fff;background:#101012}
+#salesFindLeads .sales-find-result input[type=checkbox]{accent-color:#fff;width:18px!important;height:18px!important;min-height:18px!important}
+@media(max-width:680px){body.sales-authenticated #salesFindLeads .sf-find-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}body.sales-authenticated #salesFindLeads .sf-find-form .sales-find-search{width:100%}}
+@media(max-width:390px){body.sales-authenticated #salesFindLeads .sf-find-form{grid-template-columns:minmax(0,1fr)!important}}
+
+/* Retire the legacy register panel without deleting stored records or historical API data. */
+body.sales-authenticated #app #companies{display:none!important}
+
+.sf-dialog .sf-delete{color:#ffaaa6!important;border-color:#613b3b!important;background:#201414!important}.sf-dialog .sf-phone-edit{display:grid;gap:8px}.sf-dialog .sf-phone-edit summary{cursor:pointer;list-style:none}.sf-dialog .sf-phone-edit[open]>*+*{margin-top:8px}.sf-dialog .sf-phone-edit input{border-radius:999px!important;padding:12px 16px!important;width:100%;box-sizing:border-box}
+
+/* Commissions: minimal status totals and one rounded row per active seller. */
+body.sales-authenticated #commissions.sf-commissions{width:100%;max-width:760px;margin:0 auto;display:grid;gap:24px;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+body.sales-authenticated #commissions.sf-commissions[hidden]{display:none!important}
+#commissions #metrics.sf-tiles{margin:0!important;width:100%;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#commissions .sf-stat{padding:24px!important;border-radius:28px!important;gap:10px}
+#commissions .sf-stat strong{font-size:clamp(23px,3vw,34px);white-space:normal}
+.sf-commission-sellers{display:grid;gap:12px}
+.sf-commission-seller{background:#101012!important;border:1px solid #303030!important;border-radius:24px!important;padding:22px!important;display:grid;gap:18px;min-width:0}
+.sf-commission-name{margin:0;font-size:19px;font-weight:550;letter-spacing:-.03em;color:#fff;overflow-wrap:anywhere}
+.sf-commission-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sf-commission-value{display:grid;gap:5px;min-width:0}
+.sf-commission-value strong{color:#fff;font-size:clamp(16px,2.4vw,23px);font-weight:500;overflow-wrap:anywhere}
+.sf-commission-value .sf-muted{font-size:12px}
+.sf-commission-detail{background:transparent!important;border:0!important;padding:0!important}
+.sf-commission-detail summary{display:inline-flex;cursor:pointer;list-style:none;border:1px solid #444;border-radius:999px;padding:10px 16px;color:#ddd;font-size:13px}
+.sf-commission-detail summary::-webkit-details-marker{display:none}
+.sf-commission-payments{display:grid;gap:12px;padding-top:12px}
+.sf-commission-payment{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid #333;border-radius:20px;overflow-wrap:anywhere}
+.sf-commission-empty{text-align:center}
+@media(max-width:600px){#commissions #metrics.sf-tiles{grid-template-columns:1fr}.sf-commission-seller{padding:18px!important}.sf-commission-values{gap:8px}.sf-commission-value .sf-muted{font-size:11px}}
+
+/* Keep the directory collapsed by default; native details provides keyboard access. */
+#commissions .sf-commission-seller{padding:0!important;display:block!important;overflow:hidden}
+#commissions .sf-commission-name{display:flex!important;align-items:center;justify-content:space-between;gap:14px;cursor:pointer;list-style:none;padding:20px 24px!important;border:0!important;background:transparent!important;border-radius:24px!important;color:#fff!important}
+#commissions .sf-commission-name::-webkit-details-marker{display:none}
+#commissions .sf-commission-name::after{content:'';display:block;width:8px;height:8px;border-right:1.5px solid #aaa;border-bottom:1.5px solid #aaa;transform:rotate(45deg);margin:0 3px 4px;flex-shrink:0}
+#commissions .sf-commission-seller[open]>.sf-commission-name::after{transform:rotate(225deg);margin-top:5px}
+#commissions .sf-commission-name:focus-visible{outline:2px solid #aaa;outline-offset:-4px}
+#commissions .sf-commission-content{display:grid;gap:18px;padding:0 24px 24px}
+#commissions .sf-commission-seller:not([open])>.sf-commission-content{display:none!important}
+@media(max-width:600px){#commissions .sf-commission-name{padding:18px!important}#commissions .sf-commission-content{padding:0 18px 18px}}
+
+/* Product-first sales guides: short overview, optional reference. */
+body.sales-authenticated .sf-guide{width:100%;max-width:760px;margin:0 auto;display:grid;gap:14px;color:#fff}
+body.sales-authenticated .sf-guide[hidden]{display:none!important}
+.sf-guide-hero,.sf-guide-card,.sf-guide-item{border:1px solid #303030!important;background:#101012!important;border-radius:26px!important;min-width:0;box-shadow:none!important}
+.sf-guide-hero{padding:clamp(24px,5vw,42px)!important;display:grid;gap:16px;justify-items:start}
+.sf-guide-kicker{font-size:12px;letter-spacing:.04em;color:#aaa}
+.sf-guide-hero h2{font-size:clamp(27px,4.5vw,40px)!important;line-height:1.13;letter-spacing:-.05em;font-weight:500!important;margin:0!important}
+.sf-guide p{margin:0!important;color:#c4c4c4;line-height:1.6;font-size:14px}
+.sf-guide-hero p{max-width:58ch}
+.sf-guide .sf-button{display:inline-flex!important;align-items:center;text-decoration:none!important}
+.sf-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sf-guide-card{padding:20px!important;display:grid;gap:6px}
+.sf-guide-card h3{margin:0!important;font-size:clamp(25px,4vw,36px)!important;font-weight:500!important;letter-spacing:-.04em}
+.sf-guide-card small{font-size:14px;color:#aaa;letter-spacing:normal}
+.sf-guide .sf-guide-note{font-size:12px;color:#a6a6a6;padding:5px 8px}
+.sf-guide a:not(.sf-button){color:#ddd;text-decoration:underline;text-underline-offset:3px}
+.sf-guide-group{display:grid;gap:10px}
+.sf-guide-item{padding:0!important;overflow:hidden;display:block!important}
+.sf-guide-item summary{display:flex!important;align-items:center;justify-content:space-between;gap:12px;list-style:none;padding:20px 24px!important;border:0!important;border-radius:24px!important;background:transparent!important;color:#fff!important;font-size:16px;font-weight:500;cursor:pointer}
+.sf-guide-item summary::-webkit-details-marker{display:none}
+.sf-guide-item summary::after{content:'';width:8px;height:8px;border-right:1.5px solid #aaa;border-bottom:1.5px solid #aaa;transform:rotate(45deg);margin-right:4px;flex-shrink:0}
+.sf-guide-item[open] summary::after{transform:rotate(225deg)}
+.sf-guide-item summary:focus-visible{outline:2px solid #aaa;outline-offset:-4px}
+.sf-guide-content{display:grid;gap:12px;padding:0 24px 24px}
+.sf-guide-item:not([open])>.sf-guide-content{display:none!important}
+.sf-guide .sf-guide-quote{border-left:2px solid #aaa;padding:4px 14px;color:#fff;font-size:16px}
+@media(max-width:600px){.sf-guide-item summary{padding:18px!important}.sf-guide-content{padding:0 18px 18px}.sf-guide-card{padding:16px!important}}

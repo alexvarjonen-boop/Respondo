@@ -1,8 +1,7 @@
 /* Respondo's official arrow stays in the center after the existing logo reveal.
    Each scroll scene has one semantically matching icon in the orbital ring.
    Marketing copy only: never present sample percentages as measured customer results. */
-import {FEATURE_COUNT} from './features-data.js';
-export function spiralHeroMarkup(t, lang) {
+export function spiralHeroMarkup(t, lang, mode = 'fullscreen') {
   const languageFlags = `<span class="rs-language-flags" role="img" aria-label="${t('Englanti, suomi ja ruotsi','Engelska, finska och svenska','English, Finnish and Swedish')}">
     <span class="${lang==='en'?'is-active':''}" aria-hidden="true"><svg width="28" height="20" viewBox="0 0 22 16" focusable="false"><rect width="22" height="16" rx="2" fill="#012169"/><path d="M0 0 22 16M22 0 0 16" stroke="#fff" stroke-width="4"/><path d="M0 0 22 16M22 0 0 16" stroke="#C8102E" stroke-width="2"/><path d="M11 0v16M0 8h22" stroke="#fff" stroke-width="5"/><path d="M11 0v16M0 8h22" stroke="#C8102E" stroke-width="3"/></svg></span>
     <span class="${lang==='fi'?'is-active':''}" aria-hidden="true"><svg width="28" height="20" viewBox="0 0 22 16" focusable="false"><rect width="22" height="16" rx="2" fill="#fff"/><rect x="6" width="3" height="16" fill="#003580"/><rect y="6.5" width="22" height="3" fill="#003580"/></svg></span>
@@ -23,8 +22,8 @@ export function spiralHeroMarkup(t, lang) {
       t('Muokkaa botin ulkoasu yrityksesi näköiseksi.','Anpassa chattbottens utseende till ditt företag.','Customize the chatbot to match your business.'), '06'],
     ['↗', t('Vähemmän ohitettuja kysymyksiä.','Färre missade frågor.','Fewer missed questions.'),
       t('Kerää yhteydenottoja myös silloin, kun tiimi on poissa.','Samla förfrågningar även när teamet är borta.','Capture enquiries even when your team is away.'), '07'],
-    [String(FEATURE_COUNT), t('Ominaisuudet samassa palvelussa.','Funktioner i samma tjänst.','Features in one platform.'),
-      t(`Tutustu ${FEATURE_COUNT} dokumentoituun ominaisuuteen. Saatavuus riippuu paketista ja käyttöönotosta.`,`Utforska ${FEATURE_COUNT} dokumenterade funktioner. Tillgänglighet beror på abonnemang och konfiguration.`,`Explore ${FEATURE_COUNT} documented features. Availability depends on your plan and setup.`), '08'],
+    ['✓', t('Ominaisuudet samassa palvelussa.','Funktioner i samma tjänst.','Features in one platform.'),
+      t('Keskity olennaiseen: botti, keskustelut, liidit ja ajanvaraukset.','Fokusera på det väsentliga: botten, konversationer, leads och bokningar.','Focus on the essentials: bot, conversations, leads and bookings.'), '08'],
     ['↙', t('Tiedot suoraan sivustolta.','Information direkt från webbplatsen.','Knowledge from your website.'),
       t('Anna verkkosivusi osoite. Respondo kerää olennaista tietoa yrityksesi palveluista ja tuotteista.','Ange webbplatsens adress. Respondo samlar relevant information om företagets tjänster och produkter.','Enter your website address. Respondo imports relevant service and product information.'), '09'],
     ['◷', t('Ajanvaraus chatissa.','Bokning i chatten.','Bookings in chat.'),
@@ -74,11 +73,15 @@ export function spiralHeroMarkup(t, lang) {
   // Match large feature symbols to their corresponding orbit icons exactly.
   // Typography stays text for factual metrics, but symbol-only metrics use SVG
   // rather than platform-dependent emoji rendering on iPhone and Android.
-  const symbolicMetrics = new Set([3,4,5,6,8,9]);
+  const symbolicMetrics = new Set([3,4,5,6,7,8,9]);
   const metricMarkup = (metric,i) => symbolicMetrics.has(i)
     ? `<span class="rs-spiral-metric-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" xmlns="http://www.w3.org/2000/svg">${iconPaths[i]}</svg></span>`
     : metric;
   const arrow = 'M 238.0 66.1 L 235.2 64.9 L 183.6 84.5 L 182.6 86.0 L 183.3 87.8 L 201.2 92.1 L 201.7 94.4 L 138.0 153.1 L 133.2 154.3 L 128.6 152.6 L 109.0 130.9 L 103.7 126.6 L 97.4 124.6 L 90.8 125.1 L 82.8 129.4 L 20.5 180.0 L 18.0 183.6 L 18.8 188.6 L 22.3 191.1 L 27.6 190.1 L 87.6 143.2 L 90.6 142.0 L 96.6 143.5 L 123.1 171.5 L 128.6 173.5 L 133.7 173.5 L 140.5 171.0 L 213.1 103.9 L 215.8 104.9 L 223.4 119.6 L 224.9 120.8 L 226.9 120.3 Z';
+  if(mode==='grid') return `<section class="apple-hero rs-spiral-section" id="features" aria-labelledby="apple-home-title" data-rs-mode="grid"><div class="rd-section-inner">
+    <div class="rd-section-heading rd-feature-heading"><div><p class="rd-section-kicker">03 / ${t('OMINAISUUDET','FUNKTIONER','FEATURES')}</p><h2 id="apple-home-title">${t('Yksi palvelu. Kaikki olennainen.','En tjänst. Allt det viktiga.','One platform. Everything essential.')}</h2><p>${t('Rakennettu yrityksesi asiakaspalveluun, myyntiin ja päivittäiseen työhön.','Byggd för kundservice, försäljning och det dagliga arbetet.','Built for customer service, sales and day-to-day operations.')}</p></div><div class="rs-studio-orbit-art" aria-hidden="true"><svg viewBox="0 0 256 256" width="56" height="56" focusable="false"><path d="${arrow}" fill="white"/></svg></div></div>
+    <div class="rd-feature-grid" role="list">${cards.map(([metric,title,copy,number],i)=>`<article class="rd-feature-card" role="listitem" data-rs-card data-index="${i}"><div class="rd-feature-top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[i]}</svg><span>${number} / 10</span></div>${i===0?'<div class="rd-feature-metric">24/7</div>':i===1?'<div class="rd-feature-metric rd-language-metric">FI / SV / EN</div>':''}<h3>${title}</h3><p>${copy}</p></article>`).join('')}</div>
+    <div class="rd-feature-end"><a class="rd-outline-button" href="/ominaisuudet?lang=${lang}">${t('Kaikki ominaisuudet','Alla funktioner','All features')} ↗</a><a class="rd-inline-link" href="/tietoturva?lang=${lang}">${t('Tietoturva ja tietosuoja','Säkerhet och integritet','Security and privacy')} ↗</a></div></div></section>`;
   return `<section class="apple-hero rs-spiral-section" id="features" aria-labelledby="apple-home-title" data-rs-spiral data-rs-mode="fullscreen" style="--rs-chapter-count:${cards.length};--rs-scroll-height:${cards.length*100}svh">
     <div class="rs-spiral-stage">
       <div class="rs-space" aria-hidden="true"><div class="rs-studio-grid"></div><div class="rs-studio-haze"></div><div class="rs-studio-sweep"></div><div class="rs-space-glow"></div><div class="rs-space-ellipse rs-space-ellipse-a"></div><div class="rs-space-ellipse rs-space-ellipse-b"></div><div class="rs-space-horizon"></div><div class="rs-kinetic-light"></div></div>
@@ -86,8 +89,8 @@ export function spiralHeroMarkup(t, lang) {
         <div class="rs-hero-eyebrow">RESPONDO AI <span aria-hidden="true">/</span> 24/7</div>
         <h1 id="apple-home-title">${t('Älykkäämpää','Smartare','Smarter')} <span>${t('asiakaspalvelua.','kundservice.','customer service.')}</span></h1>
         <p class="rs-hero-description">${t('Tekoälyasiakaspalvelu verkkosivuillesi. Respondo vastaa yrityksesi tiedoilla 24/7 ja ottaa yhteydenotot talteen.','AI-kundservice på din webbplats. Respondo svarar dygnet runt med företagets information och tar emot förfrågningar.','AI customer service for your website. Respondo answers with your business information, 24/7, and captures enquiries.')}</p>
-        <a class="rs-first-order-link" href="/assistant?lang=${lang}" aria-label="${t('Kokeile bottia','Testa botten','Try the bot')}">
-          <span>${t('Kokeile bottia','Testa botten','Try the bot')}</span>
+        <a class="rs-first-order-link" href="/yhteystiedot?intent=demo&lang=${lang}" aria-label="${t('Pyydä demo','Boka demo','Book a demo')}">
+          <span>${t('Pyydä demo','Boka demo','Book a demo')}</span>
         </a>
         <a class="rs-product-jump" href="#product-story">${t('Katso esimerkki','Se ett exempel','See an example')} <span aria-hidden="true">↓</span></a>
         <a class="rs-chat-navigation-note" href="/ominaisuudet?lang=${lang}">${t('Katso kaikki ominaisuudet →','Se alla funktioner →','Explore all features →')}</a>

@@ -26,7 +26,7 @@ test('approved public pricing remains unchanged and invoices disclose Finnish VA
   assert.match(server,/basic_monthly:4900, advanced_monthly:12900, business_monthly:14900/);
   assert.match(server,/basic_yearly:46800, advanced_yearly:142800, business_yearly:166800/);
   const p=app.slice(app.indexOf('function pricingSection()'),app.indexOf('function bindPricingPeriodSwitch()'));
-  assert.match(p,/250 €/);assert.match(p,/200 €/);assert.match(p,/Sis\. ALV Suomessa/);
+  assert.match(p,/99 €/);assert.match(p,/79 €/);assert.match(p,/Sis\. ALV Suomessa/);
   assert.match(terms,/25,5 %/);
 });
 

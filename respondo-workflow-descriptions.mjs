@@ -28,9 +28,14 @@ export function compileWorkflowDescription(input={}){
  if(ticket.test(folded))actions.push({type:'open_ticket',title:'Review customer case'});
  if(approval.test(folded))actions.push({type:'request_approval',title:'Owner approval required',purpose:purposeFor(folded)});
  if(!actions.length)throw new TypeError('Specify create task, open ticket or request approval');
+ const types=[];
+ if(!isLead&&/\b(?:quote request|tarjouspyynto|offertforfragan)\b/i.test(folded))types.push('quote');
+ if(!isLead&&/\b(?:booking request|ajanvarauspyynto|bokningsforfragan)\b/i.test(folded))types.push('booking');
+ if(types.length>1)throw new TypeError('Specify one request type per workflow');
+ const conditions=types.length?{request_type:types[0]}:{};
  const rule=validateFreeWorkflow({name:normalizeTitle(raw),trigger:isLead?'lead_captured':'action_requested',
-  actions,conditions:{},enabled:false});
- return {rule,preview:previewFreeWorkflow(rule,{}),
+  actions,conditions,enabled:false});
+ return {rule,preview:previewFreeWorkflow(rule,conditions),
   supportedActionsOnly:true,requiresExplicitOwnerActivation:true,
   makesExternalCalls:false,automatedLanguageModelUsed:false,
   unsupportedFreeTextNotExecuted:true};
